@@ -56,11 +56,14 @@ from mandate_sim.institutions import workshop_sponsorship
 from mandate_sim.economy import workshop_procurement
 from mandate_sim.economy import workshop_succession
 from mandate_sim.economy import workshop_upgrades
+from mandate_sim.economy import guild_tools
+from mandate_sim.economy import civic_fittings, civic_repair_aid, civic_repair_priority, civic_repair_reserves
 from mandate_sim.population import guardianship
 from mandate_sim.institutions import appeals
 from mandate_sim.institutions import federations
 from mandate_sim.institutions import elections
 from mandate_sim.economy import roads
+from mandate_sim.economy import freight_road_priority
 from mandate_sim.institutions import guilds
 from mandate_sim.economy import markets
 from mandate_sim.tools import audit
@@ -199,6 +202,12 @@ FEATURE_SCHEMAS = {
     'workshop_requisitions': (workshop_procurement.SCHEMA,),
     'workshop_custody': (workshop_succession.SCHEMA,),
     'workshop_upgrades': (workshop_upgrades.SCHEMA,),
+    'guild_tool_reserves': (guild_tools.SCHEMA,),
+    'civic_fitting_orders': (civic_fittings.SCHEMA,),
+    'civic_repair_reserves': (civic_repair_reserves.SCHEMA,),
+    'civic_repair_decisions': (civic_repair_priority.SCHEMA,),
+    'civic_repair_aid': (civic_repair_aid.SCHEMA,),
+    'freight_road_priorities': (freight_road_priority.SCHEMA,),
 }
 
 class World:
@@ -440,6 +449,7 @@ class World:
             blocs.step(self,y)
             guilds.step(self.db,y)
             workshop_sponsorship.step(self.db,y)
+            guild_tools.stock(self.db,y)
             workshop_upgrades.step(self.db,y)
             household_trades.step(self.db,y)
             household_markets.step(self.db,y)
@@ -645,6 +655,7 @@ EXPLORATION_COMMANDS = (
     'workshop-orders WORKSHOP_ID\n'
     'workshop-custody WORKSHOP_ID\n'
     'workshop-upgrades WORKSHOP_ID\n'
+    'guild-tools GUILD_ID\n'
     'grain-contracts SETTLEMENT_ID\n'
     'artifacts [PAGE] | artifact ID\n'
     'organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
@@ -802,6 +813,7 @@ def interactive(w):
             elif cmd=='workshop-orders': workshop_procurement.inspect(w.db,int(parts[1]))
             elif cmd=='workshop-custody': workshop_succession.inspect(w.db,int(parts[1]))
             elif cmd=='workshop-upgrades': workshop_upgrades.inspect(w.db,int(parts[1]))
+            elif cmd=='guild-tools': guild_tools.inspect(w.db,int(parts[1]))
             elif cmd=='regimen': cultivation_disciplines.inspect(w.db,int(parts[1]))
             elif cmd=='spirit-well': spirit_wells.inspect(w.db,int(parts[1]))
             elif cmd=='technique-form': technique_forms.inspect(w.db,int(parts[1]))

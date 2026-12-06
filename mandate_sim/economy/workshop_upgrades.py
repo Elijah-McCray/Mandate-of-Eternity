@@ -1,6 +1,6 @@
 """Expand busy workshops using guild capital, tools and manufactured fittings."""
 
-from mandate_sim.economy import workshops
+from mandate_sim.economy import guild_tools, workshops
 from mandate_sim.world.civilization import record
 
 
@@ -62,15 +62,18 @@ def propose(db, year):
                f'Guild #{guild} approved upgrade #{identity} for workshop #{shop} after {years} years of unmet demand')
 
 
-def pay(db, guild, town, funds, tools, fittings):
+def pay(db, year, guild, town, funds, tools, fittings):
     balance=db.execute('SELECT treasury FROM guilds WHERE id=?',(guild,)).fetchone()
     equipment=db.execute('SELECT tools FROM settlement_economy WHERE settlement=?',(town,)).fetchone()
-    if balance[0]<funds+5 or equipment is None or equipment[0]<tools+2:
+    municipal=max(0,equipment[0]-2) if equipment is not None else 0
+    reserve=max(0,tools-municipal)
+    if balance[0]<funds+5 or equipment is None or reserve>guild_tools.available(db,guild):
         return False
     if not workshops.adjust(db,town,'fittings',-fittings):
         return False
     db.execute('UPDATE guilds SET treasury=treasury-? WHERE id=?',(funds,guild))
-    db.execute('UPDATE settlement_economy SET tools=tools-? WHERE settlement=?',(tools,town))
+    guild_tools.draw(db,year,guild,reserve)
+    db.execute('UPDATE settlement_economy SET tools=tools-? WHERE settlement=?',(tools-reserve,town))
     return True
 
 
@@ -90,7 +93,7 @@ def settle(db, year):
             outcome='cancelled'
         elif year>due+2:
             outcome='expired'
-        elif not (held or shortage) and pay(db,guild,town,funds,tools,fittings):
+        elif not (held or shortage) and pay(db,year,guild,town,funds,tools,fittings):
             outcome='completed'
             gained=intended
             db.execute('UPDATE artisan_shops SET capacity=capacity+? WHERE id=?',(gained,shop))

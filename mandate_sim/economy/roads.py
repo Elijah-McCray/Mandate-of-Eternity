@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from mandate_sim.economy import freight_road_priority
+
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
 
@@ -110,6 +112,7 @@ def proposal(surface, crossing, condition, priorities, trust):
 
 
 def commission(db, year):
+    disruptions=freight_road_priority.disruptions(db,year)
     for first,second,surface,crossing,condition,trust,policy_a,policy_b in db.execute('''SELECT
         r.first,r.second,r.surface,r.crossing,r.condition,coalesce(p.trust,0),a.policy,b.policy
         FROM roads r JOIN councils a ON a.settlement=r.first JOIN councils b ON b.settlement=r.second
@@ -117,7 +120,9 @@ def commission(db, year):
         WHERE (r.first+r.second+?)%3=0 AND NOT EXISTS (
             SELECT 1 FROM road_projects x WHERE x.first=r.first AND x.second=r.second AND x.completed IS NULL)
         ORDER BY r.first,r.second''',(year,)).fetchall():
-        desired=proposal(surface,crossing,condition,(policy_a,policy_b),trust)
+        incident=disruptions.get((first,second),(0,0,0))
+        freight=freight_road_priority.proposal(surface,crossing,condition,trust,incident)
+        desired=freight or proposal(surface,crossing,condition,(policy_a,policy_b),trust)
         if desired is None:
             continue
         program,cost,tools,duration=desired
@@ -129,8 +134,10 @@ def commission(db, year):
         for sid,coins,stock in contributions:
             db.execute('UPDATE settlement_economy SET treasury=treasury-?,tools=tools-? WHERE settlement=?',
                        (coins,stock,sid))
-        db.execute('''INSERT INTO road_projects(first,second,program,started,due,coins,tools)
-            VALUES(?,?,?,?,?,?,?)''',(first,second,program,year,year+duration,cost,tools))
+        project=db.execute('''INSERT INTO road_projects(first,second,program,started,due,coins,tools)
+            VALUES(?,?,?,?,?,?,?)''',(first,second,program,year,year+duration,cost,tools)).lastrowid
+        if freight is not None:
+            freight_road_priority.record_project(db,project,incident)
         record(db,year,'road_project_started',None,f'{program.capitalize()} work on route #{first}–#{second}')
 
 
@@ -157,3 +164,5 @@ def inspect(db, sid):
          FROM road_projects WHERE first=? OR second=? ORDER BY started DESC,id DESC LIMIT 15''',(sid,sid)):
         print(f'{program} | route #{first}–#{second} | began {year}'
               + (f' | completed {completed}' if completed is not None else f' | due {due}'))
+
+    freight_road_priority.inspect(db,sid)

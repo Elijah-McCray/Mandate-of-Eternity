@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from mandate_sim.economy import civic_fittings, civic_repair_aid, civic_repair_priority, civic_repair_reserves
+
 from mandate_sim.world.civilization import record
 
 
@@ -108,12 +110,10 @@ def complete(db, year):
 
 
 def maintain(db, year):
-    for facility,sid,building,condition,damage,shortage in db.execute('''SELECT
-        f.id,f.settlement,f.building,f.condition,coalesce(y.damage,0),s.shortage
-        FROM civic_facilities f JOIN settlements s ON s.id=f.settlement
-        LEFT JOIN climate_years y ON y.settlement=s.id AND y.year=?
-        WHERE f.opened<? AND f.closed IS NULL ORDER BY f.id''',(year,year)).fetchall():
-        state=max(0,condition-3-2*damage-int(shortage>0))
+    for item in civic_repair_priority.ranked(db,year):
+        facility,sid,building=item.facility,item.town,item.building
+        state=item.condition
+        outcome=None
         if 10<=state<72:
             fixed=db.execute('''UPDATE settlement_economy SET tools=tools-4,treasury=treasury-10
                 WHERE settlement=? AND tools>=4 AND treasury>=10''',(sid,)).rowcount
@@ -121,16 +121,27 @@ def maintain(db, year):
                 recovered=min(100-state,33)
                 db.execute('INSERT INTO civic_maintenance VALUES(?,?,10,4,?)',(facility,year,recovered))
                 state+=recovered
+                outcome='standard'
+            else:
+                recovered=civic_repair_reserves.repair(db,year,facility,sid,state,item.priority)
+                state+=recovered
+                outcome='reserve' if recovered else 'deferred'
         db.execute('UPDATE civic_facilities SET condition=?,closed=? WHERE id=?',
                    (state,None if state else year,facility))
         if not state:
+            outcome='closed'
             record(db,year,'civic_facility_closed',None,f'{building} #{facility} closed in settlement #{sid}')
+        if outcome is not None:
+            civic_repair_priority.note(db,year,item,outcome,state)
 
 
 def step(db, year):
+    civic_fittings.settle(db,year)
     complete(db,year)
     maintain(db,year)
     sponsor(db,year)
+    civic_fittings.request(db,year)
+    civic_repair_reserves.stock(db,year)
 
 
 def inspect(db, sid):
@@ -142,3 +153,8 @@ def inspect(db, sid):
     for pid,label,year,due,state in db.execute('''SELECT id,building,started,due,state FROM civic_projects
             WHERE settlement=? ORDER BY started DESC,id DESC LIMIT 15''',(sid,)):
         print(f'Project #{pid} | {label} | began {year} | {state}' + (f' | due {due}' if state=='building' else ''))
+
+    civic_fittings.inspect(db,sid)
+    civic_repair_reserves.inspect(db,sid)
+    civic_repair_priority.inspect(db,sid)
+    civic_repair_aid.inspect(db,sid)
