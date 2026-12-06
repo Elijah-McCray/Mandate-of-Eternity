@@ -1,0 +1,901 @@
+"""Mandate of Eternity v0.0.4: headless SQLite simulation prototype."""
+import argparse
+import random
+import sqlite3
+import time
+from mandate_sim.society import society
+from mandate_sim.world import civilization
+from mandate_sim.cultivation import cultivation
+from mandate_sim.economy import economy
+from mandate_sim.population import households
+from mandate_sim.population import health
+from mandate_sim.cultivation import artifacts
+from mandate_sim.population import education
+from mandate_sim.world import frontier
+from mandate_sim.institutions import governance
+from mandate_sim.cultivation import herbalism
+from mandate_sim.cultivation import alchemy
+from mandate_sim.cultivation import expeditions
+from mandate_sim.institutions import community
+from mandate_sim.economy import caravans
+from mandate_sim.world import observer
+from mandate_sim.world import climate
+from mandate_sim.emergencies import civil_protection
+from mandate_sim.emergencies import reconstruction
+from mandate_sim.emergencies import recovery_aid
+from mandate_sim.emergencies import hazard_planning
+from mandate_sim.economy import dryland_farming
+from mandate_sim.emergencies import evacuation
+from mandate_sim.emergencies import resettlement
+from mandate_sim.institutions import sects
+from mandate_sim.institutions import clans
+from mandate_sim.cultivation import bloodlines
+from mandate_sim.cultivation import paths
+from mandate_sim.cultivation import tribulations
+from mandate_sim.cultivation import formations
+from mandate_sim.cultivation import talismans
+from mandate_sim.world import rules
+from mandate_sim.cultivation import visitors
+from mandate_sim.cultivation import fauna
+from mandate_sim.economy import projects
+from mandate_sim.society import bonds
+from mandate_sim.society import news
+from mandate_sim.world import watersheds
+from mandate_sim.economy import agriculture
+from mandate_sim.economy import finance
+from mandate_sim.economy import workshops
+from mandate_sim.society import festivals
+from mandate_sim.population import schools
+from mandate_sim.population import school_transfers
+from mandate_sim.population import teacher_recruitment
+from mandate_sim.population import school_meals
+from mandate_sim.institutions import training_grants
+from mandate_sim.population import apprentice_transfers
+from mandate_sim.institutions import credential_recognition
+from mandate_sim.institutions import workshop_sponsorship
+from mandate_sim.economy import workshop_procurement
+from mandate_sim.economy import workshop_succession
+from mandate_sim.economy import workshop_upgrades
+from mandate_sim.population import guardianship
+from mandate_sim.institutions import appeals
+from mandate_sim.institutions import federations
+from mandate_sim.institutions import elections
+from mandate_sim.economy import roads
+from mandate_sim.institutions import guilds
+from mandate_sim.economy import markets
+from mandate_sim.tools import audit
+from mandate_sim.tools import reports
+from mandate_sim.tools import checkpoints
+from mandate_sim.cultivation import pilgrimages
+from mandate_sim.tools import annals
+from mandate_sim.tools import benchmark
+from mandate_sim.population import pensions
+from mandate_sim.society import rituals
+from mandate_sim.society import aspirations
+from mandate_sim.society import philosophies
+from mandate_sim.cultivation import dao
+from mandate_sim.world import eras
+from mandate_sim.population import genealogy
+from mandate_sim.cultivation import ruins
+from mandate_sim.society import oaths
+from mandate_sim.tools import directory
+from mandate_sim.emergencies import relief
+from mandate_sim.institutions import libraries
+from mandate_sim.institutions import envoys
+from mandate_sim.institutions import tournaments
+from mandate_sim.population import household_transitions
+from mandate_sim.cultivation import mentorship
+from mandate_sim.population import biographies
+from mandate_sim.population import mobility
+from mandate_sim.population import demography
+from mandate_sim.population import expertise
+from mandate_sim.world import atlas
+from mandate_sim.institutions import blocs
+from mandate_sim.institutions import rivalries
+from mandate_sim.institutions import sect_councils
+from mandate_sim.institutions import league_accords
+from mandate_sim.institutions import sect_finance
+from mandate_sim.institutions import sect_vaults
+from mandate_sim.institutions import sect_instruction
+from mandate_sim.institutions import sect_research
+from mandate_sim.cultivation import technique_history
+from mandate_sim.economy import household_trades
+from mandate_sim.economy import household_markets
+from mandate_sim.economy import working_capital
+from mandate_sim.economy import trade_fairs
+from mandate_sim.cultivation import meridians
+from mandate_sim.cultivation import spirit_senses
+from mandate_sim.cultivation import gift_guidance
+from mandate_sim.population import housing
+from mandate_sim.population import relocation
+from mandate_sim.population import journey_supplies
+from mandate_sim.cultivation import cultivation_disciplines
+from mandate_sim.cultivation import spirit_wells
+from mandate_sim.cultivation import technique_forms
+from mandate_sim.cultivation import beast_bonds
+from mandate_sim.population import legacies
+from mandate_sim.institutions import dynasties
+from mandate_sim.cultivation import soul_echoes
+from mandate_sim.cultivation import secret_legacies
+from mandate_sim.institutions import clan_education
+from mandate_sim.economy import river_trade
+from mandate_sim.economy import grain_banks
+from mandate_sim.economy import grain_contracts
+from mandate_sim.economy import warehouses
+from mandate_sim.economy import ferries
+import shlex
+from pathlib import Path
+
+REALMS = ('Mortal', 'Qi Refining', 'Foundation Establishment', 'Golden Core', 'Nascent Soul')
+SURNAMES = ('Lin','Shen','Zhao','Li','Chen','Wang','Luo','Xiao','Gu','Ye','Su','Bai')
+GIVEN = ('Tian','Feng','Yuan','Mei','Xue','Ming','Yue','Hao','Qing','Lan','Jing','An')
+ROOTS = ('None','Metal','Wood','Water','Fire','Earth','Lightning','Ice','Wind','Space')
+SCHEMA = '''
+CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT NOT NULL, sex INTEGER NOT NULL,
+ birth INTEGER NOT NULL, death INTEGER, lifespan INTEGER NOT NULL,
+ mother INTEGER REFERENCES people(id), father INTEGER REFERENCES people(id),
+ root INTEGER NOT NULL, aptitude INTEGER NOT NULL, strength INTEGER NOT NULL,
+ comprehension INTEGER NOT NULL, ambition INTEGER NOT NULL, loyalty INTEGER NOT NULL,
+ bone INTEGER NOT NULL, physique INTEGER NOT NULL, realm INTEGER NOT NULL, progress INTEGER NOT NULL);
+CREATE INDEX mother_idx ON people(mother);
+CREATE INDEX father_idx ON people(father);
+CREATE TABLE events(id INTEGER PRIMARY KEY, year INTEGER NOT NULL, kind TEXT NOT NULL,
+ person INTEGER REFERENCES people(id), detail TEXT NOT NULL);
+CREATE INDEX event_person ON events(person,year);
+CREATE TABLE yearly(year INTEGER PRIMARY KEY, population INTEGER NOT NULL, births INTEGER NOT NULL,
+ deaths INTEGER NOT NULL, breakthroughs INTEGER NOT NULL, cultivators INTEGER NOT NULL);
+'''
+
+FEATURE_SCHEMAS = {
+    'regional_systems': (governance.SCHEMA,frontier.SCHEMA,herbalism.SCHEMA,alchemy.SCHEMA,
+                         expeditions.SCHEMA,community.SCHEMA,caravans.SCHEMA,observer.SCHEMA,climate.SCHEMA),
+    'institutional_systems': (sects.SCHEMA,clans.SCHEMA,bloodlines.SCHEMA,paths.SCHEMA,
+                              tribulations.SCHEMA,formations.SCHEMA,talismans.SCHEMA,rules.SCHEMA,visitors.SCHEMA,
+                              fauna.SCHEMA,projects.SCHEMA,bonds.SCHEMA,news.SCHEMA),
+    'land_systems': (watersheds.SCHEMA,agriculture.SCHEMA,finance.SCHEMA,workshops.SCHEMA,festivals.SCHEMA,
+                     schools.SCHEMA,guardianship.SCHEMA,appeals.SCHEMA,federations.SCHEMA,elections.SCHEMA),
+    'transport_systems': (roads.SCHEMA,guilds.SCHEMA,markets.SCHEMA,pilgrimages.SCHEMA,annals.SCHEMA,
+                          pensions.SCHEMA,rituals.SCHEMA,aspirations.SCHEMA,philosophies.SCHEMA,dao.SCHEMA),
+    'population_indexes': ('''
+        CREATE INDEX scheduled_natural_deaths ON people(birth + lifespan,id) WHERE death IS NULL;
+        CREATE INDEX archived_by_death ON people(death,id) WHERE death IS NOT NULL;
+        CREATE INDEX rooted_residents ON people(id) WHERE death IS NULL AND (root>0 OR physique>0);
+        CREATE INDEX living_by_realm ON people(realm,id) WHERE death IS NULL;
+    ''',),
+    'chronicle_eras': (eras.SCHEMA,ruins.SCHEMA,oaths.SCHEMA,relief.SCHEMA,libraries.SCHEMA,
+                       envoys.SCHEMA,tournaments.SCHEMA,household_transitions.SCHEMA,mentorship.SCHEMA,
+                       biographies.SCHEMA,mobility.SCHEMA,demography.SCHEMA,expertise.SCHEMA),
+    'political_systems': (blocs.SCHEMA,rivalries.SCHEMA,sect_councils.SCHEMA,league_accords.SCHEMA,
+                          sect_finance.SCHEMA),
+    'household_enterprise': (household_trades.SCHEMA,household_markets.SCHEMA,working_capital.SCHEMA,trade_fairs.SCHEMA),
+    'cultivation_depth': (meridians.SCHEMA,spirit_senses.SCHEMA,cultivation_disciplines.SCHEMA,spirit_wells.SCHEMA,
+                          technique_forms.SCHEMA,beast_bonds.SCHEMA),
+    'lineage_systems': (legacies.SCHEMA,dynasties.SCHEMA,soul_echoes.SCHEMA,secret_legacies.SCHEMA,
+                        clan_education.SCHEMA),
+    'regional_logistics': (river_trade.SCHEMA,grain_banks.SCHEMA,warehouses.SCHEMA,ferries.SCHEMA),
+    'civil_resilience': (civil_protection.SCHEMA,reconstruction.SCHEMA),
+    'household_evacuation': (evacuation.SCHEMA,),
+    'reconstruction_aid': (recovery_aid.SCHEMA,),
+    'hazard_planning': (hazard_planning.SCHEMA,),
+    'dryland_farming': (dryland_farming.SCHEMA,),
+    'sect_vaults': (sect_vaults.SCHEMA,),
+    'sect_instruction': (sect_instruction.SCHEMA,),
+    'sect_research': (sect_research.SCHEMA,),
+    'technique_history': (technique_history.SCHEMA,),
+    'gift_guidance': (gift_guidance.SCHEMA,),
+    'settlement_housing': (housing.SCHEMA,),
+    'grain_contracts': (grain_contracts.SCHEMA,),
+    'relocation_plans': (relocation.SCHEMA,),
+    'relocation_provisions': (journey_supplies.SCHEMA,),
+    'resettlement_awards': (resettlement.SCHEMA,),
+    'school_transfers': (school_transfers.SCHEMA,),
+    'teacher_recruitment': (teacher_recruitment.SCHEMA,),
+    'school_meals': (school_meals.SCHEMA,),
+    'guild_training_grants': (training_grants.SCHEMA,),
+    'apprentice_transfers': (apprentice_transfers.SCHEMA,),
+    'guild_credential_reviews': (credential_recognition.SCHEMA,),
+    'guild_workshop_projects': (workshop_sponsorship.SCHEMA,),
+    'workshop_requisitions': (workshop_procurement.SCHEMA,),
+    'workshop_custody': (workshop_succession.SCHEMA,),
+    'workshop_upgrades': (workshop_upgrades.SCHEMA,),
+}
+
+class World:
+    def __init__(self, filename):
+        self.db = sqlite3.connect(filename)
+        self.db.execute('PRAGMA foreign_keys=ON')
+        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA synchronous=NORMAL')
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone():
+            self.migrate()
+    def migrate(self):
+        version=int(self.meta('version'))
+        if version==4 and not self.pending_features():
+            return
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            version=int(self.meta('version'))
+            features=self.pending_features()
+            if version==4 and not features:
+                return
+            if version not in (1,2,3,4):
+                raise ValueError('Unsupported save version.')
+            schemas = [civilization.SCHEMA,cultivation.SCHEMA] if version<3 else []
+            if version==1:
+                schemas.insert(0,society.SCHEMA)
+                self.db.execute("INSERT OR IGNORE INTO meta VALUES('full_logging','0')")
+            if version<4:
+                schemas.extend((households.SCHEMA,education.SCHEMA,economy.SCHEMA,health.SCHEMA,artifacts.SCHEMA))
+            for feature in features:
+                schemas.extend(FEATURE_SCHEMAS[feature])
+            for schema in schemas:
+                for statement in schema.split(';'):
+                    if statement.strip():
+                        self.db.execute(statement)
+            if version<3:
+                civilization.install(self)
+            if version<4:
+                self.db.execute('''CREATE INDEX remembered_encounters ON decisions(actor,target,year DESC,id DESC)
+                    WHERE event IS NOT NULL''')
+                economy.install(self.db)
+            if 'regional_systems' in features:
+                governance.install(self.db,self.year)
+                herbalism.install(self.db)
+                climate.install(self.db,self.year)
+            if 'institutional_systems' in features:
+                sects.register(self.db,self.year)
+                clans.register(self.db,self.year)
+                bloodlines.install(self)
+                fauna.install(self)
+            if 'land_systems' in features:
+                watersheds.install(self)
+                agriculture.register(self,self.year)
+                finance.register(self.db,self.year)
+                workshops.register(self.db)
+                festivals.register(self.db,self.year)
+            if 'transport_systems' in features:
+                roads.register(self.db,self.year)
+                annals.install(self.db)
+                annals.index(self.db)
+            if 'chronicle_eras' in features:
+                eras.baseline(self.db,self.year)
+                demography.census(self.db,self.year)
+            if 'cultivation_depth' in features:
+                technique_forms.register(self,self.year)
+            self.db.executemany('INSERT INTO meta VALUES(?,\'1\')',((key,) for key in features))
+            self.db.execute("UPDATE meta SET value='4' WHERE key='version'")
+    def pending_features(self):
+        installed={key for key,value in self.db.execute('SELECT key,value FROM meta') if value=='1'}
+        return [key for key in FEATURE_SCHEMAS if key not in installed]
+    def close(self):
+        self.db.close()
+    def meta(self, key):
+        return self.db.execute('SELECT value FROM meta WHERE key=?',(key,)).fetchone()[0]
+    @property
+    def year(self): return int(self.meta('year'))
+    def initialize(self, population=1_000_000, seed=42, preset='mortals'):
+        if population < 1: raise ValueError('Population must be positive.')
+        if preset not in ('dawn','mortals','cultivation'): raise ValueError('Unknown preset.')
+        rng=random.Random(seed)
+        def rows():
+            for i in range(1,population+1):
+                age=rng.randrange(1,71); sex=rng.randrange(2)
+                root=rng.randrange(1,6) if rng.random()<.12 else 0
+                if root and rng.random()<.015: root=rng.randrange(6,len(ROOTS))
+                realm=1 if preset=='cultivation' and root and age>=16 and rng.random()<.35 else 0
+                yield (i,rng.choice(SURNAMES)+' '+rng.choice(GIVEN),sex,-age,None,rng.randrange(72,101)+realm*35,None,None,root,rng.randrange(101),rng.randrange(101),rng.randrange(101),rng.randrange(101),rng.randrange(101),int(rng.random()<.0001),int(rng.random()<.001),realm,0)
+        self.db.executescript(SCHEMA)
+        with self.db:
+            self.db.executemany('INSERT INTO meta VALUES(?,?)',[('year','0'),('seed',str(seed)),('preset',preset),('version','1')])
+            self.db.executemany('INSERT INTO people VALUES('+','.join('?'*18)+')',rows())
+            self.db.execute("INSERT INTO events(year,kind,detail) VALUES(0,'world_created',?)",(f'{population} founders; earlier ancestry unknown',))
+            self.snapshot(0,0,0,0)
+        self.migrate()
+    def snapshot(self,year,births,deaths,breakthroughs):
+        population,cultivators=self.db.execute('SELECT count(*),coalesce(sum(realm>0),0) FROM people WHERE death IS NULL').fetchone()
+        self.db.execute('INSERT INTO yearly VALUES(?,?,?,?,?,?)',(year,population,births,deaths,breakthroughs,cultivators))
+    def step(self,meter=None):
+        y=self.year+1
+        # Integer pseudo-random hashes are stable by entity, seed, and year.
+        salt=(int(self.meta('seed'))%1000003+y*7919)%1000003
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            if self.year != y-1:
+                raise ValueError('Another process advanced this world. Retry from the current year.')
+            news.receive(self.db,y)
+            governance.elect(self.db,y,int(self.meta('seed')))
+            benchmark.mark(meter,'civic seats and news')
+            civil_protection.service(self.db,y)
+            dryland_farming.prepare(self.db,y)
+            climate.step(self,y)
+            housing.sustain(self.db,y)
+            housing.complete(self.db,y)
+            roads.step(self,y)
+            watersheds.step(self.db,y)
+            ferries.step(self.db,y)
+            river_trade.maintain(self.db,y)
+            river_trade.arrive(self,y)
+            caravans.advance(self,y)
+            envoys.step(self,y)
+            agriculture.step(self,y)
+            fauna.grow(self,y)
+            fauna.wander(self,y)
+            benchmark.mark(meter,'weather, transport and land')
+            economy.prepare_harvest(self.db,y)
+            workshop_procurement.settle(self.db,y)
+            workshops.step(self.db,y)
+            markets.step(self.db,y)
+            workshop_procurement.request(self.db,y)
+            formations.wear_and_maintain(self.db,y)
+            grain_contracts.advance(self.db,y)
+            civilization.food_cycle(self.db,y,salt)
+            grain_banks.step(self.db,y)
+            grain_contracts.commission(self.db,y)
+            relief.step(self.db,y)
+            river_trade.build(self.db,y)
+            river_trade.dispatch(self.db,y)
+            warehouses.step(self.db,y)
+            benchmark.mark(meter,'industry and supplies')
+            dead=self.db.execute('INSERT INTO events(year,kind,person,detail) SELECT ?,\'death\',id,\'natural lifespan\' FROM people WHERE death IS NULL AND birth+lifespan<=? ORDER BY id',(y,y)).rowcount
+            self.db.execute('UPDATE people SET death=? WHERE death IS NULL AND birth+lifespan<=?',(y,y))
+            dead += civilization.famine(self.db,y,salt)
+            herbalism.gather(self.db,y,salt)
+            herbalism.prepare(self.db,y)
+            herbalism.treat(self.db,y)
+            dead += health.step(self.db,y,salt)
+            households.update_membership(self.db,y)
+            legacies.step(self.db,y)
+            guardianship.step(self.db,y)
+            benchmark.mark(meter,'health and mortality')
+            bloodlines.awaken(self.db,y)
+            cultivation.train(self.db,y,self.meta('preset'))
+            artifacts.train(self.db,y,self.meta('preset'))
+            alchemy.distribute(self.db,y,self.meta('preset'))
+            bloodlines.train(self.db,y,self.meta('preset'))
+            formations.train(self.db,y,self.meta('preset'))
+            visitors.apply_gifts(self.db,y,self.meta('preset'))
+            rituals.cultivate(self.db,y,self.meta('preset'))
+            meridians.step(self,y)
+            spirit_senses.step(self,y)
+            beast_bonds.step(self,y)
+            cultivation_disciplines.step(self,y)
+            spirit_wells.step(self,y)
+            breaks=tribulations.step(self,y)
+            bloodlines.deepen(self.db,y)
+            paths.step(self,y)
+            benchmark.mark(meter,'cultivation advancement')
+            household_transitions.step(self.db,y)
+            households.form_partnerships(self.db,y,salt)
+            households.pair_parents(self.db,y,salt)
+            last=self.db.execute('SELECT coalesce(max(id),0) FROM people').fetchone()[0]
+            # Inherited aptitude and root, with bounded variation and a rare mutation.
+            births=self.db.execute('''INSERT INTO people(name,sex,birth,death,lifespan,mother,father,root,aptitude,strength,comprehension,ambition,loyalty,bone,physique,realm,progress,home)
+            SELECT substr(m.name,1,instr(m.name,' ')-1)||' Child-'||p.mother||'-'||?, ((p.mother*31+p.father*17+?)%2),?,NULL,
+            72+((p.mother*37+p.father*19+?)%29),m.id,f.id,
+            CASE WHEN ((p.mother*101+p.father*59+?)%1000)<8 THEN 1+((p.mother+?)%9) WHEN ((p.mother*73+?)%2)=0 THEN m.root ELSE f.root END,
+            max(0,min(100,(m.aptitude+f.aptitude)/2+((p.mother*53+p.father*29+?)%31)-15)),
+            (m.strength+f.strength)/2,(m.comprehension+f.comprehension)/2,
+            ((p.mother*61+p.father*17+?)%101),((p.mother*41+p.father*23+?)%101),
+            CASE WHEN ((p.mother*137+p.father*97+?)%10000)<1 OR ((m.bone+f.bone)>0 AND (p.mother+?)%4=0) THEN 1 ELSE 0 END,
+            CASE WHEN ((p.mother*113+p.father*43+?)%1000)<1 OR ((m.physique+f.physique)>0 AND (p.father+?)%4=0) THEN 1 ELSE 0 END,0,0,m.home
+            FROM parents p JOIN people m ON m.id=p.mother JOIN people f ON f.id=p.father ORDER BY p.mother''',(y,salt,y,salt,salt,salt,salt,salt,salt,salt,salt,salt,salt,salt)).rowcount
+            self.db.execute("INSERT INTO events(year,kind,person,detail) SELECT ?,'birth',id,'recorded parents' FROM people WHERE id>?",(y,last))
+            households.register_births(self.db,last,y)
+            bloodlines.inherit(self,y,last)
+            households.migrate(self.db,y,salt)
+            civilization.migrate_residents(self.db,y,salt)
+            frontier.step(self,y)
+            mobility.settle(self.db,y)
+            evacuation.step(self.db,y)
+            resettlement.step(self.db,y)
+            relocation.step(self.db,y)
+            watersheds.install(self)
+            benchmark.mark(meter,'births and migration')
+            governance.relations(self.db,y)
+            household_markets.use(self.db,y)
+            education.progress(self.db,y)
+            schools.step(self,y)
+            benchmark.mark(meter,'schools')
+            education.recruit(self.db,y,salt)
+            training_grants.step(self.db,y)
+            benchmark.mark(meter,'apprenticeship matching')
+            economy.wages_and_tax(self.db,y)
+            aspirations.step(self,y)
+            libraries.step(self.db,y)
+            mentorship.step(self,y)
+            gift_guidance.step(self.db,y)
+            sect_instruction.step(self.db,y)
+            benchmark.mark(meter,'household wages and taxes')
+            sect_vaults.step(self.db,y)
+            cultivation.step(self,y,last)
+            sect_research.step(self,y)
+            technique_forms.register(self,y)
+            technique_forms.reviews(self,y)
+            artifacts.settle_ownership(self.db,y)
+            artifacts.commission(self,y)
+            alchemy.brew(self,y)
+            ruins.locate(self,y)
+            expeditions.step(self,y)
+            pilgrimages.step(self,y)
+            sects.step(self,y)
+            rivalries.step(self,y)
+            sect_finance.step(self.db,y)
+            sect_councils.step(self,y)
+            clans.step(self.db,y)
+            dynasties.step(self.db,y)
+            clan_education.step(self,y)
+            formations.commission(self.db,y)
+            talismans.write(self,y)
+            visitors.step(self,y)
+            reconstruction.step(self.db,y)
+            housing.commission(self.db,y)
+            projects.step(self.db,y)
+            hazard_planning.step(self.db,y)
+            civil_protection.build(self.db,y)
+            finance.step(self.db,y)
+            festivals.step(self,y)
+            federations.step(self.db,y)
+            league_accords.step(self,y)
+            blocs.step(self,y)
+            guilds.step(self.db,y)
+            workshop_sponsorship.step(self.db,y)
+            workshop_upgrades.step(self.db,y)
+            household_trades.step(self.db,y)
+            household_markets.step(self.db,y)
+            trade_fairs.step(self.db,y)
+            working_capital.step(self.db,y)
+            pensions.step(self.db,y)
+            mobility.post(self.db,y)
+            rituals.step(self,y)
+            philosophies.step(self,y)
+            dao.step(self,y)
+            tournaments.step(self,y)
+            roads.commission(self.db,y)
+            ferries.commission(self.db,y)
+            benchmark.mark(meter,'institutions and plans')
+            society.step(self,y)
+            oaths.step(self.db,y)
+            community.step(self.db,y)
+            caravans.launch(self.db,y)
+            news.step(self,y)
+            biographies.step(self.db,y)
+            soul_echoes.step(self,y)
+            secret_legacies.step(self,y)
+            expertise.step(self.db,y)
+            benchmark.mark(meter,'social behavior and trade')
+            economy.snapshot_balances(self.db,y)
+            workshops.snapshot_balances(self.db,y)
+            civilization.snapshot(self.db,y)
+            self.db.execute("UPDATE meta SET value=? WHERE key='year'",(str(y),))
+            self.snapshot(y,births,dead,breaks)
+            eras.step(self.db,y)
+            demography.step(self.db,y)
+            observer.evaluate(self.db,y)
+            benchmark.mark(meter,'records and watches')
+            annals.index(self.db)
+            benchmark.mark(meter,'public history index')
+        benchmark.mark(meter,'commit')
+        return births,dead,breaks
+    def stats(self):
+        row=self.db.execute('SELECT * FROM yearly ORDER BY year DESC LIMIT 1').fetchone()
+        total=self.db.execute('SELECT count(*) FROM people').fetchone()[0]
+        print(f'Year {row[0]:,} | Living: {row[1]:,} | Cultivators: {row[5]:,} | Archived deceased: {total-row[1]:,}')
+        print(f'Last year: {row[2]:,} births | {row[3]:,} deaths | {row[4]:,} breakthroughs')
+        lifetime=self.db.execute('SELECT sum(births),sum(deaths),sum(breakthroughs) FROM yearly').fetchone()
+        print(f'Lifetime: {lifetime[0]:,} births | {lifetime[1]:,} deaths | {lifetime[2]:,} breakthroughs')
+        social=self.db.execute('SELECT coalesce(sum(decisions),0),coalesce(sum(agreements),0),coalesce(sum(cooperation),0),coalesce(sum(betrayals),0),coalesce(sum(reconciliations),0) FROM social_yearly').fetchone()
+        print(f'Social lifetime: {social[0]:,} decisions | {social[1]:,} agreements | {social[2]:,} cooperative actions | {social[3]:,} betrayals | {social[4]:,} reconciliations')
+        for realm,n in self.db.execute('SELECT realm,count(*) FROM people WHERE death IS NULL GROUP BY realm'):
+            print(f'  {REALMS[realm]}: {n:,}')
+        towns, capacity, shortage = self.db.execute('''SELECT count(*),sum(capacity),
+            sum(shortage>0) FROM settlements''').fetchone()
+        print(f'Settlements: {towns:,} | carrying capacity: {capacity:,} | with food shortages: {shortage:,}')
+        print(f'Active households: {self.db.execute("SELECT count(*) FROM households WHERE dissolved IS NULL").fetchone()[0]:,}')
+    def person(self,pid):
+        cur=self.db.execute('SELECT * FROM people WHERE id=?',(pid,)); r=cur.fetchone()
+        if not r: print('No such person.'); return
+        for col,v in zip(cur.description,r):
+            if col[0]=='realm': v=REALMS[v]
+            elif col[0]=='root': v=ROOTS[v]
+            elif col[0]=='sex': v=('female','male')[v]
+            elif col[0]=='home' and v is not None:
+                v=f'#{v} '+self.db.execute('SELECT name FROM settlements WHERE id=?',(v,)).fetchone()[0]
+            print(f'{col[0]:15} {v if v is not None else "unknown / none"}')
+        age=(r[4] if r[4] is not None else self.year)-r[3]
+        print('Age:',age)
+        economy.inspect_person(self.db,pid,age)
+        households.inspect_person(self.db,pid)
+        health.inspect_person(self.db,pid)
+        artifacts.inspect_person(self.db,pid)
+        education.inspect_person(self.db,pid)
+        bloodlines.inspect_person(self.db,pid)
+        paths.inspect_person(self.db,pid)
+        schools.inspect_person(self.db,pid)
+        guardianship.inspect(self.db,pid)
+        pensions.person(self.db,pid)
+        philosophies.person(self.db,pid)
+        cultivation.inspect_person(self.db,pid)
+    def descendants(self,pid,depth=3):
+        genealogy.render(self.db,pid,'descendants',depth)
+    def ancestors(self,pid,depth=3):
+        genealogy.render(self.db,pid,'ancestors',depth)
+    def history(self,pid,limit=100):
+        for r in self.db.execute('''SELECT e.id,e.year,e.kind,e.detail FROM events e WHERE e.person=? OR e.id IN
+        (SELECT event FROM decisions WHERE target=? AND event IS NOT NULL) ORDER BY e.year DESC,e.id DESC LIMIT ?''',(pid,pid,limit)):
+            print(*r)
+    def event(self,eid):
+        row=self.db.execute('SELECT id,year,kind,person,detail FROM events WHERE id=?',(eid,)).fetchone()
+        if not row: print('No such event.'); return
+        print(f'Event #{row[0]} | Year {row[1]} | {row[2]} | Person #{row[3]} | {row[4]}')
+        decision=self.db.execute('SELECT id,actor,target,goal,action,scores,factors FROM decisions WHERE event=?',(eid,)).fetchone()
+        if decision:
+            print(f'Decision #{decision[0]}: #{decision[1]} -> #{decision[2]} | {decision[3]} | {decision[4]}')
+            print('Scores:',decision[5]); print('Factors:',decision[6])
+    def search(self,term,limit=30,offset=0):
+        for row in self.db.execute('SELECT id,name,birth,death,realm FROM people WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?',(f'%{term}%',limit,offset)):
+            print(f'#{row[0]} {row[1]} | born {row[2]} | {"alive" if row[3] is None else "died "+str(row[3])} | {REALMS[row[4]]}')
+    def social_stats(self):
+        for r in self.db.execute('SELECT * FROM social_yearly ORDER BY year DESC LIMIT 20'):
+            print(f'Year {r[0]}: {r[1]:,} decisions, {r[2]:,} agreements, {r[3]:,} cooperative actions, {r[4]:,} betrayals, {r[5]:,} reconciliations')
+    def social_events(self,kind,limit=30):
+        for r in self.db.execute('SELECT id,year,person,detail FROM events WHERE kind=? ORDER BY year DESC,id DESC LIMIT ?',(kind,limit)): print(*r)
+
+    def chronicle(self,args):
+        parser=argparse.ArgumentParser(prog='chronicle',add_help=False,exit_on_error=False)
+        parser.add_argument('text',nargs='?',default='')
+        parser.add_argument('--kind')
+        parser.add_argument('--from',dest='start',type=int,default=0)
+        parser.add_argument('--to',dest='end',type=int,default=self.year)
+        parser.add_argument('--person',type=int)
+        parser.add_argument('--page',type=int,default=1)
+        filters, extra=parser.parse_known_args(args)
+        if extra or filters.page<1 or filters.start>filters.end:
+            raise ValueError('Use chronicle [TEXT] [--kind KIND] [--from YEAR] [--to YEAR] [--person ID] [--page N]')
+        clauses=['e.year BETWEEN ? AND ?']
+        values=[filters.start,filters.end]
+        if filters.kind:
+            clauses.append('e.kind=?')
+            values.append(filters.kind)
+        if filters.text:
+            clauses.append('instr(lower(e.detail),lower(?))>0')
+            values.append(filters.text)
+        if filters.person is not None:
+            clauses.append('''(e.person=? OR e.id IN
+                (SELECT event FROM decisions WHERE target=? AND event IS NOT NULL))''')
+            values.extend((filters.person,filters.person))
+        values.append((filters.page-1)*30)
+        query='SELECT e.id,e.year,e.kind,e.person,e.detail FROM events e WHERE '
+        for row in self.db.execute(query+' AND '.join(clauses)+' ORDER BY e.year DESC,e.id DESC LIMIT 30 OFFSET ?',values):
+            print(f'#{row[0]} | year {row[1]} | {row[2]} | person {row[3] or "-"} | {row[4]}')
+
+EXPLORATION_COMMANDS = (
+    'map | settlement ID | economy SETTLEMENT_ID | health SETTLEMENT_ID | household ID\n'
+    'apprenticeships SETTLEMENT_ID [PAGE]\n'
+    'council SETTLEMENT_ID | frontier [SETTLEMENT_ID]\n'
+    'herbs SETTLEMENT_ID | alchemy [SECT_ID]\n'
+    'sites [SETTLEMENT_ID] | expeditions | expedition ID\n'
+    'cases [SETTLEMENT_ID] | caravans | caravan ID\n'
+    'watch | watch metrics | watch signals | advance-until WATCH_ID MAX_YEARS\n'
+    'climate SETTLEMENT_ID\n'
+    'defenses SETTLEMENT_ID\n'
+    'hazards SETTLEMENT_ID\n'
+    'dryland SETTLEMENT_ID\n'
+    'reconstruction SETTLEMENT_ID\n'
+    'recoveryaid SETTLEMENT_ID\n'
+    'evacuations SETTLEMENT_ID\n'
+    'sect ORGANIZATION_ID | clan ORGANIZATION_ID\n'
+    'bloodlines | lineage PERSON_ID MARK | paths [NAME]\n'
+    'tribulation PERSON_ID\n'
+    'formations SETTLEMENT_ID | talismans [SECT_ID]\n'
+    'visitors | visitor ID | settings | setting KEY [VALUE]\n'
+    'fauna SETTLEMENT_ID\n'
+    'buildings SETTLEMENT_ID\n'
+    'bonds PERSON_ID | news SETTLEMENT_ID [PAGE]\n'
+    'water SETTLEMENT_ID | farms SETTLEMENT_ID | finance SETTLEMENT_ID | workshops SETTLEMENT_ID\n'
+    'festivals SETTLEMENT_ID | schools SETTLEMENT_ID | care PERSON_ID\n'
+    'appeals [SETTLEMENT_ID]\n'
+    'leagues | league ID\n'
+    'elections SETTLEMENT_ID\n'
+    'roads SETTLEMENT_ID | guilds SETTLEMENT_ID | market SETTLEMENT_ID\n'
+    'audit [full] | export [DATASET PATH [FROM_YEAR] [TO_YEAR]] | backup PATH | compare PATH\n'
+    'journeys [PERSON_ID]\n'
+    'annals [TEXT] [--town ID] [--topic DOMAIN/ID] [--kind KIND] | annals-index [BATCHES]\n'
+    'profile [YEARS] | welfare SETTLEMENT_ID\n'
+    'rites [SETTLEMENT_ID]\n'
+    'aspirations PERSON_ID\n'
+    'philosophies [SETTLEMENT_ID]\n'
+    'dao PERSON_ID\n'
+    'eras | era ID | kinship FIRST_ID SECOND_ID [DEPTH] | household-history PERSON_ID\n'
+    'ruins | ruin ID\n'
+    'oaths PERSON_ID | people [NAME] [FILTERS] | towns [NAME] [FILTERS]\n'
+    'emergencies [SETTLEMENT_ID]\n'
+    'library SETTLEMENT_ID\n'
+    'envoys [SETTLEMENT_ID] | showcases | showcase ID | partnerships PERSON_ID\n'
+    'disciples PERSON_ID | life PERSON_ID | memorials [SETTLEMENT_ID] [PAGE]\n'
+    'moves PERSON_ID | migration SETTLEMENT_ID\n'
+    'demographics [world|town|pyramid|deaths]\n'
+    'expertise PERSON_ID | skilled SETTLEMENT_ID [PROFESSION]\n'
+    'atlas [terrain|league|pressure|water|ids] [X Y RADIUS]\n'
+    'blocs SETTLEMENT_ID | rivalries [SECT_ID] | sect-council SECT_ID | accords [LEAGUE_ID]\n'
+    'sect-treasury SECT_ID\n'
+    'sect-vault SECT_ID\n'
+    'sect-instruction SECT_ID\n'
+    'sect-research SECT_ID\n'
+    'home-trades SETTLEMENT_ID [HOUSEHOLD_ID] | household-goods HOUSEHOLD_ID | working-loans SETTLEMENT_ID\n'
+    'trade-fairs SETTLEMENT_ID\n'
+    'meridians PERSON_ID | senses PERSON_ID | regimen PERSON_ID | spirit-well SETTLEMENT_ID\n'
+    'technique-form TECHNIQUE_ID\n'
+    'spirit-companion PERSON_ID\n'
+    'estate PERSON_ID | dynasty CLAN_ID | past-life PERSON_ID | caches [SETTLEMENT_ID]\n'
+    'hall-study CLAN_ID\n'
+    'river-trade SETTLEMENT_ID | grain-bank SETTLEMENT_ID | warehouse SETTLEMENT_ID | ferries SETTLEMENT_ID\n'
+    'knowledge ID | plan ID | memories PERSON_ID OTHER_ID | techniques [PAGE] | technique ID\n'
+    'technique-search [NAME] [founder=ID] [affinity=N] [state=STATE] [page=N]\n'
+    'technique-history ID [PAGE]\n'
+    'gift-guidance PERSON_ID\n'
+    'housing SETTLEMENT_ID\n'
+    'relocation HOUSEHOLD_ID\n'
+    'resettlement SETTLEMENT_ID\n'
+    'school-transfers PERSON_ID\n'
+    'teaching-offers SETTLEMENT_ID\n'
+    'training-grants GUILD_ID\n'
+    'credential-reviews GUILD_ID\n'
+    'guild-workshops GUILD_ID\n'
+    'workshop-orders WORKSHOP_ID\n'
+    'workshop-custody WORKSHOP_ID\n'
+    'workshop-upgrades WORKSHOP_ID\n'
+    'grain-contracts SETTLEMENT_ID\n'
+    'artifacts [PAGE] | artifact ID\n'
+    'organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
+    '[--from YEAR] [--to YEAR] [--person ID] [--page N]'
+)
+
+def interactive(w):
+    print('MANDATE OF ETERNITY — v0.0.4 | world automatically saved')
+    menu='1 Stats | 2 Advance years | 3 Person | 4 Descendants | 5 Ancestors | 6 History | 7 Personality | 8 Relationships | 9 Decisions | 10 Social stats | 11 Search | 0 Quit'
+    print(menu)
+    print('Direct commands: stats | advance YEARS | person ID | descendants ID [DEPTH] | ancestors ID [DEPTH] | history ID | personality ID | relationships ID | decisions ID | social | events betrayal | event ID | search NAME [--page N] | logging on/off | quit')
+    print(EXPLORATION_COMMANDS)
+    w.stats()
+    while True:
+        try:
+            parts=shlex.split(input('> '))
+            if not parts: continue
+            cmd=parts[0].lower()
+            if cmd=='help': print(menu); print(EXPLORATION_COMMANDS); continue
+            if cmd in ('0','1','2','3','4','5','6','7','8','9','10','11'):
+                cmd={'0':'quit','1':'stats','2':'advance','3':'person','4':'descendants','5':'ancestors','6':'history','7':'personality','8':'relationships','9':'decisions','10':'social','11':'search'}[cmd]
+                parts=[cmd]+([input('Name: ')] if cmd=='search' else input('Years: ' if cmd=='advance' else 'Person ID: ').split() if cmd not in ('quit','stats','social') else [])
+            if cmd in ('quit','exit'): break
+            if cmd=='stats': w.stats()
+            elif cmd=='advance':
+                years=int(parts[1])
+                if not 0<years<=100000: raise ValueError('Use 1–100000 years.')
+                for i in range(years):
+                    w.step()
+                    if i%10==0 or i==years-1: print(f'Year {w.year:,}',flush=True)
+                w.stats()
+            elif cmd=='person': w.person(int(parts[1]))
+            elif cmd in ('descendants','ancestors'):
+                genealogy.render(w.db,int(parts[1]),cmd,int(parts[2]) if len(parts)>2 else 3,
+                                 int(parts[3]) if len(parts)>3 else None,int(parts[4]) if len(parts)>4 else 1)
+            elif cmd=='history': w.history(int(parts[1]),int(parts[2]) if len(parts)>2 else 100)
+            elif cmd=='personality': society.profile(w,int(parts[1]))
+            elif cmd=='relationships': society.relationships(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 30)
+            elif cmd=='decisions': society.decisions(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 20)
+            elif cmd=='memories': society.memories(w,int(parts[1]),int(parts[2]))
+            elif cmd=='social': w.social_stats()
+            elif cmd=='events': w.social_events(parts[1],int(parts[2]) if len(parts)>2 else 30)
+            elif cmd=='event': w.event(int(parts[1]))
+            elif cmd=='map': civilization.show_map(w.db)
+            elif cmd=='settlement': civilization.overview(w.db,int(parts[1]))
+            elif cmd=='economy': economy.inspect(w.db,int(parts[1]))
+            elif cmd=='health': health.inspect(w.db,int(parts[1]))
+            elif cmd=='household': households.inspect(w.db,int(parts[1]))
+            elif cmd=='council': governance.inspect(w.db,int(parts[1]))
+            elif cmd=='frontier': frontier.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='herbs': herbalism.inspect(w.db,int(parts[1]))
+            elif cmd=='alchemy': alchemy.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='sites': expeditions.show_sites(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='expeditions': expeditions.inspect(w.db)
+            elif cmd=='expedition': expeditions.inspect(w.db,int(parts[1]))
+            elif cmd=='cases': community.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='caravans': caravans.inspect(w.db)
+            elif cmd=='caravan': caravans.inspect(w.db,int(parts[1]))
+            elif cmd=='watch': observer.command(w,parts[1:])
+            elif cmd=='advance-until': observer.advance_until(w,int(parts[1]),int(parts[2]))
+            elif cmd=='climate': climate.inspect(w.db,int(parts[1]))
+            elif cmd=='defenses': civil_protection.inspect(w.db,int(parts[1]))
+            elif cmd=='hazards': hazard_planning.inspect(w.db,int(parts[1]))
+            elif cmd=='dryland': dryland_farming.inspect(w.db,int(parts[1]))
+            elif cmd=='reconstruction': reconstruction.inspect(w.db,int(parts[1]))
+            elif cmd=='recoveryaid': recovery_aid.inspect(w.db,int(parts[1]))
+            elif cmd=='evacuations': evacuation.inspect(w.db,int(parts[1]))
+            elif cmd=='sect': sects.inspect(w.db,int(parts[1]))
+            elif cmd=='clan': clans.inspect(w.db,int(parts[1]))
+            elif cmd=='bloodlines': bloodlines.catalog(w.db)
+            elif cmd=='lineage': bloodlines.trace(w.db,int(parts[1]),' '.join(parts[2:]))
+            elif cmd=='paths': paths.inspect(w.db,' '.join(parts[1:]) or None)
+            elif cmd=='tribulation': tribulations.inspect(w.db,int(parts[1]))
+            elif cmd=='formations': formations.inspect(w.db,int(parts[1]))
+            elif cmd=='talismans': talismans.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='visitors': visitors.inspect(w.db)
+            elif cmd=='fauna': fauna.inspect(w.db,int(parts[1]))
+            elif cmd=='buildings': projects.inspect(w.db,int(parts[1]))
+            elif cmd=='bonds': bonds.inspect(w.db,int(parts[1]))
+            elif cmd=='water': watersheds.inspect(w.db,int(parts[1]))
+            elif cmd=='farms': agriculture.inspect(w.db,int(parts[1]))
+            elif cmd=='finance': finance.inspect(w.db,int(parts[1]))
+            elif cmd=='workshops': workshops.inspect(w.db,int(parts[1]))
+            elif cmd=='festivals': festivals.inspect(w.db,int(parts[1]))
+            elif cmd=='schools': schools.inspect(w.db,int(parts[1]))
+            elif cmd=='care': guardianship.inspect(w.db,int(parts[1]))
+            elif cmd=='appeals': appeals.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='leagues': federations.inspect(w.db)
+            elif cmd=='league': federations.inspect(w.db,int(parts[1]))
+            elif cmd=='elections': elections.inspect(w.db,int(parts[1]))
+            elif cmd=='roads': roads.inspect(w.db,int(parts[1]))
+            elif cmd=='guilds': guilds.inspect(w.db,int(parts[1]))
+            elif cmd=='market': markets.inspect(w.db,int(parts[1]),w.year)
+            elif cmd=='audit': audit.inspect(w,parts[1:])
+            elif cmd=='export': reports.command(w,parts[1:])
+            elif cmd=='backup': checkpoints.backup(w,parts[1])
+            elif cmd=='compare': checkpoints.compare(w,parts[1])
+            elif cmd=='journeys': pilgrimages.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='annals': annals.command(w,parts[1:])
+            elif cmd=='annals-index': annals.backfill(w,int(parts[1]) if len(parts)>1 else 1)
+            elif cmd=='profile': benchmark.command(w,parts[1:])
+            elif cmd=='welfare': pensions.inspect(w.db,int(parts[1]))
+            elif cmd=='rites': rituals.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='aspirations': aspirations.inspect(w.db,int(parts[1]))
+            elif cmd=='philosophies': philosophies.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='dao': dao.inspect(w.db,int(parts[1]))
+            elif cmd=='eras': eras.inspect(w.db)
+            elif cmd=='era': eras.inspect(w.db,int(parts[1]))
+            elif cmd=='kinship':
+                genealogy.kinship(w.db,int(parts[1]),int(parts[2]),int(parts[3]) if len(parts)>3 else 5)
+            elif cmd=='household-history': genealogy.household_history(w.db,int(parts[1]))
+            elif cmd=='ruins': ruins.inspect(w.db)
+            elif cmd=='ruin': ruins.inspect(w.db,int(parts[1]))
+            elif cmd=='oaths': oaths.inspect(w.db,int(parts[1]))
+            elif cmd=='people': directory.people(w.db,w.year,parts[1:])
+            elif cmd=='towns': directory.towns(w.db,parts[1:])
+            elif cmd=='emergencies': relief.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='library': libraries.inspect(w.db,int(parts[1]))
+            elif cmd=='envoys': envoys.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='showcases': tournaments.inspect(w.db)
+            elif cmd=='showcase': tournaments.inspect(w.db,int(parts[1]))
+            elif cmd=='partnerships': household_transitions.inspect(w.db,int(parts[1]))
+            elif cmd=='disciples': mentorship.inspect(w.db,int(parts[1]))
+            elif cmd=='life': biographies.inspect(w.db,int(parts[1]))
+            elif cmd=='memorials': biographies.list_command(w.db,parts[1:])
+            elif cmd=='moves': mobility.history(w.db,int(parts[1]))
+            elif cmd=='migration': mobility.town(w.db,int(parts[1]),w.year)
+            elif cmd=='demographics': demography.command(w,parts[1:])
+            elif cmd=='expertise': expertise.inspect(w.db,int(parts[1]))
+            elif cmd=='skilled': expertise.leaders(w.db,int(parts[1]),parts[2] if len(parts)>2 else None)
+            elif cmd=='atlas': atlas.show(w.db,parts[1:])
+            elif cmd=='blocs': blocs.inspect(w.db,int(parts[1]))
+            elif cmd=='rivalries': rivalries.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='sect-council': sect_councils.inspect(w.db,int(parts[1]))
+            elif cmd=='accords': league_accords.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='sect-treasury': sect_finance.inspect(w.db,int(parts[1]))
+            elif cmd=='sect-vault': sect_vaults.inspect(w.db,int(parts[1]))
+            elif cmd=='sect-instruction': sect_instruction.inspect(w.db,int(parts[1]))
+            elif cmd=='sect-research': sect_research.inspect(w.db,int(parts[1]))
+            elif cmd=='home-trades': household_trades.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else None)
+            elif cmd=='household-goods': household_markets.inspect(w.db,int(parts[1]))
+            elif cmd=='working-loans': working_capital.inspect(w.db,int(parts[1]))
+            elif cmd=='trade-fairs': trade_fairs.inspect(w.db,int(parts[1]))
+            elif cmd=='meridians': meridians.inspect(w.db,int(parts[1]))
+            elif cmd=='senses': spirit_senses.inspect(w.db,int(parts[1]))
+            elif cmd=='gift-guidance': gift_guidance.inspect(w.db,int(parts[1]))
+            elif cmd=='housing': housing.inspect(w.db,int(parts[1]))
+            elif cmd=='relocation': relocation.inspect(w.db,int(parts[1]))
+            elif cmd=='resettlement': resettlement.inspect(w.db,int(parts[1]))
+            elif cmd=='school-transfers': school_transfers.inspect(w.db,int(parts[1]))
+            elif cmd=='teaching-offers': teacher_recruitment.inspect(w.db,int(parts[1]))
+            elif cmd=='training-grants': training_grants.inspect(w.db,int(parts[1]))
+            elif cmd=='credential-reviews': credential_recognition.inspect(w.db,int(parts[1]))
+            elif cmd=='guild-workshops': workshop_sponsorship.inspect(w.db,int(parts[1]))
+            elif cmd=='workshop-orders': workshop_procurement.inspect(w.db,int(parts[1]))
+            elif cmd=='workshop-custody': workshop_succession.inspect(w.db,int(parts[1]))
+            elif cmd=='workshop-upgrades': workshop_upgrades.inspect(w.db,int(parts[1]))
+            elif cmd=='regimen': cultivation_disciplines.inspect(w.db,int(parts[1]))
+            elif cmd=='spirit-well': spirit_wells.inspect(w.db,int(parts[1]))
+            elif cmd=='technique-form': technique_forms.inspect(w.db,int(parts[1]))
+            elif cmd=='spirit-companion': beast_bonds.inspect(w.db,int(parts[1]))
+            elif cmd=='estate': legacies.inspect(w.db,int(parts[1]))
+            elif cmd=='dynasty': dynasties.inspect(w.db,int(parts[1]))
+            elif cmd=='past-life': soul_echoes.inspect(w.db,int(parts[1]))
+            elif cmd=='caches': secret_legacies.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='hall-study': clan_education.inspect(w.db,int(parts[1]))
+            elif cmd=='river-trade': river_trade.inspect(w.db,int(parts[1]))
+            elif cmd=='grain-bank': grain_banks.inspect(w.db,int(parts[1]))
+            elif cmd=='grain-contracts': grain_contracts.inspect(w.db,int(parts[1]))
+            elif cmd=='warehouse': warehouses.inspect(w.db,int(parts[1]))
+            elif cmd=='ferries': ferries.inspect(w.db,int(parts[1]))
+            elif cmd=='news':
+                page=int(parts[2]) if len(parts)>2 else 1
+                if page<1: raise ValueError('Page must be positive.')
+                news.inspect(w.db,int(parts[1]),w.year,page)
+            elif cmd=='visitor': visitors.inspect(w.db,int(parts[1]))
+            elif cmd=='settings': rules.inspect(w.db)
+            elif cmd=='setting':
+                if len(parts)>2: rules.set_value(w,parts[1],int(parts[2]))
+                else: rules.inspect(w.db,parts[1])
+            elif cmd=='apprenticeships':
+                page=int(parts[2]) if len(parts)>2 else 1
+                if page<1: raise ValueError('Page must be positive.')
+                education.inspect(w.db,int(parts[1]),page)
+            elif cmd=='knowledge': cultivation.inspect_knowledge(w.db,int(parts[1]))
+            elif cmd=='plan': cultivation.inspect_person(w.db,int(parts[1]))
+            elif cmd=='technique': cultivation.print_techniques(w.db,int(parts[1]))
+            elif cmd=='technique-search': technique_history.print_search(w.db,parts[1:])
+            elif cmd=='technique-history': technique_history.inspect(w.db,int(parts[1]),w.year,int(parts[2]) if len(parts)>2 else 1)
+            elif cmd=='organization': cultivation.print_organizations(w.db,int(parts[1]))
+            elif cmd=='artifact': artifacts.inspect(w.db,int(parts[1]))
+            elif cmd in ('techniques','organizations','artifacts'):
+                page=int(parts[1]) if len(parts)>1 else 1
+                if page<1: raise ValueError('Page must be positive.')
+                if cmd=='techniques': cultivation.print_techniques(w.db,page=page)
+                elif cmd=='organizations': cultivation.print_organizations(w.db,page=page)
+                else: artifacts.inspect(w.db,page=page)
+            elif cmd=='chronicle': w.chronicle(parts[1:])
+            elif cmd=='search':
+                page=1
+                if '--page' in parts:
+                    j=parts.index('--page'); page=int(parts[j+1]); parts=parts[:j]
+                if page<1 or len(parts)<2: raise ValueError('Use search NAME [--page N]')
+                w.search(' '.join(parts[1:]),offset=(page-1)*30)
+            elif cmd=='logging':
+                if parts[1] not in ('on','off'): raise ValueError('Use logging on or logging off')
+                with w.db: w.db.execute("UPDATE meta SET value=? WHERE key='full_logging'",('1' if parts[1]=='on' else '0',))
+                print('Full decision logging:',parts[1])
+            else: print('Unknown command. Use help.')
+        except KeyboardInterrupt: print('\nInterrupted. Last committed year:',w.year)
+        except EOFError: break
+        except (ValueError,IndexError,AssertionError,argparse.ArgumentError) as e: print('Invalid command:',e)
+        except sqlite3.DatabaseError as e: print('Database operation failed:',e)
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('file')
+    start=p.add_mutually_exclusive_group()
+    start.add_argument('--new',action='store_true')
+    start.add_argument('--from-save',type=Path,help='Copy an existing save into FILE before opening it')
+    p.add_argument('--population',type=int,default=1_000_000)
+    p.add_argument('--seed',type=int,default=42)
+    p.add_argument('--preset',choices=['dawn','mortals','cultivation'],default='mortals')
+    p.add_argument('--advance',type=int,default=0)
+    p.add_argument('--batch',action='store_true')
+    p.add_argument('--profile',action='store_true',help='Report per-phase timing for batch advancement')
+    a=p.parse_args()
+    creating=a.new or a.from_save is not None
+    if not creating and not Path(a.file).is_file(): p.error('World not found. Use --new or --from-save.')
+    if a.advance<0: p.error('Advance must be nonnegative.')
+    if a.new and a.population<1: p.error('Population must be positive.')
+    if a.from_save is not None and not a.from_save.is_file(): p.error('Source save not found.')
+    try:
+        if a.new:
+            checkpoints.reserve(a.file)
+        elif a.from_save is not None:
+            checkpoints.branch(a.from_save,a.file)
+    except (ValueError,sqlite3.DatabaseError) as error:
+        p.error(str(error))
+    w=World(a.file)
+    try:
+        if a.new:
+            t=time.perf_counter(); w.initialize(a.population,a.seed,a.preset); print(f'Created world in {time.perf_counter()-t:.2f}s')
+        for _ in range(a.advance):
+            t=time.perf_counter()
+            meter=benchmark.StageMeter.start() if a.profile else None
+            b,d,r=w.step(meter)
+            print(f'Year {w.year}: {b:,} births, {d:,} deaths, {r:,} breakthroughs ({time.perf_counter()-t:.2f}s)',flush=True)
+            if meter:
+                benchmark.print_year(w.year,meter)
+        if a.batch: w.stats()
+        else: interactive(w)
+    finally: w.close()
+if __name__=='__main__': main()

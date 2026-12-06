@@ -1,0 +1,145 @@
+"""Wild herb populations, harvest stock, and settlement medicine."""
+
+from dataclasses import dataclass
+from random import Random
+
+from mandate_sim.world.civilization import record
+
+
+SCHEMA = """
+CREATE TABLE herb_patches(
+    settlement INTEGER NOT NULL REFERENCES settlements(id), herb TEXT NOT NULL,
+    wild INTEGER NOT NULL CHECK(wild>=0), capacity INTEGER NOT NULL CHECK(capacity>0),
+    stock INTEGER NOT NULL CHECK(stock>=0), PRIMARY KEY(settlement,herb)
+);
+CREATE TABLE herbal_years(
+    settlement INTEGER NOT NULL REFERENCES settlements(id), year INTEGER NOT NULL, herb TEXT NOT NULL,
+    gathered INTEGER NOT NULL, remaining INTEGER NOT NULL, stored INTEGER NOT NULL,
+    PRIMARY KEY(settlement,year,herb)
+);
+CREATE TABLE medicine_stock(
+    settlement INTEGER PRIMARY KEY REFERENCES settlements(id),
+    doses INTEGER NOT NULL DEFAULT 0 CHECK(doses>=0),
+    prepared INTEGER NOT NULL DEFAULT 0 CHECK(prepared>=0)
+);
+CREATE TABLE treatments(
+    episode INTEGER PRIMARY KEY REFERENCES illness_episodes(id), year INTEGER NOT NULL,
+    settlement INTEGER NOT NULL REFERENCES settlements(id), healer INTEGER REFERENCES people(id)
+);
+CREATE INDEX treatments_by_settlement ON treatments(settlement,year);
+"""
+
+
+@dataclass(frozen=True)
+class Herb:
+    name: str
+    terrain: tuple
+    recovery: int
+    spiritual: bool = False
+
+
+HERBS = (
+    Herb('silverleaf',('forest','river valley','grassland'),19),
+    Herb('red reed',('wetland','river valley'),23),
+    Herb('cloud moss',('highland','forest'),14,True),
+)
+
+
+def register(db, sid, terrain, qi, capacity):
+    for herb in HERBS:
+        potential=capacity//(5 if terrain in herb.terrain else 28)
+        if herb.spiritual:
+            potential=potential*max(15,qi)//100
+        if potential:
+            db.execute('INSERT INTO herb_patches VALUES(?,?,?,?,0)',
+                       (sid,herb.name,max(1,potential*2//3),potential))
+    db.execute('INSERT INTO medicine_stock(settlement) VALUES(?)',(sid,))
+
+
+def install(db):
+    for row in db.execute('SELECT id,terrain,qi,capacity FROM settlements ORDER BY id').fetchall():
+        register(db,*row)
+
+
+def gather(db, year, salt):
+    rng=Random(salt ^ 39243943)
+    herbs={herb.name:herb for herb in HERBS}
+    for sid,kind,wild,capacity,stock,workers,shortage in db.execute('''SELECT
+            p.settlement,p.herb,p.wild,p.capacity,p.stock,i.healers,s.shortage
+        FROM herb_patches p JOIN harvest_inputs i ON i.settlement=p.settlement
+        JOIN settlements s ON s.id=p.settlement ORDER BY p.settlement,p.herb''').fetchall():
+        descriptor=herbs[kind]
+        growth=(capacity-wild)*descriptor.recovery//100 + rng.randrange(3)
+        wild=min(capacity,wild+growth)
+        # Harvest less while the patch recovers. Severe shortages pull workers
+        # away from routine gathering and leave medicines harder to prepare.
+        sustainable=wild*(1 if wild*5<capacity*2 else 3)//10
+        gathered=min(sustainable,workers*(1 if shortage else 3),max(0,capacity-stock))
+        remaining=wild-gathered
+        stored=max(0,stock-stock//12)+gathered
+        db.execute('UPDATE herb_patches SET wild=?,stock=? WHERE settlement=? AND herb=?',
+                   (remaining,stored,sid,kind))
+        db.execute('INSERT INTO herbal_years VALUES(?,?,?,?,?,?)',
+                   (sid,year,kind,gathered,remaining,stored))
+
+
+def prepare(db, year):
+    for sid,healers,policy,doses,facility in db.execute('''SELECT h.settlement,h.healers,c.policy,m.doses,
+            coalesce(f.condition,0)
+            FROM harvest_inputs h JOIN councils c ON c.settlement=h.settlement
+            JOIN medicine_stock m ON m.settlement=h.settlement
+            LEFT JOIN civic_facilities f ON f.settlement=h.settlement AND f.building='Dispensary' AND f.closed IS NULL
+            WHERE h.healers>0 ORDER BY h.settlement''').fetchall():
+        limit=max(0,healers*(3 if policy=='clinics' else 2)+healers*facility//60-doses)
+        if not limit:
+            continue
+        made=0
+        for herb,stock in db.execute('''SELECT herb,stock FROM herb_patches
+                WHERE settlement=? AND herb IN ('silverleaf','red reed') AND stock>=2
+                ORDER BY stock DESC,herb''',(sid,)).fetchall():
+            units=min(stock//2,limit-made)
+            db.execute('UPDATE herb_patches SET stock=stock-? WHERE settlement=? AND herb=?',
+                       (2*units,sid,herb))
+            made+=units
+            if made==limit:
+                break
+        db.execute('UPDATE medicine_stock SET doses=doses+?,prepared=prepared+? WHERE settlement=?',
+                   (made,made,sid))
+        if made>=max(12,healers//2) and policy=='clinics':
+            record(db,year,'medicine_prepared',None,f'Settlement #{sid} stockpiled {made} doses')
+
+
+def treat(db, year):
+    for sid,doses,healers in db.execute('''SELECT m.settlement,m.doses,h.healers FROM medicine_stock m
+        JOIN harvest_inputs h ON h.settlement=m.settlement WHERE m.doses>0 AND h.healers>0
+        AND EXISTS (SELECT 1 FROM illness_episodes e JOIN people p ON p.id=e.person
+            WHERE e.resolved IS NULL AND p.home=m.settlement AND p.death IS NULL)
+        ORDER BY m.settlement''').fetchall():
+        staff=db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
+            WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 20 AND 70 AND f.profession='healer'
+            AND NOT EXISTS (SELECT 1 FROM illness_episodes e WHERE e.person=p.id AND e.resolved IS NULL)
+            ORDER BY f.qualified DESC,p.comprehension DESC,p.id LIMIT 8''',(sid,year)).fetchall()
+        if not staff:
+            continue
+        patients=db.execute('''SELECT e.id FROM illness_episodes e JOIN people p ON p.id=e.person
+            WHERE p.home=? AND p.death IS NULL AND e.resolved IS NULL
+              AND NOT EXISTS (SELECT 1 FROM treatments t WHERE t.episode=e.id)
+            ORDER BY CASE WHEN ?-p.birth<8 OR ?-p.birth>65 THEN 0 ELSE 1 END,
+                     p.realm,e.began,e.id LIMIT ?''',(sid,year,year,min(doses,healers*3))).fetchall()
+        db.executemany('INSERT INTO treatments VALUES(?,?,?,?)',
+                       ((episode,year,sid,staff[index%len(staff)][0]) for index,(episode,) in enumerate(patients)))
+        db.execute('UPDATE medicine_stock SET doses=doses-? WHERE settlement=?',(len(patients),sid))
+
+
+def inspect(db, sid):
+    row=db.execute('SELECT doses,prepared FROM medicine_stock WHERE settlement=?',(sid,)).fetchone()
+    if row is None:
+        print('No such settlement.')
+        return
+    print(f'Medicine doses available {row[0]:,} | lifetime doses prepared {row[1]:,}')
+    for herb,wild,capacity,stock in db.execute('''SELECT herb,wild,capacity,stock FROM herb_patches
+        WHERE settlement=? ORDER BY herb''',(sid,)):
+        print(f'{herb} | wild {wild:,}/{capacity:,} | stored {stock:,}')
+    for year,treated in db.execute('''SELECT year,count(*) FROM treatments WHERE settlement=?
+        GROUP BY year ORDER BY year DESC LIMIT 10''',(sid,)):
+        print(f'Year {year} | {treated:,} treated')

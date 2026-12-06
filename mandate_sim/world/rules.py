@@ -1,0 +1,71 @@
+"""Typed, recorded world settings for simulation tuning."""
+
+from dataclasses import dataclass
+
+
+SCHEMA = """
+CREATE TABLE world_settings(
+    key TEXT PRIMARY KEY, value INTEGER NOT NULL, changed INTEGER NOT NULL
+);
+CREATE TABLE setting_changes(
+    id INTEGER PRIMARY KEY, key TEXT NOT NULL, year INTEGER NOT NULL,
+    before_value INTEGER NOT NULL, after_value INTEGER NOT NULL
+);
+CREATE INDEX setting_history ON setting_changes(key,year,id);
+"""
+
+
+@dataclass(frozen=True)
+class Setting:
+    default: int
+    minimum: int
+    maximum: int
+    description: str
+
+
+SETTINGS={
+    'birth-rate':Setting(100,0,180,'percentage of the local household birth quota'),
+    'realm-lifespan':Setting(35,0,150,'lifespan years added per realm level at breakthrough'),
+    'visitor-rate':Setting(100,0,400,'percentage of the base upper-realm visitor frequency'),
+    'expedition-rate':Setting(100,0,200,'percentage of normal sect expedition participation'),
+    'frontier-enabled':Setting(1,0,1,'whether surveyed sites may become settlements'),
+    'social-cohort-years':Setting(20,5,120,'interval between routine adult social evaluations'),
+    'planning-slots':Setting(20,0,120,'number of concurrent personal plans selected per settlement'),
+}
+
+
+def get(db, key):
+    row=db.execute('SELECT value FROM world_settings WHERE key=?',(key,)).fetchone()
+    return row[0] if row else SETTINGS[key].default
+
+
+def set_value(world, key, value):
+    descriptor=SETTINGS.get(key)
+    if descriptor is None:
+        raise ValueError('Unknown world setting. Use settings to list supported values.')
+    if not descriptor.minimum<=value<=descriptor.maximum:
+        raise ValueError(f'{key} accepts {descriptor.minimum} to {descriptor.maximum}.')
+    with world.db:
+        world.db.execute('BEGIN IMMEDIATE')
+        previous=get(world.db,key)
+        if previous==value:
+            print(f'{key} is already {value}.')
+            return
+        year=world.year
+        world.db.execute('''INSERT INTO world_settings VALUES(?,?,?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value,changed=excluded.changed''',(key,value,year))
+        world.db.execute('''INSERT INTO setting_changes(key,year,before_value,after_value)
+            VALUES(?,?,?,?)''',(key,year,previous,value))
+        print(f'{key} changed from {previous} to {value}. Effective next annual step.')
+
+
+def inspect(db, key=None):
+    if key is not None and key not in SETTINGS:
+        raise ValueError('Unknown world setting.')
+    for name,rule in SETTINGS.items():
+        if key is None or key==name:
+            print(f'{name}: {get(db,name)} ({rule.minimum}–{rule.maximum}) | {rule.description}')
+    if key is not None:
+        for year,before,after in db.execute('''SELECT year,before_value,after_value FROM setting_changes
+            WHERE key=? ORDER BY id DESC LIMIT 15''',(key,)):
+            print(f'  Year {year} | {before} -> {after}')
