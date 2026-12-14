@@ -1,6 +1,6 @@
 # Mandate of Eternity — development roadmap
 
-Confirmed direction: AI-led development; single world; one million starting individuals by default, configurable toward 10M+ and beyond as benchmarked; individual records for all, including the deceased; variable simulation detail. Three world presets (dawn, mortals, cultivation); normal cultivation requires roots but alternative paths planned; standard realms and discoverable alternatives; hereditary gifts with mutation; configurable lifespans; significant-event logging with optional full logging; observer CLI and future god mode. Upper realm remains abstract, with configurable rare visitors. GUI and direct character control deferred. Offline gameplay. Final language selected by benchmarking.
+Confirmed direction: AI-led development; observer-first, single-world simulation; 10,000 starting individuals by default, configurable toward millions as performance work permits; individual records for all, including the deceased; variable simulation detail. Three world presets (dawn, mortals, cultivation); normal cultivation requires roots but alternative paths planned; standard realms and discoverable alternatives; hereditary gifts with mutation; configurable lifespans; significant-event logging with optional full logging; observer CLI and future god mode. Upper realm remains abstract, with configurable rare visitors. GUI and direct character control deferred. Offline gameplay. Python and SQLite are the current production foundation.
 
 ## Implemented prototype slices
 - v0.0.1: individual population, basic stats, ancestry, descendants, annual cultivation and population, persistence.
@@ -20,7 +20,7 @@ Confirmed direction: AI-led development; single world; one million starting indi
 6. Economy, resources, professions, spiritual ecology, artifacts, alchemy, formations and talismans.
 7. Cultures, religions, civilizations, political development, historical ruins, inheritances, reincarnation, ascension and upper-realm visitors.
 8. Observer tooling: complete paginated family trees, historical searches, aggregate/individual counters, watchlists, condition-based advancement, exports, optional world edits, snapshots and save branching.
-9. Scale and reliability: event scheduling, profiling, compiled-engine comparison, deterministic replay, save migration, multi-million and long-history benchmarks; no assumed performance targets.
+9. Scale and reliability: deepen the persisted event scheduler, deterministic replay, save migration, and multi-million and long-history benchmarks; no assumed performance targets.
 10. Later: direct character control and graphical interface.
 
 Every milestone must ship with executable tests and documented limitations. Never claim an unimplemented feature is complete. Maintain one authoritative world state and separate in-world beliefs from observer knowledge.

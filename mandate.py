@@ -126,6 +126,52 @@ from mandate_sim.economy import grain_banks
 from mandate_sim.economy import grain_contracts
 from mandate_sim.economy import warehouses
 from mandate_sim.economy import ferries
+from mandate_sim.runtime import scheduler, tasks
+from mandate_sim.runtime.registry import Registry, Query
+from mandate_sim.world import fields
+from mandate_sim.economy import production, services
+from mandate_sim import research
+from mandate_sim.institutions import lectures
+from mandate_sim.society import beliefs
+from mandate_sim.cultivation import foundations, inner_life, composites, obligations, imprints, continuity
+
+DOMAINS = Registry()
+DOMAINS.register(
+    actions={name: foundations.resolve for name in foundations.PRACTICES},
+    events={'reserve_payment': obligations.payment},
+    queries=(
+        Query('imprints', 'SITE', imprints.inspect),
+        Query('support', 'PERSON', obligations.inspect),
+        Query('composites', 'PERSON', composites.inspect),
+        Query('foundation', 'PERSON', foundations.inspect, False),
+        Query('heart', 'PERSON', inner_life.inspect),
+        Query('work', 'PERSON', tasks.inspect),
+    ),
+)
+DOMAINS.register(
+    actions={'produce service': production.resolve, 'give lecture': lectures.resolve,
+             'renew anchor': continuity.renew},
+    events={'field_change': fields.notify},
+    queries=(
+        Query('anchors', 'PERSON', continuity.inspect),
+        Query('karma', 'PERSON', continuity.relations),
+        Query('beliefs', 'PERSON', beliefs.inspect),
+        Query('lecture', 'WORK', lectures.inspect),
+        Query('curriculum', 'SECT', lectures.curriculum),
+        Query('services', 'SITE', services.inspect),
+        Query('strains', 'SITE', services.strains),
+        Query('construct', 'ID', services.machine),
+        Query('field', 'SITE', fields.inspect),
+        Query('profession', 'PERSON', production.inspect),
+        Query('lot', 'LOT', production.lot_info),
+        Query('design', 'DESIGN', production.design_info),
+        Query('research', 'PROJECT', research.inspect),
+    ),
+)
+WORK_ACTIONS = DOMAINS.actions
+WORK_ACTIONS['study imprint'] = imprints.resolve
+WORK_ACTIONS.update({'combine arts': composites.resolve, 'codify art': composites.codify})
+WORK_ACTIONS.update({'reflection': inner_life.resolve, 'desperate cultivation': inner_life.resolve})
 import shlex
 from pathlib import Path
 
@@ -208,6 +254,22 @@ FEATURE_SCHEMAS = {
     'civic_repair_decisions': (civic_repair_priority.SCHEMA,),
     'civic_repair_aid': (civic_repair_aid.SCHEMA,),
     'freight_road_priorities': (freight_road_priority.SCHEMA,),
+    'event_scheduler': (scheduler.SCHEMA,),
+    'recurring_event_scheduler': (scheduler.RECURRING_SCHEMA,),
+    'causal_scheduling': (scheduler.CAUSAL_SCHEMA,),
+    'versioned_work': (tasks.SCHEMA,),
+    'foundation_structures': (foundations.SCHEMA,),
+    'inner_life': (inner_life.SCHEMA,),
+    'spiritual_support': (obligations.SCHEMA,),
+    'trial_imprints': (imprints.SCHEMA,),
+    'field_accounting': (fields.SCHEMA,),
+    'production_networks': (production.SCHEMA,),
+    'interdisciplinary_research': (research.SCHEMA,),
+    'spiritual_continuity': (continuity.SCHEMA,),
+    'scoped_beliefs': (beliefs.SCHEMA,),
+    'sect_curricula': (lectures.SCHEMA,),
+    'local_services': (services.SCHEMA,),
+    'composite_arts': (composites.SCHEMA,),
 }
 
 class World:
@@ -272,6 +334,16 @@ class World:
                 demography.census(self.db,self.year)
             if 'cultivation_depth' in features:
                 technique_forms.register(self,self.year)
+            if 'field_accounting' in features:
+                fields.register(self.db,self.year)
+            if 'production_networks' in features:
+                production.install(self.db,self.year)
+            if 'event_scheduler' in features:
+                if self.db.execute("SELECT 1 FROM meta WHERE key='day_tick'").fetchone() is None:
+                    self.db.execute("INSERT INTO meta(key,value) VALUES('day_tick',?)",(str(self.year*scheduler.DAYS_PER_YEAR),))
+                scheduler.backfill_natural_deaths(self.db,int(self.meta('day_tick')))
+            if 'recurring_event_scheduler' in features:
+                scheduler.install_recurring(self.db)
             self.db.executemany('INSERT INTO meta VALUES(?,\'1\')',((key,) for key in features))
             self.db.execute("UPDATE meta SET value='4' WHERE key='version'")
     def pending_features(self):
@@ -283,24 +355,54 @@ class World:
         return self.db.execute('SELECT value FROM meta WHERE key=?',(key,)).fetchone()[0]
     @property
     def year(self): return int(self.meta('year'))
-    def initialize(self, population=1_000_000, seed=42, preset='mortals'):
+    @property
+    def day_tick(self):
+        row=self.db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
+        return int(row[0]) if row else self.year*scheduler.DAYS_PER_YEAR
+    def initialize(self, population=10_000, seed=42, preset='mortals', root_frequency=3):
         if population < 1: raise ValueError('Population must be positive.')
         if preset not in ('dawn','mortals','cultivation'): raise ValueError('Unknown preset.')
+        if not 0<=root_frequency<=100: raise ValueError('Root frequency must be from 0 through 100 percent.')
         rng=random.Random(seed)
         def rows():
             for i in range(1,population+1):
                 age=rng.randrange(1,71); sex=rng.randrange(2)
-                root=rng.randrange(1,6) if rng.random()<.12 else 0
+                root=rng.randrange(1,6) if rng.random()<root_frequency/100 else 0
                 if root and rng.random()<.015: root=rng.randrange(6,len(ROOTS))
                 realm=1 if preset=='cultivation' and root and age>=16 and rng.random()<.35 else 0
                 yield (i,rng.choice(SURNAMES)+' '+rng.choice(GIVEN),sex,-age,None,rng.randrange(72,101)+realm*35,None,None,root,rng.randrange(101),rng.randrange(101),rng.randrange(101),rng.randrange(101),rng.randrange(101),int(rng.random()<.0001),int(rng.random()<.001),realm,0)
         self.db.executescript(SCHEMA)
         with self.db:
-            self.db.executemany('INSERT INTO meta VALUES(?,?)',[('year','0'),('seed',str(seed)),('preset',preset),('version','1')])
+            self.db.executemany('INSERT INTO meta VALUES(?,?)',[('year','0'),('day_tick','0'),('seed',str(seed)),('preset',preset),('root_frequency',str(root_frequency)),('version','1')])
             self.db.executemany('INSERT INTO people VALUES('+','.join('?'*18)+')',rows())
             self.db.execute("INSERT INTO events(year,kind,detail) VALUES(0,'world_created',?)",(f'{population} founders; earlier ancestry unknown',))
             self.snapshot(0,0,0,0)
         self.migrate()
+    @staticmethod
+    def _natural_death(db,event):
+        person_id=int(event.payload.get('person_id') or event.subject_id or 0)
+        if person_id<1:
+            raise ValueError('Natural-death event has no valid person id.')
+        person=db.execute('SELECT birth,lifespan,death FROM people WHERE id=?',(person_id,)).fetchone()
+        if person is None or person[2] is not None:
+            return
+        deadline_year=int(person[0])+int(person[1])
+        deadline_tick=deadline_year*scheduler.DAYS_PER_YEAR
+        if deadline_tick>event.due_tick:
+            scheduler.schedule(
+                db,due_tick=deadline_tick,kind='natural_death',subject_type='person',subject_id=person_id,
+                payload={'person_id':person_id,'lifespan_deadline':deadline_tick},
+                dedupe_key=f'natural-death:{person_id}:{deadline_tick}',created_tick=event.due_tick,
+            )
+            return
+        if db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL',(deadline_year,person_id)).rowcount:
+            db.execute("INSERT INTO events(year,kind,person,detail) VALUES(?,'death',?,'natural lifespan')",(deadline_year,person_id))
+    def scheduler_stats(self):
+        counts=scheduler.summary(self.db)
+        print(f'World clock: year {self.year:,} | absolute day tick {self.day_tick:,}')
+        print('Scheduled events: '+', '.join(f'{key} {value:,}' for key,value in counts.items()))
+        for event in scheduler.pending(self.db,limit=10):
+            print(f'  #{event.id} tick {event.due_tick:,} phase {event.phase} {event.kind} {event.subject_type or "-"}#{event.subject_id or "-"}')
     def snapshot(self,year,births,deaths,breakthroughs):
         population,cultivators=self.db.execute('SELECT count(*),coalesce(sum(realm>0),0) FROM people WHERE death IS NULL').fetchone()
         self.db.execute('INSERT INTO yearly VALUES(?,?,?,?,?,?)',(year,population,births,deaths,breakthroughs,cultivators))
@@ -313,11 +415,14 @@ class World:
             if self.year != y-1:
                 raise ValueError('Another process advanced this world. Retry from the current year.')
             news.receive(self.db,y)
+            beliefs.delivered(self.db,y)
+            beliefs.share(self,y)
             governance.elect(self.db,y,int(self.meta('seed')))
             benchmark.mark(meter,'civic seats and news')
             civil_protection.service(self.db,y)
             dryland_farming.prepare(self.db,y)
             climate.step(self,y)
+            imprints.erode(self.db,y)
             housing.sustain(self.db,y)
             housing.complete(self.db,y)
             roads.step(self,y)
@@ -346,8 +451,14 @@ class World:
             river_trade.dispatch(self.db,y)
             warehouses.step(self.db,y)
             benchmark.mark(meter,'industry and supplies')
-            dead=self.db.execute('INSERT INTO events(year,kind,person,detail) SELECT ?,\'death\',id,\'natural lifespan\' FROM people WHERE death IS NULL AND birth+lifespan<=? ORDER BY id',(y,y)).rowcount
-            self.db.execute('UPDATE people SET death=? WHERE death IS NULL AND birth+lifespan<=?',(y,y))
+            current_tick=self.day_tick
+            through_tick=scheduler.year_tick(y)
+            events_before=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]
+            processed,failed=scheduler.drain(
+                self.db,through_tick=through_tick,handlers={'natural_death':self._natural_death, **DOMAINS.events}
+            )
+            dead=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]-events_before
+            scheduler.record_run(self.db,current_tick,through_tick,processed,failed)
             dead += civilization.famine(self.db,y,salt)
             herbalism.gather(self.db,y,salt)
             herbalism.prepare(self.db,y)
@@ -357,6 +468,7 @@ class World:
             legacies.step(self.db,y)
             guardianship.step(self.db,y)
             benchmark.mark(meter,'health and mortality')
+            foundations.begin(self,y)
             bloodlines.awaken(self.db,y)
             cultivation.train(self.db,y,self.meta('preset'))
             artifacts.train(self.db,y,self.meta('preset'))
@@ -370,7 +482,9 @@ class World:
             beast_bonds.step(self,y)
             cultivation_disciplines.step(self,y)
             spirit_wells.step(self,y)
+            foundations.apply_output(self.db)
             breaks=tribulations.step(self,y)
+            foundations.after_trials(self,y)
             bloodlines.deepen(self.db,y)
             paths.step(self,y)
             benchmark.mark(meter,'cultivation advancement')
@@ -390,11 +504,19 @@ class World:
             CASE WHEN ((p.mother*113+p.father*43+?)%1000)<1 OR ((m.physique+f.physique)>0 AND (p.father+?)%4=0) THEN 1 ELSE 0 END,0,0,m.home
             FROM parents p JOIN people m ON m.id=p.mother JOIN people f ON f.id=p.father ORDER BY p.mother''',(y,salt,y,salt,salt,salt,salt,salt,salt,salt,salt,salt,salt,salt)).rowcount
             self.db.execute("INSERT INTO events(year,kind,person,detail) SELECT ?,'birth',id,'recorded parents' FROM people WHERE id>?",(y,last))
+            scheduler.schedule_natural_deaths(
+                self.db,
+                ((person_id,due_year) for person_id,due_year in self.db.execute(
+                    'SELECT id,birth+lifespan FROM people WHERE id>? ORDER BY id',(last,)
+                )),
+                through_tick,
+            )
             households.register_births(self.db,last,y)
             bloodlines.inherit(self,y,last)
             households.migrate(self.db,y,salt)
             civilization.migrate_residents(self.db,y,salt)
             frontier.step(self,y)
+            fields.register(self.db,y)
             mobility.settle(self.db,y)
             evacuation.step(self.db,y)
             resettlement.step(self.db,y)
@@ -468,16 +590,37 @@ class World:
             oaths.step(self.db,y)
             community.step(self.db,y)
             caravans.launch(self.db,y)
+            beliefs.publish_deaths(self.db,y)
             news.step(self,y)
             biographies.step(self.db,y)
             soul_echoes.step(self,y)
+            continuity.step(self.db,y)
             secret_legacies.step(self,y)
             expertise.step(self.db,y)
             benchmark.mark(meter,'social behavior and trade')
+            tasks.reconcile(self.db,through_tick)
+            obligations.reconcile(self.db,y)
+            obligations.plan(self.db,y)
+            lectures.reconcile(self.db,y)
+            research.review(self.db,y)
+            research.found_projects(self.db,y)
+            production.reconcile(self.db,y)
+            services.allocate(self,y)
+            production.research(self.db,y)
+            production.teach(self.db,y)
+            fields.settle(self.db,y)
+            inner_life.plan(self,y)
+            continuity.plan(self.db,y)
+            foundations.plan(self,y)
+            imprints.plan(self,y)
+            composites.plan(self,y)
+            lectures.plan(self.db,y)
+            production.plan(self.db,y)
             economy.snapshot_balances(self.db,y)
             workshops.snapshot_balances(self.db,y)
             civilization.snapshot(self.db,y)
             self.db.execute("UPDATE meta SET value=? WHERE key='year'",(str(y),))
+            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'",(str(through_tick),))
             self.snapshot(y,births,dead,breaks)
             eras.step(self.db,y)
             demography.step(self.db,y)
@@ -658,7 +801,7 @@ EXPLORATION_COMMANDS = (
     'guild-tools GUILD_ID\n'
     'grain-contracts SETTLEMENT_ID\n'
     'artifacts [PAGE] | artifact ID\n'
-    'organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
+    'queries | imprints SITE [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
     '[--from YEAR] [--to YEAR] [--person ID] [--page N]'
 )
 
@@ -666,7 +809,7 @@ def interactive(w):
     print('MANDATE OF ETERNITY — v0.0.4 | world automatically saved')
     menu='1 Stats | 2 Advance years | 3 Person | 4 Descendants | 5 Ancestors | 6 History | 7 Personality | 8 Relationships | 9 Decisions | 10 Social stats | 11 Search | 0 Quit'
     print(menu)
-    print('Direct commands: stats | advance YEARS | person ID | descendants ID [DEPTH] | ancestors ID [DEPTH] | history ID | personality ID | relationships ID | decisions ID | social | events betrayal | event ID | search NAME [--page N] | logging on/off | quit')
+    print('Direct commands: stats | advance YEARS | person ID | descendants ID [DEPTH] | ancestors ID [DEPTH] | history ID | personality ID | relationships ID | decisions ID | social | events betrayal | event ID | search NAME [--page N] | queries | imprints SITE [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | logging on/off | quit')
     print(EXPLORATION_COMMANDS)
     w.stats()
     while True:
@@ -674,7 +817,7 @@ def interactive(w):
             parts=shlex.split(input('> '))
             if not parts: continue
             cmd=parts[0].lower()
-            if cmd=='help': print(menu); print(EXPLORATION_COMMANDS); continue
+            if cmd=='help': print(menu); print(EXPLORATION_COMMANDS); DOMAINS.help(); continue
             if cmd in ('0','1','2','3','4','5','6','7','8','9','10','11'):
                 cmd={'0':'quit','1':'stats','2':'advance','3':'person','4':'descendants','5':'ancestors','6':'history','7':'personality','8':'relationships','9':'decisions','10':'social','11':'search'}[cmd]
                 parts=[cmd]+([input('Name: ')] if cmd=='search' else input('Years: ' if cmd=='advance' else 'Person ID: ').split() if cmd not in ('quit','stats','social') else [])
@@ -697,6 +840,46 @@ def interactive(w):
             elif cmd=='decisions': society.decisions(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 20)
             elif cmd=='memories': society.memories(w,int(parts[1]),int(parts[2]))
             elif cmd=='social': w.social_stats()
+            elif DOMAINS.dispatch(w.db,cmd,parts[1:]): continue
+            elif cmd=='causes': scheduler.trace(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 20)
+            elif cmd=='failures': scheduler.failures(w.db,int(parts[1]) if len(parts)>1 else 1)
+            elif cmd=='scheduler': w.scheduler_stats()
+            elif cmd=='reconcile-schedule':
+                with w.db:
+                    repaired=scheduler.reconcile_natural_deaths(w.db,w.day_tick)
+                print('Lifespan queue: '+', '.join(f'{key} {value:,}' for key,value in repaired.items()))
+            elif cmd=='schedule':
+                page=int(parts[1]) if len(parts)>1 else 1
+                if page<1: raise ValueError('Page must be positive.')
+                offset=(page-1)*30
+                for row in w.db.execute("SELECT id,due_tick,phase,kind,subject_type,subject_id,attempts,last_error FROM scheduled_events WHERE state IN ('pending','failed') ORDER BY due_tick,phase,id LIMIT 30 OFFSET ?",(offset,)):
+                    print(f'#{row[0]} tick {row[1]:,} phase {row[2]} {row[3]} {row[4] or "-"}#{row[5] or "-"} attempts={row[6]} {row[7] or ""}')
+            elif cmd=='series':
+                page=int(parts[1]) if len(parts)>1 else 1
+                if page<1: raise ValueError('Page must be positive.')
+                offset=(page-1)*30
+                for row in w.db.execute("SELECT id,kind,interval_ticks,next_due_tick,remaining_count,phase,subject_type,subject_id,state,completed_occurrences FROM event_series ORDER BY state,next_due_tick,id LIMIT 30 OFFSET ?",(offset,)):
+                    remaining='forever' if row[4] is None else f'{row[4]:,}'
+                    print(f'#{row[0]} {row[1]} every {row[2]:,} ticks; next {row[3]:,}; remaining {remaining}; phase {row[5]}; {row[6] or "-"}#{row[7] or "-"}; {row[8]}; completed {row[9]:,}')
+            elif cmd=='retry-event':
+                with w.db:
+                    retried=scheduler.retry_failed(w.db,int(parts[1]))
+                if retried: print('Failed event returned to the pending queue.')
+                else: print('No retryable failed event found.')
+            elif cmd=='retry-failed':
+                with w.db:
+                    retried=scheduler.retry_failed(w.db)
+                print(f'Returned {retried:,} failed events to the pending queue.')
+            elif cmd=='cancel-event':
+                with w.db:
+                    event_id=int(parts[1])
+                    row=w.db.execute("SELECT id FROM work_orders WHERE wake=? AND status='active'",(event_id,)).fetchone()
+                    if row:
+                        cancelled=tasks.interrupt(w.db,tasks.lookup(w.db,row[0]),w.day_tick,'cancelled by operator')
+                    else:
+                        cancelled=scheduler.cancel(w.db,event_id)
+                if cancelled: print('Scheduled event cancelled.')
+                else: print('No pending event found with that id.')
             elif cmd=='events': w.social_events(parts[1],int(parts[2]) if len(parts)>2 else 30)
             elif cmd=='event': w.event(int(parts[1]))
             elif cmd=='map': civilization.show_map(w.db)
@@ -877,8 +1060,9 @@ def main():
     start=p.add_mutually_exclusive_group()
     start.add_argument('--new',action='store_true')
     start.add_argument('--from-save',type=Path,help='Copy an existing save into FILE before opening it')
-    p.add_argument('--population',type=int,default=1_000_000)
+    p.add_argument('--population',type=int,default=10_000)
     p.add_argument('--seed',type=int,default=42)
+    p.add_argument('--root-frequency',type=int,default=3,help='percentage of founders born with a common spiritual root')
     p.add_argument('--preset',choices=['dawn','mortals','cultivation'],default='mortals')
     p.add_argument('--advance',type=int,default=0)
     p.add_argument('--batch',action='store_true')
@@ -888,6 +1072,7 @@ def main():
     if not creating and not Path(a.file).is_file(): p.error('World not found. Use --new or --from-save.')
     if a.advance<0: p.error('Advance must be nonnegative.')
     if a.new and a.population<1: p.error('Population must be positive.')
+    if a.new and not 0<=a.root_frequency<=100: p.error('Root frequency must be from 0 through 100 percent.')
     if a.from_save is not None and not a.from_save.is_file(): p.error('Source save not found.')
     try:
         if a.new:
@@ -899,7 +1084,7 @@ def main():
     w=World(a.file)
     try:
         if a.new:
-            t=time.perf_counter(); w.initialize(a.population,a.seed,a.preset); print(f'Created world in {time.perf_counter()-t:.2f}s')
+            t=time.perf_counter(); w.initialize(a.population,a.seed,a.preset,a.root_frequency); print(f'Created world in {time.perf_counter()-t:.2f}s')
         for _ in range(a.advance):
             t=time.perf_counter()
             meter=benchmark.StageMeter.start() if a.profile else None

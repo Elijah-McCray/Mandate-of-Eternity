@@ -150,6 +150,16 @@ def inspect(db, technique, year, page=1):
     print(f'#{technique} {name} | invented in {created}')
     print(f'Accessible copies | {manuscripts} manuscripts, {folios} public folios, {vaults} vault copies')
     if page==1:
+        for ordinal,source,title in db.execute("""
+            SELECT l.ordinal,l.precursor,t.name FROM composite_lineage l
+            JOIN techniques t ON t.id=l.precursor WHERE l.technique=? ORDER BY l.ordinal
+        """,(technique,)):
+            print(f'  Component {ordinal} | #{source} {title}')
+        for child,title in db.execute("""
+            SELECT l.technique,t.name FROM composite_lineage l
+            JOIN techniques t ON t.id=l.technique WHERE l.precursor=? ORDER BY l.technique LIMIT 20
+        """,(technique,)):
+            print(f'  Used in composite #{child} {title}')
         for label,ancestors in (('Ancestor',True),('Revision',False)):
             rows=lineage(db,technique,ancestors)
             for identity,title,began,depth in rows[:20]:

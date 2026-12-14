@@ -54,6 +54,8 @@ def opportunity(db, year, seed):
         FROM people p JOIN settlements s ON s.id=p.home
         WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 4 AND ?-p.birth>=21 AND p.comprehension>=65
           AND s.shortage=0 AND (p.id*4877+?)%29=0
+          AND NOT EXISTS (SELECT 1 FROM work_orders w WHERE w.actor=p.id
+              AND w.slot='inner practice' AND w.status='active')
           AND NOT EXISTS (SELECT 1 FROM secluded_studies d WHERE d.person=p.id AND (d.ended IS NULL OR d.ended>=?-5))
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)

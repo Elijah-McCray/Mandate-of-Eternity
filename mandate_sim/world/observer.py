@@ -29,6 +29,31 @@ class Metric:
 
 
 METRICS={
+    'imprint-intensity': Metric('total remaining trace intensity at a settlement',
+        """SELECT coalesce((SELECT sum(intensity) FROM terrain_imprints
+            WHERE site=s.id AND faded IS NULL),0) FROM settlements s WHERE s.id=?"""),
+    'qi-debt': Metric('outstanding personal borrowed qi',
+        """SELECT coalesce((SELECT sum(principal-repaid) FROM spiritual_obligations
+            WHERE beneficiary=p.id AND status='open'),0) FROM people p WHERE p.id=?"""),
+    'failed-events': Metric('unresolved scheduler failures',
+        "SELECT count(*) FROM scheduled_events WHERE state='failed'",False),
+    'active-work': Metric('active work orders worldwide',
+        "SELECT count(*) FROM work_orders WHERE status='active'",False),
+    'foundation-integrity': Metric('personal foundation integrity',
+        'SELECT integrity FROM foundation_structures WHERE person=?'),
+    'foundation-defects': Metric('personal hidden structural defects',
+        'SELECT defects FROM foundation_structures WHERE person=?'),
+    'consolidated': Metric('person has established the current structure',
+        "SELECT phase='established' FROM foundation_structures WHERE person=?"),
+    'heart-severity': Metric('strongest unresolved personal heart trial',
+        """SELECT coalesce((SELECT max(severity) FROM heart_trials
+            WHERE person=p.id AND ended IS NULL),0) FROM people p WHERE p.id=?"""),
+    'reserved-qi': Metric('personal qi committed to work',
+        """SELECT coalesce((SELECT sum(quantity) FROM channel_escrow
+            WHERE person=p.id AND released IS NULL),0) FROM people p WHERE p.id=?"""),
+    'codified-arts': Metric('composite arts codified by a person',
+        """SELECT (SELECT count(codified) FROM composite_research
+            WHERE researcher=p.id) FROM people p WHERE p.id=?"""),
     'population': Metric('world living population',
         'SELECT population FROM yearly ORDER BY year DESC LIMIT 1',False),
     'cultivators': Metric('world cultivators',

@@ -7,7 +7,7 @@ import hashlib
 import json
 import random
 from bisect import bisect_left
-from mandate_sim.society import bonds
+from mandate_sim.society import bonds, beliefs
 from mandate_sim.society.festivals import shared as shared_festival
 from mandate_sim.world.rules import get
 
@@ -155,6 +155,7 @@ def step(world,y):
         scores,factors=evaluate(t,goal,*a[:4],r.randrange(101))
         relation=bonds.lookup(db,pid,target) if a[4]>=4 else None
         bonds.adjust(scores,factors,relation)
+        beliefs.adjust(db,scores,factors,pid,target,y)
         if a[4] and shared_festival(db,pid,target,y):
             scores['cooperate']+=3
             factors['shared_festival']=True
@@ -176,11 +177,13 @@ def step(world,y):
             tt=traits(seed,target,row[0],row[1]); tg=choose_goal(tt,row[2],row[3],y-row[4])
             consent_scores,consent_factors=evaluate(tt,tg,*b[:4],0)
             bonds.adjust(consent_scores,consent_factors,relation)
+            beliefs.adjust(db,consent_scores,consent_factors,target,pid,y)
             if b[4]:
                 consider_memories(db,consent_scores,consent_factors,target,pid,y,tt)
             if 'recalled_events' in consent_factors:
                 factors['target_recalled_events']=consent_factors['recalled_events']
             consent=consent_scores['make_agreement']>=max(consent_scores['avoid'],consent_scores['betray'])
+            beliefs.forecast(db,pid,target,y,a[0],consent,factors)
             factors['target_consent']=consent
             factors['target_agreement_score']=consent_scores['make_agreement']
             if not consent:
@@ -210,6 +213,8 @@ def step(world,y):
         if action in ('make_agreement','betray','reconcile'):
             kind={'make_agreement':'agreement','betray':'betrayal','reconcile':'reconciliation'}[action]
             event=db.execute('INSERT INTO events(year,kind,person,detail) VALUES(?,?,?,?)',(y,kind,pid,f'{kind} involving person #{target}')).lastrowid
+        if event is not None:
+            beliefs.direct(db,y,pid,target,event,action)
         if event is not None or full:
             db.execute('INSERT INTO decisions(year,actor,target,goal,action,scores,factors,event) VALUES(?,?,?,?,?,?,?,?)',(y,pid,target,goal,action,json.dumps(scores,sort_keys=True),json.dumps(factors,sort_keys=True),event))
         db.execute('''INSERT INTO npc_state VALUES(?,?,?,1,?) ON CONFLICT(person) DO UPDATE SET

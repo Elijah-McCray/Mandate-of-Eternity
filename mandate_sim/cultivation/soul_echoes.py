@@ -1,6 +1,7 @@
 """Rebirth links with dormant memories and knowledge from a previous life."""
 
 from mandate_sim.world.civilization import record
+from mandate_sim.cultivation.continuity import support
 from mandate_sim.cultivation.cultivation import compatible, learn
 from mandate_sim.society.society import rng_for
 
@@ -36,7 +37,8 @@ def release(db, year, seed):
         AND NOT EXISTS (SELECT 1 FROM wandering_echoes w WHERE w.previous=p.id) ORDER BY p.id''',(year,)).fetchall()
     for pid,home,realm,learning,dao in qualified:
         rng=rng_for(seed,'release-echo',pid,year)
-        coherence=min(96,22+realm*10+learning//6+dao//5)
+        retained=support(db,pid)
+        coherence=min(96,22+realm*10+learning//6+dao//5+min(6,retained//40))
         if rng.randrange(100)>=min(42,coherence//3):
             continue
         db.execute('INSERT INTO wandering_echoes VALUES(?,?,?,?,?,NULL)',(pid,home,year,year+10+realm*3,coherence))

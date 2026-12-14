@@ -1,6 +1,7 @@
 """Settlement qi reserves, restrained extraction, and sect-funded recovery."""
 
 from mandate_sim.world.civilization import record
+from mandate_sim.world.fields import renewal
 from mandate_sim.institutions.sect_finance import post
 
 
@@ -76,6 +77,7 @@ def pulse(world, year):
         WHERE w.opened<? ORDER BY w.settlement''',(year,year)).fetchall():
         stress=max(0,stress-restore(db,home,year,stress))
         gain=min(capacity-start,max(0,3+qi//18+irrigation//4-stress//11-(4 if shortage else 0)))
+        gain=renewal(db,home,gain)
         reserve=start+gain
         allotted=0
         minimum=capacity//4

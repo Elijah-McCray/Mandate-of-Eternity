@@ -117,6 +117,8 @@ def enroll(world, year):
             SELECT q.technique FROM knowledge q WHERE q.person=p.id ORDER BY q.mastery DESC,q.technique LIMIT 1)
         WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 3 AND p.birth<=?-18 AND s.shortage=0
           AND r.goal IN ('practice','preserve','research') AND (p.id+?)%4=0
+          AND NOT EXISTS (SELECT 1 FROM work_orders w WHERE w.actor=p.id
+              AND w.slot='inner practice' AND w.status='active')
           AND NOT EXISTS (SELECT 1 FROM cultivation_regimens x WHERE x.person=p.id AND
               (x.ended IS NULL OR x.ended>=?-5))
         ORDER BY p.home,p.realm DESC,p.id''',(year,year,year)).fetchall()

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from random import Random
 
 from mandate_sim.world.civilization import record
+from mandate_sim.world.fields import renewal
 
 
 SCHEMA = """
@@ -70,6 +71,8 @@ def gather(db, year, salt):
         JOIN settlements s ON s.id=p.settlement ORDER BY p.settlement,p.herb''').fetchall():
         descriptor=herbs[kind]
         growth=(capacity-wild)*descriptor.recovery//100 + rng.randrange(3)
+        if descriptor.spiritual:
+            growth=renewal(db,sid,growth)
         wild=min(capacity,wild+growth)
         # Harvest less while the patch recovers. Severe shortages pull workers
         # away from routine gathering and leave medicines harder to prepare.

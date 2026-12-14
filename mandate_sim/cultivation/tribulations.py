@@ -1,6 +1,7 @@
 """Foundation quality, preparation, and traceable high-realm breakthroughs."""
 
 from mandate_sim.world.civilization import record
+from mandate_sim.cultivation import foundations, inner_life, imprints
 from mandate_sim.world.rules import get
 from mandate_sim.society.society import rng_for
 
@@ -24,7 +25,15 @@ CREATE INDEX high_realm_candidates ON people(realm,progress,id) WHERE death IS N
 
 
 def basic(db, year, lifespan):
-    threshold='death IS NULL AND realm<2 AND progress>=100*(realm+1)'
+    db.execute('CREATE TEMP TABLE IF NOT EXISTS ready_for_second(person INTEGER PRIMARY KEY)')
+    db.execute('DELETE FROM ready_for_second')
+    for person,progress in db.execute(
+            'SELECT id,progress FROM people WHERE death IS NULL AND realm=1 AND progress>=200 ORDER BY id'
+    ).fetchall():
+        gate=foundations.gate(db,person,1)
+        if not gate.reason and progress>=gate.progress:
+            db.execute('INSERT INTO ready_for_second VALUES(?)',(person,))
+    threshold='death IS NULL AND ((realm=0 AND progress>=100) OR (realm=1 AND id IN (SELECT person FROM ready_for_second)))'
     advanced=db.execute(f'''INSERT INTO events(year,kind,person,detail)
         SELECT ?,'breakthrough',id,'realm '||(realm+1) FROM people WHERE {threshold}''',(year,)).rowcount
     db.execute(f'UPDATE people SET realm=realm+1,progress=0,lifespan=lifespan+?*(realm+1) WHERE {threshold}',
@@ -65,21 +74,31 @@ def prepare(db, year, pid, initial, realm):
 def attempt(db, year, seed, lifespan, candidate):
     pid,realm,aptitude,comprehension,bone,physique,qi,shortage,quality,strain,prepared,_,mastery,artifact,tonic,dao,channels=candidate
     initial=max(12,min(93,20+aptitude//4+comprehension//5+5*bone+3*physique))
+    gate=foundations.gate(db,pid,realm)
+    progress=db.execute('SELECT progress FROM people WHERE id=?',(pid,)).fetchone()[0]
+    if gate.reason or progress<gate.progress:
+        return False
     if prepared is None:
         if not shortage:
             prepare(db,year,pid,initial if quality is None else quality,realm)
         return False
-    if prepared>=year or shortage:
+    if year-prepared<gate.preparation or shortage:
         return False
     strength=initial if quality is None else quality
     pressure=strain or 0
     assistance=artifact//3+int(tonic)*8+dao//10+channels
-    chance=max(8,min(93,45+strength//3+qi//6+mastery//8+assistance-pressure//3-20*(realm-2)))
+    inner=inner_life.pressure(db,pid)
+    chance=max(8,min(93,45+strength//3+qi//6+mastery//8+assistance-pressure//3
+                    -20*(realm-2)-gate.load-gate.instability-inner))
     roll=rng_for(seed,'tribulation',pid,realm,year).randrange(100)
     success=roll<chance
     db.execute('''INSERT INTO breakthrough_attempts(person,year,target,chance,roll,outcome,
         foundation,strain,qi,mastery,assistance) VALUES(?,?,?,?,?,?,?,?,?,?,?)''',
         (pid,year,realm+1,chance,roll,'advanced' if success else 'setback',strength,pressure,qi,mastery,assistance))
+    db.execute("""INSERT INTO trial_costs
+        SELECT a.id,f.design,?,?,?,?,? FROM breakthrough_attempts a
+        JOIN foundation_structures f ON f.person=a.person WHERE a.person=? AND a.year=?""",
+        (gate.progress,gate.load,gate.preparation,gate.instability,inner,pid,year))
     if success:
         db.execute('UPDATE people SET realm=?,progress=0,lifespan=lifespan+? WHERE id=?',
                    (realm+1,lifespan*(realm+1),pid))
@@ -92,6 +111,7 @@ def attempt(db, year, seed, lifespan, candidate):
         db.execute('''UPDATE cultivation_foundations SET strain=min(100,strain+?),
             prepared=NULL,retry_after=? WHERE person=?''',(setback,year+3+setback//15,pid))
         record(db,year,'tribulation_setback',pid,f'Realm {realm+1} tribulation failed; lost {setback} progress')
+    imprints.form(db,seed,year,pid,progress if success else min(progress,setback))
     return success
 
 

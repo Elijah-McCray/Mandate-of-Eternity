@@ -24,6 +24,14 @@ class Setting:
 
 
 SETTINGS={
+    'dao-assimilation':Setting(0,0,1,'enable identity drift from sustained Dao integration'),
+    'karma-law':Setting(0,0,1,'enable temporary metaphysical ties from personal commitments'),
+    'heavenly-signals':Setting(0,0,1,'enable local resonance after high-realm stabilization'),
+    'public-commissions':Setting(3,0,12,'public production slots per settlement'),
+    'field-recovery':Setting(2,0,10,'annual dissipation of field pollution'),
+    'imprint-chance':Setting(35,0,100,'percent chance of a trace at a compatible high-realm trial'),
+    'qi-support-limit':Setting(12,0,35,'largest local qi transfer, zero disables new support'),
+    'qi-repayment-years':Setting(3,1,20,'years before the first reserve repayment attempt'),
     'birth-rate':Setting(100,0,180,'percentage of the local household birth quota'),
     'realm-lifespan':Setting(35,0,150,'lifespan years added per realm level at breakthrough'),
     'visitor-rate':Setting(100,0,400,'percentage of the base upper-realm visitor frequency'),
