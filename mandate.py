@@ -127,13 +127,19 @@ from mandate_sim.economy import grain_contracts
 from mandate_sim.economy import warehouses
 from mandate_sim.economy import ferries
 from mandate_sim.runtime import scheduler, tasks
+from mandate_sim.runtime import reservations
 from mandate_sim.runtime.registry import Registry, Query
 from mandate_sim.world import fields
+from mandate_sim.world import astronomy
+from mandate_sim.world import geomancy
 from mandate_sim.economy import production, services
 from mandate_sim import research
 from mandate_sim.institutions import lectures
 from mandate_sim.society import beliefs
 from mandate_sim.cultivation import foundations, inner_life, composites, obligations, imprints, continuity
+from mandate_sim.cultivation import knowledge_provenance
+from mandate_sim.institutions import archive_couriers
+from mandate_sim.institutions import research_partnerships
 
 DOMAINS = Registry()
 DOMAINS.register(
@@ -141,11 +147,16 @@ DOMAINS.register(
     events={'reserve_payment': obligations.payment},
     queries=(
         Query('imprints', 'SITE', imprints.inspect),
+        Query('residue-custody', 'ORGANIZATION', imprints.inspect_custody),
         Query('support', 'PERSON', obligations.inspect),
         Query('composites', 'PERSON', composites.inspect),
         Query('foundation', 'PERSON', foundations.inspect, False),
         Query('heart', 'PERSON', inner_life.inspect),
         Query('work', 'PERSON', tasks.inspect),
+        Query('knowledge', 'PERSON', knowledge_provenance.inspect),
+        Query('reservations', 'PERSON', reservations.inspect),
+        Query('reservation-board', '', reservations.inspect_all, global_query=True),
+        Query('public-care', 'SETTLEMENT', guardianship.inspect_settlement),
     ),
 )
 DOMAINS.register(
@@ -166,6 +177,10 @@ DOMAINS.register(
         Query('lot', 'LOT', production.lot_info),
         Query('design', 'DESIGN', production.design_info),
         Query('research', 'PROJECT', research.inspect),
+        Query('research-site', 'SETTLEMENT', research.inspect_site),
+        Query('research-team', 'PROJECT', research_partnerships.inspect),
+        Query('sky', 'SITE', astronomy.inspect),
+        Query('geomancy', 'SITE', geomancy.inspect),
     ),
 )
 WORK_ACTIONS = DOMAINS.actions
@@ -220,6 +235,7 @@ FEATURE_SCHEMAS = {
     'household_enterprise': (household_trades.SCHEMA,household_markets.SCHEMA,working_capital.SCHEMA,trade_fairs.SCHEMA),
     'cultivation_depth': (meridians.SCHEMA,spirit_senses.SCHEMA,cultivation_disciplines.SCHEMA,spirit_wells.SCHEMA,
                           technique_forms.SCHEMA,beast_bonds.SCHEMA),
+    'technique_practice_history': (technique_forms.PRACTICE_SCHEMA,),
     'lineage_systems': (legacies.SCHEMA,dynasties.SCHEMA,soul_echoes.SCHEMA,secret_legacies.SCHEMA,
                         clan_education.SCHEMA),
     'regional_logistics': (river_trade.SCHEMA,grain_banks.SCHEMA,warehouses.SCHEMA,ferries.SCHEMA),
@@ -262,12 +278,52 @@ FEATURE_SCHEMAS = {
     'inner_life': (inner_life.SCHEMA,),
     'spiritual_support': (obligations.SCHEMA,),
     'trial_imprints': (imprints.SCHEMA,),
+    'trial_residue_custody': (imprints.RESIDUE_CUSTODY_SCHEMA,),
+    'ruin_discovery_evidence': (ruins.DISCOVERY_EVIDENCE_SCHEMA,),
     'field_accounting': (fields.SCHEMA,),
     'production_networks': (production.SCHEMA,),
+    'production_recipe_compiler': (production.COMPILER_SCHEMA,),
+    'production_equipment_custody': (production.EQUIPMENT_SCHEMA,),
+    'production_equipment_properties': (),
     'interdisciplinary_research': (research.SCHEMA,),
+    'craft_research_experiments': (research.EXPERIMENT_SCHEMA,),
+    'clinical_outcome_research': (research.CLINICAL_SCHEMA,),
+    'herb_ecology_research': (research.HERB_ECOLOGY_SCHEMA,),
+    'formation_siting_research': (research.FORMATION_RESEARCH_SCHEMA,),
+    'observatory_records': (astronomy.SCHEMA,),
+    'forecast_calibration_research': (research.FORECAST_RESEARCH_SCHEMA,),
+    'knowledge_source_history': (knowledge_provenance.SCHEMA,),
+    'technique_invention_provenance': (),
+    'rumor_lineage': (news.RUMOR_SCHEMA,),
+    'archive_courier_routes': (archive_couriers.SCHEMA,),
+    'archive_access_history': (libraries.ACCESS_SCHEMA,),
+    'sect_vault_access_history': (sect_vaults.ACCESS_SCHEMA,),
+    'discipleship_access_history': (mentorship.ACCESS_SCHEMA,),
+    'geomantic_surveys': (geomancy.SCHEMA,),
+    'research_partnerships': (research_partnerships.SCHEMA,),
+    'research_partnership_history': (research_partnerships.HISTORY_SCHEMA,),
+    'research_partnership_finance': (research_partnerships.FINANCE_SCHEMA,),
+    'shared_practice_reservations': (reservations.SCHEMA,),
+    'observer_query_indexes': ('''CREATE INDEX IF NOT EXISTS person_mastery_filter ON knowledge(person,mastery);
+        CREATE INDEX IF NOT EXISTS people_home_directory ON people(home,id);
+        CREATE INDEX IF NOT EXISTS person_organization_filter ON memberships(person,organization);
+        CREATE INDEX IF NOT EXISTS vocational_history_person_year ON vocational_experience(person,year DESC,trade,activity);
+        CREATE INDEX IF NOT EXISTS active_reservation_person ON practice_reservations(person) WHERE released IS NULL;
+        CREATE INDEX IF NOT EXISTS active_illness_person ON illness_episodes(person) WHERE resolved IS NULL;
+        CREATE INDEX IF NOT EXISTS active_disaster_site ON disasters(settlement) WHERE resolved IS NULL;''',),
+    'reservation_owner_expansion': (),
+    'reservation_research_owner_expansion': (),
+    'reservation_revision_history': (reservations.REVISION_SCHEMA,),
+    'alchemy_input_history': (alchemy.INPUT_SCHEMA,),
+    'alchemy_expiry_history': (alchemy.EXPIRY_SCHEMA,),
+    'talisman_input_history': (talismans.INPUT_SCHEMA,),
+    'talisman_expiry_history': (talismans.EXPIRY_SCHEMA,),
+    'workshop_input_history': (workshops.INPUT_SCHEMA,),
+    'workshop_operator_history': (),
     'spiritual_continuity': (continuity.SCHEMA,),
     'scoped_beliefs': (beliefs.SCHEMA,),
     'sect_curricula': (lectures.SCHEMA,),
+    'curriculum_access_evidence': (lectures.ACCESS_SCHEMA,),
     'local_services': (services.SCHEMA,),
     'composite_arts': (composites.SCHEMA,),
 }
@@ -304,6 +360,12 @@ class World:
                 for statement in schema.split(';'):
                     if statement.strip():
                         self.db.execute(statement)
+            if 'production_equipment_properties' in features:
+                self.db.execute('''ALTER TABLE process_designs ADD COLUMN equipment INTEGER NOT NULL
+                    DEFAULT 1 CHECK(equipment>=0)''')
+                for recipe in production.CATALOG.values():
+                    self.db.execute('UPDATE process_designs SET equipment=? WHERE process=?',
+                                    (recipe.equipment,recipe.product))
             if version<3:
                 civilization.install(self)
             if version<4:
@@ -336,6 +398,39 @@ class World:
                 technique_forms.register(self,self.year)
             if 'field_accounting' in features:
                 fields.register(self.db,self.year)
+            if 'observatory_records' in features:
+                astronomy.install(self.db,self.year)
+            if 'knowledge_source_history' in features:
+                knowledge_provenance.install(self.db)
+            if 'technique_invention_provenance' in features:
+                knowledge_provenance.upgrade_source_types(self.db)
+                knowledge_provenance.install(self.db)
+            if 'rumor_lineage' in features:
+                news.install_rumor_lineage(self.db)
+            if 'reservation_owner_expansion' in features or 'reservation_research_owner_expansion' in features:
+                reservations.upgrade_owner_types(self.db)
+            if ('shared_practice_reservations' in features or 'reservation_owner_expansion' in features
+                    or 'reservation_research_owner_expansion' in features):
+                reservations.install(self.db)
+            if 'observer_query_indexes' in features:
+                self.db.execute('''CREATE INDEX IF NOT EXISTS active_reservation_person
+                    ON practice_reservations(person) WHERE released IS NULL''')
+            if 'alchemy_input_history' in features:
+                alchemy.install_input_history(self.db)
+            if 'trial_residue_custody' in features:
+                imprints.install_residue_custody(self.db,self.year)
+            if 'ruin_discovery_evidence' in features:
+                ruins.install_discovery_evidence(self.db)
+            if 'alchemy_expiry_history' in features:
+                alchemy.install_expiry_history(self.db,self.year)
+            if 'talisman_input_history' in features:
+                talismans.install_input_history(self.db)
+            if 'talisman_expiry_history' in features:
+                talismans.install_expiry_history(self.db,self.year)
+            if 'workshop_input_history' in features:
+                workshops.install_input_history(self.db)
+            if 'workshop_operator_history' in features:
+                workshops.install_operator_history(self.db)
             if 'production_networks' in features:
                 production.install(self.db,self.year)
             if 'event_scheduler' in features:
@@ -406,6 +501,28 @@ class World:
     def snapshot(self,year,births,deaths,breakthroughs):
         population,cultivators=self.db.execute('SELECT count(*),coalesce(sum(realm>0),0) FROM people WHERE death IS NULL').fetchone()
         self.db.execute('INSERT INTO yearly VALUES(?,?,?,?,?,?)',(year,population,births,deaths,breakthroughs,cultivators))
+    def advance_days(self, days):
+        if type(days) is not int or days<1:
+            raise ValueError('Advance at least one world day.')
+        current=self.day_tick
+        boundary=scheduler.year_tick(self.year+1)
+        remaining=boundary-current-1
+        if days>remaining:
+            raise ValueError(f'Use 1-{remaining} days; advance to the annual boundary with advance 1.')
+        target=current+days
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            if self.day_tick!=current:
+                raise ValueError('Another process advanced this world. Retry from the current day.')
+            processed,failed=scheduler.drain(
+                self.db,through_tick=target,handlers={'natural_death':self._natural_death,**DOMAINS.events}
+            )
+            tasks.reconcile(self.db,target)
+            scheduler.record_run(self.db,current,target,processed,failed)
+            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'",(str(target),))
+        print(f'Advanced {days:,} days to tick {target:,} in year {self.year:,} | '
+              f'{processed:,} events processed | {failed:,} failed')
+
     def step(self,meter=None):
         y=self.year+1
         # Integer pseudo-random hashes are stable by entity, seed, and year.
@@ -422,6 +539,8 @@ class World:
             civil_protection.service(self.db,y)
             dryland_farming.prepare(self.db,y)
             climate.step(self,y)
+            astronomy.step(self,y)
+            geomancy.step(self,y)
             imprints.erode(self.db,y)
             housing.sustain(self.db,y)
             housing.complete(self.db,y)
@@ -604,6 +723,13 @@ class World:
             lectures.reconcile(self.db,y)
             research.review(self.db,y)
             research.found_projects(self.db,y)
+            research.found_learning_projects(self.db,y)
+            research.found_craft_experiments(self.db,y)
+            research.found_clinical_studies(self.db,y)
+            research.found_herb_ecology_studies(self.db,y)
+            research.found_formation_siting_studies(self.db,y)
+            research.found_forecast_research(self.db,y)
+            research_partnerships.step(self.db,y)
             production.reconcile(self.db,y)
             services.allocate(self,y)
             production.research(self.db,y)
@@ -633,7 +759,8 @@ class World:
     def stats(self):
         row=self.db.execute('SELECT * FROM yearly ORDER BY year DESC LIMIT 1').fetchone()
         total=self.db.execute('SELECT count(*) FROM people').fetchone()[0]
-        print(f'Year {row[0]:,} | Living: {row[1]:,} | Cultivators: {row[5]:,} | Archived deceased: {total-row[1]:,}')
+        day=self.day_tick%scheduler.DAYS_PER_YEAR+1
+        print(f'Year {row[0]:,} day {day}/{scheduler.DAYS_PER_YEAR} | Living: {row[1]:,} | Cultivators: {row[5]:,} | Archived deceased: {total-row[1]:,}')
         print(f'Last year: {row[2]:,} births | {row[3]:,} deaths | {row[4]:,} breakthroughs')
         lifetime=self.db.execute('SELECT sum(births),sum(deaths),sum(breakthroughs) FROM yearly').fetchone()
         print(f'Lifetime: {lifetime[0]:,} births | {lifetime[1]:,} deaths | {lifetime[2]:,} breakthroughs')
@@ -645,6 +772,95 @@ class World:
             sum(shortage>0) FROM settlements''').fetchone()
         print(f'Settlements: {towns:,} | carrying capacity: {capacity:,} | with food shortages: {shortage:,}')
         print(f'Active households: {self.db.execute("SELECT count(*) FROM households WHERE dissolved IS NULL").fetchone()[0]:,}')
+        care=self.db.execute('''SELECT count(*) FROM care_placements
+            WHERE guardian IS NULL AND ended IS NULL''').fetchone()[0]
+        print(f'Children in public care: {care:,}')
+        projects,teams,reserved,expeditions,journeys=self.db.execute('''SELECT
+            (SELECT count(*) FROM research_projects WHERE state='open'),
+            (SELECT count(*) FROM research_partnerships WHERE ended IS NULL),
+            (SELECT count(*) FROM practice_reservations WHERE released IS NULL),
+            (SELECT count(*) FROM expeditions WHERE ended IS NULL),
+            (SELECT count(*) FROM study_journeys WHERE ended IS NULL)''').fetchone()
+        print(f'Active systems: {projects:,} research projects | {teams:,} research teams | '
+              f'{reserved:,} time commitments | {expeditions:,} expeditions | {journeys:,} study journeys')
+        research_coins,unfunded_seasons=self.db.execute('''SELECT
+            coalesce(sum(amount),0),sum(outcome='unfunded') FROM research_season_costs''').fetchone()
+        print(f'Institution-backed research funding: {research_coins:,} coins spent | '
+              f'{unfunded_seasons or 0:,} unfunded seasons')
+        practiced,practice_strain=self.db.execute('''SELECT count(*),coalesce(sum(foundation_strain),0)
+            FROM technique_practice_years WHERE year=?''',(self.year,)).fetchone()
+        print(f'Technique practice this year: {practiced:,} cultivators recorded | '
+              f'{practice_strain:,} foundation strain added')
+        experiments,evidence=self.db.execute('''SELECT
+            (SELECT count(*) FROM research_experiments),
+            (SELECT count(*) FROM research_experiment_sources)''').fetchone()
+        print(f'Craft research: {experiments:,} alchemy/talisman experiments | '
+              f'{evidence:,} linked batch/use observations')
+        clinical_studies,clinical_cases=self.db.execute('''SELECT
+            (SELECT count(*) FROM clinical_studies),
+            (SELECT count(*) FROM clinical_study_cases)''').fetchone()
+        print(f'Clinical research: {clinical_studies:,} descriptive studies | '
+              f'{clinical_cases:,} treated case outcomes')
+        ecology_studies,ecology_observations=self.db.execute('''SELECT
+            (SELECT count(*) FROM herb_ecology_studies),
+            (SELECT count(*) FROM herb_ecology_observations)''').fetchone()
+        print(f'Herb ecology research: {ecology_studies:,} observational studies | '
+              f'{ecology_observations:,} annual field records')
+        siting_studies,siting_observations=self.db.execute('''SELECT
+            (SELECT count(*) FROM formation_research_studies),
+            (SELECT count(*) FROM formation_study_observations)''').fetchone()
+        print(f'Geomancy research: {siting_studies:,} site-fit studies | '
+              f'{siting_observations:,} formation operation records')
+        forecast_studies,forecast_observations=self.db.execute('''SELECT
+            (SELECT count(*) FROM forecast_research_studies),
+            (SELECT count(*) FROM forecast_study_observations)''').fetchone()
+        print(f'Forecast calibration research: {forecast_studies:,} studies | '
+              f'{forecast_observations:,} resolved forecast comparisons')
+        compile_ready,compile_rejected=self.db.execute('''SELECT
+            (SELECT count(*) FROM process_compile_checks c WHERE c.year=? AND c.status='ready'),
+            (SELECT count(*) FROM process_compile_checks c WHERE c.year=? AND c.status='rejected')''',
+            (self.year,self.year)).fetchone()
+        print(f'Craft designs compiled this year: {compile_ready:,} ready | '
+              f'{compile_rejected:,} rejected')
+        held_tools=self.db.execute('''SELECT coalesce(sum(units),0) FROM process_equipment_holds
+            WHERE released_year IS NULL''').fetchone()[0]
+        print(f'Public production equipment: {held_tools:,} reusable tool units held by active orders')
+        access_history=self.db.execute('''SELECT (SELECT count(*) FROM lecture_access_evidence)+
+            (SELECT count(*) FROM archive_access_evidence)+
+            (SELECT count(*) FROM sect_vault_access_evidence)+
+            (SELECT count(*) FROM discipleship_access_evidence)''').fetchone()[0]
+        print(f'Learning access history: {access_history:,} dated admissions and reads')
+        tonic_left,tonic_lost=self.db.execute('''SELECT
+            (SELECT coalesce(sum(remaining),0) FROM alchemy_batches),
+            (SELECT coalesce(sum(quantity),0) FROM alchemy_batch_losses)''').fetchone()
+        talismans_left,talismans_lost=self.db.execute('''SELECT
+            (SELECT coalesce(sum(remaining),0) FROM talisman_batches),
+            (SELECT coalesce(sum(quantity),0) FROM talisman_batch_losses)''').fetchone()
+        print(f'Crafted stock: {tonic_left:,} tonics ({tonic_lost:,} expired) | '
+              f'{talismans_left:,} talismans ({talismans_lost:,} expired)')
+        held_residue,held_records=self.db.execute('''SELECT coalesce(sum(CASE WHEN released IS NULL
+            THEN remaining ELSE 0 END),0),
+            sum(released IS NULL) FROM trial_residue_custody''').fetchone()
+        print(f'Institution-held trial residue: {held_residue:,} units across {held_records or 0} active holdings')
+        ruins,sites,notices,couriers,all_couriers=self.db.execute('''SELECT
+            (SELECT count(*) FROM ruins WHERE exhausted IS NULL),
+            (SELECT count(*) FROM spirit_sites s WHERE s.cooldown_until<=?
+                AND NOT EXISTS(SELECT 1 FROM expeditions e WHERE e.site=s.id AND e.ended IS NULL)),
+            (SELECT count(*) FROM news_notices WHERE subject='discovery' AND expires>=?),
+            (SELECT count(*) FROM news_couriers c JOIN news_notices n ON n.id=c.notice
+                WHERE n.subject='discovery' AND c.arrived IS NULL),
+            (SELECT count(*) FROM news_couriers WHERE arrived IS NULL)''',
+            (self.year,self.year)).fetchone()
+        print(f'Exploration leads: {ruins:,} unexhausted ruins | {sites:,} available spirit sites | '
+              f'{notices:,} active notices | '
+              f'{couriers:,} discovery couriers in transit | {all_couriers:,} total public-news couriers in transit')
+        lost_notices=self.db.execute('''SELECT count(*) FROM news_notices
+            WHERE subject='lost knowledge' AND expires>=?''',(self.year,)).fetchone()[0]
+        print(f'Lost-knowledge leads: {lost_notices:,} local recovery notices')
+        infrastructure_notices=self.db.execute('''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
+            WHERE e.kind IN ('formation_failed','civil_defense_failed') AND n.expires>=?''',
+            (self.year,)).fetchone()[0]
+        print(f'Local infrastructure-loss notices: {infrastructure_notices:,} active reports')
     def person(self,pid):
         cur=self.db.execute('SELECT * FROM people WHERE id=?',(pid,)); r=cur.fetchone()
         if not r: print('No such person.'); return
@@ -669,14 +885,28 @@ class World:
         pensions.person(self.db,pid)
         philosophies.person(self.db,pid)
         cultivation.inspect_person(self.db,pid)
+        expertise.inspect(self.db,pid)
+        alchemy.inspect_person(self.db,pid)
+        talismans.inspect_person(self.db,pid)
+        workshops.inspect_operator(self.db,pid)
+        reservations.inspect(self.db,pid)
     def descendants(self,pid,depth=3):
         genealogy.render(self.db,pid,'descendants',depth)
     def ancestors(self,pid,depth=3):
         genealogy.render(self.db,pid,'ancestors',depth)
-    def history(self,pid,limit=100):
-        for r in self.db.execute('''SELECT e.id,e.year,e.kind,e.detail FROM events e WHERE e.person=? OR e.id IN
-        (SELECT event FROM decisions WHERE target=? AND event IS NOT NULL) ORDER BY e.year DESC,e.id DESC LIMIT ?''',(pid,pid,limit)):
+    def history(self,pid,limit=100,page=1):
+        if not 1<=limit<=500 or not 1<=page<=1000000:
+            raise ValueError('History limit must be 1-500 and page 1-1000000')
+        rows=self.db.execute('''SELECT e.id,e.year,e.kind,e.detail FROM events e WHERE e.person=? OR e.id IN
+            (SELECT event FROM decisions WHERE (actor=? OR target=?) AND event IS NOT NULL)
+            ORDER BY e.year DESC,e.id DESC LIMIT ? OFFSET ?''',
+            (pid,pid,pid,limit+1,(page-1)*limit)).fetchall()
+        if not rows:
+            print('No events on this history page.')
+        for r in rows[:limit]:
             print(*r)
+        if len(rows)>limit:
+            print(f'More history on page {page+1}.')
     def event(self,eid):
         row=self.db.execute('SELECT id,year,kind,person,detail FROM events WHERE id=?',(eid,)).fetchone()
         if not row: print('No such event.'); return
@@ -726,10 +956,10 @@ EXPLORATION_COMMANDS = (
     'map | settlement ID | economy SETTLEMENT_ID | health SETTLEMENT_ID | household ID\n'
     'apprenticeships SETTLEMENT_ID [PAGE]\n'
     'council SETTLEMENT_ID | frontier [SETTLEMENT_ID]\n'
-    'herbs SETTLEMENT_ID | alchemy [SECT_ID]\n'
+    'herbs SETTLEMENT_ID | alchemy [SECT_ID|all] [PAGE]\n'
     'sites [SETTLEMENT_ID] | expeditions | expedition ID\n'
     'cases [SETTLEMENT_ID] | caravans | caravan ID\n'
-    'watch | watch metrics | watch signals | advance-until WATCH_ID MAX_YEARS\n'
+    'watch | watch metrics | watch signals [PAGE] [YEAR] | advance-until WATCH_ID MAX_YEARS\n'
     'climate SETTLEMENT_ID\n'
     'defenses SETTLEMENT_ID\n'
     'hazards SETTLEMENT_ID\n'
@@ -740,13 +970,14 @@ EXPLORATION_COMMANDS = (
     'sect ORGANIZATION_ID | clan ORGANIZATION_ID\n'
     'bloodlines | lineage PERSON_ID MARK | paths [NAME]\n'
     'tribulation PERSON_ID\n'
-    'formations SETTLEMENT_ID | talismans [SECT_ID]\n'
+    'formations SETTLEMENT_ID | talismans [SECT_ID|all] [PAGE]\n'
     'visitors | visitor ID | settings | setting KEY [VALUE]\n'
     'fauna SETTLEMENT_ID\n'
     'buildings SETTLEMENT_ID\n'
     'bonds PERSON_ID | news SETTLEMENT_ID [PAGE]\n'
-    'water SETTLEMENT_ID | farms SETTLEMENT_ID | finance SETTLEMENT_ID | workshops SETTLEMENT_ID\n'
+    'water SETTLEMENT_ID | farms SETTLEMENT_ID | finance SETTLEMENT_ID | workshops SETTLEMENT_ID [PAGE]\n'
     'festivals SETTLEMENT_ID | schools SETTLEMENT_ID | care PERSON_ID\n'
+    'public-care SETTLEMENT_ID [PAGE]\n'
     'appeals [SETTLEMENT_ID]\n'
     'leagues | league ID\n'
     'elections SETTLEMENT_ID\n'
@@ -761,14 +992,16 @@ EXPLORATION_COMMANDS = (
     'dao PERSON_ID\n'
     'eras | era ID | kinship FIRST_ID SECOND_ID [DEPTH] | household-history PERSON_ID\n'
     'ruins | ruin ID\n'
-    'oaths PERSON_ID | people [NAME] [FILTERS] | towns [NAME] [FILTERS]\n'
+    'oaths PERSON_ID | people [NAME] [--town ID --from-age N --to-age N --realm N --root N --status alive|deceased|all --profession NAME --organization ID --technique ID --min-mastery N --busy --ill --sort id|age|realm|aptitude|mastery|name --page N]\n'
+    'towns [NAME] [--terrain NAME --population N --shortage --policy NAME --league ID --page N]\n'
+    'history PERSON_ID [LIMIT] [PAGE]\n'
     'emergencies [SETTLEMENT_ID]\n'
     'library SETTLEMENT_ID\n'
     'envoys [SETTLEMENT_ID] | showcases | showcase ID | partnerships PERSON_ID\n'
     'disciples PERSON_ID | life PERSON_ID | memorials [SETTLEMENT_ID] [PAGE]\n'
     'moves PERSON_ID | migration SETTLEMENT_ID\n'
     'demographics [world|town|pyramid|deaths]\n'
-    'expertise PERSON_ID | skilled SETTLEMENT_ID [PROFESSION]\n'
+    'expertise PERSON_ID [PAGE] | skilled SETTLEMENT_ID [PROFESSION|all] [PAGE]\n'
     'atlas [terrain|league|pressure|water|ids] [X Y RADIUS]\n'
     'blocs SETTLEMENT_ID | rivalries [SECT_ID] | sect-council SECT_ID | accords [LEAGUE_ID]\n'
     'sect-treasury SECT_ID\n'
@@ -795,13 +1028,14 @@ EXPLORATION_COMMANDS = (
     'training-grants GUILD_ID\n'
     'credential-reviews GUILD_ID\n'
     'guild-workshops GUILD_ID\n'
-    'workshop-orders WORKSHOP_ID\n'
+    'workshop-orders WORKSHOP_ID [PAGE]\n'
     'workshop-custody WORKSHOP_ID\n'
     'workshop-upgrades WORKSHOP_ID\n'
     'guild-tools GUILD_ID\n'
     'grain-contracts SETTLEMENT_ID\n'
     'artifacts [PAGE] | artifact ID\n'
-    'queries | imprints SITE [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
+
+    'queries | reservations PERSON_ID [PAGE] | research PROJECT_ID [PAGE] | research-site SETTLEMENT_ID [PAGE] | research-team PROJECT_ID [PAGE] | imprints SITE [PAGE] | residue-custody ORGANIZATION [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
     '[--from YEAR] [--to YEAR] [--person ID] [--page N]'
 )
 
@@ -809,7 +1043,7 @@ def interactive(w):
     print('MANDATE OF ETERNITY — v0.0.4 | world automatically saved')
     menu='1 Stats | 2 Advance years | 3 Person | 4 Descendants | 5 Ancestors | 6 History | 7 Personality | 8 Relationships | 9 Decisions | 10 Social stats | 11 Search | 0 Quit'
     print(menu)
-    print('Direct commands: stats | advance YEARS | person ID | descendants ID [DEPTH] | ancestors ID [DEPTH] | history ID | personality ID | relationships ID | decisions ID | social | events betrayal | event ID | search NAME [--page N] | queries | imprints SITE [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | logging on/off | quit')
+    print('Direct commands: stats | advance-days DAYS | advance YEARS | person ID | descendants ID [DEPTH] | ancestors ID [DEPTH] | history ID [LIMIT] [PAGE] | personality ID | relationships ID | decisions ID | social | events betrayal | event ID | search NAME [--page N] | queries | imprints SITE [PAGE] | residue-custody ORGANIZATION [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | logging on/off | quit')
     print(EXPLORATION_COMMANDS)
     w.stats()
     while True:
@@ -823,6 +1057,8 @@ def interactive(w):
                 parts=[cmd]+([input('Name: ')] if cmd=='search' else input('Years: ' if cmd=='advance' else 'Person ID: ').split() if cmd not in ('quit','stats','social') else [])
             if cmd in ('quit','exit'): break
             if cmd=='stats': w.stats()
+            elif cmd=='advance-days':
+                w.advance_days(int(parts[1]))
             elif cmd=='advance':
                 years=int(parts[1])
                 if not 0<years<=100000: raise ValueError('Use 1–100000 years.')
@@ -834,7 +1070,10 @@ def interactive(w):
             elif cmd in ('descendants','ancestors'):
                 genealogy.render(w.db,int(parts[1]),cmd,int(parts[2]) if len(parts)>2 else 3,
                                  int(parts[3]) if len(parts)>3 else None,int(parts[4]) if len(parts)>4 else 1)
-            elif cmd=='history': w.history(int(parts[1]),int(parts[2]) if len(parts)>2 else 100)
+            elif cmd=='history':
+                if len(parts)>4: raise ValueError('Use history PERSON_ID [LIMIT] [PAGE]')
+                w.history(int(parts[1]),int(parts[2]) if len(parts)>2 else 100,
+                          int(parts[3]) if len(parts)>3 else 1)
             elif cmd=='personality': society.profile(w,int(parts[1]))
             elif cmd=='relationships': society.relationships(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 30)
             elif cmd=='decisions': society.decisions(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 20)
@@ -890,7 +1129,8 @@ def interactive(w):
             elif cmd=='council': governance.inspect(w.db,int(parts[1]))
             elif cmd=='frontier': frontier.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
             elif cmd=='herbs': herbalism.inspect(w.db,int(parts[1]))
-            elif cmd=='alchemy': alchemy.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='alchemy': alchemy.inspect(w.db,None if len(parts)<2 or parts[1]=='all' else int(parts[1]),
+                                                  int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='sites': expeditions.show_sites(w.db,int(parts[1]) if len(parts)>1 else None)
             elif cmd=='expeditions': expeditions.inspect(w.db)
             elif cmd=='expedition': expeditions.inspect(w.db,int(parts[1]))
@@ -913,7 +1153,8 @@ def interactive(w):
             elif cmd=='paths': paths.inspect(w.db,' '.join(parts[1:]) or None)
             elif cmd=='tribulation': tribulations.inspect(w.db,int(parts[1]))
             elif cmd=='formations': formations.inspect(w.db,int(parts[1]))
-            elif cmd=='talismans': talismans.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
+            elif cmd=='talismans': talismans.inspect(w.db,None if len(parts)<2 or parts[1]=='all' else int(parts[1]),
+                                                     int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='visitors': visitors.inspect(w.db)
             elif cmd=='fauna': fauna.inspect(w.db,int(parts[1]))
             elif cmd=='buildings': projects.inspect(w.db,int(parts[1]))
@@ -921,7 +1162,7 @@ def interactive(w):
             elif cmd=='water': watersheds.inspect(w.db,int(parts[1]))
             elif cmd=='farms': agriculture.inspect(w.db,int(parts[1]))
             elif cmd=='finance': finance.inspect(w.db,int(parts[1]))
-            elif cmd=='workshops': workshops.inspect(w.db,int(parts[1]))
+            elif cmd=='workshops': workshops.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='festivals': festivals.inspect(w.db,int(parts[1]))
             elif cmd=='schools': schools.inspect(w.db,int(parts[1]))
             elif cmd=='care': guardianship.inspect(w.db,int(parts[1]))
@@ -967,8 +1208,10 @@ def interactive(w):
             elif cmd=='moves': mobility.history(w.db,int(parts[1]))
             elif cmd=='migration': mobility.town(w.db,int(parts[1]),w.year)
             elif cmd=='demographics': demography.command(w,parts[1:])
-            elif cmd=='expertise': expertise.inspect(w.db,int(parts[1]))
-            elif cmd=='skilled': expertise.leaders(w.db,int(parts[1]),parts[2] if len(parts)>2 else None)
+            elif cmd=='expertise': expertise.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
+            elif cmd=='skilled': expertise.leaders(w.db,int(parts[1]),
+                parts[2] if len(parts)>2 and parts[2]!='all' else None,
+                int(parts[3]) if len(parts)>3 else 1)
             elif cmd=='atlas': atlas.show(w.db,parts[1:])
             elif cmd=='blocs': blocs.inspect(w.db,int(parts[1]))
             elif cmd=='rivalries': rivalries.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
@@ -993,7 +1236,7 @@ def interactive(w):
             elif cmd=='training-grants': training_grants.inspect(w.db,int(parts[1]))
             elif cmd=='credential-reviews': credential_recognition.inspect(w.db,int(parts[1]))
             elif cmd=='guild-workshops': workshop_sponsorship.inspect(w.db,int(parts[1]))
-            elif cmd=='workshop-orders': workshop_procurement.inspect(w.db,int(parts[1]))
+            elif cmd=='workshop-orders': workshop_procurement.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='workshop-custody': workshop_succession.inspect(w.db,int(parts[1]))
             elif cmd=='workshop-upgrades': workshop_upgrades.inspect(w.db,int(parts[1]))
             elif cmd=='guild-tools': guild_tools.inspect(w.db,int(parts[1]))

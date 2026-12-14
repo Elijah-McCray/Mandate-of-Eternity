@@ -23,6 +23,25 @@ CREATE TABLE form_reviews(
 );
 """
 
+PRACTICE_SCHEMA = """
+CREATE TABLE technique_practice_years(
+    person INTEGER NOT NULL REFERENCES people(id),
+    year INTEGER NOT NULL,
+    technique INTEGER NOT NULL REFERENCES techniques(id),
+    root INTEGER NOT NULL,
+    progress_gain INTEGER NOT NULL CHECK(progress_gain>0),
+    mastery INTEGER NOT NULL CHECK(mastery BETWEEN 0 AND 100),
+    power INTEGER NOT NULL CHECK(power>=0),
+    coherence INTEGER NOT NULL CHECK(coherence BETWEEN 0 AND 100),
+    efficiency INTEGER NOT NULL CHECK(efficiency BETWEEN 0 AND 100),
+    form_strain INTEGER NOT NULL CHECK(form_strain BETWEEN 0 AND 100),
+    foundation_strain INTEGER NOT NULL CHECK(foundation_strain>=0),
+    applied INTEGER NOT NULL DEFAULT 0 CHECK(applied IN (0,1)),
+    PRIMARY KEY(person,year)
+);
+CREATE INDEX technique_practice_history ON technique_practice_years(technique,year DESC,person);
+"""
+
 
 @dataclass(frozen=True)
 class Part:
@@ -128,3 +147,8 @@ def inspect(db, technique):
     for year,pid,old,new,note in db.execute('''SELECT year,scholar,coherence_before,coherence_after,note
         FROM form_reviews WHERE technique=? ORDER BY year DESC LIMIT 10''',(technique,)):
         print(f'  Year {year} | person #{pid} | {old} to {new} | {note}')
+    for year,person,mastery,power,root,coherence,efficiency,strain,gain,stress in db.execute('''
+        SELECT year,person,mastery,power,root,coherence,efficiency,form_strain,progress_gain,foundation_strain
+        FROM technique_practice_years WHERE technique=? ORDER BY year DESC,person LIMIT 15''',(technique,)):
+        print(f'  Practice year {year} | person #{person} | mastery {mastery} | root {root} | power {power} | '
+              f'form {coherence}/{efficiency}/{strain} | progress +{gain} | foundation strain +{stress}')

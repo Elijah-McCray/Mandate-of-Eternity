@@ -324,7 +324,8 @@ def codify(db, order):
     db.execute("""
         UPDATE composite_research SET codified=? WHERE researcher=? AND signature=?
     """, (technique, person, signature))
-    learn(db, year, person, technique, mastery=42)
+    learn(db, year, person, technique, mastery=42,
+          source_type='composite trial', source_id=prototype)
     record(db, year, 'technique_invented', person,
            f'Codified {name} #{technique} from {len(forms)} methods after repeated practice')
     return tasks.Outcome(f'codified technique #{technique}')

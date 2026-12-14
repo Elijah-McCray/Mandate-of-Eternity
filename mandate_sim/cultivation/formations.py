@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
+from mandate_sim.society import news
+from mandate_sim.world import geomancy
 
 
 SCHEMA = """
@@ -88,6 +90,10 @@ def commission(db, year):
         strength=70+skill//3+qi//8+qualified*9
         identity=db.execute('''INSERT INTO formations(settlement,sect,builder,pattern,constructed,integrity,strength)
             VALUES(?,?,?,?,?,100,?)''',(sid,sect,pid,pattern.name,year,strength)).lastrowid
+        fit,_confidence=geomancy.site_formation(db,identity,sid,year,pattern.name)
+        if fit is not None:
+            strength+=max(0,fit-55)//8
+            db.execute('UPDATE formations SET strength=? WHERE id=?',(strength,identity))
         record(db,year,'formation_built',pid,f'Built {pattern.name} #{identity} in settlement #{sid}')
 
 
@@ -106,7 +112,9 @@ def wear_and_maintain(db, year):
                        (identity,year,4,5,8,regained))
         if not remaining:
             db.execute('UPDATE formations SET retired=?,integrity=0 WHERE id=?',(year,identity))
-            record(db,year,'formation_failed',None,f'{name} #{identity} fell inactive in settlement #{sid}')
+            detail=f'{name} #{identity} fell inactive in settlement #{sid}; local notice posted'
+            event=record(db,year,'formation_failed',None,detail)
+            news.add_notice(db,year,sid,'public works',detail,event=event,lifetime=6)
         else:
             db.execute('UPDATE formations SET integrity=? WHERE id=?',(remaining,identity))
             add_effects(db,year,sid,identity,name,strength,remaining)

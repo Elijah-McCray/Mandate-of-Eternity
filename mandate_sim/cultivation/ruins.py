@@ -3,6 +3,8 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.world import geomancy
+from mandate_sim.society import news
 
 
 SCHEMA = """
@@ -26,25 +28,97 @@ CREATE TABLE ruin_findings(
 CREATE UNIQUE INDEX reserved_ruin_artifact ON ruin_findings(artifact) WHERE artifact IS NOT NULL;
 """
 
+DISCOVERY_EVIDENCE_SCHEMA = """
+CREATE TABLE ruin_discovery_evidence(
+    ruin INTEGER NOT NULL REFERENCES ruins(id),
+    source_type TEXT NOT NULL CHECK(source_type IN ('spirit site','settlement qi','geomantic survey',
+        'terrain imprint','celestial observation','legacy unknown')),
+    source_id INTEGER NOT NULL,
+    site INTEGER NOT NULL REFERENCES settlements(id),
+    year INTEGER NOT NULL,
+    strength INTEGER NOT NULL CHECK(strength BETWEEN 0 AND 100),
+    confidence INTEGER NOT NULL CHECK(confidence BETWEEN 0 AND 100),
+    chance INTEGER NOT NULL CHECK(chance BETWEEN 0 AND 100),
+    roll INTEGER NOT NULL CHECK(roll BETWEEN 0 AND 99),
+    certainty TEXT NOT NULL CHECK(certainty IN ('recorded','reconstructed','unknown')),
+    detail TEXT NOT NULL,
+    PRIMARY KEY(ruin,source_type,source_id)
+);
+CREATE INDEX ruin_basis_by_site ON ruin_discovery_evidence(site,year DESC,ruin);
+"""
+
+
+def install_discovery_evidence(db):
+    db.execute('''INSERT OR IGNORE INTO ruin_discovery_evidence
+        (ruin,source_type,source_id,site,year,strength,confidence,chance,roll,certainty,detail)
+        SELECT r.id,'legacy unknown',r.id,r.settlement,r.discovered,0,0,0,0,'unknown',
+            'No discovery-basis evidence was retained by this save version'
+        FROM ruins r WHERE NOT EXISTS(
+            SELECT 1 FROM ruin_discovery_evidence e WHERE e.ruin=r.id)''')
+
 
 def locate(world, year):
     if year<12:
         return
     db=world.db
     seed=int(world.meta('seed'))
-    for sid,home,title,richness in db.execute('''SELECT s.id,s.home,s.name,s.richness FROM spirit_sites s
-        WHERE s.discovered<? AND s.richness>=30 AND NOT EXISTS (SELECT 1 FROM ruins r WHERE r.site=s.id)
-            AND (s.id+?)%5=0 ORDER BY s.id''',(year,year)).fetchall():
-        rng=rng_for(seed,'ruin',sid,year)
-        if rng.randrange(4):
+    candidates=db.execute('''SELECT s.id,s.home,s.name,s.richness,t.qi FROM spirit_sites s
+        JOIN settlements t ON t.id=s.home
+        WHERE s.discovered<? AND s.richness>=30
+          AND NOT EXISTS (SELECT 1 FROM ruins r WHERE r.site=s.id)
+          AND (s.id+?)%5=0 ORDER BY s.id''',(year,year)).fetchall()
+    for sid,home,title,site_richness,qi in candidates:
+        survey=geomancy.current(db,home,year,5)
+        traces=db.execute('''SELECT attempt,intensity,principle FROM terrain_imprints
+            WHERE site=? AND faded IS NULL AND intensity>=4
+            ORDER BY intensity DESC,attempt LIMIT 3''',(home,)).fetchall()
+        sky=db.execute('''SELECT year,clarity,conjunction FROM sky_observations
+            WHERE settlement=? AND year BETWEEN ? AND ? ORDER BY year DESC LIMIT 1''',
+            (home,year-3,year)).fetchone()
+        signals=[]
+        chance=25
+        if survey and survey[4]>=55 and survey[2]>=55:
+            signals.append(('geomantic survey',survey[0],survey[2],survey[4],
+                            f'Focus fit {survey[2]}, confidence {survey[4]}'))
+            chance+=2+survey[2]//30
+        trace_strength=sum(intensity for _,intensity,_ in traces)
+        if trace_strength:
+            chance+=min(8,trace_strength//5)
+            signals.extend(('terrain imprint',attempt,intensity,100,
+                            f'{principle} intensity {intensity}')
+                           for attempt,intensity,principle in traces)
+        if sky and sky[1]>=55 and sky[2]>=65:
+            signals.append(('celestial observation',sky[0],sky[2],sky[1],
+                            f'Conjunction {sky[2]}, clarity {sky[1]}'))
+            chance+=4
+        if qi>=75:
+            signals.append(('settlement qi',home,min(100,max(0,qi)),100,f'Settlement qi {qi}'))
+            chance+=2
+        chance=min(65,chance+3*max(0,len(signals)-1))
+        rng=rng_for(seed,'ruin convergence',sid,year)
+        roll=rng.randrange(100)
+        if roll>=chance:
             continue
-        state=min(97,max(18,richness+rng.randrange(-18,16)))
+        state=min(97,max(18,site_richness+rng.randrange(-18,16)))
         name='Remains beneath '+title
         identity=db.execute('INSERT INTO ruins(settlement,site,name,discovered,integrity) VALUES(?,?,?,?,?)',
-                            (home,sid,name,year,state)).lastrowid
+                             (home,sid,name,year,state)).lastrowid
+        basis=[('spirit site',sid,min(100,max(0,site_richness)),100,
+                f'Site richness {site_richness}')]
+        basis.extend(signals)
         db.execute('INSERT INTO ruin_clues VALUES(?,?,?,?,?)',
-                   (identity,'location',year,min(100,55+state//3),'A damaged chamber was charted near the site.'))
-        record(db,year,'ruin_discovered',None,f'Ruin #{identity} recorded near settlement #{home}')
+                   (identity,'location',year,min(100,55+state//3),
+                    f'A chamber was charted after {len(signals)} local signals converged '
+                    f'(chance {chance}% in an eligible year, roll {roll}).'))
+        db.executemany('''INSERT INTO ruin_discovery_evidence
+            (ruin,source_type,source_id,site,year,strength,confidence,chance,roll,certainty,detail)
+            VALUES(?,?,?,?,?,?,?,?,?,'recorded',?)''',
+            ((identity,kind,source_id,home,year,strength,confidence,chance,roll,detail)
+             for kind,source_id,strength,confidence,detail in basis))
+        detail=(f'Ruin #{identity} recorded near settlement #{home}; {len(signals)} local signals converged '
+                f'(chance {chance}% in an eligible year, roll {roll})')
+        event=record(db,year,'ruin_discovered',None,detail)
+        news.add_notice(db,year,home,'discovery',detail,event=event,lifetime=9)
 
 
 def survey(db, year, expedition, team, result):
@@ -109,6 +183,19 @@ def inspect(db, requested=None):
               f'| integrity {integrity}' + (f' | surveyed {viewed}' if viewed is not None else '')
               + (f' | opened {opened}' if opened is not None else ''))
         if requested is not None:
+            notice=db.execute('''SELECT id,expires FROM news_notices
+                WHERE origin=? AND subject='discovery' AND published=? AND headline LIKE ?
+                ORDER BY id DESC LIMIT 1''',(home,discovered,f'%Ruin #{rid} recorded%')).fetchone()
+            if notice:
+                print(f'  Local notice #{notice[0]} | courier circulation through {notice[1]}')
+            for source_type,source_id,source_year,strength,confidence,chance,roll,certainty,detail in db.execute('''
+                SELECT source_type,source_id,year,strength,confidence,chance,roll,certainty,detail
+                FROM ruin_discovery_evidence WHERE ruin=? ORDER BY source_type,source_id''',(rid,)):
+                roll_text=(f'roll {roll}, threshold {chance}%' if certainty!='unknown'
+                           else 'roll not retained')
+                print(f'  Discovery basis: {source_type} #{source_id} | year {source_year} | '
+                      f'strength {strength}, confidence {confidence}% | {roll_text} '
+                      f'({certainty}) | {detail}')
             for kind,year,confidence,description in db.execute('''SELECT kind,discovered,confidence,narrative
                 FROM ruin_clues WHERE ruin=? ORDER BY discovered,kind''',(rid,)):
                 print(f'  {kind} | year {year} | confidence {confidence} | {description}')

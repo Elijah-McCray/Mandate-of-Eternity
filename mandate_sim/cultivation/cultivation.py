@@ -4,11 +4,13 @@ from collections import defaultdict
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.society import news
 from mandate_sim.economy.workshops import adjust as craft_material
 from mandate_sim.population.schools import literacy
 from mandate_sim.world.rules import get
 from mandate_sim.society.aspirations import current as current_aspiration
 from mandate_sim.institutions.sect_vaults import READABLE
+from mandate_sim.cultivation import knowledge_provenance
 
 
 SCHEMA = """
@@ -77,34 +79,61 @@ def train(db, year, preset):
             WHERE death IS NULL AND (root>0 OR physique>0) AND ?-birth>=14 AND realm<4
             AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=people.id
                             AND i.resolved IS NULL)
-            AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=people.id)''', (year,))
+            AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=people.id)
+            AND NOT EXISTS (SELECT 1 FROM practice_reservations r
+                WHERE r.person=people.id AND r.released IS NULL)''', (year,))
     elif db.execute('SELECT 1 FROM techniques WHERE lost_year IS NULL LIMIT 1').fetchone() is None:
         return
-    # Use the strongest practiced method. Bonuses do not stack with each other.
-    db.execute('''WITH bonuses AS MATERIALIZED (
-        SELECT k.person,max(1+k.mastery/18+t.power/5+(t.affinity=p.root)*2
-            +coalesce((f.coherence+f.efficiency)/50,0)) gain
-        FROM knowledge k JOIN techniques t ON t.id=k.technique JOIN people p ON p.id=k.person
-        LEFT JOIN technique_forms f ON f.technique=t.id
+    # The strongest compatible known technique contributes once. Its form
+    # efficiency advances progress; its measured strain reaches the foundation.
+    db.execute('''WITH candidates AS MATERIALIZED (
+        SELECT k.person,k.technique,k.mastery,t.power,p.root,
+            coalesce(f.coherence,0) coherence,coalesce(f.efficiency,0) efficiency,
+            coalesce(f.strain,0) strain,
+            1+k.mastery/18+t.power/5+(t.affinity=p.root)*2+
+                coalesce((f.coherence+f.efficiency)/50,0) gain
+        FROM knowledge k JOIN techniques t ON t.id=k.technique
+        JOIN people p ON p.id=k.person LEFT JOIN technique_forms f ON f.technique=t.id
         WHERE p.death IS NULL AND p.realm<4 AND ?-p.birth>=14 AND k.mastery>=15
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id
                           AND i.resolved IS NULL)
-        AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
-        GROUP BY k.person
+          AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
+          AND NOT EXISTS (SELECT 1 FROM practice_reservations r
+              WHERE r.person=p.id AND r.released IS NULL)
+    ), ranked AS (
+        SELECT *,row_number() OVER(PARTITION BY person ORDER BY gain DESC,mastery DESC,technique) rank
+        FROM candidates
     )
-    UPDATE people SET progress=progress+b.gain+
+    INSERT OR IGNORE INTO technique_practice_years
+        (person,year,technique,progress_gain,mastery,power,root,coherence,efficiency,form_strain,
+         foundation_strain,applied)
+    SELECT person,?,technique,gain,mastery,power,root,coherence,efficiency,strain,
+        max(0,(strain-35)/12),0 FROM ranked WHERE rank=1''',(year,year))
+    db.execute('''UPDATE people SET progress=progress+y.progress_gain+
         CASE WHEN ?='dawn' THEN aptitude/22+3*bone+2*physique ELSE 0 END
-    FROM bonuses b WHERE people.id=b.person''', (year,preset))
+        FROM technique_practice_years y WHERE people.id=y.person AND y.year=? AND y.applied=0''',
+        (preset,year))
+    db.execute('''INSERT OR IGNORE INTO cultivation_foundations(person,quality)
+        SELECT p.id,min(93,20+p.aptitude/4+p.comprehension/5)
+        FROM people p JOIN technique_practice_years y ON y.person=p.id
+        WHERE y.year=? AND y.applied=0 AND y.foundation_strain>0''',(year,))
+    db.execute('''UPDATE cultivation_foundations SET strain=min(100,strain+y.foundation_strain)
+        FROM technique_practice_years y WHERE cultivation_foundations.person=y.person
+          AND y.year=? AND y.applied=0 AND y.foundation_strain>0''',(year,))
+    db.execute('UPDATE technique_practice_years SET applied=1 WHERE year=? AND applied=0',(year,))
 
 
 def compatible(root, physique, affinity):
     return bool(physique or root and affinity in (0, root))
 
 
-def learn(db, year, pid, technique, source=None, manuscript=None, mastery=15):
+def learn(db, year, pid, technique, source=None, manuscript=None, mastery=15,
+          source_type=None, source_id=None, folio=None):
     inserted = db.execute('INSERT OR IGNORE INTO knowledge VALUES(?,?,?,?,?,?)',
                           (pid,technique,year,mastery,source,manuscript)).rowcount
     if inserted:
+        knowledge_provenance.record(db,year,pid,technique,source=source,manuscript=manuscript,
+                                    source_type=source_type,source_id=source_id,folio=folio)
         origin = f' from person #{source}' if source else ''
         if manuscript is not None:
             origin = f' from manuscript #{manuscript}'
@@ -129,6 +158,7 @@ def invent(db, year, person, parent, rng):
     tid = db.execute('''INSERT INTO techniques(name,founder,parent,year,affinity,power,difficulty)
                        VALUES(?,?,?,?,?,?,?)''', (name,pid,parent,year,affinity,power,difficulty)).lastrowid
     db.execute('INSERT INTO knowledge VALUES(?,?,?,?,NULL,NULL)', (pid,tid,year,42))
+    knowledge_provenance.record(db,year,pid,tid,source_type='self invention',source_id=tid)
     record(db,year,'technique_invented',pid,
            f'Created technique #{tid}: {name}' + (f' from #{parent}' if parent else ''))
     return tid
@@ -375,11 +405,25 @@ def step(world, year, first_child):
                             WHERE v.technique=t.id AND v.retired IS NULL AND v.condition>=? AND o.dissolved IS NULL)
             ORDER BY t.id''', (year,year,READABLE)).fetchall():
         db.execute('UPDATE techniques SET lost_year=? WHERE id=?', (year,tid))
-        record(db,year,'technique_lost',None,f'Technique #{tid} has no living holder or accessible manuscript')
+        last=db.execute('''SELECT p.id,p.home FROM knowledge k JOIN people p ON p.id=k.person
+            WHERE k.technique=? AND p.home IS NOT NULL ORDER BY p.death DESC,k.learned DESC,p.id LIMIT 1''',
+            (tid,)).fetchone()
+        detail=f'Technique #{tid} has no living holder or accessible manuscript'
+        if last:
+            detail+=f'; last recorded at settlement #{last[1]} after holder #{last[0]}'
+        event=record(db,year,'technique_lost',None,detail)
+        if last:
+            news.add_notice(db,year,last[1],'lost knowledge',detail,event=event,lifetime=12)
 
 
 def inspect_person(db, pid):
     print(f'Gifts: {gifts(db,pid)}')
+    practice=db.execute('''SELECT y.year,y.technique,t.name,y.mastery,y.progress_gain,y.form_strain,
+            y.foundation_strain FROM technique_practice_years y JOIN techniques t ON t.id=y.technique
+        WHERE y.person=? ORDER BY y.year DESC LIMIT 8''',(pid,)).fetchall()
+    for year,technique,name,mastery,gain,form_strain,foundation_strain in practice:
+        print(f'Technique practice in {year}: #{technique} {name} | mastery {mastery} | '
+              f'progress +{gain} | form strain {form_strain} | foundation strain +{foundation_strain}')
     for name, role, oid in db.execute('''SELECT o.name,
             CASE WHEN o.leader=m.person THEN 'leader' ELSE 'member' END,o.id
             FROM memberships m JOIN organizations o ON o.id=m.organization WHERE m.person=?''', (pid,)):

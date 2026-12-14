@@ -84,7 +84,7 @@ def deliver_aid(db, donor, recipient, amount):
     return True
 
 
-def exchange(db, year, giver, receiver, kind, technique, amount, donor, other):
+def exchange(db, year, identity, giver, receiver, kind, technique, amount, donor, other):
     if kind=='aid':
         return deliver_aid(db,donor,other,amount)
     knowledge=db.execute('SELECT 1 FROM knowledge WHERE person=? AND technique=?',(receiver,technique)).fetchone()
@@ -94,7 +94,8 @@ def exchange(db, year, giver, receiver, kind, technique, amount, donor, other):
         JOIN techniques t ON t.id=k.technique WHERE k.person=? AND k.technique=?''',(giver,technique)).fetchone()
     if not result or result[0]<38 or not compatible(other[2],other[3],result[1]):
         return False
-    return learn(db,year,receiver,technique,giver,mastery=20)
+    return learn(db,year,receiver,technique,giver,mastery=20,
+                 source_type='oath teaching',source_id=identity)
 
 
 def resolve(db, year):
@@ -110,7 +111,7 @@ def resolve(db, year):
             UNION ALL SELECT 1 FROM illness_episodes WHERE resolved IS NULL AND person IN (?,?) LIMIT 1''',
             (giver,receiver,giver,receiver)).fetchone()
         if donor[0]==other[0] and not unavailable:
-            if exchange(db,year,giver,receiver,kind,technique,amount,donor,other):
+            if exchange(db,year,identity,giver,receiver,kind,technique,amount,donor,other):
                 settle(db,year,identity,giver,receiver,'kept')
                 continue
         if year>=due:

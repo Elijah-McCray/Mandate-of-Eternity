@@ -70,7 +70,8 @@ def restore_method(db, year, person, previous, root, physique, memory):
     for technique,affinity,mastery,old_year in candidates:
         if not compatible(root,physique,affinity):
             continue
-        if learn(db,year,person,technique,mastery=min(45,14+memory//4)):
+        if learn(db,year,person,technique,mastery=min(45,14+memory//4),
+                 source_type='soul echo',source_id=previous):
             revived=db.execute('UPDATE techniques SET lost_year=NULL WHERE id=? AND lost_year IS NOT NULL',(technique,)).rowcount
             if revived:
                 record(db,year,'technique_rediscovered',person,f'Restored technique #{technique} through a past-life memory')

@@ -28,6 +28,7 @@ SETTINGS={
     'karma-law':Setting(0,0,1,'enable temporary metaphysical ties from personal commitments'),
     'heavenly-signals':Setting(0,0,1,'enable local resonance after high-realm stabilization'),
     'public-commissions':Setting(3,0,12,'public production slots per settlement'),
+    'research-season-cost':Setting(2,0,40,'public coins spent per funded mentor-apprentice research season'),
     'field-recovery':Setting(2,0,10,'annual dissipation of field pollution'),
     'imprint-chance':Setting(35,0,100,'percent chance of a trace at a compatible high-realm trial'),
     'qi-support-limit':Setting(12,0,35,'largest local qi transfer, zero disables new support'),

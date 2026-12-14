@@ -66,6 +66,66 @@ CREATE TABLE imprint_weather(
 );
 """
 
+RESIDUE_CUSTODY_SCHEMA = """
+CREATE TABLE trial_residue_custody(
+    attempt INTEGER PRIMARY KEY REFERENCES trial_residues(attempt),
+    organization INTEGER NOT NULL REFERENCES organizations(id),
+    since INTEGER NOT NULL,
+    units INTEGER NOT NULL CHECK(units>0),
+    remaining INTEGER NOT NULL CHECK(remaining>=0 AND remaining<=units),
+    released INTEGER,
+    certainty TEXT NOT NULL CHECK(certainty IN ('recorded','reconstructed'))
+);
+CREATE INDEX held_trial_residues ON trial_residue_custody(organization,released,attempt);
+"""
+
+
+def residue_custodian(db, site, creator):
+    row=db.execute('''SELECT o.id FROM memberships m JOIN organizations o ON o.id=m.organization
+        WHERE m.person=? AND o.home=? AND o.dissolved IS NULL
+          AND EXISTS (SELECT 1 FROM memberships active JOIN people p ON p.id=active.person
+              WHERE active.organization=o.id AND p.death IS NULL)
+        ORDER BY (o.kind='sect') DESC,o.id LIMIT 1''',(creator,site)).fetchone()
+    return row[0] if row else None
+
+
+def assign_residue_custody(db, attempt, site, creator, year, quantity, certainty='recorded'):
+    if quantity<=0:
+        return False
+    organization=residue_custodian(db,site,creator)
+    if organization is None:
+        return False
+    inserted=db.execute('''INSERT OR IGNORE INTO trial_residue_custody
+        (attempt,organization,since,units,remaining,released,certainty)
+        VALUES(?,?,?,?,?,NULL,?)''',(attempt,organization,year,quantity,quantity,certainty)).rowcount
+    if inserted:
+        record(db,year,'residue_custody_assigned' if certainty=='recorded' else 'residue_custody_reconstructed',
+               creator,f'Organization #{organization} took custody of {quantity} units of trial residue #{attempt}')
+    return bool(inserted)
+
+
+def install_residue_custody(db, year):
+    rows=db.execute('''SELECT r.attempt,i.site,a.person,r.left_units,r.expires
+        FROM trial_residues r JOIN terrain_imprints i ON i.attempt=r.attempt
+        JOIN breakthrough_attempts a ON a.id=r.attempt
+        WHERE r.left_units>0 AND NOT EXISTS(
+            SELECT 1 FROM trial_residue_custody c WHERE c.attempt=r.attempt)
+        ORDER BY r.attempt''').fetchall()
+    for attempt,site,creator,left_units,expires in rows:
+        assign_residue_custody(db,attempt,site,creator,year,left_units,'reconstructed')
+
+
+def reconcile_residue_custody(db, year):
+    for attempt,organization,leader,dissolved in db.execute('''SELECT c.attempt,c.organization,o.leader,o.dissolved
+        FROM trial_residue_custody c JOIN organizations o ON o.id=c.organization
+        WHERE c.released IS NULL AND (o.dissolved IS NOT NULL OR NOT EXISTS(
+            SELECT 1 FROM memberships m JOIN people p ON p.id=m.person
+            WHERE m.organization=o.id AND p.death IS NULL)) ORDER BY c.attempt''').fetchall():
+        db.execute('UPDATE trial_residue_custody SET released=? WHERE attempt=?',(year,attempt))
+        record(db,year,'residue_custody_released',leader,
+               f'Custody of trial residue #{attempt} was released after organization #{organization} '
+               +('dissolved' if dissolved is not None else 'lost its living members'))
+
 
 def form(db, seed, year, person, consumed):
     row = db.execute("""
@@ -115,15 +175,22 @@ def form(db, seed, year, person, consumed):
             INSERT INTO trial_residues(attempt,substance,quality,units,left_units,expires)
             VALUES(?,?,?,?,?,?)
         """, (attempt, substance, quality, bound//2, bound//2, year+3+quality//15))
+        assign_residue_custody(db,attempt,site,person,year,bound//2)
     record(db, year, 'terrain_imprint', person,
            f'Trial #{attempt} left a {way.name} trace at settlement #{site}')
 
 
 def erode(db, year):
-    db.execute("""
-        UPDATE trial_residues SET spoiled=spoiled+left_units,left_units=0
-        WHERE expires<=? AND left_units>0
-    """, (year,))
+    reconcile_residue_custody(db,year)
+    expired=db.execute('''SELECT attempt,left_units FROM trial_residues
+        WHERE expires<=? AND left_units>0 ORDER BY attempt''',(year,)).fetchall()
+    for attempt,left in expired:
+        db.execute('UPDATE trial_residues SET spoiled=spoiled+?,left_units=0 WHERE attempt=?',
+                   (left,attempt))
+        db.execute('''UPDATE trial_residue_custody SET remaining=max(0,remaining-?),
+            released=coalesce(released,?) WHERE attempt=?''',(left,year,attempt))
+        record(db,year,'residue_spoiled',None,
+               f'{left} remaining units of trial residue #{attempt} spoiled at expiry')
     rows = db.execute("""
         SELECT i.attempt,i.site,i.intensity,i.formed,s.qi,d.kind,d.intensity
         FROM terrain_imprints i JOIN settlements s ON s.id=i.site
@@ -175,6 +242,7 @@ def discover(world, year):
 
 def plan(world, year):
     db = world.db
+    reconcile_residue_custody(db,year)
     discover(world, year)
     rows = db.execute("""
         SELECT z.attempt,z.observer,p.home,z.perceived,z.confidence
@@ -205,26 +273,31 @@ def resolve(db, order):
     person = order.actor
     row = db.execute("""
         SELECT i.principle,i.intensity,z.perceived,z.confidence,p.root,
-            coalesce(d.understanding,0),coalesce(r.quality,0)
+            coalesce(d.understanding,0),coalesce(r.quality,0),c.organization,c.released,
+            EXISTS(SELECT 1 FROM memberships m WHERE m.person=p.id AND m.organization=c.organization)
         FROM imprint_signals z JOIN terrain_imprints i ON i.attempt=z.attempt
         JOIN people p ON p.id=z.observer LEFT JOIN dao_insights d
             ON d.person=p.id AND d.way=i.principle
         LEFT JOIN trial_residues r ON r.attempt=i.attempt AND r.left_units>0 AND r.expires>?
+        LEFT JOIN trial_residue_custody c ON c.attempt=i.attempt
         WHERE i.attempt=? AND z.observer=? AND i.site=? AND i.faded IS NULL
     """, (year, attempt, person, order.site)).fetchone()
     if not row:
         return tasks.Outcome('trace no longer accessible', 'interrupted', 25)
-    way, intensity, guess, confidence, root, prior, quality = row
+    way, intensity, guess, confidence, root, prior, quality, custodian, released, member = row
     if prior == 100:
         return tasks.Outcome('principle already understood', 'interrupted', 0)
     aligned = any(w.name == way and root in w.affinity for w in WAYS)
     safe = guess == way and confidence >= 50
-    use = int(quality>0 and safe and aligned)
+    has_access=custodian is None or released is not None or member
+    use = int(quality>0 and safe and aligned and has_access)
     if use:
         db.execute("""
             UPDATE trial_residues SET spent=spent+1,left_units=left_units-1
             WHERE attempt=? AND left_units>0
         """, (attempt,))
+        db.execute('''UPDATE trial_residue_custody SET remaining=max(0,remaining-1)
+            WHERE attempt=?''',(attempt,))
     db.execute("""
         UPDATE terrain_imprints SET studied=studied+1,intensity=intensity-1,
             faded=CASE WHEN intensity=1 THEN ? END
@@ -256,20 +329,30 @@ def inspect(db, site, page=1):
     rows = db.execute("""
         SELECT i.attempt,i.formed,i.principle,i.origin,i.input,i.scattered,i.bound,
             i.weathered,i.studied,i.intensity,i.faded,r.substance,r.quality,
-            r.left_units,r.spent,r.spoiled,r.expires
+            r.left_units,r.spent,r.spoiled,r.expires,c.organization,c.since,c.remaining,c.released,
+            c.certainty,o.name
         FROM terrain_imprints i LEFT JOIN trial_residues r ON r.attempt=i.attempt
+        LEFT JOIN trial_residue_custody c ON c.attempt=i.attempt
+        LEFT JOIN organizations o ON o.id=c.organization
         WHERE i.site=? ORDER BY i.formed DESC,i.attempt DESC LIMIT 12 OFFSET ?
     """, (site, (page-1)*12)).fetchall()
     if not rows:
         print('No imprints on this page.')
     for row in rows:
         attempt, formed, way, event, total, scattered, bound, lost, used, live, faded = row[:11]
-        substance, quality, units, spent, spoiled, expiry = row[11:]
+        substance, quality, units, spent, spoiled, expiry = row[11:17]
+        organization,since,held,released,certainty,custodian_name=row[17:]
         print(f'Trial #{attempt} | event #{event} | {formed} {way} | intensity {live}'
               + (f' | faded {faded}' if faded is not None else ''))
         print(f'  Input {total}, dispersed {scattered}, bound {bound}, weathered {lost}, studied {used}')
         if substance:
             print(f'  {substance} quality {quality} | {units} left, {spent} used, {spoiled} expired | expires {expiry}')
+        if organization is not None:
+            status=f'held since {since}' if released is None else f'released in {released}'
+            print(f'  Custodian: {custodian_name} (organization #{organization}) | '
+                  f'{held}/{units} units | {status} ({certainty})')
+        elif substance:
+            print('  Residue has no institutional custodian; local study may use available units.')
         for person, guess, confidence, gain in db.execute("""
             SELECT z.observer,z.perceived,z.confidence,x.insight FROM imprint_signals z
             LEFT JOIN imprint_studies x ON x.observer=z.observer AND x.attempt=z.attempt
@@ -277,3 +360,28 @@ def inspect(db, site, page=1):
         """, (attempt,)):
             print(f'  #{person} perceived {guess} ({confidence})'
                   + (f' | insight {gain}' if gain is not None else ''))
+
+
+def inspect_custody(db, organization, page=1):
+    if not 1<=page<=1000000:
+        raise ValueError('Invalid page')
+    held_count,held_units,released_count=db.execute('''SELECT
+        sum(released IS NULL),coalesce(sum(CASE WHEN released IS NULL THEN remaining ELSE 0 END),0),
+        sum(released IS NOT NULL) FROM trial_residue_custody WHERE organization=?''',
+        (organization,)).fetchone()
+    rows=db.execute('''SELECT c.attempt,i.site,r.substance,r.quality,c.units,c.remaining,
+            c.since,c.released,r.expires,c.certainty,s.name
+        FROM trial_residue_custody c JOIN terrain_imprints i ON i.attempt=c.attempt
+        JOIN trial_residues r ON r.attempt=c.attempt JOIN settlements s ON s.id=i.site
+        WHERE c.organization=? ORDER BY c.since DESC,c.attempt DESC LIMIT 16 OFFSET ?''',
+        (organization,(page-1)*15)).fetchall()
+    if not rows:
+        print('No residue custody records on this page.')
+    print(f'Residue custody for organization #{organization} | page {page} | '
+          f'{held_count or 0} held records/{held_units} units | {released_count or 0} released records')
+    for attempt,site,substance,quality,units,remaining,since,released,expires,certainty,settlement in rows[:15]:
+        status=f'held since {since}' if released is None else f'released {released}'
+        print(f'Trace #{attempt} at settlement #{site} {settlement} | {substance}, quality {quality} | '
+              f'{remaining}/{units} remaining | expires {expires} | {status} ({certainty})')
+    if len(rows)>15:
+        print(f'More residue custody records: residue-custody {organization} {page+1}')

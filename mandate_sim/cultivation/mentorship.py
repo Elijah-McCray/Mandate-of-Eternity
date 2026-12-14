@@ -24,6 +24,28 @@ CREATE TABLE guided_practice(
 );
 """
 
+ACCESS_SCHEMA = """
+CREATE TABLE discipleship_access_evidence(
+    discipleship INTEGER PRIMARY KEY REFERENCES discipleships(id),
+    access_type TEXT NOT NULL CHECK(access_type IN ('private','gift referral','sect sponsored')),
+    year INTEGER NOT NULL,
+    mentor INTEGER NOT NULL REFERENCES people(id),
+    student INTEGER NOT NULL REFERENCES people(id),
+    technique INTEGER NOT NULL REFERENCES techniques(id),
+    prior_mastery INTEGER NOT NULL CHECK(prior_mastery BETWEEN 0 AND 100),
+    starting_mastery INTEGER NOT NULL CHECK(starting_mastery BETWEEN 0 AND 100),
+    student_age INTEGER NOT NULL,
+    comprehension INTEGER NOT NULL,
+    loyalty INTEGER NOT NULL,
+    root INTEGER NOT NULL,
+    physique INTEGER NOT NULL,
+    technique_affinity INTEGER NOT NULL,
+    technique_difficulty INTEGER NOT NULL,
+    mentor_mastery INTEGER NOT NULL CHECK(mentor_mastery BETWEEN 0 AND 100)
+);
+CREATE INDEX discipleship_access_student ON discipleship_access_evidence(student,year DESC);
+"""
+
 
 def cohort(db, home, year):
     return db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,p.loyalty
@@ -47,13 +69,23 @@ def compatible_student(db, mentor, technique, affinity, difficulty, students):
     return None
 
 
-def enroll(db, year, mentor, pupil, technique, home, mastery):
+def enroll(db, year, mentor, pupil, technique, home, mastery, access_type='private'):
+    if access_type not in ('private','gift referral','sect sponsored'):
+        raise ValueError('Unknown discipleship access path')
     learned=db.execute('SELECT mastery FROM knowledge WHERE person=? AND technique=?',(pupil,technique)).fetchone()
     starting=learned[0] if learned else max(10,mastery//5)
+    student=db.execute('SELECT birth,comprehension,loyalty,root,physique FROM people WHERE id=?',(pupil,)).fetchone()
+    method=db.execute('SELECT affinity,difficulty FROM techniques WHERE id=?',(technique,)).fetchone()
+    teacher=db.execute('SELECT mastery FROM knowledge WHERE person=? AND technique=?',(mentor,technique)).fetchone()
+    if student is None or method is None or teacher is None:
+        raise ValueError('A discipleship requires a living technique teacher and a valid student')
     if learned is None:
         learn(db,year,pupil,technique,mentor,mastery=starting)
     identity=db.execute('''INSERT INTO discipleships(mentor,student,technique,settlement,founded,due,progress)
         VALUES(?,?,?,?,?,?,?)''',(mentor,pupil,technique,home,year,year+6,starting)).lastrowid
+    db.execute('''INSERT INTO discipleship_access_evidence VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+        (identity,access_type,year,mentor,pupil,technique,learned[0] if learned else 0,starting,
+         year-student[0],student[1],student[2],student[3],student[4],method[0],method[1],teacher[0]))
     record(db,year,'disciple_accepted',pupil,f'Entered discipleship #{identity} with person #{mentor}')
     return identity
 
@@ -133,3 +165,13 @@ def inspect(db, pid):
         ORDER BY founded DESC,id DESC LIMIT 25''',(pid,pid)):
         print(f'Discipleship #{identity} | mentor #{teacher} | student #{student} | technique #{method} '
               f'| began {year} | mastery {progress}' + (f' | {outcome}' if outcome else f' | review due {due}'))
+        access=db.execute('''SELECT access_type,student_age,comprehension,loyalty,root,physique,
+            technique_affinity,technique_difficulty,mentor_mastery,prior_mastery,starting_mastery
+            FROM discipleship_access_evidence WHERE discipleship=?''',(identity,)).fetchone()
+        if access:
+            path,age,comprehension,loyalty,root,physique,affinity,difficulty,teacher,prior,starting=access
+            print(f'  Access: {path} | age {age} | comprehension {comprehension}, loyalty {loyalty} '
+                  f'| root/physique {root}/{physique} | affinity {affinity}, difficulty {difficulty} '
+                  f'| teacher mastery {teacher} | student mastery {prior} to {starting}')
+        else:
+            print('  Admission basis not retained for this older discipleship.')

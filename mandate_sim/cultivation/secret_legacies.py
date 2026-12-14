@@ -113,7 +113,8 @@ def interpret(db, year, seed):
         if result!='opened':
             continue
         opened.add(identity)
-        learned=learn(db,year,pid,technique,mastery=21)
+        learned=learn(db,year,pid,technique,mastery=21,
+                      source_type='legacy cache',source_id=identity)
         if learned:
             revived=db.execute('UPDATE techniques SET lost_year=NULL WHERE id=? AND lost_year IS NOT NULL',(technique,)).rowcount
             if revived:

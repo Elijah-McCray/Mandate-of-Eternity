@@ -72,8 +72,8 @@ def recount(db):
 
 
 def record(db, year, kind, person, detail):
-    db.execute('INSERT INTO events(year,kind,person,detail) VALUES(?,?,?,?)',
-               (year, kind, person, detail))
+    return db.execute('INSERT INTO events(year,kind,person,detail) VALUES(?,?,?,?)',
+                      (year, kind, person, detail)).lastrowid
 
 
 def food_cycle(db, year, salt):

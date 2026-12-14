@@ -66,6 +66,23 @@ CREATE TABLE curriculum_awards(
 );
 """
 
+ACCESS_SCHEMA = """
+CREATE TABLE lecture_access_evidence(
+    session INTEGER NOT NULL REFERENCES teaching_sessions(work),
+    person INTEGER NOT NULL REFERENCES people(id),
+    curriculum INTEGER NOT NULL REFERENCES curricula(id),
+    version INTEGER NOT NULL,
+    access TEXT NOT NULL CHECK(access IN ('member','public')),
+    prerequisite_technique INTEGER REFERENCES techniques(id),
+    prerequisite_mastery INTEGER NOT NULL CHECK(prerequisite_mastery BETWEEN 0 AND 100),
+    required_mastery INTEGER NOT NULL CHECK(required_mastery BETWEEN 0 AND 100),
+    mastery_before INTEGER NOT NULL CHECK(mastery_before BETWEEN 0 AND 100),
+    recorded INTEGER NOT NULL,
+    PRIMARY KEY(session,person)
+);
+CREATE INDEX lecture_access_person ON lecture_access_evidence(person,recorded DESC,session);
+"""
+
 
 def teachers(db, sect, site, year):
     return db.execute("""
@@ -97,6 +114,16 @@ def syllabus(db, sect, site, year, faculty):
         return old[0] if old else None
     editor, core, mastery, parent, realm, _ = faculty[0]
     if old:
+        # A revision must not leave a paid class referring to a curriculum that
+        # has just been retired. Interrupt and settle it before changing access.
+        pending = db.execute("""SELECT s.work FROM teaching_sessions s JOIN work_orders w ON w.id=s.work
+            WHERE s.curriculum=? AND s.settled IS NULL AND w.status='active' ORDER BY s.work""",
+            (old[0],)).fetchall()
+        for (work,) in pending:
+            order = tasks.lookup(db, work)
+            if order:
+                tasks.interrupt(db, order, scheduler.year_tick(year), 'curriculum version retired')
+        reconcile(db, year)
         db.execute('UPDATE curricula SET retired=? WHERE id=?', (year, old[0]))
     identity = db.execute("""
         INSERT INTO curricula(sect,editor,authored,previous,version,core,ceiling)
@@ -123,7 +150,8 @@ def syllabus(db, sect, site, year, faculty):
 def students(db, sect, site, teacher, curriculum, ordinal, public, year, limit):
     rows = db.execute("""
         SELECT p.id,p.root,p.physique,p.comprehension,p.bone,coalesce(k.mastery,0),
-            t.affinity,t.difficulty
+            t.affinity,t.difficulty,m.person IS NOT NULL,prerequisite.technique,
+            coalesce(previous.mastery,0),c.threshold
         FROM curriculum_modules c JOIN techniques t ON t.id=c.technique
         JOIN people p ON p.home=? AND p.death IS NULL
         LEFT JOIN memberships m ON m.person=p.id AND m.organization=? AND m.kind='sect'
@@ -228,7 +256,9 @@ def resolve(db, order):
         db.execute('UPDATE teaching_sessions SET glossary=? WHERE work=?', (glossary[0], order.id))
     seed = int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
     gained = 0
-    for person, root, physique, mind, bone, prior, affinity, difficulty in audience:
+    version = db.execute('SELECT version FROM curricula WHERE id=?', (course,)).fetchone()[0]
+    for (person, root, physique, mind, bone, prior, affinity, difficulty,
+         is_member, prerequisite, prerequisite_mastery, required_mastery) in audience:
         if not compatible(root, physique, affinity):
             continue
         chance = min(97, max(5, 30+mind//3+mastery//3+clarity+bone*4-difficulty//2-len(audience)//2))
@@ -247,6 +277,12 @@ def resolve(db, order):
             award(db, course, person, year, order.id)
         db.execute('INSERT INTO lecture_attendance VALUES(?,?,?,?,?,?)',
                    (order.id, person, prior, final, chance, outcome))
+        db.execute('''INSERT INTO lecture_access_evidence
+            (session,person,curriculum,version,access,prerequisite_technique,
+             prerequisite_mastery,required_mastery,mastery_before,recorded)
+            VALUES(?,?,?,?,?,?,?,?,?,?)''',
+            (order.id,person,course,version,'member' if is_member else 'public',
+             prerequisite,prerequisite_mastery,required_mastery,prior,year))
     db.execute("""
         INSERT INTO personal_savings VALUES(?,?)
         ON CONFLICT(person) DO UPDATE SET amount=amount+excluded.amount
@@ -281,6 +317,15 @@ def inspect(db, work, page):
     print(f'Course #{course} module {module} | technique #{technique} | teacher #{teacher} at #{site}')
     print(f'{status} | {"public" if public else "members"} | seats {size} | budget {funds}'
           + (f' | glossary lot #{glossary}' if glossary else ''))
+    access_counts = db.execute("""SELECT access,count(*),min(version),max(version)
+        FROM lecture_access_evidence WHERE session=? GROUP BY access ORDER BY access""", (work,)).fetchall()
+    attendance_count=db.execute('SELECT count(*) FROM lecture_attendance WHERE session=?',(work,)).fetchone()[0]
+    recorded_access=sum(count for _,count,_,_ in access_counts)
+    if access_counts:
+        print('Access evidence: ' + '; '.join(f'{access} {count} (curriculum v{low}'
+              + (f'-{high}' if high!=low else '') + ')' for access,count,low,high in access_counts))
+    if attendance_count>recorded_access:
+        print(f'Admission basis not retained for {attendance_count-recorded_access} older attendees.')
     for person, prior, final, confidence, outcome in page_rows(db, """
         SELECT person,prior,final,confidence,outcome FROM lecture_attendance
         WHERE session=? ORDER BY person
@@ -295,6 +340,11 @@ def curriculum(db, sect, page):
     """, (sect,), page):
         print(f'#{course} v{version} by #{editor} in {year} | core #{core} | demonstrated realm {ceiling}'
               + (f' | retired {retired}' if retired else ''))
+        sessions,attendees,public_readers,members=db.execute('''SELECT count(DISTINCT x.session),count(*),
+                coalesce(sum(x.access='public'),0),coalesce(sum(x.access='member'),0)
+            FROM lecture_access_evidence x WHERE x.curriculum=?''',(course,)).fetchone()
+        print(f'  Admission history: {sessions} versioned sessions, {attendees} learners '
+              f'({members} member, {public_readers} public)')
         for ordinal, technique, prerequisite, threshold, target in db.execute("""
             SELECT ordinal,technique,requires,threshold,mastery_target FROM curriculum_modules
             WHERE curriculum=? ORDER BY ordinal

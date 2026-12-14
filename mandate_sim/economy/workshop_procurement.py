@@ -123,9 +123,33 @@ def settle(db, year):
         db.execute('UPDATE workshop_requisitions SET closed=?,outcome=? WHERE id=?',(year,outcome,identity))
 
 
-def inspect(db, shop):
-    for identity,product,year,requested,bought,spent,outcome in db.execute('''SELECT id,product,opened,
-        requested,bought,spent,outcome FROM workshop_requisitions WHERE workshop=?
-        ORDER BY opened DESC,id DESC LIMIT 20''',(shop,)):
+def inspect(db, shop, page=1):
+    if page<1 or page>1000000:
+        raise ValueError('Invalid page')
+    orders=db.execute('''SELECT year,product,units,operator,operator_certainty
+        FROM workshop_orders WHERE shop=? ORDER BY year DESC LIMIT 16 OFFSET ?''',
+        (shop,(page-1)*15)).fetchall()
+    if not orders:
+        print('No production orders on this page.')
+    for year,product,units,operator,certainty in orders[:15]:
+        maker=f'artisan #{operator}' if operator is not None else 'unknown artisan'
+        print(f'Year {year} | produced {units} {product} | {maker} ({certainty})')
+        for material,quantity,site,input_certainty in db.execute('''SELECT material,units,source_settlement,certainty
+                FROM workshop_order_inputs WHERE shop=? AND year=? ORDER BY line''',(shop,year)):
+            print(f'  {material} x{quantity} from settlement #{site} ({input_certainty})')
+    if len(orders)>15:
+        print(f'More production orders on page {page+1}.')
+    requisitions=db.execute('''SELECT id,product,opened,requested,bought,spent,outcome
+        FROM workshop_requisitions WHERE workshop=? ORDER BY opened DESC,id DESC LIMIT 16 OFFSET ?''',
+        (shop,(page-1)*15)).fetchall()
+    if not requisitions:
+        print('No supply requisitions on this page.')
+    for identity,product,year,requested,bought,spent,outcome in requisitions[:15]:
         print(f'Requisition #{identity} | year {year} | {product} | {bought}/{requested} bought'
               f' | {spent} funds | {outcome or "pending"}')
+        for purchase_year,supplier,quantity,price in db.execute('''SELECT year,supplier,quantity,unit_price
+            FROM workshop_supply_purchases WHERE requisition=? ORDER BY year,supplier''',(identity,)):
+            print(f'  Purchase year {purchase_year}: {quantity} from settlement #{supplier} '
+                  f'at {price} each')
+    if len(requisitions)>15:
+        print(f'More supply requisitions on page {page+1}.')

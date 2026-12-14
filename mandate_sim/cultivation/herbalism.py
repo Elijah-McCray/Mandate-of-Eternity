@@ -143,6 +143,19 @@ def inspect(db, sid):
     for herb,wild,capacity,stock in db.execute('''SELECT herb,wild,capacity,stock FROM herb_patches
         WHERE settlement=? ORDER BY herb''',(sid,)):
         print(f'{herb} | wild {wild:,}/{capacity:,} | stored {stock:,}')
+    for year,herb,gathered,remaining,stored in db.execute('''SELECT year,herb,gathered,remaining,stored
+        FROM herbal_years WHERE settlement=? ORDER BY year DESC,herb LIMIT 20''',(sid,)):
+        print(f'  Year {year} | {herb}: gathered {gathered}, wild remaining {remaining}, stored {stored}')
     for year,treated in db.execute('''SELECT year,count(*) FROM treatments WHERE settlement=?
         GROUP BY year ORDER BY year DESC LIMIT 10''',(sid,)):
         print(f'Year {year} | {treated:,} treated')
+    for year,healer,name,treated,recovered,deaths,ongoing in db.execute('''SELECT t.year,t.healer,p.name,
+            count(*),coalesce(sum(e.outcome='recovered'),0),coalesce(sum(e.outcome='died'),0),
+            coalesce(sum(e.outcome IS NULL),0)
+        FROM treatments t JOIN illness_episodes e ON e.id=t.episode
+        LEFT JOIN people p ON p.id=t.healer WHERE t.settlement=?
+        GROUP BY t.year,t.healer,p.name ORDER BY t.year DESC,treated DESC,t.healer LIMIT 20''',(sid,)):
+        label=f'#{healer} {name}' if healer is not None and name else (
+            f'#{healer}' if healer is not None else 'unrecorded healer')
+        print(f'  {year} | healer {label} | {treated} cases assigned | '
+              f'{recovered} recovered, {deaths} deaths, {ongoing} unresolved')

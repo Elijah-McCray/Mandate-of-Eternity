@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.runtime import reservations, scheduler
 
 
 SCHEMA = """
@@ -63,6 +64,8 @@ def opportunity(db, year, seed):
         (year,seed%100003+year*793,year)).fetchall()
     capacity={}
     for pid,home,realm,root,skill,terrain,qi,mastery in participants:
+        if not reservations.available(db,pid,'inner practice'):
+            continue
         capacity.setdefault(home,3)
         if not capacity[home] or (mastery<35 and realm<2):
             continue
@@ -78,12 +81,21 @@ def opportunity(db, year, seed):
             continue
         duration=2+int(realm>=2)+int(realm>=3)
         food=duration+realm
+        db.execute('SAVEPOINT begin_seclusion')
         if not db.execute('UPDATE settlements SET food=food-? WHERE id=? AND food>=?',
                           (food,home,food)).rowcount:
+            db.execute('ROLLBACK TO begin_seclusion')
+            db.execute('RELEASE begin_seclusion')
             continue
-        capacity[home]-=1
         study=db.execute('''INSERT INTO secluded_studies(person,settlement,way,began,finish,remaining)
             VALUES(?,?,?,?,?,?)''',(pid,home,way.name,year,year+duration,duration)).lastrowid
+        if not reservations.acquire(db,pid,'inner practice','seclusion',study,way.name,
+                                    scheduler.year_tick(year),scheduler.year_tick(year+duration)):
+            db.execute('ROLLBACK TO begin_seclusion')
+            db.execute('RELEASE begin_seclusion')
+            continue
+        db.execute('RELEASE begin_seclusion')
+        capacity[home]-=1
         record(db,year,'dao_seclusion',pid,f'Began secluded study #{study} of {way.name}')
 
 
@@ -117,6 +129,7 @@ def resolve(world, year):
 
 def close(db, year, sid, pid, name, outcome):
     db.execute('UPDATE secluded_studies SET ended=?,outcome=?,remaining=0 WHERE id=?',(year,outcome,sid))
+    reservations.release(db,pid,'inner practice','seclusion',sid,scheduler.year_tick(year),outcome)
     record(db,year,'dao_'+outcome,pid,f'Seclusion #{sid} for {name} ended with {outcome}')
 
 

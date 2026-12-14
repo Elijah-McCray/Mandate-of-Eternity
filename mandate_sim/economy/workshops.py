@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 from mandate_sim.economy import workshop_succession
+from mandate_sim.population import expertise
+from mandate_sim.runtime import scheduler
 
 from mandate_sim.world.civilization import record
 
@@ -25,8 +27,27 @@ CREATE TABLE craft_years(
 CREATE TABLE workshop_orders(
     shop INTEGER NOT NULL REFERENCES artisan_shops(id), year INTEGER NOT NULL,
     product TEXT NOT NULL, units INTEGER NOT NULL CHECK(units>0),
+    operator INTEGER REFERENCES people(id),
+    operator_certainty TEXT NOT NULL DEFAULT 'unknown'
+        CHECK(operator_certainty IN ('recorded','reconstructed','unknown')),
     PRIMARY KEY(shop,year)
 );
+CREATE INDEX workshop_orders_operator ON workshop_orders(operator,year DESC) WHERE operator IS NOT NULL;
+"""
+
+INPUT_SCHEMA = """
+CREATE TABLE workshop_order_inputs(
+    shop INTEGER NOT NULL,
+    year INTEGER NOT NULL,
+    line INTEGER NOT NULL,
+    material TEXT NOT NULL,
+    units INTEGER NOT NULL CHECK(units>0),
+    source_settlement INTEGER NOT NULL REFERENCES settlements(id),
+    certainty TEXT NOT NULL CHECK(certainty IN ('recorded','reconstructed')),
+    PRIMARY KEY(shop,year,line),
+    FOREIGN KEY(shop,year) REFERENCES workshop_orders(shop,year)
+);
+CREATE INDEX workshop_input_sources ON workshop_order_inputs(source_settlement,material,year);
 """
 
 
@@ -47,6 +68,60 @@ CRAFTS=(
     Craft('preserving shed','resin',(('wood',2),('clay',1)),('forest','highland'),3,12),
     Craft('carpentry','fittings',(('wood',3),('resin',1)),('highland','forest'),4,17),
 )
+
+
+def install_input_history(db):
+    crafts={craft.name:craft for craft in CRAFTS}
+    rows=db.execute('''SELECT o.shop,o.year,o.product,o.units,w.settlement,w.craft
+        FROM workshop_orders o JOIN artisan_shops w ON w.id=o.shop
+        WHERE NOT EXISTS(SELECT 1 FROM workshop_order_inputs i WHERE i.shop=o.shop AND i.year=o.year)
+        ORDER BY o.year,o.shop''').fetchall()
+    for shop,year,product,units,site,name in rows:
+        craft=crafts.get(name)
+        if craft is None or craft.product!=product or units%craft.yield_units:
+            continue
+        batches=units//craft.yield_units
+        db.executemany('''INSERT OR IGNORE INTO workshop_order_inputs
+            (shop,year,line,material,units,source_settlement,certainty)
+            VALUES(?,?,?,?,?,?,'reconstructed')''',
+            ((shop,year,line,material,batches*quantity,site)
+             for line,(material,quantity) in enumerate(craft.ingredients,1)))
+
+
+def install_operator_history(db):
+    columns={row[1] for row in db.execute('PRAGMA table_info(workshop_orders)')}
+    if 'operator' not in columns:
+        db.execute('ALTER TABLE workshop_orders ADD COLUMN operator INTEGER REFERENCES people(id)')
+    if 'operator_certainty' not in columns:
+        db.execute("""ALTER TABLE workshop_orders ADD COLUMN operator_certainty TEXT NOT NULL DEFAULT 'unknown'
+            CHECK(operator_certainty IN ('recorded','reconstructed','unknown'))""")
+    db.execute('''CREATE INDEX IF NOT EXISTS workshop_orders_operator
+        ON workshop_orders(operator,year DESC) WHERE operator IS NOT NULL''')
+    changes={}
+    events=db.execute('''SELECT year,kind,person,detail FROM events
+        WHERE person IS NOT NULL AND kind IN ('workshop_opened','workshop_succession',
+            'workshop_custody_transferred','workshop_custody_returned')
+        ORDER BY year,id''').fetchall()
+    for year,kind,person,detail in events:
+        marker='for workshop #' if kind.startswith('workshop_custody_') else 'workshop #'
+        offset=detail.find(marker)
+        if offset<0:
+            continue
+        token=detail[offset+len(marker):].split(None,1)[0].rstrip('):,')
+        if not token.isdigit():
+            continue
+        changes.setdefault(int(token),[]).append((year,person))
+    orders=db.execute('''SELECT shop,year FROM workshop_orders
+        WHERE operator IS NULL AND operator_certainty='unknown' ORDER BY year,shop''').fetchall()
+    for shop,year in orders:
+        owner=None
+        for change_year,person in changes.get(shop,()):
+            if change_year>year:
+                break
+            owner=person
+        if owner is not None:
+            db.execute('''UPDATE workshop_orders SET operator=?,operator_certainty='reconstructed'
+                WHERE shop=? AND year=? AND operator IS NULL''',(owner,shop,year))
 
 RAW={
     'forest':{'wood':8,'fiber':2,'clay':2},
@@ -137,14 +212,19 @@ def open_shops(db, year):
 def produce(db, year):
     crafts={craft.name:craft for craft in CRAFTS}
     production={}
-    shops=db.execute('''SELECT w.id,w.settlement,w.craft,w.capacity,s.population,c.policy
+    shops=db.execute('''SELECT w.id,w.settlement,w.craft,w.capacity,s.population,c.policy,w.owner
         FROM artisan_shops w JOIN settlements s ON s.id=w.settlement JOIN councils c ON c.settlement=s.id
         WHERE w.closed IS NULL AND s.shortage=0 AND w.founded<?
             AND NOT EXISTS (SELECT 1 FROM workshop_custody c WHERE c.workshop=w.id AND c.ended IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM people p WHERE p.id=w.owner AND p.death IS NOT NULL)
+            AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=w.owner)
             AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=w.owner AND i.resolved IS NULL)
-        ORDER BY w.settlement,w.id''',(year,)).fetchall()
+            AND NOT EXISTS (SELECT 1 FROM secluded_studies d WHERE d.person=w.owner AND d.ended IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=w.owner
+                AND r.released IS NULL AND r.due>=?)
+        ORDER BY w.settlement,w.id''',(year,scheduler.year_tick(year))).fetchall()
     reserve={}
-    for wid,home,kind,capacity,pop,policy in shops:
+    for wid,home,kind,capacity,pop,policy,owner in shops:
         craft=crafts[kind]
         if home not in reserve:
             reserve[home]=dict(db.execute('SELECT product,units FROM craft_stock WHERE settlement=?',(home,)))
@@ -163,7 +243,15 @@ def produce(db, year):
         units=batches*craft.yield_units
         adjust(db,home,craft.product,units)
         stock[craft.product]+=units
-        db.execute('INSERT INTO workshop_orders VALUES(?,?,?,?)',(wid,year,craft.product,units))
+        db.execute('''INSERT INTO workshop_orders
+            (shop,year,product,units,operator,operator_certainty) VALUES(?,?,?,?,?,'recorded')''',
+            (wid,year,craft.product,units,owner))
+        db.executemany('''INSERT INTO workshop_order_inputs
+            (shop,year,line,material,units,source_settlement,certainty)
+            VALUES(?,?,?,?,?,?,'recorded')''',
+            ((wid,year,line,material,batches*quantity,home)
+             for line,(material,quantity) in enumerate(craft.ingredients,1)))
+        expertise.credit(db,owner,'artisan',year,f'workshop #{wid} production',min(10,2+batches))
         production[(home,craft.product)]=production.get((home,craft.product),0)+units
     return production
 
@@ -188,10 +276,29 @@ def snapshot_balances(db, year):
         AND craft_years.settlement=s.settlement AND craft_years.product=s.product''',(year,))
 
 
-def inspect(db, sid):
+def inspect(db, sid, page=1):
+    if page<1 or page>1000000:
+        raise ValueError('Invalid page')
     for product,stock in db.execute('SELECT product,units FROM craft_stock WHERE settlement=? ORDER BY product',(sid,)):
         print(f'{product} | {stock:,} stored')
-    for wid,name,pid,year,capacity,closed in db.execute('''SELECT id,craft,owner,founded,capacity,closed
-        FROM artisan_shops WHERE settlement=? ORDER BY founded DESC,id DESC LIMIT 25''',(sid,)):
+    shops=db.execute('''SELECT id,craft,owner,founded,capacity,closed
+        FROM artisan_shops WHERE settlement=? ORDER BY founded DESC,id DESC LIMIT 26 OFFSET ?''',(sid,(page-1)*25)).fetchall()
+    for wid,name,pid,year,capacity,closed in shops[:25]:
         print(f'Workshop #{wid} {name} | artisan #{pid} | founded {year} | capacity {capacity}'
               + (f' | closed year {closed}' if closed is not None else ''))
+        for order_year,product,units,operator,certainty in db.execute('''SELECT year,product,units,operator,
+            operator_certainty FROM workshop_orders
+            WHERE shop=? ORDER BY year DESC LIMIT 8''',(wid,)):
+            maker=f' by artisan #{operator}' if operator is not None else ''
+            print(f'  Year {order_year}: {units} {product}{maker} ({certainty} operator record)')
+            for material,amount,source,certainty in db.execute('''SELECT material,units,source_settlement,certainty
+                FROM workshop_order_inputs WHERE shop=? AND year=? ORDER BY line''',(wid,order_year)):
+                print(f'    Input: {material} x{amount} from settlement #{source} ({certainty})')
+    if len(shops)>25:
+        print(f'More workshops on page {page+1}.')
+
+
+def inspect_operator(db, person):
+    for shop,year,product,units,certainty in db.execute('''SELECT shop,year,product,units,operator_certainty
+        FROM workshop_orders WHERE operator=? ORDER BY year DESC,shop DESC LIMIT 10''',(person,)):
+        print(f'Workshop #{shop} | year {year} | produced {units} {product} ({certainty} operator record)')

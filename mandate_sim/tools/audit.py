@@ -141,6 +141,467 @@ CHECKS=(
         LEFT JOIN grain_movements m ON m.lot=l.id GROUP BY l.id
         HAVING l.original<>l.remaining+coalesce(sum(m.quantity),0) LIMIT 5''',
         'grain lot inventory differs from the recorded releases and losses'),
+    Check('knowledge provenance coverage','''SELECT k.person,k.technique,k.learned FROM knowledge k
+        WHERE NOT EXISTS(SELECT 1 FROM knowledge_provenance p
+            WHERE p.person=k.person AND p.technique=k.technique) LIMIT 5''',
+        'a learned technique has no source-certainty record'),
+    Check('unrecorded provenance certainty','''SELECT person,technique,source_id,confidence FROM knowledge_provenance
+        WHERE source_type='unrecorded' AND (source_id IS NOT NULL OR confidence<>0) LIMIT 5''',
+        'an unknown technique origin carries unsupported source certainty'),
+    Check('guided-practice research evidence','''SELECT e.project,e.source_id,e.person,p.target,d.student,d.technique
+        FROM research_evidence e JOIN research_projects p ON p.id=e.project
+        LEFT JOIN guided_practice g ON g.rowid=e.source_id AND g.year=e.year
+        LEFT JOIN discipleships d ON d.id=g.discipleship
+        WHERE e.source_type='guided practice'
+          AND (g.rowid IS NULL OR d.student<>e.person OR d.technique<>p.target OR p.kind<>'technique')
+        LIMIT 5''','research evidence differs from its recorded discipleship practice'),
+    Check('self-invention provenance','''SELECT k.person,k.technique,k.learned,t.founder,t.year,p.source_id
+        FROM knowledge_provenance p JOIN knowledge k USING(person,technique)
+        JOIN techniques t ON t.id=k.technique
+        WHERE p.source_type='self invention'
+          AND (p.person<>t.founder OR p.learned<>t.year OR p.source_id<>t.id) LIMIT 5''',
+        'original technique creation citation differs from its founding record'),
+    Check('teacher technique provenance','''SELECT p.person,p.technique,p.source_person,k.source
+        FROM knowledge_provenance p JOIN knowledge k USING(person,technique)
+        WHERE p.source_type='teacher' AND p.source_person IS NOT k.source LIMIT 5''',
+        'teacher citation differs from the technique acquisition record'),
+    Check('manuscript technique provenance','''SELECT p.person,p.technique,p.source_manuscript,k.manuscript
+        FROM knowledge_provenance p JOIN knowledge k USING(person,technique)
+        WHERE p.source_type='manuscript' AND p.source_manuscript IS NOT k.manuscript LIMIT 5''',
+        'manuscript citation differs from the technique acquisition record'),
+    Check('public folio provenance','''SELECT p.person,p.technique,p.source_folio
+        FROM knowledge_provenance p LEFT JOIN folios f
+          ON f.id=p.source_folio AND f.technique=p.technique
+        LEFT JOIN archive_visits v ON v.person=p.person AND v.folio=p.source_folio
+          AND v.year=p.learned
+        WHERE p.source_type='public folio' AND (f.id IS NULL OR v.person IS NULL) LIMIT 5''',
+        'public-folio technique citation lacks a matching folio and archive visit'),
+    Check('sect vault provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+        LEFT JOIN sect_vault_copies v ON v.id=k.source_id AND v.technique=k.technique
+        WHERE k.source_type='sect vault' AND v.id IS NULL LIMIT 5''',
+        'sect-vault technique citations name no copy of the learned method'),
+    Check('legacy cache provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+        LEFT JOIN legacy_caches c ON c.id=k.source_id AND c.technique=k.technique
+        WHERE k.source_type='legacy cache' AND c.id IS NULL LIMIT 5''',
+        'legacy-cache technique citations name no matching cache'),
+    Check('expedition provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+        LEFT JOIN expeditions e ON e.id=k.source_id AND e.technique=k.technique
+        WHERE k.source_type='expedition' AND e.id IS NULL LIMIT 5''',
+        'expedition technique citations name no expedition record for that method'),
+    Check('composite trial provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+        LEFT JOIN composite_research c ON c.prototype=k.source_id AND c.codified=k.technique
+        WHERE k.source_type='composite trial' AND c.prototype IS NULL LIMIT 5''',
+        'composite technique citations name no prototype that codified the method'),
+    Check('soul echo provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+        LEFT JOIN rebirths r ON r.person=k.person AND r.previous=k.source_id AND r.technique=k.technique
+        LEFT JOIN knowledge old ON old.person=k.source_id AND old.technique=k.technique
+        WHERE k.source_type='soul echo' AND (r.person IS NULL OR old.person IS NULL) LIMIT 5''',
+        'soul-echo technique citations lack a matching rebirth and prior-life method'),
+    Check('visitor teaching provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+        LEFT JOIN visitor_audiences a ON a.visitor=k.source_id AND a.person=k.person AND a.technique=k.technique
+        WHERE k.source_type='visitor teaching' AND a.id IS NULL LIMIT 5''',
+        'visitor technique citations name no matching audience'),
+    Check('oath teaching provenance','''SELECT k.person,k.technique,k.source_id,o.id,o.receiver,o.technique
+        FROM knowledge_provenance k LEFT JOIN personal_oaths o
+          ON o.id=k.source_id AND o.receiver=k.person AND o.technique=k.technique
+        WHERE k.source_type='oath teaching' AND o.id IS NULL LIMIT 5''',
+        'technique citations name no matching instruction promise'),
+    Check('workshop stock history','''SELECT c.settlement,c.product,c.units,y.stock,y.year
+        FROM craft_stock c JOIN craft_years y ON y.settlement=c.settlement AND y.product=c.product
+        WHERE y.year=(SELECT max(r.year) FROM craft_years r
+            WHERE r.settlement=c.settlement AND r.product=c.product)
+          AND c.units<>y.stock LIMIT 5''',
+        'current workshop stock differs from its latest year-end inventory record'),
+    Check('herb patch history','''SELECT p.settlement,p.herb,p.wild,y.remaining,y.year
+        FROM herb_patches p JOIN herbal_years y ON y.settlement=p.settlement AND y.herb=p.herb
+        WHERE y.year=(SELECT max(r.year) FROM herbal_years r
+            WHERE r.settlement=p.settlement AND r.herb=p.herb)
+          AND p.wild<>y.remaining LIMIT 5''',
+        'current wild herb stock differs from its latest annual harvest record'),
+    Check('workshop input origin','''SELECT i.shop,i.year,i.source_settlement,w.settlement
+        FROM workshop_order_inputs i JOIN artisan_shops w ON w.id=i.shop
+        WHERE i.source_settlement<>w.settlement LIMIT 5''',
+        'workshop recipe input claims a different settlement from its local stock source'),
+    Check('workshop operator certainty','''SELECT shop,year,operator,operator_certainty FROM workshop_orders
+        WHERE (operator_certainty IN ('recorded','reconstructed') AND operator IS NULL)
+            OR (operator_certainty='unknown' AND operator IS NOT NULL) LIMIT 5''',
+        'workshop operator identity does not match its certainty label'),
+    Check('workshop requisition purchase totals','''SELECT q.id,q.bought,coalesce(sum(p.quantity),0),
+            q.spent,coalesce(sum(p.quantity*p.unit_price),0)
+        FROM workshop_requisitions q LEFT JOIN workshop_supply_purchases p ON p.requisition=q.id
+        GROUP BY q.id HAVING q.bought<>coalesce(sum(p.quantity),0)
+            OR q.spent<>coalesce(sum(p.quantity*p.unit_price),0) LIMIT 5''',
+        'workshop supply requisition totals differ from its dated purchase records'),
+    Check('alchemy input origin','''SELECT i.batch,i.source_settlement,b.settlement
+        FROM alchemy_batch_inputs i JOIN alchemy_batches b ON b.id=i.batch
+        WHERE i.source_settlement<>b.settlement LIMIT 5''',
+        'alchemy input source differs from the batch settlement'),
+    Check('talisman input origin','''SELECT i.batch,i.source_settlement,b.home
+        FROM talisman_batch_inputs i JOIN talisman_batches b ON b.id=i.batch
+        WHERE i.source_settlement<>b.home LIMIT 5''',
+        'talisman input source differs from the writing settlement'),
+    Check('alchemy batch accounting','''SELECT b.id,b.produced,b.remaining,coalesce(c.used,0),coalesce(l.quantity,0)
+        FROM alchemy_batches b
+        LEFT JOIN (SELECT batch,count(*) used FROM tonic_consumption GROUP BY batch) c ON c.batch=b.id
+        LEFT JOIN alchemy_batch_losses l ON l.batch=b.id
+        WHERE b.remaining+coalesce(c.used,0)+coalesce(l.quantity,0)>b.produced
+            OR (l.batch IS NOT NULL AND b.remaining<>0) LIMIT 5''',
+        'alchemy stock, recorded consumption and expiry losses exceed batch output or retain expired stock'),
+    Check('talisman batch accounting','''SELECT b.id,b.produced,b.remaining,count(u.expedition),coalesce(l.quantity,0)
+        FROM talisman_batches b LEFT JOIN talisman_use u ON u.batch=b.id
+        LEFT JOIN talisman_batch_losses l ON l.batch=b.id GROUP BY b.id
+        HAVING b.remaining+count(u.expedition)+coalesce(l.quantity,0)>b.produced
+            OR (l.batch IS NOT NULL AND b.remaining<>0) LIMIT 5''',
+        'talisman stock, recorded use and expiry losses exceed batch output or retain expired stock'),
+    Check('alchemy expiry chronology','''SELECT l.batch,l.year,b.expires,l.certainty
+        FROM alchemy_batch_losses l JOIN alchemy_batches b ON b.id=l.batch
+        WHERE l.year<=b.expires LIMIT 5''',
+        'alchemy stock is recorded as expired before its shelf life ended'),
+    Check('talisman expiry chronology','''SELECT l.batch,l.year,b.expires,l.certainty
+        FROM talisman_batch_losses l JOIN talisman_batches b ON b.id=l.batch
+        WHERE l.year<=b.expires LIMIT 5''',
+        'talisman stock is recorded as expired before its inscription lifetime ended'),
+    Check('alchemy expiry chronicle','''SELECT l.batch,l.year FROM alchemy_batch_losses l
+        JOIN alchemy_batches b ON b.id=l.batch WHERE NOT EXISTS(
+            SELECT 1 FROM events e WHERE e.year=l.year AND e.person=b.brewer
+              AND e.kind=CASE l.certainty WHEN 'recorded' THEN 'tonic_expired'
+                    ELSE 'tonic_expiry_reconstructed' END
+              AND e.detail LIKE '%'||'batch #'||l.batch||'%') LIMIT 5''',
+        'alchemy expiry loss has no matching dated chronicle entry'),
+    Check('talisman expiry chronicle','''SELECT l.batch,l.year FROM talisman_batch_losses l
+        JOIN talisman_batches b ON b.id=l.batch WHERE NOT EXISTS(
+            SELECT 1 FROM events e WHERE e.year=l.year AND e.person=b.scribe
+              AND e.kind=CASE l.certainty WHEN 'recorded' THEN 'talisman_expired'
+                    ELSE 'talisman_expiry_reconstructed' END
+              AND e.detail LIKE '%'||'batch #'||l.batch||'%') LIMIT 5''',
+        'talisman expiry loss has no matching dated chronicle entry'),
+    Check('trial residue custody stock','''SELECT c.attempt,c.remaining,r.left_units,c.units
+        FROM trial_residue_custody c JOIN trial_residues r ON r.attempt=c.attempt
+        WHERE c.remaining<>r.left_units OR c.remaining>c.units LIMIT 5''',
+        'institution-held residue quantity differs from remaining physical stock'),
+    Check('trial residue use ledger','''SELECT r.attempt,r.spent,coalesce(sum(s.consumed),0)
+        FROM trial_residues r LEFT JOIN imprint_studies s ON s.attempt=r.attempt
+        GROUP BY r.attempt HAVING r.spent<>coalesce(sum(s.consumed),0) LIMIT 5''',
+        'spent trial residue units differ from recorded study outcomes'),
+    Check('lecture access snapshot','''SELECT x.session,x.person,x.curriculum,x.version,c.version,
+            x.access,s.public,x.prerequisite_mastery,x.required_mastery,x.mastery_before,a.prior
+        FROM lecture_access_evidence x JOIN teaching_sessions s ON s.work=x.session
+        JOIN curricula c ON c.id=x.curriculum
+        JOIN curriculum_modules module ON module.curriculum=x.curriculum AND module.ordinal=s.ordinal
+        LEFT JOIN curriculum_modules prerequisite ON prerequisite.curriculum=module.curriculum
+            AND prerequisite.ordinal=module.requires
+        JOIN lecture_attendance a
+            ON a.session=x.session AND a.person=x.person
+        WHERE s.curriculum<>x.curriculum OR c.version<>x.version
+          OR (x.access='public' AND s.public<>1)
+          OR x.prerequisite_mastery<x.required_mastery
+          OR x.prerequisite_technique IS NOT prerequisite.technique
+          OR x.required_mastery<>module.threshold
+          OR x.mastery_before<>a.prior LIMIT 5''',
+        'lecture access evidence disagrees with the curriculum version, recorded attendance or admission rule'),
+    Check('public archive access snapshot','''SELECT x.library,x.person,x.year,x.folio,x.technique,x.root,
+            x.physique,x.comprehension,x.literacy,x.difficulty,x.affinity,x.condition_before
+        FROM archive_access_evidence x JOIN folios f ON f.id=x.folio
+        JOIN techniques t ON t.id=x.technique
+        WHERE x.library<>f.library OR x.year<f.copied OR x.year>f.expires
+          OR NOT EXISTS(SELECT 1 FROM archive_visits v WHERE v.library=x.library
+                AND v.person=x.person AND v.year=x.year AND v.folio=x.folio AND v.discovered=1)
+          OR x.technique<>f.technique OR x.condition_before<15
+          OR x.difficulty>x.comprehension/2+x.literacy/2
+          OR (x.comprehension<70 AND x.literacy<48)
+          OR (x.physique<=0 AND (x.root<=0 OR x.affinity NOT IN (0,x.root)))
+          OR x.difficulty<>t.difficulty OR x.affinity<>t.affinity
+          OR x.source_manuscript IS NOT f.source_manuscript
+          OR x.parent_folio IS NOT f.parent_folio
+          OR NOT EXISTS(SELECT 1 FROM knowledge_provenance k WHERE k.person=x.person
+              AND k.technique=x.technique AND k.learned=x.year AND k.source_type='public folio'
+              AND k.source_folio=x.folio) LIMIT 5''',
+        'public archive access evidence disagrees with the recorded visit, reader eligibility or folio version'),
+    Check('sect vault access snapshot','''SELECT x.copy,x.person,x.year,x.technique,x.source_manuscript,
+            x.age,x.loyalty,x.membership_since,x.condition_before
+        FROM sect_vault_access_evidence x JOIN sect_vault_copies c ON c.id=x.copy
+        JOIN techniques t ON t.id=x.technique
+        JOIN manuscripts m ON m.id=x.source_manuscript
+        LEFT JOIN sect_vault_studies s ON s.copy=x.copy AND s.person=x.person AND s.year=x.year
+        WHERE s.person IS NULL OR s.condition_before<>x.condition_before
+          OR x.technique<>c.technique OR x.source_manuscript<>c.source
+          OR m.technique<>x.technique
+          OR x.age<18 OR x.loyalty<55 OR x.membership_since>x.year-2
+          OR x.condition_before<20 OR x.required_difficulty<>t.difficulty
+          OR x.affinity<>t.affinity
+          OR (x.physique<=0 AND (x.root<=0 OR x.affinity NOT IN (0,x.root)))
+          OR (2*x.comprehension+x.literacy)/3<x.required_difficulty
+          OR NOT EXISTS(SELECT 1 FROM knowledge_provenance k WHERE k.person=x.person
+              AND k.technique=x.technique AND k.learned=x.year AND k.source_type='sect vault'
+              AND k.source_id=x.copy) LIMIT 5''',
+        'restricted vault access evidence conflicts with its study record, source copy or admission rules'),
+    Check('discipleship access snapshot','''SELECT x.discipleship,x.access_type,x.year,x.mentor,x.student,
+            x.technique,d.mentor,d.student,d.technique,x.student_age,x.technique_difficulty,
+            t.difficulty,x.technique_affinity,t.affinity
+        FROM discipleship_access_evidence x JOIN discipleships d ON d.id=x.discipleship
+        JOIN techniques t ON t.id=x.technique
+        LEFT JOIN sect_instruction_grants g ON g.discipleship=x.discipleship
+        WHERE x.year<>d.founded OR x.mentor<>d.mentor OR x.student<>d.student OR x.technique<>d.technique
+          OR x.student_age<0 OR x.technique_difficulty<>t.difficulty OR x.technique_affinity<>t.affinity
+          OR x.starting_mastery>d.progress OR x.prior_mastery>x.starting_mastery
+          OR (x.prior_mastery>0 AND x.starting_mastery<>x.prior_mastery)
+          OR (x.prior_mastery=0 AND x.starting_mastery>0
+                AND x.starting_mastery<>max(10,x.mentor_mastery/5))
+          OR x.mentor_mastery<1
+          OR (x.physique<=0 AND (x.root<=0 OR x.root<>x.technique_affinity AND x.technique_affinity<>0))
+          OR (x.access_type='private' AND (x.student_age NOT BETWEEN 15 AND 38
+                OR x.comprehension<46
+                OR x.comprehension+x.loyalty/3<x.technique_difficulty+29
+                OR x.mentor_mastery<58))
+          OR (x.access_type='gift referral' AND (x.student_age<16
+                OR x.comprehension+12<x.technique_difficulty OR x.mentor_mastery<60))
+          OR (x.access_type='sect sponsored' AND (x.student_age NOT BETWEEN 15 AND 38
+                OR x.loyalty<48 OR x.mentor_mastery<60 OR g.sect IS NULL
+                OR NOT EXISTS(SELECT 1 FROM memberships m WHERE m.person=x.student
+                    AND m.organization=g.sect AND m.kind='sect' AND m.joined<x.year)))
+          OR (x.prior_mastery=0 AND x.starting_mastery>0 AND NOT EXISTS(
+              SELECT 1 FROM knowledge_provenance k WHERE k.person=x.student
+                AND k.technique=x.technique AND k.learned=x.year AND k.source_type='teacher'
+                AND k.source_person=x.mentor)) LIMIT 5''',
+        'discipleship admission evidence disagrees with the recorded teacher, learner, technique or starting mastery'),
+    Check('craft experiment evidence','''SELECT x.id,x.experiment,x.source_type,x.source_id,x.year,x.observer,
+            e.discipline,p.id,e.site
+        FROM research_experiment_sources x JOIN research_experiments e ON e.id=x.experiment
+        JOIN research_experiment_projects m ON m.experiment=e.id
+        JOIN research_projects p ON p.id=m.project
+        WHERE p.kind<>'process' OR p.target<>-e.id OR p.site<>e.site
+          OR (p.state='completed' AND p.result IS NOT e.id)
+          OR (p.state<>'completed' AND p.result IS NOT NULL)
+          OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
+              AND r.source_type=e.discipline||' '||x.source_type AND r.source_id=x.id
+              AND r.person=x.observer AND r.year=x.year AND r.confidence=x.quality)
+          OR (e.discipline='alchemy' AND x.source_type='batch' AND NOT EXISTS(
+              SELECT 1 FROM alchemy_batches b WHERE b.id=x.source_id AND b.settlement=e.site
+                AND b.brewer=x.observer AND b.made=x.year AND b.quality=x.quality))
+          OR (e.discipline='alchemy' AND x.source_type='use' AND NOT EXISTS(
+              SELECT 1 FROM tonic_consumption c JOIN alchemy_batches b ON b.id=c.batch
+              WHERE c.rowid=x.source_id AND c.person=x.observer AND c.year=x.year AND b.settlement=e.site
+                AND min(100,35+c.progress*3)=x.quality))
+          OR (e.discipline='talisman' AND x.source_type='batch' AND NOT EXISTS(
+              SELECT 1 FROM talisman_batches b WHERE b.id=x.source_id AND b.home=e.site
+                AND b.scribe=x.observer AND b.made=x.year AND min(100,b.power*3)=x.quality))
+          OR (e.discipline='talisman' AND x.source_type='use' AND NOT EXISTS(
+              SELECT 1 FROM talisman_use u JOIN talisman_batches b ON b.id=u.batch
+              JOIN expeditions q ON q.id=u.expedition
+              WHERE u.expedition=x.source_id AND q.leader=x.observer AND u.year=x.year
+                AND b.home=e.site AND min(100,35+u.effect*2)=x.quality))
+        LIMIT 5''','craft experiment evidence lacks its attributable batch/use or linked research finding'),
+    Check('clinical study provenance','''SELECT c.id,c.study,c.episode,c.healer,c.observed,c.began,c.resolved,c.outcome,
+            s.site,s.illness,p.target,p.site,e.began,e.resolved,e.outcome,t.healer,person.birth
+        FROM clinical_study_cases c JOIN clinical_studies s ON s.id=c.study
+        JOIN illness_episodes e ON e.id=c.episode JOIN people person ON person.id=e.person
+        JOIN treatments t ON t.episode=e.id
+        JOIN clinical_study_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
+        WHERE p.kind<>'process' OR p.target<>-1000000000-s.id OR p.site<>s.site
+          OR t.settlement<>s.site OR e.illness<>s.illness OR c.healer<>t.healer
+          OR c.began<>e.began OR c.resolved<>e.resolved OR c.outcome<>e.outcome
+          OR c.age_at_onset<>e.began-person.birth OR c.observed<>e.resolved
+          OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
+              AND r.source_type='clinical case' AND r.source_id=c.id
+              AND r.person=c.analyst AND r.year=c.observed AND r.confidence=60)
+          OR NOT EXISTS(SELECT 1 FROM research_members m WHERE m.project=p.id AND m.person=c.analyst
+              AND m.joined<=c.observed AND (m.departed IS NULL OR m.departed>=c.observed))
+        LIMIT 5''','clinical study case differs from its illness/treatment source or linked research evidence'),
+    Check('clinical study project mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        FROM clinical_studies s JOIN clinical_study_projects x ON x.study=s.id
+        JOIN research_projects p ON p.id=x.project
+        WHERE p.kind<>'process' OR p.target<>-1000000000-s.id OR p.site<>s.site
+          OR (p.state='completed' AND p.result IS NOT s.id)
+          OR (p.state<>'completed' AND p.result IS NOT NULL)
+        LIMIT 5''','clinical study and reviewed project identity do not reconcile'),
+    Check('herb ecology observation provenance','''SELECT o.id,o.study,o.site,o.year,o.herb,o.analyst,
+            h.settlement,h.year,h.herb,h.gathered,h.remaining,h.stored,p.target,p.site
+        FROM herb_ecology_observations o JOIN herb_ecology_studies s ON s.id=o.study
+        JOIN herbal_years h ON h.settlement=o.site AND h.year=o.year AND h.herb=o.herb
+        JOIN herb_ecology_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
+        WHERE s.site<>o.site OR s.herb<>o.herb OR h.gathered<>o.gathered
+          OR h.remaining<>o.wild_remaining OR h.stored<>o.stored
+          OR p.kind<>'process' OR p.target<>-2000000000-s.id OR p.site<>s.site
+          OR NOT EXISTS(SELECT 1 FROM research_members m WHERE m.project=p.id AND m.person=o.analyst
+              AND m.joined<=o.year AND (m.departed IS NULL OR m.departed>=o.year))
+          OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
+              AND r.source_type='herb ecology ledger' AND r.source_id=o.id
+              AND r.person=o.analyst AND r.year=o.year AND r.confidence=o.confidence)
+        LIMIT 5''','herb ecology observation disagrees with its annual harvest ledger or project evidence'),
+    Check('herb ecology project mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        FROM herb_ecology_studies s JOIN herb_ecology_projects x ON x.study=s.id
+        JOIN research_projects p ON p.id=x.project
+        WHERE p.kind<>'process' OR p.target<>-2000000000-s.id OR p.site<>s.site
+          OR (p.state='completed' AND p.result IS NOT s.id)
+          OR (p.state<>'completed' AND p.result IS NOT NULL)
+        LIMIT 5''','herb ecology study and reviewed project identity do not reconcile'),
+    Check('formation siting observation provenance','''SELECT o.id,o.study,o.formation,o.survey_year,o.observed,
+            o.analyst,o.site_fit,s.site,s.pattern,f.settlement,f.pattern,fs.survey_year,fs.fit,
+            y.training,y.harvest,y.healing
+        FROM formation_study_observations o JOIN formation_research_studies s ON s.id=o.study
+        JOIN formations f ON f.id=o.formation
+        JOIN formation_siting fs ON fs.formation=f.id
+        JOIN formation_years y ON y.formation=f.id AND y.year=o.observed
+        JOIN formation_study_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
+        WHERE f.settlement<>s.site OR s.pattern<>f.pattern
+          OR o.survey_year<>fs.survey_year OR o.site_fit<>fs.fit
+          OR o.strength<>f.strength OR o.training<>y.training OR o.harvest<>y.harvest OR o.healing<>y.healing
+          OR p.kind<>'process' OR p.target<>-3000000000-s.id OR p.site<>s.site
+          OR NOT EXISTS(SELECT 1 FROM geomantic_surveys g WHERE g.settlement=s.site
+              AND g.year=o.survey_year AND g.confidence=o.survey_confidence)
+          OR NOT EXISTS(SELECT 1 FROM research_members m WHERE m.project=p.id AND m.person=o.analyst
+              AND m.joined<=o.observed AND (m.departed IS NULL OR m.departed>=o.observed))
+          OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
+              AND r.source_type='geomantic operation review' AND r.source_id=o.id
+              AND r.person=o.analyst AND r.year=o.observed AND r.confidence=o.confidence)
+        LIMIT 5''','formation research observation differs from its site survey, operating ledger or project evidence'),
+    Check('formation siting study mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        FROM formation_research_studies s JOIN formation_study_projects x ON x.study=s.id
+        JOIN research_projects p ON p.id=x.project
+        WHERE p.kind<>'process' OR p.target<>-3000000000-s.id OR p.site<>s.site
+          OR (p.state='completed' AND p.result IS NOT s.id)
+          OR (p.state<>'completed' AND p.result IS NOT NULL)
+        LIMIT 5''','formation research study and reviewed project identity do not reconcile'),
+    Check('forecast calibration provenance','''SELECT o.id,o.study,o.settlement,o.target_year,o.expected_moisture,
+            o.actual_moisture,o.error,f.resolved,f.error,p.target,p.site,o.analyst
+        FROM forecast_study_observations o JOIN forecast_research_studies s ON s.id=o.study
+        JOIN sky_forecasts f ON f.settlement=o.settlement AND f.target_year=o.target_year
+        JOIN forecast_study_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
+        WHERE s.site<>o.settlement OR f.issued<>o.issued OR f.conjunction<>o.conjunction
+          OR f.resolved<>o.observed
+          OR f.expected_moisture<>o.expected_moisture OR f.expected_temperature<>o.expected_temperature
+          OR f.actual_moisture<>o.actual_moisture OR f.actual_temperature<>o.actual_temperature
+          OR f.confidence<>o.confidence OR f.basis_years<>o.basis_years OR f.error<>o.error
+          OR p.kind<>'process' OR p.target<>-4000000000-s.id OR p.site<>s.site
+          OR NOT EXISTS(SELECT 1 FROM research_members m WHERE m.project=p.id AND m.person=o.analyst
+              AND m.joined<=o.observed AND (m.departed IS NULL OR m.departed>=o.observed))
+          OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
+              AND r.source_type='forecast calibration' AND r.source_id=o.id
+              AND r.person=o.analyst AND r.year=o.observed AND r.confidence=max(1,min(100,o.confidence)))
+        LIMIT 5''','forecast research differs from its local forecast record or project evidence'),
+    Check('forecast calibration study mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        FROM forecast_research_studies s JOIN forecast_study_projects x ON x.study=s.id
+        JOIN research_projects p ON p.id=x.project
+        WHERE p.kind<>'process' OR p.target<>-4000000000-s.id OR p.site<>s.site
+          OR (p.state='completed' AND p.result IS NOT s.id)
+          OR (p.state<>'completed' AND p.result IS NOT NULL)
+        LIMIT 5''','forecast calibration study and reviewed project identity do not reconcile'),
+    Check('technique practice evidence','''SELECT y.person,y.year,y.technique,y.mastery,y.power,y.root,y.coherence,
+            y.efficiency,y.form_strain,y.foundation_strain,y.progress_gain,y.applied
+        FROM technique_practice_years y JOIN techniques t ON t.id=y.technique
+        WHERE y.mastery<15 OR y.year<(SELECT birth+14 FROM people WHERE id=y.person)
+          OR y.coherence NOT BETWEEN 0 AND 100 OR y.efficiency NOT BETWEEN 0 AND 100
+          OR y.form_strain NOT BETWEEN 0 AND 100
+          OR y.foundation_strain<>max(0,(y.form_strain-35)/12)
+          OR y.progress_gain<>1+y.mastery/18+y.power/5
+              +(t.affinity=y.root)*2
+              +(y.coherence+y.efficiency)/50
+          OR y.applied<>1 LIMIT 5''',
+        'yearly technique practice does not reconcile with its saved form and training effect'),
+    Check('process compiler history','''SELECT c.design,c.year,c.status,c.issue,d.year
+        FROM process_compile_checks c JOIN process_designs d ON d.id=c.design
+        WHERE c.year<d.year OR (c.status='ready' AND c.issue<>'recipe accepted')
+          OR (c.status='rejected' AND c.issue='recipe accepted') LIMIT 5''',
+        'recipe compiler result has invalid chronology or a contradictory reason'),
+    Check('production equipment custody','''SELECT h.work,h.site,h.units,d.equipment,h.held_year,h.released_year,
+            h.release_reason,w.status
+        FROM process_equipment_holds h JOIN work_orders w ON w.id=h.work
+        JOIN production_orders o ON o.work=h.work
+        JOIN process_designs d ON d.id=o.design
+        WHERE h.units<=0 OR h.units<>d.equipment OR h.site<>o.site OR h.held_year>w.due/365
+          OR (h.released_year IS NULL AND w.status<>'active')
+          OR (h.released_year IS NOT NULL AND w.status='active')
+          OR (h.released_year IS NOT NULL AND h.released_year<h.held_year)
+          OR (h.released_year IS NULL AND o.settled IS NOT NULL)
+          OR (h.released_year IS NOT NULL AND o.settled IS NULL) LIMIT 5''',
+        'reusable craft equipment is held across inactive work or has inconsistent settlement history'),
+    Check('research season funding','''SELECT c.project,c.year,c.institution,c.site,c.amount,
+            c.treasury_before,c.treasury_after,c.outcome
+        FROM research_season_costs c JOIN research_projects p ON p.id=c.project
+        WHERE c.site<>p.site OR c.year<=p.opened
+          OR (c.outcome='funded' AND c.treasury_before-c.treasury_after<>c.amount)
+          OR (c.outcome='unfunded' AND (c.amount<=c.treasury_before
+              OR c.treasury_before<>c.treasury_after))
+          OR NOT EXISTS(SELECT 1 FROM research_partnership_seasons s
+              WHERE s.project=c.project AND s.year=c.year
+                AND s.outcome=CASE c.outcome WHEN 'funded' THEN 'evidence' ELSE 'unfunded' END)
+          OR NOT EXISTS(SELECT 1 FROM (
+              SELECT institution,started,ended FROM research_partnerships WHERE project=c.project
+              UNION ALL
+              SELECT institution,started,ended FROM research_partnership_history WHERE project=c.project
+          ) t WHERE t.institution=c.institution AND t.started<c.year
+              AND (t.ended IS NULL OR t.ended>=c.year))
+        LIMIT 5''','research team season costs do not reconcile with treasury movement and team history'),
+    Check('trial residue custody site','''SELECT c.attempt,c.organization,o.home,i.site,c.since,c.released
+        FROM trial_residue_custody c JOIN organizations o ON o.id=c.organization
+        JOIN terrain_imprints i ON i.attempt=c.attempt
+        WHERE o.home<>i.site OR (c.released IS NOT NULL AND c.released<c.since) LIMIT 5''',
+        'trial residue custody is assigned away from its site or released before assignment'),
+    Check('trial residue custody chronicle','''SELECT c.attempt,c.organization,c.since,c.certainty
+        FROM trial_residue_custody c JOIN breakthrough_attempts a ON a.id=c.attempt
+        WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.year=c.since AND e.person=a.person
+            AND e.kind=CASE c.certainty WHEN 'recorded' THEN 'residue_custody_assigned'
+                ELSE 'residue_custody_reconstructed' END
+            AND e.detail LIKE '%'||'organization #'||c.organization||'%'
+            AND e.detail LIKE '%'||'residue #'||c.attempt||'%') LIMIT 5''',
+        'trial residue custody has no matching dated assignment record'),
+    Check('ruin discovery convergence','''SELECT e.ruin,e.source_type,e.source_id,e.chance,e.roll,e.site,r.site
+        FROM ruin_discovery_evidence e JOIN ruins r ON r.id=e.ruin
+        WHERE e.site<>r.settlement OR e.year<r.discovered
+          OR (e.certainty<>'unknown' AND e.roll>=e.chance)
+          OR (e.source_type='spirit site' AND e.source_id<>r.site)
+          OR (e.source_type='settlement qi' AND e.source_id<>r.settlement)
+          OR (e.source_type='geomantic survey' AND NOT EXISTS(
+              SELECT 1 FROM geomantic_surveys g WHERE g.settlement=e.site AND g.year=e.source_id))
+          OR (e.source_type='terrain imprint' AND NOT EXISTS(
+              SELECT 1 FROM terrain_imprints i WHERE i.attempt=e.source_id AND i.site=e.site
+                  AND i.formed<=e.year))
+          OR (e.source_type='celestial observation' AND NOT EXISTS(
+              SELECT 1 FROM sky_observations o WHERE o.settlement=e.site AND o.year=e.source_id))
+          OR ((e.source_type='legacy unknown')<>(e.certainty='unknown')) LIMIT 5''',
+        'ruin discovery evidence does not match its site, date, source records or successful roll'),
+    Check('ruin discovery local notice','''SELECT r.id,r.settlement,r.discovered,e.id
+        FROM ruins r LEFT JOIN events e ON e.kind='ruin_discovered'
+            AND e.year=r.discovered AND e.detail LIKE '%'||'Ruin #'||r.id||' recorded%'
+        WHERE EXISTS(SELECT 1 FROM ruin_discovery_evidence d
+                WHERE d.ruin=r.id AND d.certainty='recorded')
+          AND (e.id IS NULL OR NOT EXISTS(
+            SELECT 1 FROM news_notices n WHERE n.event=e.id AND n.origin=r.settlement))
+        LIMIT 5''','discovered ruin has no local public notice for downstream courier delivery'),
+    Check('spirit site discovery local notice','''SELECT e.id,e.year,e.detail
+        FROM events e WHERE e.kind='spirit_site_discovered'
+          AND e.detail LIKE '%local courier notice posted'
+          AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
+              AND n.subject='discovery'
+              AND e.detail LIKE '%'||'settlement #'||n.origin)
+        LIMIT 5''','discovered spirit site has no local notice for downstream courier delivery'),
+    Check('formation failure local notice','''SELECT e.id,e.year,e.detail
+        FROM events e WHERE e.kind='formation_failed' AND e.detail LIKE '%; local notice posted'
+          AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
+              AND n.subject='public works'
+              AND e.detail LIKE '%'||'settlement #'||n.origin||'; local notice posted')
+        LIMIT 5''','failed settlement formation has no matching local notice'),
+    Check('civil defense failure local notice','''SELECT e.id,e.year,e.detail
+        FROM events e WHERE e.kind='civil_defense_failed' AND e.detail LIKE '%; local notice posted'
+          AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
+              AND n.subject='public works'
+              AND e.detail LIKE '%'||'settlement #'||n.origin||'; local notice posted')
+        LIMIT 5''','failed civil defense has no matching local notice'),
+    Check('lost technique recovery notice','''SELECT e.id,e.year,e.detail
+        FROM events e WHERE e.kind='technique_lost'
+          AND e.detail LIKE '%last recorded at settlement #%'
+          AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
+              AND n.subject='lost knowledge'
+              AND e.detail LIKE '%'||'last recorded at settlement #'||n.origin||' after holder #%') LIMIT 5''',
+        'a locally traceable technique loss has no notice to support rediscovery'),
+    Check('observer signal timing and threshold','''SELECT s.id,s.year,w.created,w.comparator,w.threshold,s.value
+        FROM watch_signals s JOIN observer_watches w ON w.id=s.watch
+        WHERE s.year<w.created OR CASE w.comparator
+            WHEN '>' THEN NOT(s.value>w.threshold) WHEN '>=' THEN NOT(s.value>=w.threshold)
+            WHEN '=' THEN NOT(s.value=w.threshold) WHEN '!=' THEN NOT(s.value<>w.threshold)
+            WHEN '<=' THEN NOT(s.value<=w.threshold) WHEN '<' THEN NOT(s.value<w.threshold)
+            ELSE 1 END LIMIT 5''',
+        'observer watch signal predates its watch or failed its configured threshold'),
     Check('civil collections','''SELECT c.id,c.collected,coalesce(sum(r.amount),0) FROM civil_cases c
         LEFT JOIN restitution_payments r ON r.case_id=c.id GROUP BY c.id
         HAVING c.collected<>coalesce(sum(r.amount),0) LIMIT 5''','case collections differ from restitution records'),
@@ -149,6 +610,158 @@ CHECKS=(
             OR c.buyer<>(SELECT r.settlement FROM caravan_route r WHERE r.contract=c.id ORDER BY r.ordinal DESC LIMIT 1)
             OR NOT EXISTS (SELECT 1 FROM caravan_route r WHERE r.contract=c.id) LIMIT 5''',
           'freight route endpoints differ from its contract'),
+    Check('reservation revision chain','''SELECT c.reservation,c.tick,c.prior_due,c.due,r.started,r.due
+        FROM practice_reservation_changes c JOIN practice_reservations r ON r.id=c.reservation
+        WHERE c.tick<r.started OR c.due<=c.tick OR c.prior_due<=c.tick
+           OR c.due<>(SELECT n.prior_due FROM practice_reservation_changes n
+                WHERE n.reservation=c.reservation AND n.id>c.id ORDER BY n.id LIMIT 1)
+        LIMIT 5''','reservation deadline revisions do not form a valid chronological chain'),
+    Check('reservation current deadline','''SELECT r.id,r.due,c.due FROM practice_reservations r
+        JOIN practice_reservation_changes c ON c.reservation=r.id
+        WHERE c.id=(SELECT max(n.id) FROM practice_reservation_changes n WHERE n.reservation=r.id)
+          AND r.due<>c.due LIMIT 5''','a reservation deadline differs from its latest revision'),
+    Check('research review evidence snapshot','''SELECT r.project,r.year,r.evidence,
+            (SELECT count(*) FROM research_evidence e WHERE e.project=r.project AND e.year<=r.year)
+        FROM research_reviews r
+        WHERE r.evidence<>(SELECT count(*) FROM research_evidence e
+            WHERE e.project=r.project AND e.year<=r.year) LIMIT 5''',
+        'research review observation totals differ from evidence available at review time'),
+    Check('research project review state','''SELECT p.id,p.state,r.decision,p.result
+        FROM research_projects p LEFT JOIN research_reviews r ON r.project=p.id
+        WHERE p.state IN ('completed','stalled')
+          AND (r.project IS NULL OR (p.state='completed' AND (r.decision<>'codify' OR p.result IS NULL))
+            OR (p.state='stalled' AND p.result IS NOT NULL)) LIMIT 5''',
+        'closed research outcome does not match its recorded review'),
+    Check('research evidence membership dates','''SELECT e.project,e.person,e.year,m.joined,m.departed
+        FROM research_evidence e LEFT JOIN research_members m
+          ON m.project=e.project AND m.person=e.person AND m.joined<=e.year
+             AND (m.departed IS NULL OR m.departed>=e.year)
+        WHERE m.person IS NULL LIMIT 5''',
+        'research evidence was submitted outside the contributor membership dates'),
+    Check('active reservation owner alignment','''SELECT r.id,r.person,r.owner_type,r.owner_id FROM practice_reservations r
+        LEFT JOIN work_orders w ON r.owner_type='work' AND w.id=r.owner_id
+        LEFT JOIN cultivation_regimens c ON r.owner_type='regimen' AND c.id=r.owner_id
+        LEFT JOIN secluded_studies d ON r.owner_type='seclusion' AND d.id=r.owner_id
+        LEFT JOIN expedition_members m ON r.owner_type='expedition' AND m.expedition=r.owner_id
+            AND m.person=r.person AND m.released IS NULL
+        LEFT JOIN expeditions e ON e.id=r.owner_id
+        LEFT JOIN study_journeys j ON r.owner_type='journey' AND j.id=r.owner_id
+        LEFT JOIN research_partnerships p ON r.owner_type='research' AND p.project=r.owner_id
+        WHERE r.released IS NULL AND (
+            (r.owner_type='work' AND (w.id IS NULL OR w.actor<>r.person OR w.slot<>r.slot OR w.status<>'active'))
+            OR (r.owner_type='regimen' AND (c.id IS NULL OR c.person<>r.person OR c.ended IS NOT NULL OR r.slot<>'inner practice'))
+            OR (r.owner_type='seclusion' AND (d.id IS NULL OR d.person<>r.person OR d.ended IS NOT NULL OR r.slot<>'inner practice'))
+            OR (r.owner_type='expedition' AND (m.person IS NULL OR e.ended IS NOT NULL OR r.slot<>'expedition travel'))
+            OR (r.owner_type='journey' AND (j.id IS NULL OR j.person<>r.person OR j.ended IS NOT NULL OR r.slot<>'journey travel'))
+            OR (r.owner_type='research' AND (p.project IS NULL OR p.ended IS NOT NULL
+                OR r.slot<>'research' OR r.person NOT IN (p.mentor,p.apprentice)))
+        ) LIMIT 5''','active time reservations do not match their live owning activity'),
+    Check('active research reservation owner','''SELECT r.id,r.owner_id FROM practice_reservations r
+        LEFT JOIN research_partnerships p ON p.project=r.owner_id
+        WHERE r.owner_type='research' AND r.released IS NULL
+          AND (p.project IS NULL OR p.ended IS NOT NULL) LIMIT 5''',
+        'active research reservations have no active partnership'),
+    Check('research partnership reservation pair','''SELECT p.project,p.mentor,p.apprentice
+        FROM research_partnerships p JOIN research_projects q ON q.id=p.project
+        JOIN settlements s ON s.id=q.site
+        WHERE p.ended IS NULL AND q.state='open' AND s.shortage=0
+          AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.mentor AND i.resolved IS NULL)
+          AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.apprentice AND i.resolved IS NULL)
+          AND (NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.mentor
+                    AND r.slot='research' AND r.owner_type='research' AND r.owner_id=p.project AND r.released IS NULL)
+            OR NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.apprentice
+                    AND r.slot='research' AND r.owner_type='research' AND r.owner_id=p.project AND r.released IS NULL))
+        LIMIT 5''','an available research pair is missing one or both time reservations'),
+    Check('research apprenticeship alignment','''SELECT p.project,p.mentor,p.apprentice,p.apprenticeship,a.mentor,a.settlement,q.site
+        FROM research_partnerships p JOIN research_projects q ON q.id=p.project
+        LEFT JOIN apprenticeships a ON a.student=p.apprentice AND a.ended IS NULL
+        WHERE p.ended IS NULL AND (a.student IS NULL OR a.mentor<>p.mentor
+            OR a.settlement<>q.site OR p.apprenticeship<>p.apprentice)
+        LIMIT 5''','active research teams lack the matching local mentor-apprentice relationship'),
+    Check('research cycle chronology','''SELECT h.project,h.started,h.ended,p.started,p.ended
+        FROM research_partnership_history h JOIN research_partnerships p ON p.project=h.project
+        WHERE h.ended<h.started OR h.started>=p.started
+           OR EXISTS(SELECT 1 FROM research_partnership_history n WHERE n.project=h.project
+                AND n.started<h.started AND n.ended>=h.started)
+        LIMIT 5''','research team cycles overlap or are out of chronological order'),
+    Check('research season team attribution','''SELECT s.project,s.year,s.mentor,s.apprentice
+        FROM research_partnership_seasons s JOIN research_partnerships p ON p.project=s.project
+        WHERE NOT ((s.mentor=p.mentor AND s.apprentice=p.apprentice
+                    AND s.year>=p.started AND (p.ended IS NULL OR s.year<=p.ended))
+            OR EXISTS(SELECT 1 FROM research_partnership_history h WHERE h.project=s.project
+                AND h.mentor=s.mentor AND h.apprentice=s.apprentice
+                AND s.year>=h.started AND s.year<=h.ended))
+        LIMIT 5''','research seasons do not belong to a recorded team cycle'),
+    Check('world day clock','''SELECT CAST((SELECT value FROM meta WHERE key='year') AS INTEGER),
+            CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)
+        WHERE CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)<
+                CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)*365
+           OR CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)>=
+                (CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)+1)*365 LIMIT 5''',
+        'world year and within-year event clock disagree'),
+    Check('overdue pending event','''SELECT id,kind,due_tick FROM scheduled_events
+        WHERE state='pending' AND due_tick<CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)
+        LIMIT 5''','pending events were left behind the committed world clock'),
+    Check('rumor version coverage','''SELECT t.notice,t.settlement,t.confidence,t.received,v.id
+        FROM town_news t LEFT JOIN rumor_versions v ON v.notice=t.notice
+            AND v.settlement=t.settlement AND v.current=1
+        WHERE v.id IS NULL LIMIT 5''',
+        'a settlement notice has no current retelling record'),
+    Check('notice origin delivery','''SELECT n.id,n.origin,n.published,n.expires,t.received,t.hops
+        FROM news_notices n LEFT JOIN town_news t ON t.notice=n.id AND t.settlement=n.origin
+        WHERE n.expires<n.published OR t.notice IS NULL OR t.received<>n.published OR t.hops<>0
+        LIMIT 5''','a public notice lacks its dated origin-town record'),
+    Check('courier timing and delivery','''SELECT c.notice,c.sender,c.recipient,c.departed,c.due,c.arrived,n.expires
+        FROM news_couriers c JOIN news_notices n ON n.id=c.notice
+        WHERE c.due<c.departed OR (c.arrived IS NOT NULL AND c.arrived<c.due)
+           OR (c.arrived IS NOT NULL AND c.arrived<=n.expires AND NOT EXISTS(
+               SELECT 1 FROM town_news t WHERE t.notice=c.notice AND t.settlement=c.recipient))
+        LIMIT 5''','courier timing or a successful in-time delivery is not reflected in town news'),
+    Check('captured courier wording','''SELECT notice,sender,recipient,headline,mutation FROM news_couriers
+        WHERE headline IS NULL OR mutation IS NULL LIMIT 5''',
+        'a courier record does not preserve the wording sent'),
+    Check('current rumor version','''SELECT v.notice,v.settlement,v.confidence,t.confidence,v.received,t.received
+        FROM rumor_versions v JOIN town_news t ON t.notice=v.notice AND t.settlement=v.settlement
+        WHERE v.current=1 AND (v.confidence<>t.confidence OR v.received<>t.received) LIMIT 5''',
+        'current rumor text differs from the public notice confidence or arrival record'),
+    Check('rumor parent lineage','''SELECT v.id,v.notice,v.source_settlement,p.notice,p.settlement
+        FROM rumor_versions v LEFT JOIN rumor_versions p ON p.id=v.parent
+        WHERE v.parent IS NOT NULL AND (p.id IS NULL OR p.notice<>v.notice
+            OR p.settlement<>v.source_settlement) LIMIT 5''',
+        'rumor retelling does not descend from the recorded sender version'),
+    Check('courier rumor snapshot','''SELECT c.notice,c.sender,c.recipient,c.departed,c.source_version,
+            v.notice,v.settlement,v.received
+        FROM news_couriers c LEFT JOIN rumor_versions v ON v.id=c.source_version
+        WHERE c.source_version IS NOT NULL AND (v.id IS NULL OR v.notice<>c.notice
+            OR v.settlement<>c.sender OR v.received>c.departed) LIMIT 5''',
+        'courier snapshot points to a different notice, sender town, or future rumor version'),
+    Check('event cause chronology','''SELECT c.event,c.parent,c.requested_tick,e.due_tick,p.due_tick,e.created_tick
+        FROM event_causes c JOIN scheduled_events e ON e.id=c.event
+        JOIN scheduled_events p ON p.id=c.parent
+        WHERE e.due_tick<p.due_tick OR e.created_tick<p.due_tick
+           OR c.requested_tick<e.created_tick LIMIT 5''',
+        'scheduled consequences precede their cause or creation time'),
+    Check('event dispatch state','''SELECT id,kind,state,due_tick,processed_tick,attempts,last_error
+        FROM scheduled_events
+        WHERE (state='processed' AND (processed_tick IS NULL OR processed_tick<due_tick))
+           OR (state='failed' AND (attempts=0 OR last_error IS NULL))
+           OR (state IN ('pending','cancelled') AND processed_tick IS NOT NULL)
+        LIMIT 5''','scheduled event status fields do not reconcile'),
+    Check('event failure attempts','''SELECT e.id,e.attempts,count(f.attempt)
+        FROM scheduled_events e LEFT JOIN event_failures f ON f.event=e.id
+        GROUP BY e.id HAVING count(f.attempt)>e.attempts LIMIT 5''',
+        'event failure history contains more attempts than the event record'),
+    Check('recurring event ownership','''SELECT e.id,e.series_id,s.id,e.kind,s.kind
+        FROM scheduled_events e LEFT JOIN event_series s ON s.id=e.series_id
+        WHERE (e.series_id IS NOT NULL AND (s.id IS NULL OR e.kind<>s.kind))
+           OR (e.series_id IS NULL AND e.dedupe_key LIKE 'series:%') LIMIT 5''',
+        'recurring occurrence identity differs from its series'),
+    Check('recurring series counts','''SELECT s.id,s.completed_occurrences,
+            (SELECT count(*) FROM scheduled_events e WHERE e.series_id=s.id AND e.state='processed')
+        FROM event_series s
+        WHERE s.completed_occurrences<>(SELECT count(*) FROM scheduled_events e
+            WHERE e.series_id=s.id AND e.state='processed') LIMIT 5''',
+        'recurring-series completion totals differ from processed occurrences'),
     Check('ongoing expeditions','''SELECT m.expedition,m.person FROM expedition_members m
         JOIN expeditions e ON e.id=m.expedition
         WHERE m.released IS NULL AND e.ended IS NOT NULL LIMIT 5''','completed expeditions retain active participants'),

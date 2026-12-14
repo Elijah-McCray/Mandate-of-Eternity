@@ -1,5 +1,7 @@
 """Local public notices, couriers, and rumor confidence across settlements."""
 
+import re
+
 from mandate_sim.society.society import rng_for
 
 
@@ -22,10 +24,29 @@ CREATE TABLE news_couriers(
     notice INTEGER NOT NULL REFERENCES news_notices(id), sender INTEGER NOT NULL REFERENCES settlements(id),
     recipient INTEGER NOT NULL REFERENCES settlements(id), departed INTEGER NOT NULL, due INTEGER NOT NULL,
     confidence INTEGER NOT NULL CHECK(confidence BETWEEN 0 AND 100), hops INTEGER NOT NULL CHECK(hops>0),
-    arrived INTEGER, PRIMARY KEY(notice,recipient)
+    arrived INTEGER, headline TEXT NOT NULL, mutation TEXT NOT NULL,
+    source_version INTEGER REFERENCES rumor_versions(id), PRIMARY KEY(notice,recipient)
 );
 CREATE INDEX news_couriers_due ON news_couriers(due,notice,recipient) WHERE arrived IS NULL;
 """
+
+
+RUMOR_SCHEMA = '''
+CREATE TABLE rumor_versions(
+    id INTEGER PRIMARY KEY,
+    notice INTEGER NOT NULL REFERENCES news_notices(id),
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    parent INTEGER REFERENCES rumor_versions(id),
+    source_settlement INTEGER REFERENCES settlements(id),
+    headline TEXT NOT NULL,
+    mutation TEXT NOT NULL,
+    confidence INTEGER NOT NULL CHECK(confidence BETWEEN 0 AND 100),
+    received INTEGER NOT NULL,
+    current INTEGER NOT NULL CHECK(current IN (0,1))
+);
+CREATE UNIQUE INDEX one_current_rumor_version ON rumor_versions(notice,settlement) WHERE current=1;
+CREATE INDEX rumor_lineage ON rumor_versions(notice,id);
+'''
 
 
 EVENT_SUBJECTS={
@@ -42,6 +63,33 @@ EVENT_SUBJECTS={
 }
 
 
+def install_rumor_lineage(db):
+    columns={row[1] for row in db.execute('PRAGMA table_info(news_couriers)')}
+    for name,definition in (('headline','TEXT'),('mutation','TEXT'),('source_version','INTEGER')):
+        if name not in columns:
+            db.execute(f'ALTER TABLE news_couriers ADD COLUMN {name} {definition}')
+    for notice,sender,recipient in db.execute('''SELECT c.notice,c.sender,c.recipient FROM news_couriers c
+        WHERE c.headline IS NULL OR c.mutation IS NULL''').fetchall():
+        headline=db.execute('SELECT headline FROM news_notices WHERE id=?',(notice,)).fetchone()
+        if headline:
+            db.execute('''UPDATE news_couriers SET headline=?,mutation='legacy message without a captured retelling'
+                WHERE notice=? AND recipient=?''',(headline[0],notice,recipient))
+    for notice,origin,headline,published,settlement,confidence,received,hops,sender in db.execute('''
+        SELECT n.id,n.origin,n.headline,n.published,t.settlement,t.confidence,t.received,t.hops,t.sender
+        FROM town_news t JOIN news_notices n ON n.id=t.notice
+        WHERE NOT EXISTS(SELECT 1 FROM rumor_versions v WHERE v.notice=t.notice
+            AND v.settlement=t.settlement AND v.current=1)
+        ORDER BY t.received,t.notice,t.settlement''').fetchall():
+        source=None
+        if sender is not None:
+            source=db.execute('''SELECT id FROM rumor_versions WHERE notice=? AND settlement=? AND current=1''',
+                              (notice,sender)).fetchone()
+        db.execute('''INSERT INTO rumor_versions(notice,settlement,parent,source_settlement,headline,
+            mutation,confidence,received,current) VALUES(?,?,?,?,?,?,?,?,1)''',
+            (notice,settlement,source[0] if source else None,sender,
+             headline,'legacy reconstruction',confidence,received))
+
+
 def add_notice(db, year, home, subject, headline, event=None, witness=None, lifetime=6):
     if event is not None:
         prior=db.execute('SELECT id FROM news_notices WHERE event=?',(event,)).fetchone()
@@ -50,6 +98,8 @@ def add_notice(db, year, home, subject, headline, event=None, witness=None, life
     nid=db.execute('''INSERT INTO news_notices(origin,event,subject,headline,published,expires,witness)
         VALUES(?,?,?,?,?,?,?)''',(home,event,subject,headline,year,year+lifetime,witness)).lastrowid
     db.execute('INSERT INTO town_news VALUES(?,?,?,100,0,NULL)',(home,nid,year))
+    db.execute('''INSERT INTO rumor_versions(notice,settlement,headline,mutation,confidence,received,current)
+        VALUES(?,?,?,'origin',100,?,1)''',(nid,home,headline,year))
     return nid
 
 
@@ -95,6 +145,24 @@ def routes(db, year):
     return result
 
 
+def mutate_headline(headline, seed, notice, sender, recipient, hops):
+    rng=rng_for(seed,'rumor-mutation',notice,sender,recipient,hops)
+    choices=(('opened','was said to open'),('began','may have begun'),
+             ('arrived','was said to arrive'),('founded','reportedly founded'),
+             ('recovered','claimed to recover'),('built','was said to build'),
+             ('departed','may have left'))
+    start=rng.randrange(len(choices)+2)
+    if start<len(choices):
+        original,replacement=choices[start]
+        match=re.search(r'\b'+re.escape(original)+r'\b',headline,re.IGNORECASE)
+        if match:
+            changed=headline[:match.start()]+replacement+headline[match.end():]
+            return changed,f'wording shifted: {original} to {replacement}'
+    if start==len(choices):
+        return 'A rumor says: '+headline,'uncertainty added in retelling'
+    return headline+' (details disputed)','details marked uncertain'
+
+
 def dispatch(world, year):
     db=world.db
     seed=int(world.meta('seed'))
@@ -119,8 +187,15 @@ def dispatch(world, year):
             certainty=max(0,confidence-loss-uncertainty)
             if certainty<35:
                 continue
-            sent=db.execute('''INSERT OR IGNORE INTO news_couriers VALUES(?,?,?,?,?,?,?,NULL)''',
-                (nid,origin,recipient,year,year+delay,certainty,hops+1)).rowcount
+            source=db.execute('''SELECT id,headline FROM rumor_versions
+                WHERE notice=? AND settlement=? AND current=1''',(nid,origin)).fetchone()
+            source_version,source_headline=(source if source else (None,
+                db.execute('SELECT headline FROM news_notices WHERE id=?',(nid,)).fetchone()[0]))
+            headline,mutation=mutate_headline(source_headline,seed,nid,origin,recipient,hops+1)
+            sent=db.execute('''INSERT OR IGNORE INTO news_couriers
+                (notice,sender,recipient,departed,due,confidence,hops,arrived,headline,mutation,source_version)
+                VALUES(?,?,?,?,?,?,?,NULL,?,?,?)''',
+                (nid,origin,recipient,year,year+delay,certainty,hops+1,headline,mutation,source_version)).rowcount
             if sent:
                 count+=1
                 if count==5:
@@ -129,15 +204,27 @@ def dispatch(world, year):
 
 
 def receive(db, year):
-    for nid,sender,recipient,confidence,hops,expires in db.execute('''SELECT c.notice,c.sender,c.recipient,
-        c.confidence,c.hops,n.expires FROM news_couriers c JOIN news_notices n ON n.id=c.notice
-        WHERE c.arrived IS NULL AND c.due<=? ORDER BY c.due,c.notice,c.recipient''',(year,)).fetchall():
+    arrivals=db.execute('''SELECT c.notice,c.sender,c.recipient,c.confidence,c.hops,n.expires,
+            c.headline,c.mutation,c.source_version
+        FROM news_couriers c JOIN news_notices n ON n.id=c.notice
+        WHERE c.arrived IS NULL AND c.due<=? ORDER BY c.due,c.notice,c.recipient''',(year,)).fetchall()
+    for nid,sender,recipient,confidence,hops,expires,headline,mutation,parent in arrivals:
         db.execute('UPDATE news_couriers SET arrived=? WHERE notice=? AND recipient=?',(year,nid,recipient))
         if expires<year:
             continue
-        db.execute('''INSERT INTO town_news VALUES(?,?,?,?,?,?) ON CONFLICT(settlement,notice)
-            DO UPDATE SET confidence=excluded.confidence,hops=excluded.hops,sender=excluded.sender
-            WHERE excluded.confidence>town_news.confidence''',(recipient,nid,year,confidence,hops,sender))
+        changed=db.execute('''INSERT INTO town_news VALUES(?,?,?,?,?,?) ON CONFLICT(settlement,notice)
+            DO UPDATE SET confidence=excluded.confidence,hops=excluded.hops,sender=excluded.sender,
+                received=excluded.received
+            WHERE excluded.confidence>town_news.confidence''',
+            (recipient,nid,year,confidence,hops,sender)).rowcount
+        if changed:
+            db.execute('UPDATE rumor_versions SET current=0 WHERE notice=? AND settlement=? AND current=1',
+                       (nid,recipient))
+            db.execute('''INSERT INTO rumor_versions(notice,settlement,parent,source_settlement,headline,
+                mutation,confidence,received,current) VALUES(?,?,?,?,?,?,?,?,1)''',
+                (nid,recipient,parent,sender,headline or db.execute(
+                    'SELECT headline FROM news_notices WHERE id=?',(nid,)).fetchone()[0],
+                 mutation or 'legacy message',confidence,year))
 
 
 def concern(db, sid, year):
@@ -152,12 +239,22 @@ def step(world, year):
 
 
 def inspect(db, sid, year, page=1):
-    rows=db.execute('''SELECT n.id,n.subject,n.headline,n.origin,t.received,t.confidence,t.hops,n.expires
-        FROM town_news t JOIN news_notices n ON n.id=t.notice WHERE t.settlement=?
-        ORDER BY t.received DESC,n.id DESC LIMIT 30 OFFSET ?''',(sid,(page-1)*30)).fetchall()
+    if page<1 or page>1000000:
+        raise ValueError('Invalid page')
+    rows=db.execute('''SELECT n.id,n.subject,n.headline,n.origin,n.event,t.received,t.confidence,t.hops,n.expires,
+            v.headline,v.mutation,v.parent,v.source_settlement
+        FROM town_news t JOIN news_notices n ON n.id=t.notice
+        LEFT JOIN rumor_versions v ON v.notice=t.notice AND v.settlement=t.settlement AND v.current=1
+        WHERE t.settlement=? ORDER BY t.received DESC,n.id DESC LIMIT 31 OFFSET ?''',
+        (sid,(page-1)*30)).fetchall()
     if not rows:
-        print('No public notices recorded.')
-    for nid,subject,headline,source,received,confidence,hops,expires in rows:
+        print('No public notices on this page.')
+    for nid,subject,original,source,event,received,confidence,hops,expires,retold,mutation,parent,parent_town in rows[:30]:
         status='current' if expires>=year else 'archived'
-        print(f'#{nid} {subject} | {headline} | from #{source} | received {received} '
-              f'| confidence {confidence}/100 | hops {hops} | {status}')
+        print(f'#{nid} {subject} | {retold or original} | from #{source} | received {received} '
+              f'| confidence {confidence}/100 | hops {hops} | expires {expires} | {status}'
+              + (f' | event #{event}' if event is not None else ''))
+        if mutation and mutation!='origin':
+            print(f'  Retelling: {mutation}' + (f' | source version #{parent} from town #{parent_town}' if parent else ''))
+    if len(rows)>30:
+        print(f'More public notices on page {page+1}.')

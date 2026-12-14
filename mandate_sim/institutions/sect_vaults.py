@@ -28,6 +28,29 @@ CREATE TABLE sect_vault_studies(
 );
 """
 
+ACCESS_SCHEMA = """
+CREATE TABLE sect_vault_access_evidence(
+    copy INTEGER NOT NULL REFERENCES sect_vault_copies(id),
+    person INTEGER NOT NULL REFERENCES people(id),
+    year INTEGER NOT NULL,
+    technique INTEGER NOT NULL REFERENCES techniques(id),
+    access TEXT NOT NULL CHECK(access='restricted sect vault'),
+    source_manuscript INTEGER NOT NULL REFERENCES manuscripts(id),
+    age INTEGER NOT NULL,
+    loyalty INTEGER NOT NULL,
+    membership_since INTEGER NOT NULL,
+    comprehension INTEGER NOT NULL,
+    literacy INTEGER NOT NULL,
+    required_difficulty INTEGER NOT NULL,
+    affinity INTEGER NOT NULL,
+    root INTEGER NOT NULL,
+    physique INTEGER NOT NULL,
+    condition_before INTEGER NOT NULL CHECK(condition_before BETWEEN 0 AND 100),
+    PRIMARY KEY(copy,person,year)
+);
+CREATE INDEX sect_vault_access_person ON sect_vault_access_evidence(person,year DESC,copy);
+"""
+
 
 READABLE=20
 
@@ -89,7 +112,8 @@ def maintain(db, year):
 
 
 def learners(db, year, sect, home, technique, identity):
-    return db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,coalesce(a.literacy,0)
+    return db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,coalesce(a.literacy,0),
+            p.birth,p.loyalty,m.joined
         FROM memberships m JOIN people p ON p.id=m.person
         LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE m.organization=? AND m.joined<=?-2 AND p.home=? AND p.death IS NULL
@@ -114,12 +138,21 @@ def study(db, year):
               WHERE m.organization=v.sect AND p.death IS NULL AND p.home=o.home)
         ORDER BY v.sect,v.id''',(year,READABLE,year)).fetchall()
     for identity,sect,technique,state,home,affinity,difficulty in rows:
-        for pid,root,physique,comprehension,literacy in learners(db,year,sect,home,technique,identity):
+        for pid,root,physique,comprehension,literacy,birth,loyalty,joined in learners(
+                db,year,sect,home,technique,identity):
             if not compatible(root,physique,affinity) or (2*comprehension+literacy)//3<difficulty:
                 continue
-            if not learn(db,year,pid,technique,mastery=12+literacy//12):
+            if not learn(db,year,pid,technique,mastery=12+literacy//12,
+                         source_type='sect vault',source_id=identity):
                 continue
             db.execute('INSERT INTO sect_vault_studies VALUES(?,?,?,?)',(identity,pid,year,state))
+            source=db.execute('SELECT source FROM sect_vault_copies WHERE id=?',(identity,)).fetchone()[0]
+            db.execute('''INSERT INTO sect_vault_access_evidence
+                (copy,person,year,technique,access,source_manuscript,age,loyalty,membership_since,
+                 comprehension,literacy,required_difficulty,affinity,root,physique,condition_before)
+                VALUES(?,?,?,?,'restricted sect vault',?,?,?,?,?,?,?,?,?,?,?)''',
+                (identity,pid,year,technique,source,year-birth,loyalty,joined,comprehension,
+                 literacy,difficulty,affinity,root,physique,state))
             db.execute('UPDATE sect_vault_copies SET condition=condition-4 WHERE id=?',(identity,))
             record(db,year,'sect_vault_transmission',pid,
                    f'Learned technique #{technique} from restricted copy #{identity} of sect #{sect}')
@@ -133,12 +166,28 @@ def step(db, year):
 
 
 def inspect(db, sect):
-    for identity,name,technique,copied,custodian,condition,retired in db.execute('''
-        SELECT v.id,t.name,v.technique,v.copied,v.custodian,v.condition,v.retired
+    for identity,name,technique,source,copied,custodian,condition,retired in db.execute('''
+        SELECT v.id,t.name,v.technique,v.source,v.copied,v.custodian,v.condition,v.retired
         FROM sect_vault_copies v JOIN techniques t ON t.id=v.technique
         WHERE v.sect=? ORDER BY v.copied DESC,v.id DESC LIMIT 20''',(sect,)):
         status=f'retired in {retired}' if retired is not None else f'condition {condition}/100'
-        print(f'Copy #{identity} | {name} (#{technique}) | deposited {copied} | custodian #{custodian} | {status}')
+        print(f'Copy #{identity} | {name} (#{technique}) from manuscript #{source} | deposited {copied} '
+              f'| custodian #{custodian} | {status}')
     for year,person,identity in db.execute('''SELECT a.year,a.person,a.copy FROM sect_vault_studies a
         JOIN sect_vault_copies v ON v.id=a.copy WHERE v.sect=? ORDER BY a.year DESC,a.person LIMIT 20''',(sect,)):
         print(f'Year {year} | person #{person} learned from copy #{identity}')
+    for identity,person,year,age,loyalty,joined,comprehension,literacy,difficulty,affinity,condition in db.execute('''
+        SELECT copy,person,year,age,loyalty,membership_since,comprehension,literacy,
+            required_difficulty,affinity,condition_before
+        FROM sect_vault_access_evidence WHERE copy IN
+            (SELECT id FROM sect_vault_copies WHERE sect=?) ORDER BY year DESC,copy,person LIMIT 20''',
+        (sect,)):
+        print(f'Access basis: year {year} | copy #{identity} | student #{person} | age {age} '
+              f'| loyalty {loyalty} | member since {joined} | comprehension {comprehension}, literacy {literacy} '
+              f'| difficulty {difficulty}, affinity {affinity}, copy condition {condition}')
+    for identity,studies in db.execute('''SELECT s.copy,count(*) FROM sect_vault_studies s
+        JOIN sect_vault_copies v ON v.id=s.copy
+        WHERE v.sect=? AND NOT EXISTS(SELECT 1 FROM sect_vault_access_evidence x
+            WHERE x.copy=s.copy AND x.person=s.person AND x.year=s.year)
+        GROUP BY s.copy ORDER BY s.copy LIMIT 20''',(sect,)):
+        print(f'Copy #{identity}: admission basis not retained for {studies} older studies.')

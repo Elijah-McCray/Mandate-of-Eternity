@@ -12,8 +12,20 @@ class Query:
     subject: str
     display: Callable
     paginated: bool = True
+    global_query: bool = False
 
     def invoke(self, db, args):
+        if self.global_query:
+            if len(args) not in ((0, 1) if self.paginated else (0,)):
+                raise ValueError(self.usage)
+            if self.paginated:
+                page = int(args[0]) if args else 1
+                if not 1 <= page <= 1000000:
+                    raise ValueError('Page out of range')
+                self.display(db, page)
+            else:
+                self.display(db)
+            return
         if len(args) not in ((1, 2) if self.paginated else (1,)):
             raise ValueError(self.usage)
         identity = int(args[0])
@@ -29,7 +41,7 @@ class Query:
 
     @property
     def usage(self):
-        return f'{self.command} {self.subject}' + (' [PAGE]' if self.paginated else '')
+        return self.command + (f' {self.subject}' if self.subject else '') + (' [PAGE]' if self.paginated else '')
 
 
 class Registry:

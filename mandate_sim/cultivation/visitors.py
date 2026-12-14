@@ -89,7 +89,7 @@ def candidates(db, sid, year, vid, kind):
         ORDER BY {preferences[kind]} DESC,p.id LIMIT 3''',(sid,year,kind,vid)).fetchall()
 
 
-def share_knowledge(db, year, person, rng):
+def share_knowledge(db, year, person, rng, visitor_id):
     pid,home,_,root,_,_,_,_,_,physique=person
     if not (root or physique):
         return None
@@ -98,7 +98,9 @@ def share_knowledge(db, year, person, rng):
         AND NOT EXISTS (SELECT 1 FROM knowledge known WHERE known.person=? AND known.technique=t.id)
         ORDER BY t.power DESC,k.mastery DESC,t.id LIMIT 12''',(home,pid,pid)).fetchall()
     for technique,affinity in source:
-        if compatible(root,physique,affinity) and learn(db,year,pid,technique,mastery=28):
+        if compatible(root,physique,affinity) and learn(
+                db,year,pid,technique,mastery=28,
+                source_type='visitor teaching',source_id=visitor_id):
             return technique
     parent=db.execute('SELECT technique FROM knowledge WHERE person=? AND mastery>=35 ORDER BY mastery DESC LIMIT 1',
                       (pid,)).fetchone()
@@ -120,7 +122,7 @@ def hold_audiences(world, year):
             pid=person[0]
             rng=rng_for(seed,'audience',vid,pid,year)
             amount=3+reputation//13+rng.randrange(4)
-            technique=share_knowledge(db,year,person,rng) if kind=='knowledge' else None
+            technique=share_knowledge(db,year,person,rng,vid) if kind=='knowledge' else None
             if kind=='cultivation':
                 db.execute('INSERT INTO visitor_gifts VALUES(?,?,?,\'clarity\',?,?)',
                            (vid,pid,year,max(1,amount//3),year+3))

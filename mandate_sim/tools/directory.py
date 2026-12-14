@@ -12,8 +12,8 @@ def arguments(kind):
 
 def parse(app, args):
     values,unknown=app.parse_known_args(args)
-    if unknown or values.page<1:
-        raise ValueError(f'Invalid search options for {app.prog}. Use a positive page.')
+    if unknown or not 1<=values.page<=1000000:
+        raise ValueError(f'Invalid search options for {app.prog}. Choose a page from 1 to 1000000.')
     return values
 
 
@@ -27,10 +27,18 @@ def people(db, year, args):
     parser.add_argument('--status',choices=('alive','deceased','all'),default='all')
     parser.add_argument('--profession',choices=('farmer','miner','artisan','merchant','healer','scribe'))
     parser.add_argument('--organization',type=int)
-    parser.add_argument('--sort',choices=('id','age','realm','aptitude','name'),default='id')
+    parser.add_argument('--technique',type=int)
+    parser.add_argument('--min-mastery',type=int)
+    parser.add_argument('--busy',action='store_true')
+    parser.add_argument('--ill',action='store_true')
+    parser.add_argument('--sort',choices=('id','age','realm','aptitude','mastery','name'),default='id')
     filters=parse(parser,args)
     if filters.from_age is not None and filters.to_age is not None and filters.from_age>filters.to_age:
         raise ValueError('Minimum age must not exceed maximum age.')
+    if filters.min_mastery is not None and not 0<=filters.min_mastery<=100:
+        raise ValueError('Minimum mastery must be between 0 and 100.')
+    if filters.technique is not None and filters.technique<1:
+        raise ValueError('Technique id must be positive.')
     where=[]
     values=[year]
     joined='JOIN professions f ON f.person=p.id' if filters.profession else ''
@@ -52,21 +60,58 @@ def people(db, year, args):
     if filters.organization is not None:
         where.append('EXISTS (SELECT 1 FROM memberships m WHERE m.person=p.id AND m.organization=?)')
         values.append(filters.organization)
+    if filters.technique is not None and filters.min_mastery is not None:
+        where.append('EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.technique=? AND k.mastery>=?)')
+        values.extend((filters.technique,filters.min_mastery))
+    elif filters.technique is not None:
+        where.append('EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.technique=?)')
+        values.append(filters.technique)
+    elif filters.min_mastery is not None:
+        where.append('EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=?)')
+        values.append(filters.min_mastery)
+    if filters.busy:
+        where.append('EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)')
+    if filters.ill:
+        where.append('EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)')
     if filters.name:
         where.append('instr(lower(p.name),lower(?))>0')
         values.append(' '.join(filters.name))
     tail=' WHERE '+' AND '.join(where) if where else ''
+    mastery_select='NULL'
+    select_values=[]
+    if filters.technique is not None:
+        mastery_select='(SELECT k.mastery FROM knowledge k WHERE k.person=p.id AND k.technique=?)'
+        select_values.append(filters.technique)
     sort={'id':'p.id','age':'age DESC,p.id','realm':'p.realm DESC,p.id',
-          'aptitude':'p.aptitude DESC,p.id','name':'p.name,p.id'}[filters.sort]
+          'aptitude':'p.aptitude DESC,p.id','name':'p.name,p.id'}
+    order=sort.get(filters.sort)
+    order_values=[]
+    if filters.sort=='mastery':
+        order='coalesce((SELECT max(k.mastery) FROM knowledge k WHERE k.person=p.id'
+        if filters.technique is not None:
+            order+=' AND k.technique=?'
+            order_values.append(filters.technique)
+        order+='),0) DESC,p.id'
     rows=db.execute('''WITH clock(year) AS (VALUES(?))
         SELECT p.id,p.name,coalesce(p.death,clock.year)-p.birth AS age,
-        p.root,p.realm,p.aptitude,p.home,p.death FROM people p CROSS JOIN clock '''
-        +joined+tail+' ORDER BY '+sort+' LIMIT 30 OFFSET ?',(*values,(filters.page-1)*30)).fetchall()
+        p.root,p.realm,p.aptitude,p.home,p.death,
+        '''+mastery_select+''',
+        EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL),
+        coalesce((SELECT group_concat(r.slot,', ') FROM practice_reservations r
+            WHERE r.person=p.id AND r.released IS NULL),''),
+        EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+        FROM people p CROSS JOIN clock '''
+        +joined+tail+' ORDER BY '+order+' LIMIT 31 OFFSET ?',
+        (values[0],*select_values,*values[1:],*order_values,(filters.page-1)*30)).fetchall()
     if not rows:
-        print('No people matched.')
-    for pid,name,age,root,realm,aptitude,home,death in rows:
+        print('No people matched on this page.')
+    for pid,name,age,root,realm,aptitude,home,death,mastery,busy,commitments,ill in rows[:30]:
         print(f'#{pid} {name} | age {age} | realm {realm} | root {root} | aptitude {aptitude}'
-              + (f' | town #{home}' if home else '') + (f' | died {death}' if death is not None else ''))
+              + (f' | mastery {mastery}' if mastery is not None else '')
+              + (f' | town #{home}' if home else '') + (f' | died {death}' if death is not None else '')
+              + (f' | time: {commitments}' if busy else '') + (' | ill' if ill else ''))
+    if len(rows)>30:
+        print(f'More people on page {filters.page+1}.')
 
 
 def towns(db, args):
@@ -99,10 +144,12 @@ def towns(db, args):
         s.shortage,e.treasury,c.policy,m.federation FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id JOIN councils c ON c.settlement=s.id
         LEFT JOIN federation_members m ON m.settlement=s.id AND m.left IS NULL'''
-        +tail+' ORDER BY '+sort+' LIMIT 30 OFFSET ?',(*values,(filters.page-1)*30)).fetchall()
+        +tail+' ORDER BY '+sort+' LIMIT 31 OFFSET ?',(*values,(filters.page-1)*30)).fetchall()
     if not rows:
-        print('No settlements matched.')
-    for sid,name,terrain,pop,capacity,qi,food,shortage,money,policy,league in rows:
+        print('No settlements matched on this page.')
+    for sid,name,terrain,pop,capacity,qi,food,shortage,money,policy,league in rows[:30]:
         print(f'#{sid} {name} | {terrain} | {pop:,}/{capacity:,} people | qi {qi} | food {food:,} '
               f'| shortage {shortage:,} | treasury {money:,} | {policy}'
               + (f' | league #{league}' if league else ''))
+    if len(rows)>30:
+        print(f'More settlements on page {filters.page+1}.')

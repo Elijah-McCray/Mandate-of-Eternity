@@ -101,6 +101,8 @@ def records(db, technique, page):
     args={'technique':technique,'size':PAGE_SIZE+1,'offset':(page-1)*PAGE_SIZE}
     return db.execute('''WITH timeline(year,kind,identity,actor,source,ending) AS (
         SELECT learned,'study',person,person,source,manuscript FROM knowledge WHERE technique=:technique
+        UNION ALL SELECT learned,'acquisition citation',technique,person,source_type,source_id
+            FROM knowledge_provenance WHERE technique=:technique
         UNION ALL SELECT written,'manuscript',id,author,organization,expires FROM manuscripts WHERE technique=:technique
         UNION ALL SELECT copied,'public folio',id,library,parent_folio,expires FROM folios WHERE technique=:technique
         UNION ALL SELECT copied,'sect vault',id,sect,source,retired FROM sect_vault_copies WHERE technique=:technique
@@ -123,6 +125,9 @@ def accessible_copies(db, technique, year):
 
 
 def describe_record(kind, identity, actor, source, ending):
+    if kind=='acquisition citation':
+        cited=f' record #{ending}' if ending is not None else ''
+        return f'Person #{actor} acquired technique #{identity}; cited source: {source}{cited}'
     if kind=='study':
         origin=f' via manuscript #{ending}' if ending is not None else f' from person #{source}' if source is not None else ''
         return f'Person #{actor} learned the technique{origin}'

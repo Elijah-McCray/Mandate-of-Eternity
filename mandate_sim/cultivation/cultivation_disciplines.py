@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.runtime import reservations, scheduler
 
 
 SCHEMA = """
@@ -42,6 +43,8 @@ CATALOG={item.name:item for item in APPROACHES}
 
 def close(db, identity, person, year, name, result):
     db.execute('UPDATE cultivation_regimens SET ended=?,result=? WHERE id=?',(year,result,identity))
+    reservations.release(db,person,'inner practice','regimen',identity,
+                         scheduler.year_tick(year),result)
     record(db,year,'regimen_'+result,person,f'Regimen #{identity}, {name}: {result}')
 
 
@@ -121,17 +124,28 @@ def enroll(world, year):
               AND w.slot='inner practice' AND w.status='active')
           AND NOT EXISTS (SELECT 1 FROM cultivation_regimens x WHERE x.person=p.id AND
               (x.ended IS NULL OR x.ended>=?-5))
+          AND NOT EXISTS (SELECT 1 FROM secluded_studies d WHERE d.person=p.id AND d.ended IS NULL)
         ORDER BY p.home,p.realm DESC,p.id''',(year,year,year)).fetchall()
     used=set()
     for pid,home,realm,ambition,loyalty,strain,technique,mastery,goal in candidates:
         if home in used:
             continue
+        if not reservations.available(db,pid,'inner practice'):
+            continue
         approach=choose(goal,realm,ambition,loyalty,strain,technique,mastery)
         if realm<approach.minimum_realm:
             continue
         used.add(home)
+        db.execute('SAVEPOINT enroll_regimen')
         db.execute('''INSERT INTO cultivation_regimens(person,approach,opened,due,technique,home)
             VALUES(?,?,?,?,?,?)''',(pid,approach.name,year,year+approach.duration,technique,home))
+        identity=db.execute('SELECT last_insert_rowid()').fetchone()[0]
+        if not reservations.acquire(db,pid,'inner practice','regimen',identity,approach.name,
+                                    scheduler.year_tick(year),scheduler.year_tick(year+approach.duration)):
+            db.execute('ROLLBACK TO enroll_regimen')
+            db.execute('RELEASE enroll_regimen')
+            continue
+        db.execute('RELEASE enroll_regimen')
         record(db,year,'regimen_began',pid,f'Began {approach.name} in settlement #{home}')
 
 

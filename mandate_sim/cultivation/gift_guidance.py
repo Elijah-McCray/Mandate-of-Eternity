@@ -121,7 +121,7 @@ def place(db, year):
             teacher=match(db,home,year,pid,root,physique,learning)
             if teacher is not None:
                 mentor,technique,mastery=teacher
-                identity=enroll(db,year,mentor,pid,technique,home,mastery)
+                identity=enroll(db,year,mentor,pid,technique,home,mastery,'gift referral')
                 close(db,year,pid,'placed',identity)
                 placed.add(home)
                 record(db,year,'spiritual_gift_referral',pid,

@@ -25,13 +25,21 @@ DRY_CROPS=frozenset({'millet','barley'})
 
 
 def prepare(db, year):
-    candidates=db.execute('''SELECT s.id,s.population,s.food,e.treasury,h.score
+    candidates=db.execute('''SELECT s.id,s.population,s.food,e.treasury,h.score,
+        coalesce(f.expected_moisture,50),coalesce(f.confidence,0)
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
         JOIN hazard_survey_findings h ON h.settlement=s.id AND h.kind='drought'
           AND h.year=(SELECT max(v.year) FROM hazard_surveys v WHERE v.settlement=s.id AND v.year BETWEEN ?-4 AND ?-1)
+        LEFT JOIN sky_forecasts f ON f.settlement=s.id AND f.target_year=? AND f.resolved IS NULL
         WHERE s.shortage=0 AND s.population>=100 AND h.score>=32
-        ORDER BY s.id''',(year,year)).fetchall()
-    for sid,population,food,funds,score in candidates:
+        ORDER BY s.id''',(year,year,year)).fetchall()
+    for sid,population,food,funds,score,forecast_moisture,confidence in candidates:
+        # A well-supported local forecast can adjust the reserve, while old drought
+        # evidence remains the eligibility gate and uncertain forecasts have no effect.
+        prior_score=score
+        if confidence>=55:
+            score=max(0,min(100,score+max(0,(42-forecast_moisture)//3)
+                            -max(0,(forecast_moisture-76)//4)))
         grain=min(24,score//6,max(0,food-population)//5,max(0,funds-10)*2)
         if grain<4:
             continue
@@ -40,6 +48,9 @@ def prepare(db, year):
         db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=?',(cost,sid))
         db.execute('INSERT INTO dryland_reserves(settlement,year,priority,grain,funds) VALUES(?,?,?,?,?)',
                    (sid,year,score,grain,cost))
+        if confidence>=55:
+            db.execute('''INSERT INTO forecast_decisions VALUES(?,?,?,?,?,?)''',
+                       (sid,year,confidence,forecast_moisture,prior_score,score))
 
 
 def allocations(db, year):
@@ -81,9 +92,14 @@ def finish(db, year):
 
 
 def inspect(db, sid):
-    for year,risk,grain,funds,released,returned,gain in db.execute('''SELECT r.year,r.priority,r.grain,
-        r.funds,r.released,r.returned,coalesce(sum(p.additional_food),0) FROM dryland_reserves r
+    for year,risk,grain,funds,released,returned,gain,confidence,moisture,prior,adjusted in db.execute('''SELECT
+        r.year,r.priority,r.grain,r.funds,r.released,r.returned,coalesce(sum(p.additional_food),0),
+        d.confidence,d.expected_moisture,d.prior_risk,d.adjusted_risk FROM dryland_reserves r
         LEFT JOIN dryland_plantings p ON p.settlement=r.settlement AND p.year=r.year
+        LEFT JOIN forecast_decisions d ON d.settlement=r.settlement AND d.year=r.year
         WHERE r.settlement=? GROUP BY r.year ORDER BY r.year DESC LIMIT 20''',(sid,)):
         print(f'Year {year} | drought risk {risk} | {funds} funds | reserved {grain} seed'
               f' | planted {released}, returned {returned} | estimated food protected {gain}')
+        if confidence is not None:
+            print(f'  Seasonal forecast: moisture {moisture} at {confidence}% confidence; '
+                  f'drought score {prior} → {adjusted}')

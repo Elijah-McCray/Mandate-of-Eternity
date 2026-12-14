@@ -92,6 +92,7 @@ def practice(db, year):
           AND (e.person*313+?)%4=0
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
         ORDER BY e.person,e.trade''',(year,year,year,year)).fetchall()
     for pid,trade,skill,experience in people:
         growth=max(1,3+skill//29-experience//28)
@@ -108,18 +109,37 @@ def proficiency(db, pid, trade):
     return outcome[0] if outcome else 0
 
 
-def inspect(db, pid):
+def inspect(db, pid, page=1):
+    if not 1<=page<=1000000:
+        raise ValueError('Invalid page')
+    print(f'Vocational history for person #{pid}, page {page}')
     for trade,score,began,last,standing in db.execute('''SELECT trade,score,first_year,last_year,rank
         FROM vocational_expertise WHERE person=? ORDER BY score DESC,trade''',(pid,)):
         print(f'{trade} | {standing} | {score}/100 | first recorded {began} | recent work {last}')
-    for trade,year,kind,points in db.execute('''SELECT trade,year,activity,points FROM vocational_experience
-        WHERE person=? ORDER BY year DESC,trade,activity LIMIT 20''',(pid,)):
+    history=db.execute('''SELECT trade,year,activity,points FROM vocational_experience
+        WHERE person=? ORDER BY year DESC,trade,activity LIMIT 21 OFFSET ?''',(pid,(page-1)*20)).fetchall()[:20]
+    for trade,year,kind,points in history:
         print(f'  Year {year} | {trade}: {kind} (+{points})')
+    if not history:
+        print('No vocational experience on this page.')
+    more=db.execute('SELECT 1 FROM vocational_experience WHERE person=? ORDER BY year DESC,trade,activity LIMIT 1 OFFSET ?',
+                    (pid,page*20)).fetchone()
+    if more:
+        print(f'More vocational records: expertise {pid} {page+1}')
 
 
-def leaders(db, home, trade=None):
-    for person,name,profession,merit,standing in db.execute('''SELECT e.person,p.name,e.trade,e.score,e.rank
+def leaders(db, home, trade=None, page=1):
+    if not 1<=page<=1000000:
+        raise ValueError('Invalid page')
+    rows=db.execute('''SELECT e.person,p.name,e.trade,e.score,e.rank
         FROM vocational_expertise e JOIN people p ON p.id=e.person
         WHERE p.home=? AND p.death IS NULL AND (? IS NULL OR e.trade=?)
-        ORDER BY e.score DESC,e.trade,p.id LIMIT 20''',(home,trade,trade)):
+        ORDER BY e.score DESC,e.trade,p.id LIMIT 21 OFFSET ?''',(home,trade,trade,(page-1)*20)).fetchall()
+    print(f'Skilled residents in settlement #{home} page {page}')
+    if not rows:
+        print('No skilled residents on this page.')
+    for person,name,profession,merit,standing in rows[:20]:
         print(f'#{person} {name} | {profession} | {standing} | {merit}/100')
+    if len(rows)>20:
+        label=trade if trade is not None else 'all'
+        print(f'More skilled residents: skilled {home} {label} {page+1}')

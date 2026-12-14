@@ -3,6 +3,7 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.cultivation.cultivation import compatible, learn
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.institutions import archive_couriers
 
 
 SCHEMA = """
@@ -33,6 +34,28 @@ CREATE TABLE archive_copy_agreements(
     CHECK(source<>destination)
 );
 CREATE UNIQUE INDEX pending_archive_exchange ON archive_copy_agreements(destination,folio) WHERE delivered IS NULL;
+"""
+
+ACCESS_SCHEMA = """
+CREATE TABLE archive_access_evidence(
+    library INTEGER NOT NULL REFERENCES libraries(id),
+    person INTEGER NOT NULL REFERENCES people(id),
+    year INTEGER NOT NULL,
+    folio INTEGER NOT NULL REFERENCES folios(id),
+    technique INTEGER NOT NULL REFERENCES techniques(id),
+    access TEXT NOT NULL CHECK(access='public archive'),
+    root INTEGER NOT NULL,
+    physique INTEGER NOT NULL,
+    comprehension INTEGER NOT NULL,
+    literacy INTEGER NOT NULL,
+    difficulty INTEGER NOT NULL,
+    affinity INTEGER NOT NULL,
+    condition_before INTEGER NOT NULL CHECK(condition_before BETWEEN 0 AND 100),
+    source_manuscript INTEGER REFERENCES manuscripts(id),
+    parent_folio INTEGER REFERENCES folios(id),
+    PRIMARY KEY(library,person,year)
+);
+CREATE INDEX archive_access_person ON archive_access_evidence(person,year DESC,library);
 """
 
 
@@ -90,13 +113,15 @@ def circulation(db, year):
     libraries=db.execute('''SELECT a.id,a.settlement,a.archivist FROM libraries a JOIN settlements s ON s.id=a.settlement
         WHERE a.closed IS NULL AND s.shortage=0 AND (a.id+?)%2=0 ORDER BY a.id''',(year,)).fetchall()
     for identity,home,archivist in libraries:
-        stock=db.execute('''SELECT f.id,f.technique,t.affinity,t.difficulty,f.condition FROM folios f
+        stock=db.execute('''SELECT f.id,f.technique,t.affinity,t.difficulty,f.condition,
+                f.source_manuscript,f.parent_folio FROM folios f
             JOIN techniques t ON t.id=f.technique
             WHERE f.library=? AND f.expires>=? AND f.condition>=15 AND t.lost_year IS NULL
             ORDER BY f.copied DESC,f.id LIMIT 10''',(identity,year)).fetchall()
         if not stock:
             continue
-        condition={folio:state for folio,_,_,_,state in stock}
+        condition={folio:state for folio,_,_,_,state,_,_ in stock}
+        sources={folio:(manuscript,parent) for folio,_,_,_,_,manuscript,parent in stock}
         readers=db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,coalesce(a.literacy,0)
             FROM people p LEFT JOIN academic_profiles a ON a.person=p.id
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16 AND (p.root>0 OR p.physique>0)
@@ -104,11 +129,17 @@ def circulation(db, year):
               AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
             ORDER BY (p.id*4177+?*8191)%100003,p.id LIMIT 10''',(home,year,year)).fetchall()
         for pid,root,physique,skill,literacy in readers:
-            for folio,technique,affinity,difficulty,_ in stock:
+            for folio,technique,affinity,difficulty,_,_,_ in stock:
                 if condition[folio]<15 or not compatible(root,physique,affinity) or skill//2+literacy//2<difficulty:
                     continue
-                if learn(db,year,pid,technique,mastery=16+literacy//15):
+                if learn(db,year,pid,technique,mastery=16+literacy//15,folio=folio):
                     db.execute('INSERT INTO archive_visits VALUES(?,?,?,?,1)',(identity,pid,year,folio))
+                    db.execute('''INSERT INTO archive_access_evidence
+                        (library,person,year,folio,technique,access,root,physique,comprehension,
+                         literacy,difficulty,affinity,condition_before,source_manuscript,parent_folio)
+                        VALUES(?,?,?,?,?,'public archive',?,?,?,?,?,?,?,?,?)''',
+                        (identity,pid,year,folio,technique,root,physique,skill,literacy,
+                         difficulty,affinity,condition[folio],*sources[folio]))
                     condition[folio]-=2
                     db.execute('UPDATE folios SET condition=? WHERE id=?',(condition[folio],folio))
                     record(db,year,'public_folio_read',pid,f'Read folio #{folio} of technique #{technique} in archive #{identity}')
@@ -116,32 +147,46 @@ def circulation(db, year):
 
 
 def arrange(db, year):
-    archives=db.execute('''SELECT a.id,b.id,b.settlement FROM libraries a JOIN regional_relations r
-        ON (r.first=a.settlement OR r.second=a.settlement) AND r.pact_since IS NOT NULL
-        JOIN libraries b ON b.settlement=CASE WHEN r.first=a.settlement THEN r.second ELSE r.first END
-        WHERE a.closed IS NULL AND b.closed IS NULL AND (a.id+?)%5=0 ORDER BY a.id,b.id''',(year,)).fetchall()
-    for source,destination,home in archives:
-        available=db.execute('''SELECT f.id FROM folios f WHERE f.library=? AND f.expires>=? AND f.condition>=32
-            AND NOT EXISTS (SELECT 1 FROM folios copy WHERE copy.library=? AND copy.technique=f.technique
-                AND copy.expires>=? AND copy.condition>=10)
-            AND NOT EXISTS (SELECT 1 FROM archive_copy_agreements p WHERE p.destination=? AND p.folio=f.id
-                AND p.delivered IS NULL) ORDER BY f.condition DESC,f.id LIMIT 1''',
-            (source,year+2,destination,year,destination)).fetchone()
-        if available is None:
+    archives=db.execute('''SELECT id,settlement FROM libraries WHERE closed IS NULL
+        ORDER BY settlement,id''').fetchall()
+    links=archive_couriers.network(db,year)
+    for source,from_home in archives:
+        if (source+year)%5:
             continue
-        paid=db.execute('''UPDATE settlement_economy SET treasury=treasury-4
-            WHERE settlement=? AND treasury>=4''',(home,)).rowcount
-        if paid:
-            db.execute('''INSERT INTO archive_copy_agreements(source,destination,folio,signed,fee)
-                VALUES(?,?,?,?,4)''',(source,destination,available[0],year))
+        for destination,home in archives:
+            if source==destination:
+                continue
+            path=archive_couriers.route(links,from_home,home)
+            if path is None:
+                continue
+            fee=4*(len(path)-1)
+            available=db.execute('''SELECT f.id FROM folios f WHERE f.library=? AND f.expires>=?
+                AND f.condition>=32
+                AND NOT EXISTS (SELECT 1 FROM folios copy WHERE copy.library=? AND copy.technique=f.technique
+                    AND copy.expires>=? AND copy.condition>=10)
+                AND NOT EXISTS (SELECT 1 FROM archive_copy_agreements p WHERE p.destination=? AND p.folio=f.id
+                    AND p.delivered IS NULL) ORDER BY f.condition DESC,f.id LIMIT 1''',
+                (source,year+len(path)-1,destination,year,destination)).fetchone()
+            if available is None:
+                continue
+            paid=db.execute('''UPDATE settlement_economy SET treasury=treasury-?
+                WHERE settlement=? AND treasury>=?''',(fee,home,fee)).rowcount
+            if not paid:
+                continue
+            agreement=db.execute('''INSERT INTO archive_copy_agreements(source,destination,folio,signed,fee)
+                VALUES(?,?,?,?,?)''',(source,destination,available[0],year,fee)).lastrowid
+            archive_couriers.schedule(db,agreement,path,year)
 
 
 def receive(db, year):
+    archive_couriers.advance(db,year)
     for pact,source,target,from_home,home,archivist,status_a,status_b,folio,technique,expires,fee in db.execute('''SELECT
         x.id,x.source,x.destination,a.settlement,b.settlement,b.archivist,a.closed,b.closed,
         f.id,f.technique,f.expires,x.fee FROM archive_copy_agreements x JOIN libraries a ON a.id=x.source
         JOIN libraries b ON b.id=x.destination JOIN folios f ON f.id=x.folio
-        WHERE x.delivered IS NULL AND x.signed<? ORDER BY x.id''',(year,)).fetchall():
+        WHERE x.delivered IS NULL AND x.signed<?
+          AND NOT EXISTS(SELECT 1 FROM archive_route_plans p WHERE p.agreement=x.id)
+        ORDER BY x.id''',(year,)).fetchall():
         connected=db.execute('''SELECT 1 FROM roads WHERE first=? AND second=? AND blocked_until<?''',
                              (*sorted((from_home,home)),year)).fetchone()
         success=status_a is None and status_b is None and expires>=year and connected and adjust(db,home,'paper',-1)
@@ -172,3 +217,17 @@ def inspect(db, sid):
         for folio,technique,copied,expires,state in db.execute('''SELECT id,technique,copied,expires,condition
             FROM folios WHERE library=? ORDER BY copied DESC,id DESC LIMIT 25''',(archive,)):
             print(f'  Folio #{folio} | technique #{technique} | copied {copied} | usable through {expires} | condition {state}')
+            for person,year,root,physique,comprehension,literacy,difficulty,affinity,before in db.execute('''
+                SELECT person,year,root,physique,comprehension,literacy,difficulty,affinity,condition_before
+                FROM archive_access_evidence WHERE library=? AND folio=? ORDER BY year DESC,person LIMIT 5''',
+                (archive,folio)):
+                print(f'    Reader #{person} in {year} | public access | roots {root}/{physique}, '
+                      f'comprehension {comprehension}, literacy {literacy} | difficulty {difficulty}, '
+                      f'affinity {affinity}, condition before {before}')
+            legacy=db.execute('''SELECT count(*) FROM archive_visits v WHERE v.library=? AND v.folio=?
+                AND NOT EXISTS(SELECT 1 FROM archive_access_evidence x WHERE x.library=v.library
+                    AND x.person=v.person AND x.year=v.year AND x.folio=v.folio)''',
+                (archive,folio)).fetchone()[0]
+            if legacy:
+                print(f'    Admission basis not retained for {legacy} older readers.')
+    archive_couriers.inspect(db,sid)

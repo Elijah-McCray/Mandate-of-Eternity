@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 
 from mandate_sim.runtime import scheduler
+from mandate_sim.runtime import reservations
 from mandate_sim.world.civilization import record
 
 
@@ -189,6 +190,8 @@ def start(db, *, actor, site, activity, slot, now, duration, context,
             INSERT INTO work_orders(actor,site,activity,slot,started,due,context,motive)
             VALUES(?,?,?,?,?,?,?,?)
         """, (actor, site, activity, slot, now, now+duration, data, motive)).lastrowid
+        if not reservations.acquire(db,actor,slot,'work',work,activity,now,now+duration):
+            raise Unavailable('Practice slot is already reserved')
         reserve(db, work, actor, qi)
         wake = enqueue(db, work, 1, now, now+duration)
         db.execute('UPDATE work_orders SET wake=? WHERE id=?', (wake, work))
@@ -215,6 +218,7 @@ def reschedule(db, order, now, due, reason):
     """, (due, order.id, order.version)).rowcount
     if not changed:
         return False
+    reservations.revise(db,order.actor,order.slot,'work',order.id,now,due,reason)
     scheduler.cancel(db, order.wake)
     wake = enqueue(db, order.id, order.version+1, now, due)
     db.execute('UPDATE work_orders SET wake=? WHERE id=?', (wake, order.id))
@@ -234,6 +238,7 @@ def finish(db, order, tick, outcome, *, dispatched=False):
         return False
     if not dispatched:
         scheduler.cancel(db, order.wake)
+    reservations.release(db,order.actor,order.slot,'work',order.id,tick,outcome.reason)
     settle(db, order.id, tick, outcome.spend_percent)
     db.execute('INSERT INTO work_transitions VALUES(?,?,?,?,?)',
                (order.id, order.version+1, tick, outcome.status, outcome.reason))
@@ -278,6 +283,7 @@ def reconcile(db, tick):
             reason = reason or 'wake event '+state
         if reason or order.due <= tick:
             interrupt(db, order, tick, reason or 'deadline missed', dispatched=state=='failed')
+    reservations.reconcile(db,tick)
 
 
 def inspect(db, actor, page=1):

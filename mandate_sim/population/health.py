@@ -142,7 +142,11 @@ def inspect(db, sid):
 
 
 def inspect_person(db, pid):
-    for illness,began,resolved,outcome in db.execute('''SELECT illness,began,resolved,outcome
-            FROM illness_episodes WHERE person=? ORDER BY began DESC LIMIT 10''',(pid,)):
+    for illness,began,resolved,outcome,treated,settlement,healer in db.execute('''SELECT e.illness,e.began,
+            e.resolved,e.outcome,t.year,t.settlement,t.healer FROM illness_episodes e
+            LEFT JOIN treatments t ON t.episode=e.id WHERE e.person=? ORDER BY e.began DESC LIMIT 10''',(pid,)):
         print(f'Illness: {illness}, began {began}' +
               (f', {outcome} in {resolved}' if resolved is not None else ', ongoing'))
+        if treated is not None:
+            healer_label=f'#{healer}' if healer is not None else 'unrecorded healer'
+            print(f'  Treated in {treated} at settlement #{settlement} by healer {healer_label}')

@@ -4,9 +4,9 @@ This checklist tracks delivery against the full 111-section master implementatio
 
 ## Active repository checkpoint
 
-Continue the 111-section specification directly in this repository. Keep the original saves intact. The user requested a 40,000-line milestone alongside the implementation goal. Count physical lines in mandate.py and mandate_sim/**/*.py only. Exclude tests, archives, legacy copies, patches and generated output. Do not pad the count.
+Continue the 111-section specification directly in this repository. Keep the original saves intact. The user has clarified that completing every item in the specification is the goal; source-line counts are only an inventory and must not drive implementation or encourage padding. Exclude tests, archives, legacy copies, patches and generated output from source inventories.
 
-The starting checkout at bfe6319 had 19,138 physical source lines. The current checkpoint has 24,508 physical Python lines and 21,493 nonblank lines excluding full-line comments across mandate.py and mandate_sim/**/*.py. This is a source inventory, not a measure of feature completion.
+Source-line inventories are historical bookkeeping only. They are not completion targets; completion is tracked by the requirements below.
 
 ### Written, unverified
 
@@ -22,15 +22,73 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 - Connected service lots to repairs, care, archives, herb strains, field surveys, and civic constructs.
 - Added sect curricula, sponsored lessons, prerequisite tracking, attendance, and mastery records.
 - Added testimony, scoped personal beliefs, confidence decay, death notices, and retelling provenance.
+- Added deterministic rumor wording mutations to inter-settlement courier traffic, with captured message text and parent-version lineage. Older in-flight mail is preserved as an explicitly unreconstructed retelling.
+- Added observatory foundations, deterministic celestial calendars, local sky records, and confidence-scored seasonal forecasts. Forecast errors calibrate later estimates; sufficiently confident forecasts can change drought-seed reserves and civil-defense construction priorities, with decision basis retained for inspection.
+- Added one-per-acquisition technique provenance for teachers, manuscripts, public folios, sect vaults, expeditions, composite trials, legacy caches, soul echoes, oath instruction, self-invention, and upper visitors. Public-folio acquisitions can be traced through the copied-folio chain to their originating manuscript.
+- Added paid multi-hop public-archive couriers that carry folios over allied, passable roads, record each route and delay, retry temporary closures, refund failed agreements, and reduce copy condition and usable life with route length.
+- Added periodic geomantic surveys from local qi, soil, water, pollution and hazard records. Formation commissions can use recent site-fit evidence to improve strength, and survey basis is inspectable.
+- Added shared, history-backed reservations across work orders, cultivation regimens, Dao seclusion, expedition crews, study journeys and institution-backed research pairs. Travel blocks conflicting work and practice; research seasons pause and release around illness or shortages; commitments release on return or abandonment, and journey/work deadline revisions remain in history.
+- Technique-form reviews and measured discipleship practice now open or feed technique projects; lecture outcomes open projects tied to a specific curriculum version. All evidence feeds the existing mentor/apprentice review process.
+- Workshop orders, alchemy batches and talisman batches now record their actual material inputs and source settlement. Workshop orders also retain the producing artisan; prior operators are reconstructed from dated opening and succession events when possible. Recoverable older inputs are marked reconstructed; variable legacy talisman paper use is left unclaimed. Active workshop output credits the living, present artisan owner with recorded trade experience; illness and seclusion pause the shop.
+- Versioned service-process designs now pass a recipe compiler that validates lineage, structured material bills, stock sources, positive quantities, and execution limits. Each annual acceptance/rejection is recorded, compiled designs drive commissions, and invalid designs interrupt unresolved orders without producing stock.
+- Public service production snapshots reusable tool requirements on each process revision, holds settlement tools while work is active, returns equipment on completion or interruption, and exposes active custody through observer metrics and a read-only audit.
+- Expired alchemy and talisman stock now creates dated loss records and chronicle entries. Legacy stock still on hand at migration is recorded as reconstructed expiry loss in both ledgers; recorded consumption/use remains attributable. Stock older code already zeroed cannot be reconstructed. Batch inspection includes production, consumption/use, and losses, with pagination.
+- Formula and inscription history summarizes recorded quality/power and output. Person profiles now show recent tonic use, alchemy batches brewed, talisman batches written, expiry losses, and expeditions led that used talismans; world stats summarize remaining and expired craft stock.
+- Observer expansion adds scoped people filters and mastery sorting, exact active-slot display, paginated vocational history and rankings, and threshold-rich watch-signal history.
+- People search now filters by technique knowledge, minimum mastery, active time commitments, and unresolved illness, and marks committed/ill people in results.
+- The people directory can sort by mastery, scoped to a selected technique when supplied.
+- When searching a specific technique, matching people show that technique's mastery score.
+- Matching people show the exact active reservation slots, so `--busy` results explain what is occupying their time.
+- Vocational activity history and settlement expert rankings now paginate with explicit continuation commands.
+- Added a batch/year index for talisman-use history so paginated inspection does not scan all expedition uses per batch.
+- Persisted observer watches now include global and site illness, resident time commitments, in-stock/expired tonic and talisman counts, and site herb/tonic stock metrics.
+- Observer watches also expose current disaster counts globally and per settlement.
+- Watch metrics flag unused tonic and talisman inventory expiring by the next annual boundary.
+- Settlement watches can track finished craft stock and open workshop supply requests, with a global open-request count.
+- Observer watches can track the mean forecast error and the latest resolved forecast error at a site; sites without a resolved forecast report -1 rather than appearing perfectly accurate.
+- Forecast watch metrics expose sample counts globally and per settlement to contextualize reported error.
+- Watch signals now show the metric, subject, threshold, and observed crossing value directly.
+- The read-only audit flags watch signals dated before their watch or values that failed the configured comparison.
+- The audit also reconciles each recorded alchemy/talisman expiry against its dated chronicle entry.
+- Routine vocational practice pauses for away, illness, and active reserved time, matching workshop and research scheduling rules.
+- Added targeted person/home/mastery, organization, vocational-history, and active-reservation/illness indexes for observer filters in large worlds.
+- Workshop requisition inspection now shows each dated supplier purchase, and the read-only audit reconciles purchase quantities and costs to requisition totals.
+- Bound trial residue can pass into its creator's local sect/clan custody. Members can spend held units during study; nonmembers may study without consuming them. Custody releases if the organization dissolves or has no living members, and spoiling, use, custody, and release are traceable and audited. Older held stock is backfilled as reconstructed custody. The observer provides both site and organization views.
+- Residue audits reconcile spent stock to completed study outcomes, and active custodial balances to physical remainder.
+- Ruin discovery now gains a bounded chance increase when recent geomantic surveys, strong local imprints, clear conjunction observations, and high settlement qi converge. Each discovered ruin retains its site-specific basis, confidence, chance and roll; older ruins are explicitly marked unknown.
+- Newly discovered ruins create a settlement-local news notice linked to the discovery event, allowing the existing courier network to carry exploration opportunities to connected towns.
+- Newly discovered spirit sites likewise produce a local exploration notice that can travel along the courier network.
+- Technique loss now publishes a local rediscovery lead when a last holder's settlement can be recovered; the notice travels through the same courier network and is counted in the world summary and observer watches.
+- Formation failures now publish a settlement-local public-works notice for courier delivery and appear in the loss-report count.
+- Failed civil-defense structures likewise publish an audited local infrastructure notice.
+- Watch metrics track total, organization-held, and settlement-held residue units.
+- World summaries and observer watches track unexhausted ruins, active discovery notices, discovery couriers in transit, and total undelivered public-news couriers.
+- The world summary reports current institutional residue holdings.
+- Craft research observer metrics report all experiment sources and alchemy/talisman experiment histories; the world summary includes linked experiment and observation totals.
+- Closed, treated illness cases now seed descriptive clinical research by illness and settlement, retaining healer, episode, outcome, duration, and patient age at onset. The protocol avoids claiming causality; project inspection and global/site observer metrics expose the records.
+- Annual herb ecology research now compares recorded gathering, wild remainder, stored stock, and local conditions, linking each observation to its harvest ledger and research analyst. The protocol labels the comparisons as observational and is covered by provenance audits.
+- Geomantic formation research now pairs construction-time site-fit surveys with later strength, integrity, and annual operating records, retaining the survey, formation, analyst, and output lineage. The written protocol accounts for confounding factors and audits the links.
+- Institution-backed research seasons now spend a configurable public coin cost after a team successfully reserves work time. Each funded or unfunded season records its institution, site, cost, treasury movement, and team history; insufficient funds release the reserved time without inventing evidence.
+- Resolved observatory forecasts seed settlement-specific research studies linking issuance, confidence, training history, later climate measurements, and absolute error; research inspection, site indexes, observer metrics and provenance audits expose the work.
+- The world summary and observer watches include total dated learning-access history across lectures, archives, restricted vaults, and discipleships.
+- Cultivators now train with their strongest known method recorded each year; form efficiency contributes to progress, form strain adds foundation strain, and active time reservations block the annual practice. Technique and person inspectors plus observer watches expose the saved practice evidence.
+- Exploration summaries and watch metrics now distinguish available expedition sites from unexhausted ruins.
+- World summaries and watches also count institution-loss reports while they remain in local news circulation.
+- Observer metrics count active discovery, lost-knowledge and infrastructure notices globally and by settlement.
+- Observer watches count undelivered public-news couriers globally and by sending settlement.
+- Inspectors explicitly label legacy lecture attendees, archive reads, vault studies, and discipleships whose admission basis predates the new history tables.
 
 ### Remaining integration
 
-- Extend the annual clock to finer boundaries and migrate older disciplines to shared reservations. Existing regimens and seclusion still have their own lifecycles.
-- Extend recipe properties, shared material custody, equipment, profession prerequisites, recipe access and research findings into a unified craft compiler. The current public production network is a connected first layer.
+- Extend intermediate tick support beyond the durable event queue. `advance-days` now dispatches scheduled work within a year without running annual population, cultivation or institutional phases; remaining timed disciplines still need reservations and event-driven clocks.
+- Extend recipe properties, shared material custody, profession prerequisites, recipe access and research findings into the craft compiler. Version lineage, recipe/source validation and reusable settlement-tool custody now guard public commissions; cross-discipline inventory custody and broader recipe access remain outstanding.
 - Extend design discovery, external supports, bridge research and output limits beyond annual training. The prototype still uses five named realms including Mortal.
-- Add curriculum prerequisites, version-aware manuscript access and long-distance transmission. Component snapshots preserve the original trial even if later reviews change the source form.
-- Extend local loss awareness to delivered news, institutional residue custody and convergent opportunities. Trace study currently uses local access.
-- Add typed local research projects that join a mentor, apprentice and an institution around a versioned technique or production design.
+- Finish curriculum prerequisite and version-aware access reconciliation across all learning institutions. Sect lectures now snapshot curriculum version, attendance access route, and prerequisite evidence; syllabus retirement interrupts and refunds sessions tied to the retired version. Public-archive long-distance transmission has multi-hop courier routes; access rules in the remaining institutions still need reconciliation.
+- Public-archive visits now retain the exact folio source/version plus the reader's recorded literacy, comprehension, affinity, technique difficulty, and admission route; older visits remain historically incomplete.
+- Sect-vault study records now retain the restricted copy source and the student's membership, age, loyalty, comprehension, affinity, and copy condition at admission; legacy studies remain explicitly incomplete.
+- Private, gift-referred, and sect-sponsored discipleships now retain the admission path, teacher/learner capabilities, technique requirements, and mastery at enrollment.
+- Extend local loss awareness to delivered news and convergent opportunities beyond ruin discoveries. Trial residue has local institutional custody, and ruin discoveries combine recent geomantic, trace, sky, and qi evidence; trace study itself remains local.
+- Extend institution-backed research projects to additional experiments beyond technique reviews, lectures, craft batches/uses, clinical outcomes, herb ecology, and geomantic formation records. Current projects retain protocol and source lineage; annual public funding is configurable and audited. Spiritual ecology beyond herb ledgers, broader replication rules, material procurement, and advanced research economics remain outstanding.
 - Continue the outstanding sections below. Defer simulation runs, tests, lint, benchmarks and graphics as requested.
 
 ## Current writing pass
@@ -43,6 +101,47 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 - [x] Batch lifespan-event backfill to avoid building a full-population event list in memory.
 - [x] Add persisted finite/infinite recurring-event series with transactional handler savepoints and an additive save migration.
 - [x] Add observer listing for recurring series and cancellation of series through their occurrence records.
+- [x] Extend shared reservations to expedition crews and preserve revised work deadlines in the reservation history, with a save migration that expands owner types without dropping recorded changes.
+- [x] Extend shared reservations to study journeys and record road delays and journey-stage deadline changes.
+- [x] Create research projects from technique-form reviews and versioned curriculum lecture outcomes.
+- [x] Record alchemy and talisman batch inputs with additive save migrations and legacy certainty labels.
+- [x] Record workshop recipe inputs and backfill quantities from recorded output where the recipe yield makes them exact.
+- [x] Preserve workshop operators on each order and reconstruct prior owners from opening, succession and guild-custody transfer events.
+- [x] Extend the read-only database audit to flag alchemy, talisman and workshop input-origin mismatches plus workshop operator-certainty conflicts.
+- [x] Add read-only checks for research reviewer snapshots, outcome consistency, dated contributor membership, active reservation ownership/alignment, apprenticeship alignment, guided-practice evidence links, team-cycle chronology, season attribution, reservation revision chains, oath-instruction technique citations, current herb/workshop stock continuity, and source-record links for teachers, manuscripts, public folios, vaults, caches, expeditions, composite trials, soul echoes, oaths and visitor audiences; scheduler cause timing, failure counts, dispatch fields, recurring-series totals, and consistency between world year, day tick and pending events.
+- [x] Award artisan expertise from actual workshop output and pause owner-operated production during absence, illness, death, seclusion or another active time commitment.
+- [x] Reconcile stale shared reservations after annual work-order settlement so closed owners cannot leave time slots blocked.
+- [x] Reserve annual mentor/apprentice research time, pause for illness or shortages, release on interruption, and migrate the owner type in existing saves.
+- [x] Allow an interrupted mentor–apprentice team to be replaced on an open project, preserving prior team cycles and yearly evidence through an additive save migration.
+- [x] Include open research projects, institution-backed teams, active time commitments, expeditions and study journeys in the observer's world summary.
+- [x] Preserve alchemy and talisman expiry losses, migrate still-present legacy stock with reconstructed certainty, and expose paginated batch accounting in observer views.
+- [x] Show formula/inscription production summaries, person-linked alchemy/talisman history, and crafted-stock totals in the observer.
+- [x] Expand people-directory filters to techniques, mastery thresholds, active reservations, and unresolved illness.
+- [x] Add an additive migration for indexes used by high-volume observer filters.
+- [x] Expand watchable world metrics to illness and finite alchemy, talisman, and medicinal-herb inventories.
+- [x] Suspend routine vocational practice while the person is away, ill, or holding an active time reservation.
+- [x] Show each person's vocational expertise and reservation history in the main person profile.
+- [x] Show each person's recorded healer, settlement and treatment year beside their illness history.
+- [x] Summarize settlement treatment assignments and outcomes by healer without presenting them as causal rankings.
+- [x] Expose recent herbal harvest quantities, remaining wild stock and stored stock in settlement inspection.
+- [x] Add bounded pagination to personal event history, include decisions involving the person as actor or target, and expose limit/page syntax in observer help.
+- [x] Add a paginated public-care observer query with current dependents and yearly settlement support.
+- [x] Show current public-care dependents in the world summary.
+- [x] Add a paginated global reservation board and settlement research-project index.
+- [x] Add deterministic rumor wording mutations, preserve each courier's sent version, and record version ancestry with an additive save migration.
+- [x] Add bounded within-year event advancement that preserves annual population and simulation phases at the year boundary.
+- [x] Extend research inspection with evidence totals, review records, prior team cycles and bounded pagination; reject evidence outside a project's open period or contributor membership.
+- [x] Add observer-watch metrics for research activity, time commitments, public-care caseloads, artisan output and project evidence; paginate watch-signal history.
+- [x] Bound people/town directory pages and add continuation notices; paginate workshop production and procurement histories.
+- [x] Add a migratable self-invention provenance type and label older acquisitions conservatively when their origin is not recorded.
+- [x] Expand read-only audits across technique citations, research/reservation alignment, scheduler state and within-year clock consistency, plus rumor version coverage, captured courier wording, sender ancestry and timing, notice origin records, and delivered courier coverage.
+- [x] Snapshot sect lecture curriculum versions, member/public access, prerequisite mastery, and learner mastery at admission; interrupt and refund scheduled classes before retiring their syllabus version; add an audit for the stored evidence.
+- [x] Record and audit public archive reader eligibility against the folio and its originating manuscript or parent copy.
+- [x] Record and audit sect-vault student eligibility against the exact source manuscript and copy condition.
+- [x] Record and audit the three discipleship admission routes and their learner/teacher readiness snapshots.
+- [x] Open attributable alchemy/talisman research from recorded craft batches and later use; retain the protocol and source outcome records and audit their links to contributors and research findings.
+- [x] Add an additive migration that snapshots reusable tool requirements on each process design; reserve settlement tools for active public-service orders; return them on delivery, failure or interruption; add observer metrics, per-design history, and a read-only custody audit.
+- [x] Create settlement-level forecast calibration studies from resolved observatory records, preserving expected and actual climate values, conjunction snapshot, confidence, prior-year basis, contributor membership, and research evidence links.
 - [ ] Continue integrating remaining requirements; no tests, simulations, benchmarks, lint, or debugging during this writing pass.
 
 ## Section-by-section coverage
@@ -63,13 +162,13 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 | 012 | Spiritual anatomy and attribute contract | Existing prototype; full contract not yet reconciled |
 | 013 | Realms, paths, lifespans and breakthrough outcomes | partially-written — legacy realm ladder with structural gates |
 | 014 | Roots, gifts, bloodlines, Dao and supernatural specialties | Existing prototype; full contract not yet reconciled |
-| 015 | Technique representation: an executable fictional design, not a name | Existing prototype; full contract not yet reconciled |
-| 016 | Research, experimentation, invention and evolution | partially-written — repeatable composite trials and codification |
+| 015 | Technique representation: an executable fictional design, not a name | partially-written - form composition, coherence/efficiency/strain, technique selection, and dated practice effects |
+| 016 | Research, experimentation, invention and evolution | partially-written - composite trials, alchemy/talisman batches and uses, descriptive clinical cases, herb ecology, geomantic formation operations, forecast calibration studies, and funded institutional seasons |
 | 017 | Deferred worked acceptance scenario: a real 5,000-year intellectual lineage | Deferred per specification |
 | 018 | Fictional combat and technique interactions | Existing prototype; full contract not yet reconciled |
 | 019 | Cosmology, fate, karma, soul and ascension | Existing prototype; full contract not yet reconciled |
-| 020 | Material properties, renewable and finite resources | Existing prototype; full contract not yet reconciled |
-| 021 | Shared profession and crafting engine | Existing prototype; full contract not yet reconciled |
+| 020 | Material properties, renewable and finite resources | partially-written - finite workshop stocks, input consumption, source-settlement provenance and read-only origin audits |
+| 021 | Shared profession and crafting engine | partially-written - local workshop recipes, artisan expertise, versioned public designs, input lineage, recipe-source compilation checks, and reusable equipment custody |
 | 022 | Artifact lifecycle and supernatural infrastructure | Existing prototype; full contract not yet reconciled |
 | 023 | Spiritual ecology, species, beasts and environmental change | Existing prototype; full contract not yet reconciled |
 | 024 | Ruins, secret domains and archaeology | Existing prototype; full contract not yet reconciled |
@@ -78,9 +177,9 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 | 027 | Economy, markets, currencies and logistics | Existing prototype; full contract not yet reconciled |
 | 028 | Culture, law, religion, language and ordinary technology | Existing prototype; full contract not yet reconciled |
 | 029 | Persistent mind and local cognition | partially-written — event-linked distress, reflection and lifespan urgency |
-| 030 | Shared LLM service, scheduling and replay | Existing prototype; full contract not yet reconciled |
-| 031 | CLI and query contract | Partial; reconcile to full contract |
-| 032 | Metrics, counters and definitions of quality | Existing prototype; full contract not yet reconciled |
+| 030 | Shared LLM service, scheduling and replay | Partial; persisted work, inner-practice, travel and research reservations; within-year event dispatch; finer simulation and replay reconciliation remain |
+| 031 | CLI and query contract | Partial; global reservations/research indexes, bounded histories and within-year event advancement added; reconcile to full contract |
+| 032 | Metrics, counters and definitions of quality | partially-written - research funding, discovery mail, studies, practice strain, compiler status, equipment holds, forecast calibration, and system watches |
 | 033 | Configuration, modding, setup and usability | Existing prototype; full contract not yet reconciled |
 | 034 | Foundation packages — implementation-only now | Existing prototype; full contract not yet reconciled |
 | 035 | Full implementation dependency backlog | Existing prototype; full contract not yet reconciled |
@@ -95,7 +194,7 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 | 044 | Realm mechanics: conventional progression plus genuine alternatives | Existing prototype; full contract not yet reconciled |
 | 045 | Bottlenecks, quality and breakthrough pipeline | partially-written — preparation, structural burden and recorded trial costs |
 | 046 | Spiritual experience, mind, learning and mastery | Existing prototype; full contract not yet reconciled |
-| 047 | Open-ended technique invention, manuscript engineering and research | Existing prototype; full contract not yet reconciled |
+| 047 | Open-ended technique invention, manuscript engineering and research | partially-written - acquisition citations, public-folio copy ancestry, curriculum/version access records, and projects from form reviews, craft batches and use outcomes |
 | 048 | Seclusion, schedules, spiritual conditions and immortality | partially-written — practice slots, seclusion exclusion and interruption |
 | 049 | Special gifts, curses, bloodlines and unusual cultivation | Existing prototype; full contract not yet reconciled |
 | 050 | Inner worlds, domains, Heavenly Dao and spiritual frontiers | Existing prototype; full contract not yet reconciled |
@@ -105,57 +204,57 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 | 054 | Spiritual ecology, beasts and living resources | Existing prototype; full contract not yet reconciled |
 | 055 | Materials, grades, production, alchemy and medicine | Existing prototype; full contract not yet reconciled |
 | 056 | Artifact engineering, formations, talismans and spiritual infrastructure | Existing prototype; full contract not yet reconciled |
-| 057 | Exploration, hidden realms, inheritance sites and opportunities | Existing prototype; full contract not yet reconciled |
+| 057 | Exploration, hidden realms, inheritance sites and opportunities | partially-written - ruin discovery chance converges recent geomantic surveys, imprints, celestial observations and qi; source basis, local news, and last-holder technique-loss notices are retained; broader opportunity convergence remains |
 | 058 | Economic foundations and specialization | Existing prototype; full contract not yet reconciled |
 | 059 | Clans, sects, academies, guilds and organizations | Existing prototype; full contract not yet reconciled |
 | 060 | Government, territories, law, diplomacy and culture | Existing prototype; full contract not yet reconciled |
 | 061 | Individual decision-making across all systems | Existing prototype; full contract not yet reconciled |
-| 062 | Observer CLI is the first actual user experience | Partial; reconcile to full contract |
+| 062 | Observer CLI is the first actual user experience | Partial; summary, paginated research/reservation/crafting/expertise views, learning access histories, filtered people/town directories, watch metrics and public-care/provenance inspection added; broader query contract remains |
 | 063 | Deferred player-facing design — preserve, do not implement in this writing sprint | Deferred per specification |
 | 064 | Additional content packs and novel-derived design prompts | Existing prototype; full contract not yet reconciled |
 | 065 | Implementation-first sprint instructions — highest authority for the next coding session | Existing prototype; full contract not yet reconciled |
 | 066 | Civilization-wide discovery of cultivation and unknown realms | Existing prototype; full contract not yet reconciled |
 | 067 | Cultivation quality, hidden levels, degradation and specialized progression | Existing prototype; full contract not yet reconciled |
 | 068 | Martial arts curricula, personal styles and intellectual genealogy | Existing prototype; full contract not yet reconciled |
-| 069 | Research institutions, experimental quality and transmission economics | partially-written — sect lectures and cross-disciplinary production review |
+| 069 | Research institutions, experimental quality and transmission economics | partially-written - production, technique, curriculum, alchemy, talisman and forecast calibration evidence projects with institution-backed mentor/apprentice teams, annual reservations and replacement cycles |
 | 070 | Long-term spiritual eras, rare phenomena and world equilibrium | Existing prototype; full contract not yet reconciled |
 | 071 | Ancient immortals, long seclusion and spiritual identity continuity | Existing prototype; full contract not yet reconciled |
 | 072 | Supernatural support systems and collective practice | Existing prototype; full contract not yet reconciled |
-| 073 | Household budgets, daily routines and personal life | partially-written — existing household routines plus service allocation |
+| 073 | Household budgets, daily routines and personal life | partially-written - existing household routines, service allocation and paginated public-care history |
 | 074 | Social ties, values, personal development and cognitive contract refinements | Existing prototype; full contract not yet reconciled |
 | 075 | Institutional traditions, founder legacies and internal administration | Existing prototype; full contract not yet reconciled |
 | 076 | Political geography, law, public works and civic life | Existing prototype; full contract not yet reconciled |
 | 077 | Economic edge cases, services and property | Existing prototype; full contract not yet reconciled |
 | 078 | Ordinary technology, art, language, cultural change and historical memory | Existing prototype; full contract not yet reconciled |
-| 079 | Geography, ecology, exploration and opportunity details | Existing prototype; full contract not yet reconciled |
+| 079 | Geography, ecology, exploration and opportunity details | partially-written - ruin discoveries retain local convergence evidence; environmental and opportunity chains remain incomplete |
 | 080 | Items, professions, spatial custody and preservation details | Existing prototype; full contract not yet reconciled |
-| 081 | Observer data contract and the full inspection backlog | partially-written — inspection commands and watch metrics |
+| 081 | Observer data contract and the full inspection backlog | partially-written - inspection commands, watch metrics, filtered directories, paginated histories, craft/accounting provenance, treatment provenance, research studies, recipe checks, and reservation inspection |
 | 082 | Individual and institutional counters, classifications and query semantics | Existing prototype; full contract not yet reconciled |
-| 083 | Scheduling, deterministic execution, identity and storage refinements | partially-written — signed tick guard, bounded cascades and versioned work |
+| 083 | Scheduling, deterministic execution, identity and storage refinements | partially-written - signed tick guard, bounded cascades, versioned work and shared practice reservations |
 | 084 | Fine-grained edge-case acceptance register — preserve for later verification | Deferred per specification |
 | 085 | Consolidated coverage and coding-agent reconciliation | Existing prototype; full contract not yet reconciled |
 | 086 | Foundation architecture, perfection, debt and consolidation | partially-written — six designs, reconstruction, upkeep, consolidation and qi obligations |
 | 087 | Composite arts, curriculum ecosystems and skill expression | partially-written — trials, codification, constituent lineage, sect curricula |
 | 088 | Identity continuity, mortal anchors and ancient lives | Existing prototype; full contract not yet reconciled |
-| 089 | Environmental knowledge, tribulation byproducts and rare opportunity convergence | partially-written — local imprints, decaying residue, field signals and study |
-| 090 | Spiritual ecology, depletion, pollution and long-cycle recovery | Existing prototype; full contract not yet reconciled |
+| 089 | Environmental knowledge, tribulation byproducts and rare opportunity convergence | partially-written - local imprints, decaying residue, field signals, study, custodial residue, and evidence-backed convergent ruin discoveries |
+| 090 | Spiritual ecology, depletion, pollution and long-cycle recovery | Partial; medicinal herb growth, sustainable harvest limits, local field renewal, harvest histories, and observational herb ecology studies; wider ecology remains |
 | 091 | Karma, heavenly recognition, ascension and information limits | Existing prototype; full contract not yet reconciled |
 | 092 | Spiritual residues, recovery, and unorthodox traditions | Existing prototype; full contract not yet reconciled |
 | 093 | Teaching gatherings, collective insight and scholarly institutions | partially-written — funded sect curricula and evidence based attendance |
-| 094 | Shared profession contract and progression | partially-written — commissioned local work, skill evidence, service lots |
-| 095 | Alchemy: fictional material science, medicine products and recipe lineages | Existing prototype; full contract not yet reconciled |
-| 096 | Talisman engineering and symbolic inscription science | Existing prototype; full contract not yet reconciled |
-| 097 | Formations as supernatural civil engineering | Existing prototype; full contract not yet reconciled |
+| 094 | Shared profession contract and progression | partially-written - commissioned local work, workshop operator attribution, paginated expertise, service lots, recipe compiler, and reservation-aware technique practice |
+| 095 | Alchemy: fictional material science, medicine products and recipe lineages | partially-written - fixed formulas, finite herb inputs, batch quality, consumption provenance, dated expiry loss and stock accounting audit |
+| 096 | Talisman engineering and symbolic inscription science | partially-written - finite materials, batch power, use records, input provenance, dated expiry loss and stock accounting audit |
+| 097 | Formations as supernatural civil engineering | partially-written - construction, operation, maintenance, failure notices, geomantic siting, and research links between site-fit and output |
 | 098 | Artifact refinement, material engineering and living treasures | Existing prototype; full contract not yet reconciled |
-| 099 | Spiritual agriculture, botany, husbandry and resource stewardship | Existing prototype; full contract not yet reconciled |
+| 099 | Spiritual agriculture, botany, husbandry and resource stewardship | Partial; medicinal herb patches regenerate under local field conditions, enforce sustainable collection, and expose recent harvest and stock records |
 | 100 | Beast husbandry, symbiosis and nonhuman cultivation professions | Existing prototype; full contract not yet reconciled |
-| 101 | Spiritual medicine, condition research and care institutions | Existing prototype; full contract not yet reconciled |
+| 101 | Spiritual medicine, condition research and care institutions | Partial; treatment provenance and descriptive outcome studies now identify healer, analyst, episode, result, duration and onset age; broader care institutions remain |
 | 102 | Inscription, languages, translation, calligraphy and scripture engineering | Existing prototype; full contract not yet reconciled |
-| 103 | Divination, geomancy, astronomy and fictional instruments | Existing prototype; full contract not yet reconciled |
+| 103 | Divination, geomancy, astronomy and fictional instruments | partially-written - observatory calendar and climate forecasts, forecast calibration research, traceable planning, periodic geomantic surveys, formation siting and operation research |
 | 104 | Puppets, constructs, automation and artificial spiritual life | Existing prototype; full contract not yet reconciled |
 | 105 | Spiritual cuisine, beverages, textile arts, music and other ordinary professions | Existing prototype; full contract not yet reconciled |
 | 106 | Spatial engineering, architecture, logistics and service infrastructure | Existing prototype; full contract not yet reconciled |
-| 107 | Cross-profession invention, standards and production networks | partially-written — interdisciplinary reviews of production evidence |
+| 107 | Cross-profession invention, standards and production networks | partially-written - interdisciplinary reviews of production evidence, research funding, and versioned process compilation |
 | 108 | Everyday objects, social rituals and small opportunities | Existing prototype; full contract not yet reconciled |
 | 109 | Cross-system causal chains and failure propagation | Existing prototype; full contract not yet reconciled |
 | 110 | Additional future acceptance register and operational limits | Deferred per specification |
@@ -165,6 +264,6 @@ The starting checkout at bfe6319 had 19,138 physical source lines. The current c
 
 - Scheduler code: `mandate_sim/runtime/scheduler.py`.
 - World integration and observer commands: `mandate.py`.
-- The recurring scheduler and current annual world loop have not yet been connected to every periodic subsystem.
+- Within-year day advancement dispatches the durable event queue but does not run annual ecology, population or institutional phases between ticks. The recurring scheduler and annual loop have not yet been connected to every periodic subsystem.
 - New implementation is unverified by design until the user requests the deferred verification phase.
 

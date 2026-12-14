@@ -73,7 +73,7 @@ def commission(db, year):
                 break
             db.execute('''INSERT INTO personal_savings(person,amount) VALUES(?,?)
                 ON CONFLICT(person) DO UPDATE SET amount=amount+excluded.amount''',(mentor,fee))
-            identity=enroll(db,year,mentor,student,technique,home,mastery)
+            identity=enroll(db,year,mentor,student,technique,home,mastery,'sect sponsored')
             db.execute('INSERT INTO sect_instruction_grants(discipleship,sect,sponsored,funds) VALUES(?,?,?,?)',
                        (identity,sect,year,fee))
             record(db,year,'sect_instruction_funded',student,

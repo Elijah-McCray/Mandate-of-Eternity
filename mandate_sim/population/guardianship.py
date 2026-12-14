@@ -126,3 +126,31 @@ def inspect(db, pid):
         FROM care_placements WHERE person=? ORDER BY began DESC,id DESC LIMIT 15''',(pid,)):
         location=f'guardian #{guardian}, household #{home}' if guardian else f'public care in settlement #{sid}'
         print(f'{location} | {reason} since {year}' + (f' until {ended}' if ended is not None else ''))
+
+
+def inspect_settlement(db, sid, page=1):
+    if page<1 or page>1000000:
+        raise ValueError('Page out of range')
+    town=db.execute('SELECT name FROM settlements WHERE id=?',(sid,)).fetchone()
+    if not town:
+        print('No such settlement.')
+        return
+    year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
+    active=db.execute('''SELECT count(*) FROM care_placements
+        WHERE settlement=? AND guardian IS NULL AND ended IS NULL''',(sid,)).fetchone()[0]
+    print(f'Public care in {town[0]} (settlement #{sid}) | {active} active dependents')
+    dependents=db.execute('''SELECT p.id,p.name,p.birth,c.began,c.reason
+        FROM care_placements c JOIN people p ON p.id=c.person
+        WHERE c.settlement=? AND c.guardian IS NULL AND c.ended IS NULL
+        ORDER BY c.began,p.id LIMIT 15 OFFSET ?''',(sid,(page-1)*15)).fetchall()
+    if not dependents:
+        print('  No active dependents on this page.')
+    for pid,name,birth,began,reason in dependents:
+        print(f'  #{pid} {name} | age {max(0,year-birth)}'
+              f' | under public care since {began} ({reason})')
+    history=db.execute('''SELECT year,dependents,stipend FROM public_care
+        WHERE settlement=? ORDER BY year DESC LIMIT 15 OFFSET ?''',(sid,(page-1)*15)).fetchall()
+    if not history:
+        print('  No annual public-care records on this page.')
+    for year,count,stipend in history:
+        print(f'  Year {year} | {count} dependents | stipend {stipend}')

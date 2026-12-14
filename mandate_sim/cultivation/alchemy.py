@@ -25,6 +25,30 @@ CREATE TABLE tonic_consumption(
 CREATE INDEX tonic_batch ON tonic_consumption(batch,person);
 """
 
+INPUT_SCHEMA = """
+CREATE TABLE alchemy_batch_inputs(
+    batch INTEGER NOT NULL REFERENCES alchemy_batches(id),
+    line INTEGER NOT NULL,
+    material TEXT NOT NULL,
+    units INTEGER NOT NULL CHECK(units>0),
+    source_settlement INTEGER NOT NULL REFERENCES settlements(id),
+    certainty TEXT NOT NULL CHECK(certainty IN ('recorded','reconstructed')),
+    PRIMARY KEY(batch,line)
+);
+CREATE INDEX alchemy_input_source ON alchemy_batch_inputs(source_settlement,material,batch);
+"""
+
+EXPIRY_SCHEMA = """
+CREATE TABLE alchemy_batch_losses(
+    batch INTEGER PRIMARY KEY REFERENCES alchemy_batches(id),
+    year INTEGER NOT NULL,
+    quantity INTEGER NOT NULL CHECK(quantity>0),
+    certainty TEXT NOT NULL CHECK(certainty IN ('recorded','reconstructed')),
+    cause TEXT NOT NULL
+);
+CREATE INDEX alchemy_formula_history ON alchemy_batches(formula,made,id);
+"""
+
 
 @dataclass(frozen=True)
 class Formula:
@@ -60,6 +84,34 @@ def choose_formula(qi, skill, stocks):
     return None
 
 
+def install_input_history(db):
+    formulas={formula.name:formula for formula in FORMULAS}
+    for batch,name,site in db.execute('''SELECT b.id,b.formula,b.settlement FROM alchemy_batches b
+        WHERE NOT EXISTS(SELECT 1 FROM alchemy_batch_inputs i WHERE i.batch=b.id)
+        ORDER BY b.id''').fetchall():
+        formula=formulas.get(name)
+        if formula is None:
+            continue
+        db.executemany('''INSERT OR IGNORE INTO alchemy_batch_inputs
+            (batch,line,material,units,source_settlement,certainty) VALUES(?,?,?,?,?,'reconstructed')''',
+            ((batch,line,material,units,site) for line,(material,units) in enumerate(formula.ingredients,1)))
+
+
+def install_expiry_history(db, year):
+    """Preserve expired legacy stock as reconstructed loss rather than silently deleting it."""
+    rows=db.execute('''SELECT id,expires,remaining FROM alchemy_batches
+        WHERE remaining>0 AND expires<? ORDER BY id''',(year,)).fetchall()
+    for batch,expires,remaining in rows:
+        saved=db.execute('''INSERT OR IGNORE INTO alchemy_batch_losses
+            (batch,year,quantity,certainty,cause) VALUES(?,?,?,'reconstructed','expired legacy stock')''',
+            (batch,expires+1,remaining)).rowcount
+        db.execute('UPDATE alchemy_batches SET remaining=0 WHERE id=?',(batch,))
+        if saved:
+            brewer=db.execute('SELECT brewer FROM alchemy_batches WHERE id=?',(batch,)).fetchone()[0]
+            record(db,expires+1,'tonic_expiry_reconstructed',brewer,
+                   f'Reconstructed loss of {remaining} expired doses from alchemy batch #{batch}')
+
+
 def brew(world, year):
     db=world.db
     seed=int(world.meta('seed'))
@@ -83,13 +135,25 @@ def brew(world, year):
         batch=db.execute('''INSERT INTO alchemy_batches(sect,settlement,brewer,formula,made,
             expires,quality,produced,remaining) VALUES(?,?,?,?,?,?,?,?,?)''',
             (sect,sid,brewer[0],formula.name,year,year+formula.lifespan,quality,yield_count,yield_count)).lastrowid
+        db.executemany('''INSERT INTO alchemy_batch_inputs
+            (batch,line,material,units,source_settlement,certainty) VALUES(?,?,?,?,?,'recorded')''',
+            ((batch,line,herb,quantity,sid)
+             for line,(herb,quantity) in enumerate(formula.ingredients,1)))
         record(db,year,'tonic_brewed' if yield_count else 'alchemy_failed',brewer[0],
                f'{formula.name} batch #{batch} yielded {yield_count} doses for sect #{sect}')
 
 
 def distribute(db, year, preset):
     descriptors={formula.name:formula for formula in FORMULAS}
-    db.execute('UPDATE alchemy_batches SET remaining=0 WHERE remaining>0 AND expires<?',(year,))
+    expired=db.execute('''SELECT id,brewer,remaining FROM alchemy_batches
+        WHERE remaining>0 AND expires<? ORDER BY id''',(year,)).fetchall()
+    for batch,brewer,remaining in expired:
+        db.execute('''INSERT OR IGNORE INTO alchemy_batch_losses
+            (batch,year,quantity,certainty,cause) VALUES(?,?,?,'recorded','shelf life ended')''',
+            (batch,year,remaining))
+        db.execute('UPDATE alchemy_batches SET remaining=0 WHERE id=?',(batch,))
+        record(db,year,'tonic_expired',brewer,
+               f'{remaining} unused doses expired from alchemy batch #{batch}')
     for batch,sect,sid,kind,quality,remaining in db.execute('''SELECT b.id,b.sect,b.settlement,
         b.formula,b.quality,b.remaining FROM alchemy_batches b JOIN organizations o ON o.id=b.sect
         WHERE b.remaining>0 AND b.made<? AND o.dissolved IS NULL ORDER BY b.expires,b.id''',(year,)).fetchall():
@@ -111,8 +175,59 @@ def distribute(db, year, preset):
         db.execute('UPDATE alchemy_batches SET remaining=remaining-? WHERE id=?',(len(recipients),batch))
 
 
-def inspect(db, sect=None):
-    for batch,oid,kind,year,quality,produced,stock in db.execute('''SELECT id,sect,formula,made,quality,
-        produced,remaining FROM alchemy_batches WHERE (? IS NULL OR sect=?)
-        ORDER BY made DESC,id DESC LIMIT 35''',(sect,sect)):
-        print(f'Batch #{batch} {kind} | sect #{oid} | year {year} | quality {quality} | {stock}/{produced} doses')
+def inspect(db, sect=None, page=1):
+    if not 1<=page<=1000000:
+        raise ValueError('Invalid page')
+    offset=(page-1)*25
+    rows=db.execute('''SELECT id,sect,formula,made,quality,produced,remaining,expires
+        FROM alchemy_batches WHERE (? IS NULL OR sect=?)
+        ORDER BY made DESC,id DESC LIMIT 26 OFFSET ?''',(sect,sect,offset)).fetchall()
+    print(f'Alchemy batches page {page}; showing {min(25,len(rows))}')
+    for formula,samples,mean_quality,doses,lost in db.execute('''SELECT b.formula,count(*),
+        round(avg(b.quality),1),sum(b.produced),coalesce(sum(l.quantity),0)
+        FROM alchemy_batches b LEFT JOIN alchemy_batch_losses l ON l.batch=b.id
+        WHERE (? IS NULL OR b.sect=?) GROUP BY b.formula ORDER BY b.formula''',(sect,sect)):
+        print(f'  Formula history: {formula} | {samples} batches | mean quality {mean_quality} | '
+              f'{doses} doses produced, {lost} expired')
+    for batch,oid,kind,year,quality,produced,stock,expires in rows[:25]:
+        print(f'Batch #{batch} {kind} | sect #{oid} | year {year} | quality {quality} | '
+              f'{stock}/{produced} doses | expires {expires}')
+        for line,material,units,site,certainty in db.execute('''SELECT line,material,units,source_settlement,certainty
+            FROM alchemy_batch_inputs WHERE batch=? ORDER BY line''',(batch,)):
+            print(f'  Input {line}: {material} x{units} from settlement #{site} ({certainty})')
+        consumed=db.execute('''SELECT count(*),coalesce(sum(progress),0) FROM tonic_consumption
+            WHERE batch=?''',(batch,)).fetchone()
+        print(f'  Consumption: {consumed[0]} doses, {consumed[1]} total progress')
+        for person,name,used_year,progress in db.execute('''SELECT c.person,p.name,c.year,c.progress
+            FROM tonic_consumption c JOIN people p ON p.id=c.person
+            WHERE c.batch=? ORDER BY c.year,c.person LIMIT 12''',(batch,)):
+            print(f'    Person #{person} {name}: year {used_year}, +{progress} progress')
+        loss=db.execute('''SELECT year,quantity,certainty,cause FROM alchemy_batch_losses WHERE batch=?''',
+                        (batch,)).fetchone()
+        if loss:
+            print(f'  Loss: {loss[1]} doses in year {loss[0]} ({loss[2]}: {loss[3]})')
+    if len(rows)>25:
+        print(f'More batches: alchemy {sect if sect is not None else ""} {page+1}'.strip())
+
+
+def inspect_person(db, person):
+    consumed=db.execute('''SELECT c.year,c.progress,b.id,b.formula,b.sect
+        FROM tonic_consumption c JOIN alchemy_batches b ON b.id=c.batch
+        WHERE c.person=? ORDER BY c.year DESC,b.id DESC LIMIT 11''',(person,)).fetchall()
+    brewed=db.execute('''SELECT b.id,b.formula,b.made,b.quality,b.produced,b.remaining,
+        coalesce(l.quantity,0),l.year FROM alchemy_batches b LEFT JOIN alchemy_batch_losses l ON l.batch=b.id
+        WHERE brewer=? ORDER BY made DESC,id DESC LIMIT 11''',(person,)).fetchall()
+    if consumed:
+        print('Tonic consumption:')
+        for year,progress,batch,formula,sect in consumed[:10]:
+            print(f'  Year {year}: {formula} batch #{batch}, sect #{sect} (+{progress} progress)')
+        if len(consumed)>10:
+            print('  More recorded uses are available in batch history.')
+    if brewed:
+        print('Alchemy batches brewed:')
+        for batch,formula,year,quality,produced,remaining,lost,lost_year in brewed[:10]:
+            loss=f', {lost} expired in year {lost_year}' if lost else ''
+            print(f'  #{batch} {formula}, year {year}, quality {quality}, '
+                  f'{remaining}/{produced} remaining{loss}')
+        if len(brewed)>10:
+            print('  More batches are available in the paginated alchemy directory.')

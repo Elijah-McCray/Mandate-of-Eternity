@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
+from mandate_sim.society import news
 from mandate_sim.emergencies.hazard_planning import priorities
 from mandate_sim.economy.workshops import adjust
 
@@ -59,12 +60,29 @@ def procure(db, sid, cost, tools, wood):
 def choose(db, sid, terrain, year):
     covered={kind for (kind,) in db.execute('SELECT kind FROM civil_defenses WHERE settlement=? AND retired IS NULL',(sid,))}
     scores=priorities(db,sid,year)
+    forecast,conditions=forecast_signal(db,sid,year+1)
     recent=dict(db.execute('''SELECT kind,sum(intensity) FROM disasters WHERE settlement=? AND began>=?
         GROUP BY kind''',(sid,year-8)))
+    effective={kind:max(scores.get(kind,0),forecast.get(kind,0)) for kind in HAZARDS}
     options=[item for item in DEFENSES if item.name not in covered and
-             (terrain in item.terrains or recent.get(item.hazard,0)>=65 or scores.get(item.hazard,0)>=65)]
-    return max(options,key=lambda item:(scores.get(item.hazard,0),recent.get(item.hazard,0),-item.cost,item.name),
+             (terrain in item.terrains or recent.get(item.hazard,0)>=65 or effective[item.hazard]>=65)]
+    return max(options,key=lambda item:(effective[item.hazard],recent.get(item.hazard,0),-item.cost,item.name),
                default=None)
+
+
+def forecast_signal(db,sid,target_year):
+    row=db.execute('''SELECT expected_moisture,expected_temperature,confidence FROM sky_forecasts
+        WHERE settlement=? AND target_year=? AND resolved IS NULL''',(sid,target_year)).fetchone()
+    if row is None or row[2]<55:
+        return {},None
+    moisture,temperature,confidence=row
+    raw={
+        'flood':max(0,moisture-72)*2,
+        'drought':max(0,42-moisture)*2,
+        'cold snap':max(0,30-temperature)*2,
+        'wildfire':max(0,temperature-65)+max(0,52-moisture),
+    }
+    return {kind:risk*confidence//100 for kind,risk in raw.items()},row
 
 
 def build(db, year):
@@ -81,6 +99,14 @@ def build(db, year):
             VALUES(?,?,?,?,?)''',(sid,item.name,year,leader,min(90,62+works//3))).lastrowid
         db.execute("INSERT INTO civil_defense_spending VALUES(?,?,?,?,?,'construction')",
                    (identity,year,item.cost,item.tools,item.wood))
+        forecast,conditions=forecast_signal(db,sid,year+1)
+        if conditions and forecast.get(item.hazard,0)>0:
+            moisture,temperature,confidence=conditions
+            historical=priorities(db,sid,year).get(item.hazard,0)
+            if forecast[item.hazard]>=historical:
+                db.execute('''INSERT INTO forecast_defense_decisions VALUES(?,?,?,?,?,?,?,?)''',
+                           (identity,sid,year+1,item.hazard,confidence,moisture,temperature,
+                            forecast[item.hazard]))
         record(db,year,'civil_defense_opened',leader,f'Built {item.name} #{identity} in settlement #{sid}')
 
 
@@ -95,7 +121,9 @@ def service(db, year):
         db.execute('UPDATE civil_defenses SET condition=?,retired=? WHERE id=?',
                    (state,None if state else year,identity))
         if not state:
-            record(db,year,'civil_defense_failed',None,f'{kind} #{identity} failed in settlement #{home}')
+            detail=f'{kind} #{identity} failed in settlement #{home}; local notice posted'
+            event=record(db,year,'civil_defense_failed',None,detail)
+            news.add_notice(db,year,home,'public works',detail,event=event,lifetime=5)
 
 
 def protect(db, year, home, disaster, kind, intensity):
@@ -122,6 +150,12 @@ def inspect(db, sid):
         FROM civil_defenses WHERE settlement=? ORDER BY founded DESC,id DESC LIMIT 20''',(sid,)):
         print(f'Defense #{identity} | {name} | built {opened} | condition {condition}'
               +(f' | retired {closed}' if closed is not None else ''))
+        basis=db.execute('''SELECT target_year,confidence,expected_moisture,expected_temperature,risk_score
+            FROM forecast_defense_decisions WHERE defense=?''',(identity,)).fetchone()
+        if basis:
+            target,confidence,moisture,temperature,risk=basis
+            print(f'  Planned from year {target} forecast ({confidence}% confidence): '
+                  f'moisture {moisture}, temperature {temperature}, risk score {risk}')
     for year,defense,disaster,cost in db.execute('''SELECT a.year,a.defense,a.disaster,a.prevented
         FROM civil_defense_actions a JOIN civil_defenses d ON d.id=a.defense WHERE d.settlement=?
         ORDER BY a.year DESC,a.defense LIMIT 16''',(sid,)):

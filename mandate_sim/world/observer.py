@@ -39,6 +39,88 @@ METRICS={
         "SELECT count(*) FROM scheduled_events WHERE state='failed'",False),
     'active-work': Metric('active work orders worldwide',
         "SELECT count(*) FROM work_orders WHERE status='active'",False),
+    'open-research': Metric('open research projects worldwide',
+        "SELECT count(*) FROM research_projects WHERE state='open'",False),
+    'active-research-teams': Metric('institution-backed research teams worldwide',
+        'SELECT count(*) FROM research_partnerships WHERE ended IS NULL',False),
+    'research-coins-spent': Metric('public coins spent on institution-backed research seasons',
+        "SELECT coalesce(sum(amount),0) FROM research_season_costs WHERE outcome='funded'",False),
+    'research-unfunded-seasons': Metric('institution-backed research seasons denied for lack of public funds',
+        "SELECT count(*) FROM research_season_costs WHERE outcome='unfunded'",False),
+    'site-research-coins-spent': Metric('public coins spent on institution-backed research at a settlement',
+        "SELECT coalesce(sum(amount),0) FROM research_season_costs WHERE site=? AND outcome='funded'"),
+    'active-reservations': Metric('active time reservations worldwide',
+        'SELECT count(*) FROM practice_reservations WHERE released IS NULL',False),
+    'technique-practice-records': Metric('recorded yearly cultivator technique choices',
+        'SELECT count(*) FROM technique_practice_years',False),
+    'technique-practice-strain': Metric('foundation strain added by practiced technique forms this year',
+        '''SELECT coalesce(sum(foundation_strain),0) FROM technique_practice_years
+            WHERE year=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)''',False),
+    'public-care-dependents': Metric('children currently receiving public care in a settlement',
+        "SELECT count(*) FROM care_placements WHERE settlement=? AND guardian IS NULL AND ended IS NULL"),
+    'artisan-outputs': Metric('recorded artisan workshop orders by a person',
+        'SELECT count(*) FROM workshop_orders WHERE operator=?'),
+    'compiled-process-designs': Metric('process designs accepted by the recipe compiler this year',
+        '''SELECT count(*) FROM process_compile_checks c
+            WHERE c.year=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)
+              AND c.status='ready' ''',False),
+    'rejected-process-designs': Metric('process designs rejected by the recipe compiler this year',
+        '''SELECT count(*) FROM process_compile_checks c
+            WHERE c.year=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)
+              AND c.status='rejected' ''',False),
+    'held-production-equipment': Metric('reusable tool units currently held by active production orders',
+        'SELECT coalesce(sum(units),0) FROM process_equipment_holds WHERE released_year IS NULL',False),
+    'site-held-production-equipment': Metric('reusable tool units held by active production at a settlement',
+        'SELECT coalesce(sum(units),0) FROM process_equipment_holds WHERE site=? AND released_year IS NULL'),
+    'research-evidence': Metric('research evidence records for a project',
+        'SELECT count(*) FROM research_evidence WHERE project=?'),
+    'craft-experiment-evidence': Metric('recorded batch and use observations in craft experiments worldwide',
+        'SELECT count(*) FROM research_experiment_sources',False),
+    'alchemy-experiments': Metric('alchemy experiment projects, including closed histories',
+        '''SELECT count(*) FROM research_experiments e JOIN research_experiment_projects x
+            ON x.experiment=e.id WHERE e.discipline='alchemy' ''',False),
+    'talisman-experiments': Metric('talisman experiment projects, including closed histories',
+        '''SELECT count(*) FROM research_experiments e JOIN research_experiment_projects x
+            ON x.experiment=e.id WHERE e.discipline='talisman' ''',False),
+    'clinical-studies': Metric('descriptive clinical outcome studies worldwide',
+        'SELECT count(*) FROM clinical_studies',False),
+    'clinical-case-evidence': Metric('treated illness outcomes recorded in clinical studies worldwide',
+        'SELECT count(*) FROM clinical_study_cases',False),
+    'site-clinical-studies': Metric('descriptive clinical outcome studies at a settlement',
+        'SELECT count(*) FROM clinical_studies WHERE site=?'),
+    'site-clinical-cases': Metric('treated illness outcomes recorded in clinical studies at a settlement',
+        '''SELECT count(*) FROM clinical_study_cases c JOIN clinical_studies s ON s.id=c.study
+            WHERE s.site=?'''),
+    'herb-ecology-studies': Metric('observational herb ecology studies worldwide',
+        'SELECT count(*) FROM herb_ecology_studies',False),
+    'herb-ecology-observations': Metric('annual herb ecology records worldwide',
+        'SELECT count(*) FROM herb_ecology_observations',False),
+    'site-herb-ecology-studies': Metric('observational herb ecology studies at a settlement',
+        'SELECT count(*) FROM herb_ecology_studies WHERE site=?'),
+    'site-herb-ecology-observations': Metric('annual herb ecology records at a settlement',
+        '''SELECT count(*) FROM herb_ecology_observations WHERE site=?'''),
+    'geomancy-siting-studies': Metric('geomantic formation siting studies worldwide',
+        'SELECT count(*) FROM formation_research_studies',False),
+    'geomancy-siting-observations': Metric('formation operating records reviewed against geomantic site fit',
+        'SELECT count(*) FROM formation_study_observations',False),
+    'site-geomancy-siting-studies': Metric('geomantic formation siting studies at a settlement',
+        'SELECT count(*) FROM formation_research_studies WHERE site=?'),
+    'site-geomancy-siting-observations': Metric('formation operation reviews at a settlement',
+        '''SELECT count(*) FROM formation_study_observations o
+            JOIN formation_research_studies s ON s.id=o.study WHERE s.site=?'''),
+    'forecast-calibration-studies': Metric('institutional studies of local forecast calibration worldwide',
+        'SELECT count(*) FROM forecast_research_studies',False),
+    'forecast-calibration-observations': Metric('forecast and climate comparisons reviewed as research worldwide',
+        'SELECT count(*) FROM forecast_study_observations',False),
+    'site-forecast-calibration-studies': Metric('local forecast calibration studies at a settlement',
+        'SELECT count(*) FROM forecast_research_studies WHERE site=?'),
+    'site-forecast-calibration-observations': Metric('forecast calibration research records at a settlement',
+        '''SELECT count(*) FROM forecast_study_observations WHERE settlement=?'''),
+    'learning-access-records': Metric('dated learner access evidence across lectures, archives, vaults and discipleships',
+        '''SELECT (SELECT count(*) FROM lecture_access_evidence)+
+            (SELECT count(*) FROM archive_access_evidence)+
+            (SELECT count(*) FROM sect_vault_access_evidence)+
+            (SELECT count(*) FROM discipleship_access_evidence)''',False),
     'foundation-integrity': Metric('personal foundation integrity',
         'SELECT integrity FROM foundation_structures WHERE person=?'),
     'foundation-defects': Metric('personal hidden structural defects',
@@ -78,6 +160,104 @@ METRICS={
         'SELECT count(*) FROM settlements',False),
     'active-pacts': Metric('number of active cooperation pacts',
         'SELECT count(*) FROM regional_relations WHERE pact_since IS NOT NULL',False),
+    'active-illnesses': Metric('people with unresolved illness episodes worldwide',
+        'SELECT count(*) FROM illness_episodes WHERE resolved IS NULL',False),
+    'tonics-in-stock': Metric('unused alchemy doses worldwide',
+        'SELECT coalesce(sum(remaining),0) FROM alchemy_batches',False),
+    'talismans-in-stock': Metric('unused talismans worldwide',
+        'SELECT coalesce(sum(remaining),0) FROM talisman_batches',False),
+    'expired-tonics': Metric('alchemy doses recorded as expired worldwide',
+        'SELECT coalesce(sum(quantity),0) FROM alchemy_batch_losses',False),
+    'expired-talismans': Metric('talismans recorded as expired worldwide',
+        'SELECT coalesce(sum(quantity),0) FROM talisman_batch_losses',False),
+    'expiring-tonics': Metric('unused alchemy doses that expire within the next world year',
+        '''SELECT coalesce(sum(remaining),0) FROM alchemy_batches
+            WHERE remaining>0 AND expires BETWEEN
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER) AND
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)+1''',False),
+    'expiring-talismans': Metric('unused talismans that expire within the next world year',
+        '''SELECT coalesce(sum(remaining),0) FROM talisman_batches
+            WHERE remaining>0 AND expires BETWEEN
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER) AND
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)+1''',False),
+    'site-herbs': Metric('available medicinal herb units at a settlement',
+        'SELECT coalesce(sum(wild+protected),0) FROM herb_patches WHERE settlement=?'),
+    'site-alchemy': Metric('unused alchemy doses held by a sect at a settlement',
+        '''SELECT coalesce(sum(b.remaining),0) FROM alchemy_batches b
+            JOIN organizations o ON o.id=b.sect WHERE o.home=?'''),
+    'site-illnesses': Metric('people with unresolved illness in a settlement',
+        '''SELECT count(*) FROM illness_episodes i JOIN people p ON p.id=i.person
+            WHERE p.home=? AND i.resolved IS NULL'''),
+    'site-commitments': Metric('active time reservations held by residents of a settlement',
+        '''SELECT count(*) FROM practice_reservations r JOIN people p ON p.id=r.person
+            WHERE p.home=? AND r.released IS NULL'''),
+    'active-disasters': Metric('unresolved regional disasters worldwide',
+        'SELECT count(*) FROM disasters WHERE resolved IS NULL',False),
+    'site-disasters': Metric('unresolved disasters affecting a settlement',
+        'SELECT count(*) FROM disasters WHERE settlement=? AND resolved IS NULL'),
+    'site-craft-stock': Metric('total recorded finished craft units at a settlement',
+        'SELECT coalesce(sum(units),0) FROM craft_stock WHERE settlement=?'),
+    'pending-workshop-supply': Metric('open workshop material requisitions worldwide',
+        'SELECT count(*) FROM workshop_requisitions WHERE closed IS NULL',False),
+    'site-workshop-supply': Metric('open workshop material requisitions at a settlement',
+        '''SELECT count(*) FROM workshop_requisitions q JOIN artisan_shops a ON a.id=q.workshop
+            WHERE a.settlement=? AND q.closed IS NULL'''),
+    'held-residue-units': Metric('trial residue units under active institutional custody',
+        'SELECT coalesce(sum(remaining),0) FROM trial_residue_custody WHERE released IS NULL',False),
+    'organization-residue-units': Metric('trial residue units held by an organization',
+        'SELECT coalesce(sum(remaining),0) FROM trial_residue_custody WHERE organization=? AND released IS NULL'),
+    'site-held-residue-units': Metric('trial residue units under active custody at a settlement',
+        '''SELECT coalesce(sum(c.remaining),0) FROM trial_residue_custody c
+            JOIN terrain_imprints i ON i.attempt=c.attempt
+            WHERE i.site=? AND c.released IS NULL'''),
+    'unopened-ruins': Metric('discovered ruins with unexhausted recoverable sites worldwide',
+        'SELECT count(*) FROM ruins WHERE exhausted IS NULL',False),
+    'site-unopened-ruins': Metric('discovered ruins with unexhausted recoverable sites near a settlement',
+        'SELECT count(*) FROM ruins WHERE settlement=? AND exhausted IS NULL'),
+    'available-spirit-sites': Metric('discovered spirit sites ready for an expedition worldwide',
+        '''SELECT count(*) FROM spirit_sites s WHERE s.cooldown_until<=
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)
+            AND NOT EXISTS(SELECT 1 FROM expeditions e WHERE e.site=s.id AND e.ended IS NULL)''',False),
+    'site-spirit-sites': Metric('discovered spirit sites ready for an expedition near a settlement',
+        '''SELECT count(*) FROM spirit_sites s WHERE s.home=? AND s.cooldown_until<=
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)
+            AND NOT EXISTS(SELECT 1 FROM expeditions e WHERE e.site=s.id AND e.ended IS NULL)'''),
+    'discovery-notices': Metric('unexpired local ruin and spirit-site discovery notices worldwide',
+        '''SELECT count(*) FROM news_notices WHERE subject='discovery' AND expires>=
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)''',False),
+    'discovery-couriers': Metric('undelivered couriers carrying ruin discovery notices',
+        '''SELECT count(*) FROM news_couriers c JOIN news_notices n ON n.id=c.notice
+            WHERE n.subject='discovery' AND c.arrived IS NULL''',False),
+    'couriers-in-transit': Metric('undelivered public-news couriers worldwide',
+        'SELECT count(*) FROM news_couriers WHERE arrived IS NULL',False),
+    'site-couriers-in-transit': Metric('undelivered public-news couriers sent from a settlement',
+        'SELECT count(*) FROM news_couriers WHERE sender=? AND arrived IS NULL'),
+    'lost-knowledge-notices': Metric('unexpired local notices for techniques with no living holder or accessible source',
+        '''SELECT count(*) FROM news_notices WHERE subject='lost knowledge' AND expires>=
+            CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)''',False),
+    'local-loss-notices': Metric('unexpired courier notices for recorded local infrastructure failures',
+        '''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
+            WHERE e.kind IN ('formation_failed','civil_defense_failed') AND n.expires>=
+                CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)''',False),
+    'site-discovery-notices': Metric('unexpired ruin and spirit-site discovery notices from a settlement',
+        '''SELECT count(*) FROM news_notices WHERE origin=? AND subject='discovery'
+            AND expires>=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)'''),
+    'site-lost-knowledge-notices': Metric('unexpired local lost-technique notices from a settlement',
+        '''SELECT count(*) FROM news_notices WHERE origin=? AND subject='lost knowledge'
+            AND expires>=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)'''),
+    'site-local-loss-notices': Metric('unexpired infrastructure failure notices from a settlement',
+        '''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
+            WHERE n.origin=? AND e.kind IN ('formation_failed','civil_defense_failed')
+              AND n.expires>=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)'''),
+    'forecast-error': Metric('mean absolute local climate forecast error worldwide',
+        'SELECT coalesce(round(avg(error)),0) FROM sky_forecasts WHERE resolved IS NOT NULL',False),
+    'forecast-samples': Metric('resolved local climate forecasts worldwide',
+        'SELECT count(*) FROM sky_forecasts WHERE resolved IS NOT NULL',False),
+    'site-forecast-error': Metric('latest resolved local climate forecast error at a settlement (-1 if none)',
+        '''SELECT coalesce((SELECT error FROM sky_forecasts WHERE settlement=? AND resolved IS NOT NULL
+            ORDER BY target_year DESC LIMIT 1),-1)'''),
+    'site-forecast-samples': Metric('resolved local climate forecasts at a settlement',
+        'SELECT count(*) FROM sky_forecasts WHERE settlement=? AND resolved IS NOT NULL'),
 }
 
 
@@ -146,10 +326,20 @@ def describe(db):
         print(f'#{wid} {label} {comparator} {limit:,} | current {value:,} | {status}')
 
 
-def print_signals(db, year=None):
-    for year,wid,value in db.execute('''SELECT year,watch,value FROM watch_signals
-        WHERE (? IS NULL OR year=?) ORDER BY year DESC,id DESC LIMIT 30''',(year,year)):
-        print(f'Year {year} | watch #{wid} matched at {value:,}')
+def print_signals(db, page=1, year=None):
+    if page<1 or page>1000000:
+        raise ValueError('Invalid page')
+    rows=db.execute('''SELECT s.year,w.id,w.metric,w.subject,w.comparator,w.threshold,s.value
+        FROM watch_signals s JOIN observer_watches w ON w.id=s.watch
+        WHERE (? IS NULL OR s.year=?) ORDER BY s.year DESC,s.id DESC LIMIT 31 OFFSET ?''',
+        (year,year,(page-1)*30)).fetchall()
+    if not rows:
+        print('No watch signals on this page.')
+    for signal_year,wid,metric,subject,comparator,threshold,value in rows[:30]:
+        label=f'{metric} #{subject}' if subject else metric
+        print(f'Year {signal_year} | watch #{wid} {label} {comparator} {threshold:,} | value {value:,}')
+    if len(rows)>30:
+        print(f'More watch signals on page {page+1}.')
 
 
 def command(world, args):
@@ -161,7 +351,11 @@ def command(world, args):
         for name,metric in METRICS.items():
             print(f'{name}{" ID" if metric.subject else ""} | {metric.description}')
     elif action=='signals':
-        print_signals(world.db)
+        if len(args)>3:
+            raise ValueError('Use watch signals [PAGE] [YEAR].')
+        page=int(args[1]) if len(args)>1 else 1
+        year=int(args[2]) if len(args)>2 else None
+        print_signals(world.db,page,year)
     elif action=='add':
         create(world,args[1:])
     elif action=='disable' and len(args)==2:
@@ -170,7 +364,7 @@ def command(world, args):
                                      (world.year,int(args[1]))).rowcount
         print('Watch disabled.' if updated else 'No active watch with that ID.')
     else:
-        raise ValueError('Use watch, watch metrics, watch signals, watch add or watch disable ID.')
+        raise ValueError('Use watch, watch metrics, watch signals [PAGE] [YEAR], watch add or watch disable ID.')
 
 
 def advance_until(world, watch_id, max_years):

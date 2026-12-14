@@ -5,6 +5,7 @@ from mandate_sim.cultivation.cultivation import compatible, learn, local_sources
 from mandate_sim.economy.ferries import pass_through
 from mandate_sim.economy.roads import between
 from mandate_sim.society.society import rng_for
+from mandate_sim.runtime import reservations, scheduler
 
 
 SCHEMA = """
@@ -73,7 +74,7 @@ def launch(world, year):
                 ORDER BY o.id LIMIT 1''',(destination,)).fetchone()
             if host is None:
                 continue
-            student=db.execute('''SELECT p.id FROM people p JOIN settlements s ON s.id=p.home
+            students=db.execute('''SELECT p.id FROM people p JOIN settlements s ON s.id=p.home
                 WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 18 AND 64
                   AND (p.root>0 OR p.physique>0) AND p.realm<4 AND p.comprehension>=62 AND s.shortage=0
                   AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
@@ -81,24 +82,35 @@ def launch(world, year):
                   AND NOT EXISTS (SELECT 1 FROM study_journeys j WHERE j.person=p.id AND j.began>=?-8)
                   AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
                 ORDER BY EXISTS (SELECT 1 FROM aspirations a WHERE a.person=p.id AND a.resolved IS NULL
-                    AND a.goal='learn in another town') DESC,(p.id*39157+?)%100003,p.id LIMIT 1''',
-                (origin,year,year,rng.randrange(100003))).fetchone()
+                    AND a.goal='learn in another town') DESC,(p.id*39157+?)%100003,p.id''',
+                (origin,year,year,rng.randrange(100003))).fetchall()
+            student=next((candidate for candidate in students
+                          if reservations.available(db,candidate[0],'journey travel','journey',None)),None)
             if not student:
                 break
             stipend=4+max(0,(50-condition)//8)
+            db.execute('SAVEPOINT launch_journey')
             paid=db.execute('''UPDATE settlement_economy SET treasury=treasury-?
                 WHERE settlement=? AND treasury>=?''',(stipend,origin,stipend)).rowcount
             if not paid:
+                db.execute('ROLLBACK TO launch_journey')
+                db.execute('RELEASE launch_journey')
                 break
             pid=student[0]
             trip=db.execute('''INSERT INTO study_journeys(person,origin,destination,host,began,due,stage,stipend)
                 VALUES(?,?,?,?,?,?,'travel',?)''',(pid,origin,destination,host[0],year,year+1,stipend)).lastrowid
+            if not reservations.acquire(db,pid,'journey travel','journey',trip,
+                    f'study journey #{trip}',scheduler.year_tick(year),scheduler.year_tick(year+1)):
+                db.execute('ROLLBACK TO launch_journey')
+                db.execute('RELEASE launch_journey')
+                break
+            db.execute('RELEASE launch_journey')
             milestone(db,year,trip,'travel',origin,'Departed by road')
             record(db,year,'study_journey_started',pid,f'Journey #{trip} to study in settlement #{destination}')
             break
 
 
-def host_lesson(db, year, pid, destination, root, physique, comprehension):
+def host_lesson(db, year, pid, destination, root, physique, comprehension, trip):
     for technique,teacher,mastery,affinity,difficulty,manuscript in local_sources(db,destination,year):
         if teacher==pid or manuscript is not None or mastery<38:
             continue
@@ -114,6 +126,7 @@ def settle(db, year, trip, pid, origin, destination, stipend, outcome):
     town=destination if received else origin
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(stipend,town))
     db.execute('UPDATE study_journeys SET stage=?,ended=?,stipend=0 WHERE id=?',(outcome,year,trip))
+    reservations.release(db,pid,'journey travel','journey',trip,scheduler.year_tick(year),outcome)
     milestone(db,year,trip,outcome,origin,'Returned home' if received else 'Journey interrupted')
     record(db,year,'study_journey_'+outcome,pid,f'Study journey #{trip} {outcome}')
 
@@ -136,15 +149,21 @@ def progress(db, year):
                 settle(db,year,trip,pid,origin,destination,stipend,'abandoned')
             else:
                 db.execute('UPDATE study_journeys SET delay=delay+1,due=? WHERE id=?',(year+1,trip))
+                reservations.revise(db,pid,'journey travel','journey',trip,
+                                    scheduler.year_tick(year),scheduler.year_tick(year+1),'road delay')
                 milestone(db,year,trip,'delay',origin if stage=='travel' else destination,'Road was closed')
             continue
         if stage=='travel':
             db.execute("UPDATE study_journeys SET stage='study',due=? WHERE id=?",(year+1,trip))
+            reservations.revise(db,pid,'journey travel','journey',trip,
+                                scheduler.year_tick(year),scheduler.year_tick(year+1),'arrived to study')
             milestone(db,year,trip,'study',destination,'Reached host sect')
         elif stage=='study':
-            technique=host_lesson(db,year,pid,destination,root,physique,skill)
+            technique=host_lesson(db,year,pid,destination,root,physique,skill,trip)
             db.execute("UPDATE study_journeys SET stage='return',due=?,knowledge=? WHERE id=?",
                        (year+1,technique,trip))
+            reservations.revise(db,pid,'journey travel','journey',trip,
+                                scheduler.year_tick(year),scheduler.year_tick(year+1),'study completed')
             milestone(db,year,trip,'return',destination,
                       f'Learned technique #{technique}' if technique else 'Finished without learning a new method')
         else:
