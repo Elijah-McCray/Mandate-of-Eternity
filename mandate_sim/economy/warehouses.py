@@ -3,6 +3,7 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust as craft_adjust
 from mandate_sim.economy import spatial_storage
+from mandate_sim.economy import depot_capacity
 
 
 SCHEMA = """
@@ -125,12 +126,16 @@ def distribute(db, year, sid):
 
 def operate(db, year):
     rows=db.execute('''SELECT w.settlement,w.condition,w.capacity,s.population,s.shortage FROM regional_depots w
-        JOIN settlements s ON s.id=w.settlement WHERE w.keeper IS NOT NULL AND w.condition>=25 ORDER BY w.settlement''').fetchall()
+        JOIN settlements s ON s.id=w.settlement ORDER BY w.settlement''').fetchall()
     for sid,condition,capacity,population,shortage in rows:
+        keeper=db.execute('SELECT keeper FROM regional_depots WHERE settlement=?',(sid,)).fetchone()[0]
+        extra=spatial_storage.equip(db,sid,year) if keeper is not None and condition>=25 else 0
+        depot_capacity.settle(db,sid,year,capacity+extra,condition,shelf,craft_adjust)
+        if keeper is None or condition<25:
+            continue
         if not shortage:
             distribute(db,year,sid)
         storage=dict(db.execute('SELECT product,amount FROM depot_cargo WHERE settlement=?',(sid,)))
-        extra=spatial_storage.equip(db,sid,year)
         free=max(0,capacity+extra-sum(storage.values()))
         keep=max(3,population//48)
         for product in CATALOG:

@@ -2,6 +2,7 @@
 
 from mandate_sim.world.civilization import record
 from mandate_sim.world import provenance
+from mandate_sim.institutions import civic_rooms
 
 SCHEMA = """
 CREATE TABLE resident_petitions(
@@ -99,8 +100,16 @@ def review(db, year):
         elif signatures<2:
             response='expired'
         else:
-            current=needs(db,sid,year).get(policy,0)
-            response='accepted' if current>=35 and evidence+min(20,signatures*2)>=65 else 'declined'
+            room=civic_rooms.reserve(db,sid,year,'petition',identity)
+            if room is None:
+                if year-filed<4:
+                    db.execute('UPDATE resident_petitions SET review_year=? WHERE id=?',(year+1,identity))
+                    continue
+                response='expired'
+            else:
+                civic_rooms.finish(db,room)
+                current=needs(db,sid,year).get(policy,0)
+                response='accepted' if current>=35 and evidence+min(20,signatures*2)>=65 else 'declined'
         until=year+3 if response=='accepted' else None
         db.execute('''UPDATE resident_petitions SET decided=?,response=?,effective_until=?,reviewer=?
             WHERE id=?''',(year,response,until,leader,identity))

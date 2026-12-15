@@ -66,7 +66,35 @@ from mandate_sim.economy import finance
 from mandate_sim.economy import workshops
 from mandate_sim.society import festivals
 from mandate_sim.society import festival_arts
+from mandate_sim.society import hospitality
+from mandate_sim.society import creative_works
 from mandate_sim.population import schools
+from mandate_sim.population import school_access
+from mandate_sim.population import school_curricula
+from mandate_sim.economy import facility_operations
+from mandate_sim.economy import waystation_services
+from mandate_sim.runtime import dependencies
+from mandate_sim.institutions import appropriations
+from mandate_sim.institutions import colloquia
+from mandate_sim.institutions import civic_queue
+from mandate_sim.population import personal_names
+from mandate_sim.economy import warranties
+from mandate_sim.economy import household_civic_orders
+from mandate_sim.economy import craft_lessons
+from mandate_sim.economy import craft_rediscovery
+from mandate_sim.economy import civic_maintenance_work
+from mandate_sim.economy import household_repairs
+from mandate_sim.economy import facility_history
+from mandate_sim.economy import depot_capacity
+from mandate_sim.runtime import metrics
+from mandate_sim.runtime import world_identity
+from mandate_sim.society import family_gatherings
+from mandate_sim.society import festival_packs
+from mandate_sim.society import theory_mind
+from mandate_sim.society import advisor_budget
+from mandate_sim.society import advisor_queue, decision_broker
+from mandate_sim.population import school_tutoring
+from mandate_sim.world import records_view
 from mandate_sim.population import school_transfers
 from mandate_sim.population import teacher_recruitment
 from mandate_sim.population import school_meals
@@ -83,9 +111,22 @@ from mandate_sim.population import guardianship
 from mandate_sim.institutions import appeals
 from mandate_sim.institutions import petitions
 from mandate_sim.institutions import case_law
+from mandate_sim.institutions import archive_loans
+from mandate_sim.institutions import archive_bookings
+from mandate_sim.institutions import civic_rooms
+from mandate_sim.institutions import design_licenses
 from mandate_sim.population import tenancies
 from mandate_sim.economy import crop_mutuals
+from mandate_sim.economy import goods_shipments
+from mandate_sim.economy import project_labor
+from mandate_sim.economy import ordinary_goods
+from mandate_sim.economy import standards
+from mandate_sim.economy import construction_phases
+from mandate_sim.economy import object_custody
+from mandate_sim.economy import craft_comparisons
+from mandate_sim.economy import household_credit
 from mandate_sim.world import provenance
+from mandate_sim.world import causal_effects
 from mandate_sim.institutions import federations
 from mandate_sim.institutions import elections
 from mandate_sim.economy import roads
@@ -95,6 +136,7 @@ from mandate_sim.economy import markets
 from mandate_sim.tools import audit
 from mandate_sim.tools import reports
 from mandate_sim.tools import checkpoints
+from mandate_sim.tools import history_archive
 from mandate_sim.cultivation import pilgrimages
 from mandate_sim.tools import annals
 from mandate_sim.tools import benchmark
@@ -171,6 +213,7 @@ from mandate_sim.institutions import lectures
 from mandate_sim.society import beliefs
 from mandate_sim.cultivation import foundations, inner_life, composites, obligations, imprints, continuity
 from mandate_sim.cultivation import knowledge_provenance
+from mandate_sim.cultivation import architecture_research
 from mandate_sim.institutions import archive_couriers
 from mandate_sim.institutions import research_partnerships
 
@@ -195,7 +238,8 @@ DOMAINS.register(
 DOMAINS.register(
     actions={'produce service': production.resolve, 'give lecture': lectures.resolve,
              'renew anchor': continuity.renew},
-    events={'field_change': fields.notify},
+    events={'field_change': fields.notify,'dependency_changed': dependencies.notify,
+            'facility_closed': facility_history.notify},
     queries=(
         Query('anchors', 'PERSON', continuity.inspect),
         Query('gift-expression', 'PERSON', gift_expression.inspect),
@@ -215,7 +259,51 @@ DOMAINS.register(
         Query('case-law', 'SETTLEMENT', case_law.inspect),
         Query('tenancies', 'SETTLEMENT', tenancies.inspect),
         Query('crop-mutual', 'SETTLEMENT', crop_mutuals.inspect),
+        Query('goods-shipments', 'SETTLEMENT', goods_shipments.inspect),
+        Query('project-payroll', 'PROJECT', project_labor.inspect),
+        Query('folio-loans', 'PERSON', archive_loans.inspect),
+        Query('archive-bookings', 'LIBRARY', archive_bookings.inspect),
+        Query('school-applications', 'SCHOOL', school_access.inspect),
+        Query('ordinary-goods', 'SETTLEMENT', ordinary_goods.inspect),
+        Query('civic-rooms', 'SETTLEMENT', civic_rooms.inspect),
+        Query('craft-standards', 'SETTLEMENT', standards.inspect),
+        Query('construction-phases', 'PROJECT', construction_phases.inspect),
+        Query('hospitality', 'PERSON', hospitality.inspect),
+        Query('design-licenses', 'DESIGN', design_licenses.inspect),
+        Query('production-authorization', 'WORK', design_licenses.inspect_work, False),
+        Query('object-custody', 'OBJECT', object_custody.inspect),
+        Query('craft-comparisons', 'DESIGN', craft_comparisons.inspect),
+        Query('household-credit', 'HOUSEHOLD', household_credit.inspect),
+        Query('facility-operations', 'SETTLEMENT', facility_operations.inspect),
+        Query('waystation-stays', 'SETTLEMENT', waystation_services.inspect),
+        Query('appropriations', 'SETTLEMENT', appropriations.inspect),
+        Query('warranties', 'OBJECT', warranties.inspect),
+        Query('foundation-designs', 'PERSON', architecture_research.inspect),
+        Query('colloquia', 'PROJECT', colloquia.inspect),
+        Query('craft-lessons', 'PERSON', craft_lessons.inspect),
+        Query('craft-reconstruction', 'DESIGN', craft_rediscovery.inspect),
+        Query('school-tutoring', 'SCHOOL', school_tutoring.inspect),
+        Query('civic-repair-work', 'SETTLEMENT', civic_maintenance_work.inspect),
+        Query('household-repairs', 'HOUSEHOLD', household_repairs.inspect),
+        Query('facility-history', 'SETTLEMENT', facility_history.inspect),
+        Query('depot-capacity', 'SETTLEMENT', depot_capacity.inspect),
+        Query('person-metrics', 'PERSON', lambda db, identity: metrics.inspect(db,'person',identity), False),
+        Query('organization-metrics', 'ORGANIZATION', lambda db, identity: metrics.inspect(db,'organization',identity), False),
+        Query('technique-metrics', 'TECHNIQUE', lambda db, identity: metrics.inspect(db,'technique',identity), False),
+        Query('world-identity', '', world_identity.inspect, False, True),
+        Query('advisor-budget', '', advisor_budget.inspect, False, True),
+        Query('advisor-queue', '', advisor_queue.inspect, False, True),
+        Query('family-gatherings', 'PERSON', family_gatherings.inspect),
+        Query('personal-records', 'PERSON', records_view.person),
+        Query('perspective', 'PERSON', theory_mind.inspect),
+        Query('institution-records', 'ORGANIZATION', records_view.organization),
+        Query('event-archives', 'EVENT', history_archive.inspect),
+        Query('personal-names', 'PERSON', personal_names.inspect),
+        Query('civic-queue', 'SETTLEMENT', civic_queue.inspect),
+        Query('household-civic-order', 'PROJECT', household_civic_orders.inspect, False),
+        Query('dependency-notices', 'ENTITY', dependencies.inspect),
         Query('event-links', 'EVENT', provenance.inspect),
+        Query('cultural-works', 'SETTLEMENT', creative_works.inspect),
         Query('decision-advice', 'PERSON', decision_broker.inspect),
         Query('karma', 'PERSON', continuity.relations),
         Query('beliefs', 'PERSON', beliefs.inspect),
@@ -246,6 +334,15 @@ WORK_ACTIONS = DOMAINS.actions
 WORK_ACTIONS['study imprint'] = imprints.resolve
 WORK_ACTIONS.update({'combine arts': composites.resolve, 'codify art': composites.codify})
 WORK_ACTIONS.update({'reflection': inner_life.resolve, 'desperate cultivation': inner_life.resolve})
+WORK_ACTIONS.update({'research foundation': architecture_research.resolve,
+                     'adopt architecture': architecture_research.adopt,
+                     'teach architecture': architecture_research.teach,
+                     'discuss curriculum': colloquia.resolve,
+                     'demonstrate craft': craft_lessons.resolve,
+                     'reconstruct craft': craft_rediscovery.resolve,
+                     'tutor pupil': school_tutoring.resolve,
+                     'repair civic building': civic_maintenance_work.resolve,
+                     'repair household object': household_repairs.resolve})
 for activity in foundations.PRACTICES:
     work_contracts.register(activity,'inner practice',realm=int,design=str,progress=int)
 work_contracts.register('combine arts','inner practice',signature=str,benefit=int)
@@ -256,6 +353,15 @@ for activity in ('reflection','desperate cultivation'):
     work_contracts.register(activity,'inner practice',episode=int,realm=int)
 work_contracts.register('produce service','public workshop',design=int,revision=int)
 work_contracts.register('give lecture','instruction',course=int,method=int)
+work_contracts.register('research foundation','inner practice',parent=str)
+work_contracts.register('adopt architecture','inner practice',previous=str,target=str)
+work_contracts.register('teach architecture','instruction',name=str,student=int)
+work_contracts.register('discuss curriculum','instruction',project=int,peer=int)
+work_contracts.register('demonstrate craft','instruction',student=int,source=int,target=str)
+work_contracts.register('reconstruct craft','instruction',parent=int,first=int,second=int)
+work_contracts.register('tutor pupil','instruction',school=int,pupil=int,enrollment=int)
+work_contracts.register('repair civic building','public workshop',facility=int)
+work_contracts.register('repair household object','public workshop',object=int,household=int)
 import shlex
 from pathlib import Path
 
@@ -285,7 +391,52 @@ FEATURE_SCHEMAS = {
     'local_case_law': (case_law.SCHEMA,),
     'public_housing_leases': (tenancies.SCHEMA,),
     'crop_loss_mutuals': (crop_mutuals.SCHEMA,),
+    'manufactured_goods_freight': (goods_shipments.SCHEMA,),
+    'civic_project_payroll': (project_labor.SCHEMA,),
+    'archive_folio_loans': (archive_loans.SCHEMA,),
+    'archive_service_bookings': (archive_bookings.SCHEMA,),
+    'school_access_records': (school_access.SCHEMA,),
+    'school_curriculum_versions': (school_curricula.SCHEMA,),
+    'civic_facility_operations': (facility_operations.SCHEMA,),
+    'waystation_lodging': (waystation_services.SCHEMA,),
+    'dependency_notifications': (dependencies.SCHEMA,),
+    'foundation_support_links': (foundations.SUPPORT_SCHEMA,),
+    'foundation_design_research': (architecture_research.SCHEMA,),
+    'documentary_colloquia': (colloquia.SCHEMA,),
+    'ordinary_craft_lessons': (craft_lessons.SCHEMA,),
+    'ordinary_craft_rediscovery': (craft_rediscovery.SCHEMA,),
+    'scheduled_school_tutoring': (school_tutoring.SCHEMA,),
+    'scheduled_civic_repairs': (civic_maintenance_work.SCHEMA,),
+    'scheduled_household_repairs': (household_repairs.SCHEMA,),
+    'foundation_choice_evidence': (foundations.CHOICE_SCHEMA,),
+    'civic_facility_history': (facility_history.SCHEMA,),
+    'world_namespace': (world_identity.SCHEMA,),
+    'world_fork_history': (world_identity.FORK_SCHEMA,),
+    'family_gatherings': (family_gatherings.SCHEMA,),
+    'depot_capacity_settlements': (depot_capacity.SCHEMA,),
+    'history_archive_exports': (history_archive.SCHEMA,),
+    'festival_content_packs': (festival_packs.SCHEMA,),
+    'subjective_social_predictions': (theory_mind.SCHEMA,),
+    'advisor_request_budget': (advisor_budget.SCHEMA,),
+    'advisor_request_queue': (advisor_queue.SCHEMA,),
+    'registered_personal_names': (personal_names.SCHEMA,),
+    'civic_hall_queue': (civic_queue.SCHEMA,),
+    'household_civic_supply': (household_civic_orders.SCHEMA,),
+    'civic_appropriations': (appropriations.SCHEMA,),
+    'ordinary_goods_warranties': (warranties.SCHEMA,),
+    'ordinary_craft_objects': (ordinary_goods.SCHEMA,),
+    'civic_room_services': (civic_rooms.SCHEMA,),
+    'craft_standard_certification': (standards.SCHEMA,),
+    'civic_construction_phases': (construction_phases.SCHEMA,),
+    'entity_causal_heads': (causal_effects.SCHEMA,),
+    'household_hospitality': (hospitality.SCHEMA,),
+    'guild_design_licenses': (design_licenses.SCHEMA,),
+    'production_license_snapshots': (design_licenses.AUTHORIZATION_SCHEMA,),
+    'ordinary_object_custody': (object_custody.SCHEMA,),
+    'independent_craft_comparisons': (craft_comparisons.SCHEMA,),
+    'municipal_household_credit': (household_credit.SCHEMA,),
     'world_event_provenance': (provenance.SCHEMA,),
+    'authored_cultural_works': (creative_works.SCHEMA,),
     'regional_systems': (governance.SCHEMA,frontier.SCHEMA,herbalism.SCHEMA,alchemy.SCHEMA,
                          expeditions.SCHEMA,community.SCHEMA,caravans.SCHEMA,observer.SCHEMA,climate.SCHEMA),
     'institutional_systems': (sects.SCHEMA,clans.SCHEMA,bloodlines.SCHEMA,paths.SCHEMA,
@@ -440,6 +591,21 @@ FEATURE_SCHEMAS = {
     'composite_arts': (composites.SCHEMA,),
 }
 
+# Install incremental schemas after the domain tables they reference.
+for feature in (
+    'world_event_provenance','entity_causal_heads','resident_petitions','local_case_law',
+    'public_housing_leases','crop_loss_mutuals','manufactured_goods_freight','civic_project_payroll',
+    'archive_folio_loans','archive_service_bookings','school_access_records','school_curriculum_versions',
+    'ordinary_craft_objects','civic_room_services','craft_standard_certification','civic_construction_phases',
+    'household_hospitality','guild_design_licenses','ordinary_object_custody','independent_craft_comparisons',
+    'municipal_household_credit','civic_facility_operations','waystation_lodging','dependency_notifications',
+    'foundation_support_links','foundation_design_research','documentary_colloquia','civic_appropriations',
+    'ordinary_goods_warranties','authored_cultural_works','registered_personal_names','civic_hall_queue',
+    'production_license_snapshots','household_civic_supply','ordinary_craft_lessons','civic_facility_history',
+    'ordinary_craft_rediscovery','scheduled_school_tutoring','scheduled_civic_repairs',
+):
+    FEATURE_SCHEMAS[feature] = FEATURE_SCHEMAS.pop(feature)
+
 class World:
     def __init__(self, filename):
         self.db = sqlite3.connect(filename)
@@ -479,6 +645,8 @@ class World:
                     self.db.execute('UPDATE process_designs SET equipment=? WHERE process=?',
                                     (recipe.equipment,recipe.product))
             if 'expanded_craft_catalog' in features:
+                production.install(self.db,self.year)
+            if 'ordinary_craft_objects' in features:
                 production.install(self.db,self.year)
             if 'habitat_pollution_history' in features:
                 self.db.execute('''ALTER TABLE habitat_conditions ADD COLUMN pollution INTEGER NOT NULL
@@ -600,6 +768,10 @@ class World:
                 scheduler.backfill_natural_deaths(self.db,int(self.meta('day_tick')))
             if 'recurring_event_scheduler' in features:
                 scheduler.install_recurring(self.db)
+            if 'world_namespace' in features:
+                world_identity.install(self.db)
+            if 'world_fork_history' in features:
+                world_identity.install_forks(self.db)
             self.db.executemany('INSERT INTO meta VALUES(?,\'1\')',((key,) for key in features))
             self.db.execute("UPDATE meta SET value='4' WHERE key='version'")
     def pending_features(self):
@@ -653,6 +825,7 @@ class World:
             return
         if db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL',(deadline_year,person_id)).rowcount:
             db.execute("INSERT INTO events(year,kind,person,detail) VALUES(?,'death',?,'natural lifespan')",(deadline_year,person_id))
+            dependencies.publish(db,'person',person_id,event.due_tick,'worker died')
     def scheduler_stats(self):
         counts=scheduler.summary(self.db)
         print(f'World clock: year {self.year:,} | absolute day tick {self.day_tick:,}')
@@ -685,6 +858,8 @@ class World:
               f'{processed:,} events processed | {failed:,} failed')
 
     def step(self,meter=None):
+        if not self.db.in_transaction:
+            advisor_queue.process(self.db,decision_broker.provider(),limit=1)
         y=self.year+1
         # Integer pseudo-random hashes are stable by entity, seed, and year.
         salt=(int(self.meta('seed'))%1000003+y*7919)%1000003
@@ -726,6 +901,8 @@ class World:
             workshop_procurement.request(self.db,y)
             formations.wear_and_maintain(self.db,y)
             grain_contracts.advance(self.db,y)
+            appropriations.allocate(self.db,y)
+            facility_operations.operate(self.db,y)
             civilization.food_cycle(self.db,y,salt)
             grain_banks.step(self.db,y)
             grain_contracts.commission(self.db,y)
@@ -812,6 +989,7 @@ class World:
             household_markets.use(self.db,y)
             education.progress(self.db,y)
             schools.step(self,y)
+            school_tutoring.plan(self.db,y)
             benchmark.mark(meter,'schools')
             education.recruit(self.db,y,salt)
             training_grants.step(self.db,y)
@@ -850,10 +1028,14 @@ class World:
             tenancies.step(self.db,y)
             crop_mutuals.step(self.db,y)
             projects.step(self.db,y)
+            civic_maintenance_work.plan(self.db,y)
+            ordinary_goods.step(self.db,y)
+            household_repairs.plan(self.db,y)
             hazard_planning.step(self.db,y)
             civil_protection.build(self.db,y)
             finance.step(self.db,y)
             festivals.step(self,y)
+            creative_works.compose(self.db,y)
             federations.step(self.db,y)
             league_accords.step(self,y)
             blocs.step(self,y)
@@ -862,6 +1044,7 @@ class World:
             guild_tools.stock(self.db,y)
             workshop_upgrades.step(self.db,y)
             household_trades.step(self.db,y)
+            household_civic_orders.step(self.db,y)
             household_markets.step(self.db,y)
             heirlooms.step(self.db,y)
             trade_fairs.step(self.db,y)
@@ -877,6 +1060,8 @@ class World:
             ferries.commission(self.db,y)
             benchmark.mark(meter,'institutions and plans')
             society.step(self,y)
+            hospitality.step(self.db,y)
+            family_gatherings.step(self.db,y)
             oaths.step(self.db,y)
             community.step(self.db,y)
             petitions.step(self.db,y)
@@ -884,6 +1069,7 @@ class World:
             beliefs.publish_deaths(self.db,y)
             news.step(self,y)
             biographies.step(self.db,y)
+            personal_names.step(self.db,y,int(self.meta('seed')))
             local_chronicles.step(self.db,y)
             archaeology.step(self.db,y)
             soul_echoes.step(self,y)
@@ -899,6 +1085,7 @@ class World:
             lectures.reconcile(self.db,y)
             research.review(self.db,y)
             research.found_projects(self.db,y)
+            craft_comparisons.step(self.db,y)
             research.found_learning_projects(self.db,y)
             research.found_craft_experiments(self.db,y)
             research.found_clinical_studies(self.db,y)
@@ -907,14 +1094,21 @@ class World:
             research.found_forecast_research(self.db,y)
             research.found_fauna_ecology_studies(self.db,y)
             research_partnerships.step(self.db,y)
+            colloquia.plan(self.db,y)
             production.reconcile(self.db,y)
+            standards.step(self.db,y,int(self.meta('seed')))
             services.allocate(self,y)
             production.research(self.db,y)
             production.teach(self.db,y)
+            craft_lessons.plan(self.db,y)
+            craft_rediscovery.plan(self.db,y)
+            design_licenses.step(self.db,y)
             cosmic_cycles.step(self.db,y,int(self.meta('seed')))
             fields.settle(self.db,y)
             inner_life.plan(self,y)
             continuity.plan(self.db,y)
+            architecture_research.plan(self.db,y)
+            architecture_research.plan_adoptions(self.db,y)
             foundations.plan(self,y)
             imprints.plan(self,y)
             composites.plan(self,y)
@@ -1079,6 +1273,7 @@ class World:
             print(f'{col[0]:15} {v if v is not None else "unknown / none"}')
         age=(r[4] if r[4] is not None else self.year)-r[3]
         print('Age:',age)
+        personal_names.inspect(self.db,pid)
         economy.inspect_person(self.db,pid,age)
         households.inspect_person(self.db,pid)
         health.inspect_person(self.db,pid)
@@ -1192,6 +1387,8 @@ EXPLORATION_COMMANDS = (
     'elections SETTLEMENT_ID\n'
     'roads SETTLEMENT_ID | guilds SETTLEMENT_ID | market SETTLEMENT_ID\n'
     'audit [full] | export [DATASET PATH [FROM_YEAR] [TO_YEAR]] | backup PATH | compare PATH\n'
+    'archive-export PATH FIRST_YEAR LAST_YEAR | archive-read PATH [EVENT] | event-archives EVENT\n'
+    'festival-packs | festival-pack PATH | festival-enable KEY 0|1\n'
     'journeys [PERSON_ID]\n'
     'annals [TEXT] [--town ID] [--topic DOMAIN/ID] [--kind KIND] | annals-index [BATCHES]\n'
     'profile [YEARS] | welfare SETTLEMENT_ID\n'
@@ -1388,6 +1585,19 @@ def interactive(w):
             elif cmd=='audit': audit.inspect(w,parts[1:])
             elif cmd=='export': reports.command(w,parts[1:])
             elif cmd=='backup': checkpoints.backup(w,parts[1])
+            elif cmd=='festival-packs': festival_packs.inspect(w.db)
+            elif cmd=='festival-pack':
+                if len(parts)!=2: raise ValueError('Use festival-pack PATH.')
+                festival_packs.load(w,parts[1])
+            elif cmd=='festival-enable':
+                if len(parts)!=3: raise ValueError('Use festival-enable KEY 0|1.')
+                festival_packs.toggle(w,parts[1],int(parts[2]))
+            elif cmd=='archive-export':
+                if len(parts)!=4: raise ValueError('Use archive-export PATH FIRST_YEAR LAST_YEAR.')
+                history_archive.export(w,parts[1],int(parts[2]),int(parts[3]))
+            elif cmd=='archive-read':
+                if len(parts) not in (2,3): raise ValueError('Use archive-read PATH [EVENT].')
+                history_archive.inspect_file(parts[1],int(parts[2]) if len(parts)==3 else None)
             elif cmd=='compare': checkpoints.compare(w,parts[1])
             elif cmd=='journeys': pilgrimages.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
             elif cmd=='annals': annals.command(w,parts[1:])

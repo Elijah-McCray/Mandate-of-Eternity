@@ -41,6 +41,15 @@ SETTINGS={
     'frontier-enabled':Setting(1,0,1,'whether surveyed sites may become settlements'),
     'social-cohort-years':Setting(20,5,120,'interval between routine adult social evaluations'),
     'planning-slots':Setting(20,0,120,'number of concurrent personal plans selected per settlement'),
+    'foundation-research':Setting(1,0,1,'allow new foundation studies, lessons and adoptions'),
+    'documentary-colloquia':Setting(1,0,1,'allow new funded curriculum discussions'),
+    'municipal-credit':Setting(1,0,1,'allow new municipal household advances'),
+    'household-civic-supply':Setting(1,0,1,'allow new civic purchases from household joineries'),
+    'craft-mentoring':Setting(1,0,1,'allow new lessons from documented ordinary craft work'),
+    'school-tutoring':Setting(1,0,1,'allow new short scheduled school tutoring sessions'),
+    'scheduled-civic-repairs':Setting(1,0,1,'allow scheduled preventive civic building repairs'),
+    'advisor-year-budget':Setting(20,0,500,'maximum new local advisor requests per world year'),
+    'household-repairs':Setting(1,0,1,'allow new paid household object repairs'),
 }
 
 

@@ -238,6 +238,8 @@ def finish(db, order, tick, outcome, *, dispatched=False):
         scheduler.cancel(db, order.wake)
     reservations.release(db,order.actor,order.slot,'work',order.id,tick,outcome.reason)
     settle(db, order.id, tick, outcome.spend_percent)
+    from mandate_sim.runtime import work_settlement
+    work_settlement.close(db,order,tick,outcome.status)
     db.execute('INSERT INTO work_transitions VALUES(?,?,?,?,?)',
                (order.id, order.version+1, tick, outcome.status, outcome.reason))
     record(db, tick // scheduler.DAYS_PER_YEAR, 'work_'+outcome.status, order.actor,

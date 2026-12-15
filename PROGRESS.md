@@ -1,0 +1,178 @@
+# Mandate of Eternity progress
+
+See [IMPLEMENTATION_REQUIREMENTS.md](IMPLEMENTATION_REQUIREMENTS.md) for the source-line reconciliation index. Individual units still require evidence and may need further decomposition.
+
+Master specification is the Expanded(1)(3) Library document. Existing source and IMPLEMENTATION_CHECKLIST.md provide implementation notes. A checked item requires its complete source contract to be reconciled. Verification and player-facing work remain deferred as specified.
+
+- [ ] 001 Goal and modes
+- [ ] 002 Canonical conventions and initial configuration
+- [ ] 003 Module boundaries and runtime ownership
+- [ ] 004 Event-driven time and deterministic execution
+- [ ] 005 Authoritative state and database contract
+- [ ] 006 Transaction and integrity contracts
+- [ ] 007 Historical archive and lifecycle storage
+- [ ] 008 World generation and exploration
+- [ ] 009 Population and genealogy
+- [ ] 010 Household, health and ordinary life
+- [ ] 011 The world has hidden but consistent spiritual laws
+- [ ] 012 Spiritual anatomy and attribute contract
+- [ ] 013 Realms, paths, lifespans and breakthrough outcomes
+- [ ] 014 Roots, gifts, bloodlines, Dao and supernatural specialties
+- [ ] 015 Technique representation: an executable fictional design, not a name
+- [ ] 016 Research, experimentation, invention and evolution
+- [ ] 017 Deferred worked acceptance scenario: a real 5,000-year intellectual lineage
+- [ ] 018 Fictional combat and technique interactions
+- [ ] 019 Cosmology, fate, karma, soul and ascension
+- [ ] 020 Material properties, renewable and finite resources
+- [ ] 021 Shared profession and crafting engine
+- [ ] 022 Artifact lifecycle and supernatural infrastructure
+- [ ] 023 Spiritual ecology, species, beasts and environmental change
+- [ ] 024 Ruins, secret domains and archaeology
+- [ ] 025 Organizations, clans and mega-sects
+- [ ] 026 Political geography, mortal states and immortal relations
+- [ ] 027 Economy, markets, currencies and logistics
+- [ ] 028 Culture, law, religion, language and ordinary technology
+- [ ] 029 Persistent mind and local cognition
+- [ ] 030 Shared LLM service, scheduling and replay
+- [ ] 031 CLI and query contract
+- [ ] 032 Metrics, counters and definitions of quality
+- [ ] 033 Configuration, modding, setup and usability
+- [ ] 034 Foundation packages — implementation-only now
+- [ ] 035 Full implementation dependency backlog
+- [ ] 036 Deferred acceptance and regression matrix — do not execute in writing sprint (deferred by specification)
+- [ ] 037 Coverage index — all seventy previously identified project areas
+- [ ] 038 Coding agent handoff — superseded by section 65
+- [ ] 039 Final design decisions and remaining uncertainties
+- [ ] 040 Unified cultivation state, advancement and progression contracts
+- [ ] 041 Root, talent, physique and development genetics
+- [ ] 042 Anatomy as a configurable construction system
+- [ ] 043 Spiritual energies, fields, resonance and transformations
+- [ ] 044 Realm mechanics: conventional progression plus genuine alternatives
+- [ ] 045 Bottlenecks, quality and breakthrough pipeline
+- [ ] 046 Spiritual experience, mind, learning and mastery
+- [ ] 047 Open-ended technique invention, manuscript engineering and research
+- [ ] 048 Seclusion, schedules, spiritual conditions and immortality
+- [ ] 049 Special gifts, curses, bloodlines and unusual cultivation
+- [ ] 050 Inner worlds, domains, Heavenly Dao and spiritual frontiers
+- [ ] 051 Spiritual encounters and nonviolent utility
+- [ ] 052 Geography, procedural generation, climate and travel
+- [ ] 053 Household, life cycle, education and mortal opportunities
+- [ ] 054 Spiritual ecology, beasts and living resources
+- [ ] 055 Materials, grades, production, alchemy and medicine
+- [ ] 056 Artifact engineering, formations, talismans and spiritual infrastructure
+- [ ] 057 Exploration, hidden realms, inheritance sites and opportunities
+- [ ] 058 Economic foundations and specialization
+- [ ] 059 Clans, sects, academies, guilds and organizations
+- [ ] 060 Government, territories, law, diplomacy and culture
+- [ ] 061 Individual decision-making across all systems
+- [ ] 062 Observer CLI is the first actual user experience
+- [ ] 063 Deferred player-facing design — preserve, do not implement in this writing sprint (deferred by specification)
+- [ ] 064 Additional content packs and novel-derived design prompts
+- [ ] 065 Implementation-first sprint instructions — highest authority for the next coding session
+- [ ] 066 Civilization-wide discovery of cultivation and unknown realms
+- [ ] 067 Cultivation quality, hidden levels, degradation and specialized progression
+- [ ] 068 Martial arts curricula, personal styles and intellectual genealogy
+- [ ] 069 Research institutions, experimental quality and transmission economics
+- [ ] 070 Long-term spiritual eras, rare phenomena and world equilibrium
+- [ ] 071 Ancient immortals, long seclusion and spiritual identity continuity
+- [ ] 072 Supernatural support systems and collective practice
+- [ ] 073 Household budgets, daily routines and personal life
+- [ ] 074 Social ties, values, personal development and cognitive contract refinements
+- [ ] 075 Institutional traditions, founder legacies and internal administration
+- [ ] 076 Political geography, law, public works and civic life
+- [ ] 077 Economic edge cases, services and property
+- [ ] 078 Ordinary technology, art, language, cultural change and historical memory
+- [ ] 079 Geography, ecology, exploration and opportunity details
+- [ ] 080 Items, professions, spatial custody and preservation details
+- [ ] 081 Observer data contract and the full inspection backlog
+- [ ] 082 Individual and institutional counters, classifications and query semantics
+- [ ] 083 Scheduling, deterministic execution, identity and storage refinements
+- [ ] 084 Fine-grained edge-case acceptance register — preserve for later verification (deferred by specification)
+- [ ] 085 Consolidated coverage and coding-agent reconciliation
+- [ ] 086 Foundation architecture, perfection, debt and consolidation
+- [ ] 087 Composite arts, curriculum ecosystems and skill expression
+- [ ] 088 Identity continuity, mortal anchors and ancient lives
+- [ ] 089 Environmental knowledge, tribulation byproducts and rare opportunity convergence
+- [ ] 090 Spiritual ecology, depletion, pollution and long-cycle recovery
+- [ ] 091 Karma, heavenly recognition, ascension and information limits
+- [ ] 092 Spiritual residues, recovery, and unorthodox traditions
+- [ ] 093 Teaching gatherings, collective insight and scholarly institutions
+- [ ] 094 Shared profession contract and progression
+- [ ] 095 Alchemy: fictional material science, medicine products and recipe lineages
+- [ ] 096 Talisman engineering and symbolic inscription science
+- [ ] 097 Formations as supernatural civil engineering
+- [ ] 098 Artifact refinement, material engineering and living treasures
+- [ ] 099 Spiritual agriculture, botany, husbandry and resource stewardship
+- [ ] 100 Beast husbandry, symbiosis and nonhuman cultivation professions
+- [ ] 101 Spiritual medicine, condition research and care institutions
+- [ ] 102 Inscription, languages, translation, calligraphy and scripture engineering
+- [ ] 103 Divination, geomancy, astronomy and fictional instruments
+- [ ] 104 Puppets, constructs, automation and artificial spiritual life
+- [ ] 105 Spiritual cuisine, beverages, textile arts, music and other ordinary professions
+- [ ] 106 Spatial engineering, architecture, logistics and service infrastructure
+- [ ] 107 Cross-profession invention, standards and production networks
+- [ ] 108 Everyday objects, social rituals and small opportunities
+- [ ] 109 Cross-system causal chains and failure propagation
+- [ ] 110 Additional future acceptance register and operational limits (deferred by specification)
+- [ ] 111 Coding-agent integration and autonomous expansion authority
+
+## Current batches
+
+- [x] Wire archive service capacity and bookings into reading and loans.
+- [x] Add school applications, attendance and funded meals for present pupils.
+- [x] Add ordinary craft outputs and durable school, civic and household purchases.
+- [x] Add civic hall bookings for hearings, petitions and festivals.
+- [x] Add local craft standards, lot inspection and input certification citations.
+- [x] Add civic construction phases, material custody and abandoned-site salvage.
+- [x] Link shipment transitions to documented causes.
+- [x] Add funded household hospitality and relationship effects.
+- [x] Add voluntary guild design rights, recognition and license payments.
+- [x] Add durable-object custody, succession, relocation and reuse.
+- [x] Add documentary craft comparisons and research evidence.
+- [x] Add municipal household advances and repayment.
+- [x] Add versioned school curricula, pupil assignments and transfer credit continuity.
+- [x] Add funded civic hall and trade-school operations and caretaker capacity.
+- [x] Add versioned work dependency notifications for retired curricula and relocated or deceased workers.
+- [x] Add staffed waystation lodging paid from study-journey funds.
+- [x] Add municipal service appropriations and refunds.
+- [x] Release production and lecture escrow when work closes.
+- [x] Add funded ordinary-goods warranties and repair claims.
+- [x] Add additional foundation families and persistent external support links.
+- [x] Add versioned foundation research, local transmission and adoption work.
+- [x] Add funded documentary colloquia with independent teaching evidence.
+- [x] Register courtesy names and titles against documented events and include them in person searches.
+- [x] Fund staffed granaries and connect operations to food storage.
+- [x] Add persistent civic hall queues with dated priority and service outcomes.
+- [x] Snapshot production design authorization at commission time.
+- [x] Schedule foundation-design lessons with reserved student and teacher time.
+- [x] Connect household joineries to funded civic construction orders and installations.
+- [x] Schedule cross-discipline ordinary craft lessons from completed work with reserved participant time.
+- [x] Propagate relocation and death notices to work involving secondary reserved participants.
+- [x] Record civic facility condition changes and unavailable services with causal links.
+- [x] Add defined read-only person, organization and technique counters with distinct ancestry semantics.
+- [x] Record world namespaces and fork ancestry, and guard save copies against insufficient disk space.
+- [x] Add funded local family reunions with recorded kinship, optional heirlooms and relationship effects.
+- [x] Settle depot overflow when temporary storage capacity expires, recording returns and losses.
+- [x] Expose separate personal knowledge and institutional custody views.
+- [x] Add non-destructive checksummed historical exports and event archive references.
+- [x] Add validated, persistent civic festival content packs and activation controls.
+- [x] Schedule approximate rediscovery of lost ordinary craft designs from surviving school objects.
+- [x] Schedule short school tutoring sessions with pupil reservations and actual learning gains.
+- [x] Release secondary teaching reservations at the exact work closure tick.
+- [x] Schedule preventive civic repairs with tool and coin escrow, partial settlement and causal condition records.
+- [x] Interrupt facility-specific repair work through scheduled closure notifications.
+- [x] Publish civic closures as source-linked local notices for courier transmission.
+- [x] Retain fork ancestry across successive world copies.
+- [x] Add observer-limited social predictions with per-target error correction and recorded outcomes.
+- [x] Record initial foundation alternatives, eligibility, costs and selected design.
+- [x] Budget optional advisor requests by world year and persist provider outcomes.
+- [x] Schedule paid household object repairs with material custody and refund on interruption.
+- [ ] Extend timed work beyond ordinary craft, civic maintenance and school tutoring. Annual phases still own many activities.
+- [ ] Expand content-pack support beyond civic festivals.
+- [ ] Reconcile remaining facility service types, booking policies and access contracts.
+- [ ] Extend archive retrieval across live and exported records. Exports currently retain live records.
+- [ ] Reconcile the remaining shared profession and inventory contracts across domains.
+- [ ] Extend scoped causal notifications beyond person, curriculum and civic facility closures.
+- [ ] Reconcile remaining facility types, access and service contracts.
+- [ ] Continue remaining shared contracts and domain integration.
+

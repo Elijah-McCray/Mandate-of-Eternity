@@ -28,6 +28,8 @@ def request(db, year):
         WHERE p.state='building' AND p.due>=?+2 AND s.shortage=0
           AND w.craft='carpentry' AND w.closed IS NULL AND g.closed IS NULL AND g.profession='artisan'
           AND NOT EXISTS (SELECT 1 FROM civic_fitting_orders q WHERE q.project=p.id)
+          AND NOT EXISTS (SELECT 1 FROM household_civic_orders q WHERE q.project=p.id
+              AND (q.closed IS NULL OR q.result='delivered'))
           AND EXISTS (SELECT 1 FROM workshop_orders o WHERE o.shop=w.id
               AND o.product='fittings' AND o.year BETWEEN ?-2 AND ?)
         ORDER BY p.id''',(year,year,year,year)).fetchall()

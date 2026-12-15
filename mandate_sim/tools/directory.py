@@ -74,8 +74,9 @@ def people(db, year, args):
     if filters.ill:
         where.append('EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)')
     if filters.name:
-        where.append('instr(lower(p.name),lower(?))>0')
-        values.append(' '.join(filters.name))
+        where.append('''(instr(lower(p.name),lower(?))>0 OR EXISTS(SELECT 1 FROM personal_names n
+            WHERE n.person=p.id AND instr(lower(n.name),lower(?))>0))''')
+        values.extend((' '.join(filters.name),' '.join(filters.name)))
     tail=' WHERE '+' AND '.join(where) if where else ''
     mastery_select='NULL'
     select_values=[]

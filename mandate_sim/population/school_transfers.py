@@ -51,10 +51,12 @@ def close_ineligible(db, year):
 
 
 def candidates(db, year):
-    return db.execute('''SELECT q.person,q.prior_started,q.remaining,e.learning,old.curriculum,
+    return db.execute('''SELECT q.person,q.prior_started,q.remaining,e.learning,coalesce(v.focus,old.curriculum),
         dest.id,dest.curriculum,s.population,coalesce(f.condition,0)
         FROM school_transfers q JOIN school_enrollment e
           ON e.person=q.person AND e.started=q.prior_started
+        LEFT JOIN pupil_curricula pc ON pc.person=e.person AND pc.enrollment=e.started
+        LEFT JOIN school_curricula v ON v.id=pc.curriculum
         JOIN schools old ON old.id=e.school JOIN people p ON p.id=q.person
         JOIN schools dest ON dest.settlement=p.home AND dest.closed IS NULL
         JOIN settlements s ON s.id=p.home

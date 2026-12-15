@@ -120,6 +120,7 @@ def circulation(db, year):
                 f.source_manuscript,f.parent_folio FROM folios f
             JOIN techniques t ON t.id=f.technique
             WHERE f.library=? AND f.expires>=? AND f.condition>=15 AND t.lost_year IS NULL
+              AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.folio=f.id AND l.closed IS NULL)
             ORDER BY f.copied DESC,f.id LIMIT 10''',(identity,year)).fetchall()
         if not stock:
             continue
@@ -139,7 +140,13 @@ def circulation(db, year):
                 if not readable:
                     continue
                 annotation,clarity=scripture.bonus(db,folio,year)
+                from mandate_sim.institutions import archive_bookings
+                booking=archive_bookings.request(db,identity,pid,folio,'reading',year,year)
+                if not archive_bookings.admit(db,booking,year):
+                    archive_bookings.close(db,booking,year,'cancelled','no desk available')
+                    continue
                 if learn(db,year,pid,technique,mastery=16+literacy//15+clarity,folio=folio):
+                    archive_bookings.close(db,booking,year,'fulfilled','study completed')
                     if annotation is not None:
                         db.execute('INSERT INTO annotation_readings VALUES(?,?,?,?)',
                                    (annotation,pid,year,clarity))
@@ -156,6 +163,7 @@ def circulation(db, year):
                     db.execute('UPDATE folios SET condition=? WHERE id=?',(condition[folio],folio))
                     record(db,year,'public_folio_read',pid,f'Read folio #{folio} of technique #{technique} in archive #{identity}')
                     break
+                archive_bookings.close(db,booking,year,'cancelled','already known')
 
 
 def arrange(db, year):
@@ -213,6 +221,10 @@ def receive(db, year):
 
 
 def step(db, year):
+    from mandate_sim.institutions import archive_loans, archive_bookings
+
+    archive_loans.return_due(db,year)
+    archive_bookings.sweep(db,year)
     keepers(db,year)
     open_archives(db,year)
     receive(db,year)
@@ -220,6 +232,7 @@ def step(db, year):
     written_languages.prepare(db,year)
     calligraphy.step(db,year)
     scripture.step(db,year)
+    archive_loans.lend(db,year)
     circulation(db,year)
     arrange(db,year)
 

@@ -310,7 +310,8 @@ def operate(world, year):
         rng = rng_for(seed, 'construct service', machine, year)
         success = rng.randrange(100) < max(5,min(98, 45+reliability//2-wear//4-(100-integrity)//3))
         gain = min(100-facility[1], 3+reliability//10) if success else 0
-        db.execute('UPDATE civic_facilities SET condition=condition+? WHERE id=?', (gain, facility[0]))
+        from mandate_sim.economy import facility_history
+        facility_history.change(db,facility[0],year,facility[1]+gain,'construct maintenance')
         db.execute('UPDATE civic_constructs SET wear=min(100,wear+?) WHERE id=?',
                    (7 if success else 14, machine))
         db.execute('INSERT INTO construct_service VALUES(?,?,?,?,?,?)',

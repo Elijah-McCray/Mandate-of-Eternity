@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import goods_shipments
 
 
 SCHEMA = """
@@ -99,6 +100,7 @@ def corridors(db, year):
 
 def exchange(db, year, prices):
     routes=corridors(db,year)
+    incoming=goods_shipments.incoming(db)
     balances=dict(db.execute('SELECT settlement,treasury FROM settlement_economy'))
     for buyer in sorted(routes):
         if (buyer+year)%2:
@@ -108,7 +110,7 @@ def exchange(db, year, prices):
             if key not in prices:
                 continue
             stock,desired,bid=prices[key]
-            if stock>=desired or balances[buyer]<bid*2:
+            if stock+incoming.get(key,0)>=desired or balances[buyer]<bid*2:
                 continue
             offers=[]
             for seller,max_load,toll in routes[buyer]:
@@ -120,14 +122,14 @@ def exchange(db, year, prices):
                     offers.append((asking,toll,-max_load,seller,min(max_load,on_hand-keep)))
             for asking,toll,_,seller,surplus in sorted(offers):
                 price=asking+toll
-                units=min(desired-prices[key][0],surplus,balances[buyer]//price)
+                units=min(desired-prices[key][0]-incoming.get(key,0),surplus,balances[buyer]//price)
                 if units<=0:
                     break
-                move_stock(db,year,buyer,seller,product.name,units,asking,toll)
-                prices[key][0]+=units
+                if not goods_shipments.reserve(db,year,buyer,seller,product.name,units,asking,toll):
+                    continue
+                incoming[key]=incoming.get(key,0)+units
                 prices[(seller,product.name)][0]-=units
                 balances[buyer]-=units*price
-                balances[seller]+=units*price
 
 
 def move_stock(db, year, buyer, seller, product, units, price, toll):
@@ -143,6 +145,7 @@ def move_stock(db, year, buyer, seller, product, units, price, toll):
 
 
 def step(db, year):
+    goods_shipments.advance(db,year)
     quotes=quote(db,year)
     exchange(db,year,quotes)
 

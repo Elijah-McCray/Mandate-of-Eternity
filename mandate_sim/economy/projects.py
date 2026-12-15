@@ -6,6 +6,9 @@ from mandate_sim.economy import civic_fittings, civic_repair_aid, civic_repair_p
 
 from mandate_sim.world.civilization import record
 from mandate_sim.world import provenance
+from mandate_sim.economy import project_labor
+from mandate_sim.economy import construction_phases
+from mandate_sim.economy import facility_history
 
 
 SCHEMA = """
@@ -47,6 +50,7 @@ BLUEPRINTS=(
     Blueprint('Waystation','roads',24,20,43,3),
     Blueprint('Dispensary','clinics',18,19,52,3),
     Blueprint('Trade School','workshops',25,20,62,4),
+    Blueprint('Civic Hall','roads',20,18,45,3),
 )
 
 
@@ -59,6 +63,8 @@ def available(db, sid, building):
 def choose(db, sid, pop, priority):
     for descriptor in sorted(BLUEPRINTS,key=lambda item: item.priority!=priority):
         if descriptor.name=='Trade School' and pop<150:
+            continue
+        if descriptor.name=='Civic Hall' and pop<120:
             continue
         if not available(db,sid,descriptor.name):
             return descriptor
@@ -90,9 +96,10 @@ def sponsor(db, year):
             JOIN petition_implementations i ON i.petition=p.id WHERE p.settlement=? AND p.policy=?
             AND p.response='accepted' AND i.applied=1 AND p.effective_until>?
             ORDER BY p.decided DESC,p.id DESC LIMIT 1''',(sid,project.priority,year)).fetchone()
-        provenance.record_after(db,year,'civic_project_started',pid,
+        event=provenance.record_after(db,year,'civic_project_started',pid,
             f'Began {project.name} project #{identity} in settlement #{sid}',
             ((petition[0],'petition priority'),) if petition else ())
+        db.execute('INSERT INTO construction_events VALUES(?,?,\'started\')',(identity,event))
 
 
 def complete(db, year):
@@ -101,19 +108,25 @@ def complete(db, year):
         coalesce(y.damage,0) FROM civic_projects p JOIN settlements s ON s.id=p.settlement
         LEFT JOIN climate_years y ON y.settlement=s.id AND y.year=?
         WHERE p.state='building' AND p.due<=? ORDER BY p.id''',(year,year)).fetchall():
-        if shortage>pop//8 or damage>=4:
+        progress=db.execute('SELECT progress FROM construction_sites WHERE project=?',(project,)).fetchone()[0]
+        if shortage>pop//8 or damage>=4 or progress<100:
             if year-started<=7:
                 db.execute('UPDATE civic_projects SET due=? WHERE id=?',(year+1,project))
             else:
-                db.execute('''UPDATE settlement_economy SET ore=ore+?,tools=tools+?,treasury=treasury+?
-                    WHERE settlement=?''',(ore//2,tools//2,funds//3,sid))
+                project_labor.close(db,project,sid,funds)
+                construction_phases.abandon(db,project,sid)
+                db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(funds//3,sid))
                 db.execute("UPDATE civic_projects SET state='cancelled',completed=? WHERE id=?",(year,project))
-                record(db,year,'civic_project_cancelled',pid,f'Cancelled {building} project #{project}')
+                construction_phases.record_stage(db,project,year,'civic_project_cancelled',pid,
+                    f'Cancelled {building} project #{project}','abandoned')
             continue
+        project_labor.close(db,project,sid,funds)
+        construction_phases.complete(db,project)
         db.execute('''INSERT INTO civic_facilities(settlement,building,project,opened,condition)
             VALUES(?,?,?,?,100)''',(sid,building,project,year))
         db.execute("UPDATE civic_projects SET state='completed',completed=? WHERE id=?",(year,project))
-        record(db,year,'civic_facility_opened',pid,f'Opened {building} in settlement #{sid}')
+        construction_phases.record_stage(db,project,year,'civic_facility_opened',pid,
+            f'Opened {building} in settlement #{sid}','completed')
 
 
 def maintain(db, year):
@@ -133,16 +146,17 @@ def maintain(db, year):
                 recovered=civic_repair_reserves.repair(db,year,facility,sid,state,item.priority)
                 state+=recovered
                 outcome='reserve' if recovered else 'deferred'
-        db.execute('UPDATE civic_facilities SET condition=?,closed=? WHERE id=?',
-                   (state,None if state else year,facility))
+        facility_history.change(db,facility,year,state,
+            f'weather wear and maintenance: {outcome or "unfunded wear"}')
         if not state:
             outcome='closed'
-            record(db,year,'civic_facility_closed',None,f'{building} #{facility} closed in settlement #{sid}')
         if outcome is not None:
             civic_repair_priority.note(db,year,item,outcome,state)
 
 
 def step(db, year):
+    project_labor.pay(db,year)
+    construction_phases.advance(db,year)
     civic_fittings.settle(db,year)
     complete(db,year)
     maintain(db,year)

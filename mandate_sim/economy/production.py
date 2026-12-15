@@ -8,6 +8,8 @@ from mandate_sim.runtime.registry import page_rows
 from mandate_sim.society.society import rng_for
 from mandate_sim.population import expertise
 from mandate_sim.economy import workshops
+from mandate_sim.economy import standards
+from mandate_sim.institutions import design_licenses
 from mandate_sim.world import fields
 from mandate_sim.world.civilization import record
 from mandate_sim.world.rules import get
@@ -178,6 +180,12 @@ CATALOG = {p.product: p for p in (
     Process('textiles','artisan','ceremonial robe',(('wrap',2),('fiber',2)),44,3,22,2),
     Process('music','artisan','ritual drum',(('wood',2),('wrap',1)),32,3,18),
     Process('music','artisan','resonant flute',(('wood',2),('glyph',1)),46,3,16,2,30,75),
+    Process('carpentry','artisan','wooden stool',(('wood',3),('fittings',1)),24,4,35),
+    Process('carpentry','artisan','writing desk',(('wood',4),('fittings',2)),30,3,40),
+    Process('masonry','artisan','building tile',(('clay',3),('wood',1)),26,6,45),
+    Process('textiles','artisan','woven blanket',(('cloth',2),('fiber',2)),25,4,18),
+    Process('recordkeeping','scribe','account ledger',(('paper',2),('ink',1)),29,4,24),
+    Process('cartography','scribe','regional map',(('paper',2),('ink',1)),34,3,22),
 )}
 
 
@@ -340,7 +348,10 @@ def draw(db, work, site, year, ingredients):
         if name in CATALOG:
             sources = db.execute("""
                 SELECT id,available,quality,expires FROM service_lots WHERE site=? AND product=?
-                AND available>0 AND expires>? ORDER BY expires,quality DESC,id
+                AND available>0 AND expires>? ORDER BY EXISTS(
+                    SELECT 1 FROM lot_certifications c JOIN craft_standards s ON s.id=c.standard
+                    WHERE c.lot=service_lots.id AND c.accepted=1 AND s.retired IS NULL
+                ) DESC,expires,quality DESC,id
             """, (site, name, year)).fetchall()
             for lot, available, quality, expires in sources:
                 take = min(available, quantity)
@@ -349,6 +360,7 @@ def draw(db, work, site, year, ingredients):
                 line += 1
                 db.execute('INSERT INTO production_inputs VALUES(?,?,?,?,?,?,?,?)',
                            (work, line, name, lot, take, quality, quality, min(100, 10*(expires-year))))
+                standards.cite_input(db,work,line,lot)
                 quantity -= take
                 if not quantity:
                     break
@@ -416,6 +428,8 @@ def commission(db, site, year, design, slots):
     if not chosen:
         return False
     person, skill, known = chosen
+    if not design_licenses.permits(db,identity,person,year):
+        return False
     if not known and (revision>1 or skill+12 < difficulty):
         return False
     wage = max(1, process.duration+difficulty//25)
@@ -445,6 +459,7 @@ def commission(db, site, year, design, slots):
             INSERT INTO production_orders(work,design,site,operator,wage,skill)
             VALUES(?,?,?,?,?,?)
         """, (work, identity, site, person, wage, skill))
+        design_licenses.authorize(db,work,identity,person,year)
         if equipment:
             db.execute("""INSERT INTO process_equipment_holds(work,site,units,held_year)
                 VALUES(?,?,?,?)""", (work,site,equipment,year))

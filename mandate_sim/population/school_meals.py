@@ -19,13 +19,14 @@ CREATE INDEX meals_by_person ON school_meal_servings(person,year);
 """
 
 
-def participants(db, school):
+def participants(db, school, year):
     return db.execute('''SELECT p.id FROM school_enrollment e JOIN people p ON p.id=e.person
         LEFT JOIN household_members m ON m.person=p.id AND m.departed IS NULL
         LEFT JOIN households h ON h.id=m.household
+        JOIN school_attendance a ON a.person=e.person AND a.enrollment=e.started AND a.year=? AND a.status='present'
         WHERE e.school=? AND e.departed IS NULL AND p.death IS NULL
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
-        ORDER BY coalesce(h.savings,0),p.birth DESC,e.learning,p.id''',(school,)).fetchall()
+        ORDER BY coalesce(h.savings,0),p.birth DESC,e.learning,p.id''',(year,school)).fetchall()
 
 
 def suppliers(db, town, year):
@@ -46,7 +47,7 @@ def suppliers(db, town, year):
 
 
 def serve(db, school, town, year, shortage):
-    pupils=participants(db,school)
+    pupils=participants(db,school,year)
     if not pupils:
         return set()
     funds,policy=db.execute('''SELECT e.treasury,c.policy FROM settlement_economy e

@@ -20,6 +20,8 @@ PROGRAMS={
 
 
 def stage(db,festival,site,kind,year):
+    from mandate_sim.society import creative_works
+
     benefit=0
     for product in PROGRAMS.get(kind,()):
         lot=db.execute("""SELECT id,quality FROM service_lots WHERE site=? AND product=?
@@ -32,5 +34,5 @@ def stage(db,festival,site,kind,year):
             gain=1+quality//34
             db.execute('INSERT INTO festival_arts VALUES(?,?,?,?)',(festival,identity,quality,gain))
             benefit+=gain
-    return min(5,benefit)
+    return min(5,benefit)+creative_works.perform(db,festival,site,year)
 

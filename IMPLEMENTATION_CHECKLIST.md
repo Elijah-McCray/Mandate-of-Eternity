@@ -1,5 +1,7 @@
 # Implementation Checklist — Mandate of Eternity
 
+The expanded [requirement reconciliation index](IMPLEMENTATION_REQUIREMENTS.md) tracks source-line review units across all 111 sections. Its initial statuses track individual reconciliation work. Candidate source files are navigation aids, and implementation evidence still needs to be recorded per unit.
+
 This checklist tracks delivery against the full 111-section master implementation specification. “Existing prototype” means related source exists; it does not claim full compliance. Deferred verification and player-facing work remain governed by the specification. Update status and notes as production code is added in later sessions.
 
 ## Active repository checkpoint
@@ -278,6 +280,18 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 111 | Coding-agent integration and autonomous expansion authority | Existing prototype; full contract not yet reconciled |
 
 ## Current source notes
+
+### Additional writing pass
+
+- Added resident petitions, council responses and policy application with motion and emergency precedence.
+- Added local case-law publication and bounded citations in civil hearings.
+- Added public housing leases, occupancy, rent payments and arrears.
+- Added tenant-funded crop-loss mutuals with proportional payouts and reserve accounts.
+- Added explicit causal links from petitions to civic projects and an observer query.
+- Added authored cultural works and festival performances.
+- Added typed work-order payload validation and an opt-in loopback advisor adapter.
+- Added escrowed manufactured-goods shipments, project payroll, and physical archive loans.
+- Verification remains deferred. These additions are untested and broader specification coverage remains partial.
 
 - Scheduler code: `mandate_sim/runtime/scheduler.py`.
 - World integration and observer commands: `mandate.py`.

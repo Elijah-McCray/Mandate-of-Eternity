@@ -51,6 +51,31 @@ CREATE TABLE trial_costs(
 );
 """
 
+SUPPORT_SCHEMA = """
+CREATE TABLE foundation_supports(
+    person INTEGER PRIMARY KEY REFERENCES foundation_structures(person),
+    artifact INTEGER REFERENCES artifacts(id), formation INTEGER REFERENCES formations(id),
+    bound INTEGER NOT NULL, lost INTEGER,
+    CHECK((artifact IS NULL)<>(formation IS NULL))
+);
+CREATE TABLE foundation_support_changes(
+    id INTEGER PRIMARY KEY, person INTEGER NOT NULL REFERENCES foundation_structures(person),
+    year INTEGER NOT NULL, state TEXT NOT NULL, reason TEXT NOT NULL
+);
+CREATE INDEX foundation_support_history ON foundation_support_changes(person,year DESC,id);
+"""
+
+CHOICE_SCHEMA = """
+CREATE TABLE foundation_choice_options(
+    person INTEGER NOT NULL REFERENCES foundation_structures(person), year INTEGER NOT NULL,
+    design TEXT NOT NULL, eligible INTEGER NOT NULL CHECK(eligible IN (0,1)),
+    benefit INTEGER, burden INTEGER, score INTEGER, reason TEXT NOT NULL,
+    selected INTEGER NOT NULL CHECK(selected IN (0,1)), PRIMARY KEY(person,year,design),
+    CHECK((eligible=1)=(score IS NOT NULL)), CHECK(selected<=eligible)
+);
+CREATE UNIQUE INDEX chosen_foundation_option ON foundation_choice_options(person,year) WHERE selected=1;
+"""
+
 
 @dataclass(frozen=True)
 class Design:
@@ -61,6 +86,13 @@ class Design:
     recovery: int
     ceiling: int
     revision: int = 1
+    family: str = ''
+
+
+def design_for(db, name):
+    from mandate_sim.cultivation import architecture_research
+
+    return architecture_research.design(db,name)
 
 
 DESIGNS = {d.name: d for d in (
@@ -70,6 +102,10 @@ DESIGNS = {d.name: d for d in (
     Design('intent aligned', 108, 115, 1, 2, 4),
     Design('hereditary resonance', 122, 108, 2, 2, 4),
     Design('mixed lattice', 145, 120, 3, 4, 4),
+    Design('dual reservoir', 118, 113, 2, 3, 4),
+    Design('formation lattice', 130, 118, 3, 3, 4),
+    Design('external vessel', 125, 110, 1, 3, 4),
+    Design('living foundation', 110, 105, 2, 2, 4),
 )}
 
 
@@ -91,16 +127,30 @@ def history(db, person, year, reason):
     """, (year, reason, person))
 
 
-def choose(realm, left, ambition, control, qi, gifted, insight, diversity):
+def choose(realm, left, ambition, control, qi, gifted, insight, diversity, support=None, evaluations=None):
+    support=support or {}
     choices = []
     for design in DESIGNS.values():
+        blocked=None
         if realm > design.ceiling:
-            continue
-        if design.name == 'hereditary resonance' and not gifted:
-            continue
-        if design.name == 'intent aligned' and insight < 25:
-            continue
-        if design.name == 'mixed lattice' and diversity < 2:
+            blocked='realm ceiling'
+        elif design.name == 'hereditary resonance' and not gifted:
+            blocked='no inherited support'
+        elif design.name == 'intent aligned' and insight < 25:
+            blocked='insufficient insight'
+        elif design.name == 'mixed lattice' and diversity < 2:
+            blocked='insufficient diversity'
+        elif design.name=='dual reservoir' and support.get('channels',0)<2:
+            blocked='requires two channels'
+        elif design.name=='formation lattice' and (not support.get('formation') or control<55):
+            blocked='requires formation and control'
+        elif design.name=='external vessel' and not support.get('artifact'):
+            blocked='requires external support'
+        elif design.name=='living foundation' and qi<60:
+            blocked='insufficient local energy'
+        if blocked:
+            if evaluations is not None:
+                evaluations.append((design.name,0,None,None,None,blocked))
             continue
         benefit = design.capacity * (ambition+control) // 200
         burden = design.upkeep * (6 + max(0, 60-qi)//3)
@@ -114,11 +164,66 @@ def choose(realm, left, ambition, control, qi, gifted, insight, diversity):
             benefit += min(20, diversity*5)
         if design.name == 'balanced':
             benefit += 10
+        if design.name=='dual reservoir':
+            benefit+=diversity*4
+        if design.name=='formation lattice':
+            benefit+=control//4
+        if design.name=='external vessel':
+            benefit+=max(0,60-qi)//2
+        if design.name=='living foundation':
+            benefit+=max(0,qi-60)//3
         choices.append((benefit-burden, design.name))
+        if evaluations is not None:
+            evaluations.append((design.name,1,benefit,burden,benefit-burden,'available'))
     score, name = max(choices)
     reason = (f'{left} years remaining, local qi {qi}, control {control}, '
               f'ambition {ambition}, net preference {score}')
     return DESIGNS[name], reason
+
+
+def available_support(db, person):
+    return dict(
+        channels=db.execute('SELECT count(*) FROM qi_channels WHERE person=? AND injury<15',
+                            (person,)).fetchone()[0],
+        artifact=db.execute("""SELECT id FROM artifacts WHERE owner=? AND lost IS NULL AND durability>=40
+            ORDER BY quality DESC,id LIMIT 1""",(person,)).fetchone(),
+        formation=db.execute("""SELECT f.id FROM formations f JOIN people p ON p.home=f.settlement
+            WHERE p.id=? AND f.retired IS NULL AND f.integrity>=50 ORDER BY f.integrity DESC,f.id LIMIT 1""",
+            (person,)).fetchone(),
+    )
+
+
+def bind_support(db, person, year, design, support):
+    key={'external vessel':'artifact','formation lattice':'formation'}.get(design)
+    if not key:
+        return
+    identity=support[key][0]
+    db.execute('INSERT INTO foundation_supports(person,artifact,formation,bound) VALUES(?,?,?,?)',
+               (person,identity if key=='artifact' else None,identity if key=='formation' else None,year))
+    db.execute('INSERT INTO foundation_support_changes(person,year,state,reason) VALUES(?,?,?,?)',
+               (person,year,'bound',f'{key} #{identity}'))
+
+
+def support_available(db, person, year):
+    row=db.execute("""SELECT s.artifact,s.formation,s.lost,
+        EXISTS(SELECT 1 FROM artifacts a WHERE a.id=s.artifact AND a.owner=s.person
+            AND a.lost IS NULL AND a.durability>=40),
+        EXISTS(SELECT 1 FROM formations f JOIN people p ON p.home=f.settlement
+            WHERE f.id=s.formation AND p.id=s.person AND f.retired IS NULL AND f.integrity>=50)
+        FROM foundation_supports s WHERE s.person=?""",(person,)).fetchone()
+    if not row:
+        return True
+    artifact,formation,lost,has_artifact,has_formation=row
+    available=bool(has_artifact if artifact is not None else has_formation)
+    if not available and lost is None:
+        db.execute('UPDATE foundation_supports SET lost=? WHERE person=?',(year,person))
+        db.execute('INSERT INTO foundation_support_changes(person,year,state,reason) VALUES(?,?,?,?)',
+                   (person,year,'lost','bound support unavailable'))
+    elif available and lost is not None:
+        db.execute('UPDATE foundation_supports SET lost=NULL WHERE person=?',(person,))
+        db.execute('INSERT INTO foundation_support_changes(person,year,state,reason) VALUES(?,?,?,?)',
+                   (person,year,'restored','bound support available again'))
+    return available
 
 
 def establish(db, year, seed):
@@ -143,7 +248,10 @@ def establish(db, year, seed):
             SELECT quality,strain FROM cultivation_foundations WHERE person=?
         """, (person,)).fetchone()
         control = min(100, 15 + mind//2 + talent//5 + insight//8)
-        design, reason = choose(realm, left, ambition, control, qi, bone or physique, insight, diversity)
+        support=available_support(db,person)
+        evaluations=[]
+        design, reason = choose(realm, left, ambition, control, qi, bone or physique, insight, diversity,
+                                support,evaluations)
         defects = rng_for(seed, 'structure', person, realm).randrange(1+max(0, 24-quality//5))
         integrity = max(25, min(100, 55+quality//2-strain//3))
         db.execute("""
@@ -153,6 +261,10 @@ def establish(db, year, seed):
         """, (person, design.name, design.revision, year, realm, integrity, control,
               design.capacity, defects, 'transformed' if new else 'established',
               design.recovery if new else 0, realm, year, reason))
+        db.executemany('INSERT INTO foundation_choice_options VALUES(?,?,?,?,?,?,?,?,?)',
+            ((person,year,name,eligible,benefit,burden,score,why,int(name==design.name))
+             for name,eligible,benefit,burden,score,why in evaluations))
+        bind_support(db,person,year,design.name,support)
         history(db, person, year, 'initial formation' if new else 'first observed structure')
 
 
@@ -165,7 +277,7 @@ def gate(db, person, realm):
     if not row:
         return Gate(base, 0, 1, 0)
     name, capacity, integrity, control, defects, phase, arrears = row
-    design = DESIGNS[name]
+    design = design_for(db,name)
     excess = min(100, max(0, capacity*design.complexity//100-100))
     required = base + base*excess*(100+excess)//30000
     load = min(25, excess//4)
@@ -191,7 +303,7 @@ def transformed(db, year):
         ORDER BY f.person
     """).fetchall()
     for person, name, realm, previous in rows:
-        duration = DESIGNS[name].recovery + max(0, realm-2)
+        duration = design_for(db,name).recovery + max(0, realm-2)
         db.execute("""
             UPDATE foundation_structures SET realm=?,peak=max(peak,?),phase='transformed',
                 remaining=?,reviewed=?,integrity=max(0,integrity-?)
@@ -233,11 +345,12 @@ def maintain(db, year):
         ORDER BY f.person
     """, (year,)).fetchall()
     for person, name, phase, integrity, remaining, debt, realm, qi, shortage, root, skill, away, ill in rows:
-        design = DESIGNS[name]
+        design = design_for(db,name)
         before = phase
+        supported=support_available(db,person,year)
         cost = max(0, design.upkeep - qi//40)
-        paid = pay_upkeep(db, person, cost)
-        if not paid and not (shortage or away or ill):
+        paid = supported and pay_upkeep(db, person, cost)
+        if supported and not paid and not (shortage or away or ill):
             paid = bool(db.execute("""
                 UPDATE people SET progress=progress-? WHERE id=? AND progress>=?
             """, (cost, person, cost)).rowcount)
@@ -337,7 +450,7 @@ def select_practice(db, person, year):
         FROM foundation_structures f JOIN people p ON p.id=f.person WHERE f.person=?
     """, (year, person)).fetchone()
     name, phase, integrity, defects, arrears, capacity, realm, progress, left, ambition, mind, reserve, mastery = row
-    design = DESIGNS[name]
+    design = design_for(db,name)
     if integrity < 55 or arrears >= 3:
         return 'mend', f'integrity {integrity}, unpaid upkeep {arrears}'
     if phase != 'established':
@@ -350,7 +463,7 @@ def select_practice(db, person, year):
         return None
     if defects >= 10 and mind+mastery >= 80:
         return 'purify', f'detected structural defects through practice (mastery {mastery})'
-    if (name in ('layered', 'mixed lattice') and capacity < design.capacity+20
+    if ((design.family or name) in ('layered', 'mixed lattice', 'dual reservoir', 'formation lattice') and capacity < design.capacity+20
             and ambition >= 75 and left > 40 and reserve >= 20 and mastery >= 55):
         return 'expand', f'{left} years to exploit a larger reserve'
     return None
@@ -421,6 +534,7 @@ def resolve(db, order):
     activity = order.activity
     if activity == 'reconstruct':
         design = DESIGNS['balanced']
+        db.execute('DELETE FROM foundation_supports WHERE person=?',(person,))
         db.execute("""
             UPDATE foundation_structures SET design=?,revision=?,capacity=?,built=?,
                 phase='unstable',remaining=?,integrity=max(55,integrity-10),
@@ -490,6 +604,14 @@ def inspect(db, person):
     print(f'{name} v{version} | realm {realm}, peak {peak} | {phase} ({steps} stages left)')
     print(f'Integrity {integrity} | control {control} | capacity {capacity} | defects {defects} | arrears {debt}')
     print(f'Design choice: {reason}')
+    for year,design,score,burden,selected,why in db.execute("""SELECT year,design,score,burden,selected,reason
+        FROM foundation_choice_options WHERE person=? ORDER BY year DESC,selected DESC,score DESC,design""",(person,)):
+        print(f'  {year} | {design} | score {score if score is not None else "-"} | burden {burden if burden is not None else "-"}'
+              f' | {"selected" if selected else why}')
+    for artifact,formation,bound,lost in db.execute("""SELECT artifact,formation,bound,lost
+        FROM foundation_supports WHERE person=?""",(person,)):
+        print(f'Bound support {"artifact #"+str(artifact) if artifact is not None else "formation #"+str(formation)}'
+              f' since {bound}' + (f' | unavailable since {lost}' if lost is not None else ''))
     if realm < 4:
         cost = gate(db, person, realm)
         print(f'Next realm requires {cost.progress} progress | load {cost.load} | instability {cost.instability}')

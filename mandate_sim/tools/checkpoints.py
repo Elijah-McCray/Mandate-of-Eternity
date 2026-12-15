@@ -1,6 +1,7 @@
 """Save backups, branch comparisons, and read-only checkpoint inspection."""
 
 import sqlite3
+import shutil
 from contextlib import closing
 from pathlib import Path
 
@@ -35,6 +36,15 @@ def verify_world(db, name):
 
 
 def copy_connection(source, destination):
+    destination=Path(destination).expanduser().resolve()
+    pages=source.execute('PRAGMA page_count').fetchone()[0]
+    page_size=source.execute('PRAGMA page_size').fetchone()[0]
+    try:
+        free=shutil.disk_usage(destination.parent).free
+    except OSError as error:
+        raise ValueError(f'Unable to inspect save destination: {error}') from error
+    if free < pages*page_size+1048576:
+        raise ValueError('Insufficient free space for a complete save copy.')
     target=reserve(destination)
     try:
         with closing(sqlite3.connect(target)) as copy:
@@ -53,7 +63,12 @@ def copy_connection(source, destination):
 def branch(path, destination):
     with closing(open_readonly(path)) as source:
         verify_world(source,path)
-        return copy_connection(source,destination)
+        target=copy_connection(source,destination)
+    from mandate_sim.runtime import world_identity
+    with closing(sqlite3.connect(target)) as copy:
+        with copy:
+            world_identity.fork(copy)
+    return target
 
 
 def backup(world, destination):

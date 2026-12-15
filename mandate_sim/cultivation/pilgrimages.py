@@ -3,6 +3,7 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.cultivation.cultivation import compatible, learn, local_sources
 from mandate_sim.economy.ferries import pass_through
+from mandate_sim.economy import waystation_services
 from mandate_sim.economy.roads import between
 from mandate_sim.society.society import rng_for
 from mandate_sim.runtime import reservations, scheduler
@@ -154,12 +155,15 @@ def progress(db, year):
                 milestone(db,year,trip,'delay',origin if stage=='travel' else destination,'Road was closed')
             continue
         if stage=='travel':
+            fee=waystation_services.stay(db,trip,'outbound',destination,year,stipend)
             db.execute("UPDATE study_journeys SET stage='study',due=? WHERE id=?",(year+1,trip))
             reservations.revise(db,pid,'journey travel','journey',trip,
                                 scheduler.year_tick(year),scheduler.year_tick(year+1),'arrived to study')
-            milestone(db,year,trip,'study',destination,'Reached host sect')
+            milestone(db,year,trip,'study',destination,
+                      f'Reached host sect; lodging fee {fee}' if fee else 'Reached host sect')
         elif stage=='study':
-            technique=host_lesson(db,year,pid,destination,root,physique,skill,trip)
+            technique=host_lesson(db,year,pid,destination,root,physique,
+                                  skill+waystation_services.rest_bonus(db,trip),trip)
             db.execute("UPDATE study_journeys SET stage='return',due=?,knowledge=? WHERE id=?",
                        (year+1,technique,trip))
             reservations.revise(db,pid,'journey travel','journey',trip,
@@ -167,7 +171,8 @@ def progress(db, year):
             milestone(db,year,trip,'return',destination,
                       f'Learned technique #{technique}' if technique else 'Finished without learning a new method')
         else:
-            settle(db,year,trip,pid,origin,destination,stipend,'completed')
+            fee=waystation_services.stay(db,trip,'return',origin,year,stipend)
+            settle(db,year,trip,pid,origin,destination,stipend-fee,'completed')
 
 
 def step(world, year):

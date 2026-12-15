@@ -114,17 +114,9 @@ def syllabus(db, sect, site, year, faculty):
         return old[0] if old else None
     editor, core, mastery, parent, realm, _ = faculty[0]
     if old:
-        # A revision must not leave a paid class referring to a curriculum that
-        # has just been retired. Interrupt and settle it before changing access.
-        pending = db.execute("""SELECT s.work FROM teaching_sessions s JOIN work_orders w ON w.id=s.work
-            WHERE s.curriculum=? AND s.settled IS NULL AND w.status='active' ORDER BY s.work""",
-            (old[0],)).fetchall()
-        for (work,) in pending:
-            order = tasks.lookup(db, work)
-            if order:
-                tasks.interrupt(db, order, scheduler.year_tick(year), 'curriculum version retired')
-        reconcile(db, year)
         db.execute('UPDATE curricula SET retired=? WHERE id=?', (year, old[0]))
+        from mandate_sim.runtime import dependencies
+        dependencies.publish(db,'curriculum',old[0],scheduler.year_tick(year),'curriculum version retired')
     identity = db.execute("""
         INSERT INTO curricula(sect,editor,authored,previous,version,core,ceiling)
         VALUES(?,?,?,?,?,?,?)
@@ -293,15 +285,24 @@ def resolve(db, order):
     return tasks.Outcome(f'{gained} of {len(audience)} students advanced')
 
 
+def refund(db, work, year, status):
+    row=db.execute("""SELECT c.sect,s.funds FROM teaching_sessions s JOIN curricula c ON c.id=s.curriculum
+        WHERE s.work=? AND s.settled IS NULL""",(work,)).fetchone()
+    if not row:
+        return
+    sect,funds=row
+    if not post(db,sect,year,'lecture refund',funds):
+        raise ValueError('Missing sect endowment for lecture refund')
+    db.execute('UPDATE teaching_sessions SET settled=?,result=? WHERE work=?',(year,status,work))
+
+
 def reconcile(db, year):
     for work, sect, funds, status in db.execute("""
         SELECT s.work,c.sect,s.funds,w.status FROM teaching_sessions s
         JOIN curricula c ON c.id=s.curriculum JOIN work_orders w ON w.id=s.work
         WHERE s.settled IS NULL AND w.status<>'active' ORDER BY s.work
     """).fetchall():
-        if not post(db, sect, year, 'lecture refund', funds):
-            raise ValueError('Missing sect endowment for lecture refund')
-        db.execute('UPDATE teaching_sessions SET settled=?,result=? WHERE work=?', (year, status, work))
+        refund(db,work,year,status)
 
 
 def inspect(db, work, page):

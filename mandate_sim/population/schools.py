@@ -6,6 +6,9 @@ from mandate_sim.economy.workshops import adjust
 from mandate_sim.population import school_transfers
 from mandate_sim.population import teacher_recruitment
 from mandate_sim.population import school_meals
+from mandate_sim.population import school_access
+from mandate_sim.population import school_curricula
+from mandate_sim.economy import ordinary_goods
 
 
 SCHEMA = """
@@ -87,22 +90,37 @@ def leave(db, year):
 
 
 def instruct(world, year):
+    from mandate_sim.economy import facility_operations
     db=world.db
     seed=int(world.meta('seed'))
-    schools=db.execute('''SELECT s.id,s.settlement,s.head,s.curriculum,p.comprehension,t.shortage
+    schools=db.execute('''SELECT s.id,s.settlement,s.head,s.curriculum,p.comprehension,t.shortage,
+        a.focus,a.literacy
         FROM schools s JOIN people p ON p.id=s.head JOIN settlements t ON t.id=s.settlement
+        LEFT JOIN academic_profiles a ON a.person=s.head
         WHERE s.closed IS NULL ORDER BY s.id''').fetchall()
-    for school,sid,head,focus,skill,shortage in schools:
+    for school,sid,head,focus,skill,shortage,teacher_focus,literacy_score in schools:
+        slots=facility_operations.school_slots(db,sid,year)
+        if slots==0:
+            continue
         rows=db.execute('''SELECT e.person,e.finish,e.learning,p.comprehension FROM school_enrollment e
             JOIN people p ON p.id=e.person WHERE e.school=? AND e.departed IS NULL ORDER BY e.person''',
             (school,)).fetchall()
+        if slots is not None and len(rows)>slots:
+            rows=sorted(rows,key=lambda r: ((r[0]+year)%100003,r[0]))[:slots]
+        rows=[row for row in rows if school_access.attend(db,school,row[0],year,seed)]
         if not rows:
             continue
         paper=adjust(db,sid,'paper',-1) if not shortage else False
         meals=school_meals.serve(db,school,sid,year,shortage)
+        references=db.execute('''SELECT count(*) FROM ordinary_objects WHERE school=?
+            AND product IN ('account ledger','regional map') AND condition>=40 AND retired IS NULL''',
+            (school,)).fetchone()[0]
         for pid,due,learning,comprehension in rows:
+            pupil_focus=school_curricula.bind(db,pid,school,year)
             rng=rng_for(seed,'school-study',school,pid,year)
-            growth=5+skill//12+comprehension//15+4*int(paper)+rng.randrange(6)
+            growth=5+skill//12+comprehension//15+4*int(paper)+min(2,references)+rng.randrange(6)
+            if teacher_focus==pupil_focus:
+                growth+=2+(literacy_score or 0)//35
             if shortage:
                 growth=max(1,growth//(2 if pid in meals else 3))
             elif pid in meals:
@@ -110,7 +128,7 @@ def instruct(world, year):
             learning+=growth
             db.execute('UPDATE school_enrollment SET learning=? WHERE person=? AND departed IS NULL',(learning,pid))
             if year>=due:
-                graduate(db,year,school,pid,focus,learning,comprehension,rng)
+                graduate(db,year,school,pid,pupil_focus,learning,comprehension,rng)
 
 
 def graduate(db, year, school, student, focus, learning, comprehension, rng):
@@ -130,28 +148,14 @@ def capacity(population, facility):
 
 
 def admit(world, year):
-    db=world.db
-    seed=int(world.meta('seed'))%100003
-    for school,sid,population,facility in db.execute('''SELECT d.id,d.settlement,s.population,
-        coalesce(c.condition,0) FROM schools d JOIN settlements s ON s.id=d.settlement
-        LEFT JOIN civic_facilities c ON c.settlement=s.id AND c.building='Trade School' AND c.closed IS NULL
-        WHERE d.closed IS NULL AND s.shortage=0 ORDER BY d.id''').fetchall():
-        enrolled=db.execute('SELECT count(*) FROM school_enrollment WHERE school=? AND departed IS NULL',
-                            (school,)).fetchone()[0]
-        places=capacity(population,facility)-enrolled
-        if places<=0:
-            continue
-        children=db.execute('''SELECT p.id FROM people p WHERE p.home=? AND p.death IS NULL
-            AND ?-p.birth BETWEEN 8 AND 13
-            AND NOT EXISTS (SELECT 1 FROM school_enrollment e WHERE e.person=p.id)
-            ORDER BY (p.id*3779+?+?*7807)%100003,p.id LIMIT ?''',(sid,year,seed,year,places)).fetchall()
-        db.executemany('INSERT INTO school_enrollment(person,school,started,finish) VALUES(?,?,?,?)',
-                       ((pid,school,year,year+3) for (pid,) in children))
+    school_access.apply(world.db,year,int(world.meta('seed')))
+    school_access.admit(world.db,year,capacity)
 
 
 def step(world, year):
     settle_heads(world.db,year)
     open_schools(world.db,year)
+    school_curricula.prepare(world.db,year)
     teacher_recruitment.step(world.db,year)
     leave(world.db,year)
     instruct(world,year)
@@ -179,3 +183,4 @@ def inspect(db, sid):
             WHERE school=? GROUP BY year ORDER BY year DESC LIMIT 8''',(school,)):
             print(f'  Year {graduated} | {number} exams | mean score {average:.0f}')
         school_meals.inspect(db,school)
+        school_curricula.inspect(db,school)

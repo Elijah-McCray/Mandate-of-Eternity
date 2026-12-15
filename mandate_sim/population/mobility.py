@@ -47,6 +47,13 @@ def relocate_household(db, hid, origin, destination, year, size, reason):
                    ((-size,origin),(size,destination)))
     db.execute('INSERT INTO household_moves VALUES(?,?,?,?,?)',(hid,year,origin,destination,size))
     household(db,hid,origin,destination,year,reason)
+    from mandate_sim.runtime import dependencies, scheduler
+    workers=db.execute("""SELECT DISTINCT r.person FROM practice_reservations r
+        JOIN household_members m ON m.person=r.person JOIN work_orders w ON w.id=r.owner_id
+        WHERE m.household=? AND m.departed IS NULL AND r.owner_type='work'
+          AND r.released IS NULL AND w.status='active' ORDER BY r.person""",(hid,)).fetchall()
+    for person, in workers:
+        dependencies.publish(db,'person',person,scheduler.year_tick(year),'household relocated')
 
 
 def neighbors(db, home, year):

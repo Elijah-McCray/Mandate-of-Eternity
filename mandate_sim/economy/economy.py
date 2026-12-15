@@ -194,6 +194,8 @@ def prepare_harvest(db, year):
 
 
 def wages_and_tax(db, year):
+    from mandate_sim.economy import household_credit
+
     db.execute('''CREATE TEMP TABLE IF NOT EXISTS household_accounts(
         household INTEGER PRIMARY KEY, wages INTEGER, dependents INTEGER
     )''')
@@ -207,10 +209,12 @@ def wages_and_tax(db, year):
         FROM household_members m JOIN people p ON p.id=m.person
         JOIN professions f ON f.person=p.id WHERE m.departed IS NULL AND p.death IS NULL
         GROUP BY m.household''',(year,))
+    household_credit.advance(db,year)
     db.execute('''UPDATE households SET savings=max(0,savings+a.wages-a.dependents*2-a.wages/8+
             (SELECT count(*) FROM household_goods_use used WHERE used.household=households.id
              AND used.year=? AND used.product IN ('cloth','ceramics')))
         FROM household_accounts a WHERE households.id=a.household''',(year,))
+    household_credit.collect(db,year)
     for sid,tax in db.execute('''SELECT h.home,sum(a.wages/8) FROM household_accounts a
             JOIN households h ON h.id=a.household GROUP BY h.home HAVING sum(a.wages/8)>0''').fetchall():
         db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(tax,sid))

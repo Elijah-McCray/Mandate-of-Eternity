@@ -29,6 +29,21 @@ class Metric:
 
 
 METRICS={
+    'craft-lessons-completed': Metric('completed ordinary craft lessons worldwide',
+        "SELECT count(*) FROM craft_lessons WHERE outcome='learned'",False),
+    'person-craft-lessons': Metric('completed ordinary craft lessons for a person',
+        """SELECT count(*) FROM craft_lessons l JOIN people p ON p.id=l.student
+            WHERE p.id=? AND l.outcome='learned'"""),
+    'family-gatherings': Metric('recorded local family reunions worldwide',
+        'SELECT count(*) FROM family_gatherings',False),
+    'site-facility-closures': Metric('recorded civic facility closures in a settlement',
+        """SELECT count(*) FROM civic_facilities f JOIN settlements s ON s.id=f.settlement
+            WHERE s.id=? AND f.closed IS NOT NULL"""),
+    'site-service-shortfalls': Metric('recorded civic service unavailability in a settlement',
+        """SELECT count(*) FROM facility_service_events e JOIN civic_facilities f ON f.id=e.facility
+            JOIN settlements s ON s.id=f.settlement WHERE s.id=?"""),
+    'municipal-credit-outstanding': Metric('outstanding municipal household advances worldwide',
+        'SELECT coalesce(sum(balance),0) FROM household_advances WHERE closed IS NULL',False),
     'mortal-life-anchors': Metric('active mortal life anchors',
         'SELECT count(*) FROM mortal_anchors WHERE ended IS NULL',False),
     'life-chapters': Metric('recorded long-life chapters',
@@ -368,7 +383,7 @@ METRICS={
             CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)''',False),
     'local-loss-notices': Metric('unexpired courier notices for recorded local infrastructure failures',
         '''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
-            WHERE e.kind IN ('formation_failed','civil_defense_failed') AND n.expires>=
+            WHERE e.kind IN ('formation_failed','civil_defense_failed','civic_facility_closed') AND n.expires>=
                 CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)''',False),
     'site-discovery-notices': Metric('unexpired ruin and spirit-site discovery notices from a settlement',
         '''SELECT count(*) FROM news_notices WHERE origin=? AND subject='discovery'
@@ -378,7 +393,7 @@ METRICS={
             AND expires>=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)'''),
     'site-local-loss-notices': Metric('unexpired infrastructure failure notices from a settlement',
         '''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
-            WHERE n.origin=? AND e.kind IN ('formation_failed','civil_defense_failed')
+            WHERE n.origin=? AND e.kind IN ('formation_failed','civil_defense_failed','civic_facility_closed')
               AND n.expires>=CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)'''),
     'forecast-error': Metric('mean absolute local climate forecast error worldwide',
         'SELECT coalesce(round(avg(error)),0) FROM sky_forecasts WHERE resolved IS NOT NULL',False),

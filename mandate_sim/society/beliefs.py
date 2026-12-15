@@ -136,13 +136,15 @@ def adjust(db, scores, factors, observer, subject, year):
 
 
 def forecast(db, actor, target, year, trust, response, factors):
-    prior, evidence = reputation(db, actor, target, year)
-    expected = min(95, max(5, trust+prior))
+    from mandate_sim.society import theory_mind
+    prediction=theory_mind.predict(db,actor,target,year,trust)
+    expected,_,evidence,_=prediction
     actual = 100 if response else 0
     reason = f'trust {trust}' + (f', evidence #{evidence}' if evidence else '')
     if not db.execute('INSERT OR IGNORE INTO social_forecasts VALUES(?,?,?,?,?,?)',
                       (actor, target, year, expected, actual, reason)).rowcount:
         return
+    theory_mind.record(db,actor,target,year,prediction,response)
     factors['expected_acceptance'] = expected
     db.execute("""
         INSERT INTO personal_calibration VALUES(?,1,?,?)

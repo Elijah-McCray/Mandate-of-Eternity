@@ -76,7 +76,7 @@ def enroll(db, year):
         db.execute('INSERT OR IGNORE INTO crop_mutuals(settlement,opened) VALUES(?,?)',(town,year))
         db.execute('UPDATE crop_mutuals SET reserve=reserve+? WHERE settlement=?',(premium,town))
         db.execute('''INSERT INTO crop_policies(settlement,plot,household,season,premium,covered)
-            VALUES(?,?,?,?,?,?)''',(town,plot,household,year+1,premium,area*70//100))
+            VALUES(?,?,?,?,?,?)''',(town,plot,household,year+1,premium,max(1,area*70//100)))
 
 
 def step(db, year):

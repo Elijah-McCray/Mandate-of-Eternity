@@ -158,6 +158,8 @@ def step(world,y):
         relation=bonds.lookup(db,pid,target) if a[4]>=4 else None
         bonds.adjust(scores,factors,relation)
         beliefs.adjust(db,scores,factors,pid,target,y)
+        from mandate_sim.society import theory_mind
+        theory_mind.adjust(db,scores,factors,pid,target,y)
         if a[4] and shared_festival(db,pid,target,y):
             scores['cooperate']+=3
             factors['shared_festival']=True

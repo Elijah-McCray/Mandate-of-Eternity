@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.institutions import case_law
+from mandate_sim.institutions import civic_rooms
 
 
 SCHEMA = """
@@ -115,6 +116,13 @@ def deliberate(db, year):
             else:
                 db.execute('UPDATE civil_cases SET due=? WHERE id=?',(year+1,cid))
             continue
+        room=civic_rooms.reserve(db,home,year,'hearing',cid)
+        if room is None:
+            if year-opened>=4:
+                resolve(db,year,cid,claimant,respondent,None,'dismissed',None,0)
+            else:
+                db.execute('UPDATE civil_cases SET due=? WHERE id=?',(year+1,cid))
+            continue
         mediator_id, comprehension, reputation_score=mediator
         evidence=db.execute('SELECT id FROM decisions WHERE event=? AND actor=? AND target=?',
                             (event,respondent,claimant)).fetchone()
@@ -130,6 +138,7 @@ def deliberate(db, year):
             reputation(db,respondent,-4,year)
         else:
             resolve(db,year,cid,claimant,respondent,mediator_id,'dismissed',assessment,0)
+        civic_rooms.finish(db,room)
 
 
 def resolve(db, year, cid, claimant, respondent, mediator, verdict, assessment, award):

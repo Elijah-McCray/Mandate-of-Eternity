@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "festivals": [
+    {
+      "key": "mod_river_market",
+      "name": "River Market Gathering",
+      "interval": 5,
+      "food": 12,
+      "goods": "paper",
+      "priority": "roads"
+    },
+    {
+      "key": "mod_weavers_day",
+      "name": "Weavers' Day",
+      "interval": 6,
+      "food": 10,
+      "goods": "cloth",
+      "priority": "workshops"
+    }
+  ]
+}

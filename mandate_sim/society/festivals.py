@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.institutions import civic_rooms
 
 
 SCHEMA = """
@@ -46,7 +47,7 @@ CATALOG=(
     Festival('harvest','First Sheaf Gathering',4,14,'ceramics','granaries'),
     Festival('lantern','Lantern Meeting',5,10,'paper','roads'),
     Festival('healers','Remembrance of Healers',6,8,'cloth','clinics'),
-    Festival('artisans','Makers’ Fair',4,12,'fittings','workshops'),
+    Festival('artisans',"Makers' Fair",4,12,'fittings','workshops'),
 )
 
 DESCRIPTORS={festival.key:festival for festival in CATALOG}
@@ -59,8 +60,10 @@ def register(db, year):
 
 def introduce(world, year):
     from mandate_sim.society.society import rng_for
+    from mandate_sim.society import festival_packs
 
     db=world.db
+    catalog=CATALOG+festival_packs.definitions(db,enabled_only=True)
     seed=int(world.meta('seed'))
     sites=db.execute('''SELECT s.id,c.leader,c.policy,s.population FROM settlements s
         JOIN councils c ON c.settlement=s.id
@@ -70,7 +73,7 @@ def introduce(world, year):
     for sid,host,policy,_ in sites:
         known={kind for (kind,) in db.execute('SELECT kind FROM civic_traditions WHERE settlement=?',(sid,))}
         rng=rng_for(seed,'festival-tradition',sid,year)
-        descriptor=max((festival for festival in CATALOG if festival.key not in known),
+        descriptor=max((festival for festival in catalog if festival.key not in known),
                        key=lambda festival: rng.randrange(14)+(10 if festival.priority==policy else 0))
         tradition=db.execute('''INSERT INTO civic_traditions(settlement,kind,name,introduced,next_year,continuity)
             VALUES(?,?,?,?,?,0)''',(sid,descriptor.key,descriptor.name,year,year+1)).lastrowid
@@ -102,13 +105,16 @@ def attendees(db, year, seed, home, host, cap, event):
 
 
 def convene(world, year):
+    from mandate_sim.society import festival_packs
+
     db=world.db
+    descriptors={**DESCRIPTORS,**{f.key:f for f in festival_packs.definitions(db)}}
     seed=int(world.meta('seed'))
     upcoming=db.execute('''SELECT t.id,t.settlement,t.kind,t.name,c.leader,s.population,s.shortage
         FROM civic_traditions t JOIN councils c ON c.settlement=t.settlement
         JOIN settlements s ON s.id=t.settlement WHERE t.next_year<=? ORDER BY t.id''',(year,)).fetchall()
     for tradition,home,key,name,host,population,shortage in upcoming:
-        descriptor=DESCRIPTORS[key]
+        descriptor=descriptors[key]
         food=max(3,population*descriptor.food//1000)
         funds=max(2,population//115)
         proceed=not shortage and host is not None and reserve(db,home,food,funds)
@@ -123,6 +129,8 @@ def convene(world, year):
                        (year,home))
             record(db,year,'festival_cancelled',host,f'{name} in settlement #{home} cancelled: {cancelled}')
             continue
+        room=civic_rooms.reserve(db,home,year,'festival',event)
+        civic_rooms.finish(db,room,reason='gathering held' if room not in (None,-1) else 'outdoor gathering')
         supplies=adjust(db,home,descriptor.goods,-2)
         from mandate_sim.society import festival_arts
         arts=festival_arts.stage(db,event,home,key,year)

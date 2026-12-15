@@ -84,12 +84,13 @@ def food_cycle(db, year, salt):
                    w.yield_percent+coalesce(f.harvest,0)+coalesce(a.efficiency,0)+coalesce(q.irrigation,0)
                     +coalesce((SELECT max(b.strength) FROM rite_blessings b WHERE b.settlement=s.id
                         AND b.kind='harvest' AND b.began<w.year AND b.expires>=w.year),0),
-                   coalesce(g.condition,0)
+                   CASE WHEN o.slots>0 THEN g.condition ELSE 0 END
             FROM settlements s JOIN harvest_inputs i ON i.settlement=s.id
             JOIN councils c ON c.settlement=s.id
             JOIN climate_years w ON w.settlement=s.id AND w.year=?
             LEFT JOIN formation_years f ON f.settlement=s.id AND f.year=w.year
             LEFT JOIN civic_facilities g ON g.settlement=s.id AND g.building='Granary' AND g.closed IS NULL
+            LEFT JOIN facility_operations o ON o.facility=g.id AND o.year=w.year
             LEFT JOIN farm_yields a ON a.settlement=s.id AND a.year=w.year
             LEFT JOIN water_years q ON q.settlement=s.id AND q.year=w.year
             ORDER BY s.id''',(year,)).fetchall():

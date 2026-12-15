@@ -1,6 +1,7 @@
 """Optional bounded decision advice with deterministic replay and local fallback."""
 import hashlib
 import json
+from mandate_sim.society import advisor_queue
 
 SCHEMA = """
 CREATE TABLE decision_advice(
@@ -20,6 +21,10 @@ def register_provider(provider):
     if provider is not None and not callable(provider):
         raise ValueError('Provider must be callable')
     _provider=provider
+
+
+def provider():
+    return _provider
 
 
 def validate(raw,scores):
@@ -48,13 +53,16 @@ def advise(db,mode,actor,target,year,scores,goal):
         adjustments={}
         outcome='local fallback'
         provider='none'
-        if mode==2 and _provider is not None:
-            provider='registered adapter'
-            try:
-                adjustments=validate(_provider(context),scores)
-                outcome='accepted'
-            except Exception:
-                outcome='invalid or unavailable'
+        if mode==2:
+            source,response=advisor_queue.cached(db,actor,target,year,context)
+            if source is not None:
+                adjustments=validate(response,scores)
+                provider='recorded adapter'
+                outcome=f'accepted from {source}'
+            elif _provider is not None:
+                provider='registered adapter'
+                outcome='queued; local fallback' if advisor_queue.enqueue(
+                    db,fingerprint,actor,target,year,context) else 'budget exhausted or previously reserved'
         db.execute('INSERT INTO decision_advice VALUES(?,?,?,?,?,?,?)',
                    (fingerprint,actor,target,year,provider,json.dumps(adjustments,sort_keys=True),outcome))
     for action,delta in adjustments.items():
