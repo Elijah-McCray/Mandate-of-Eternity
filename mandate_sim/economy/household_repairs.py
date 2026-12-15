@@ -1,6 +1,6 @@
 """Paid, scheduled repairs to household-owned ordinary objects."""
 
-from mandate_sim.economy import ordinary_goods
+from mandate_sim.economy import ordinary_goods, material_holds
 from mandate_sim.economy.workshops import adjust
 from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.world.civilization import record
@@ -37,13 +37,13 @@ def plan(db, year):
         db.execute('SAVEPOINT household_repair_plan')
         try:
             if not db.execute("""UPDATE households SET savings=savings-6 WHERE id=?
-                AND dissolved IS NULL AND savings>=14""",(household,)).rowcount or not adjust(db,town,material,-1):
-                raise tasks.Unavailable('Repair funds or material unavailable')
+                AND dissolved IS NULL AND savings>=14""",(household,)).rowcount:
+                raise tasks.Unavailable('Repair funds unavailable')
             work=tasks.start(db,actor=worker[0],site=town,activity='repair household object',
                 slot='public workshop',now=scheduler.year_tick(year),duration=scheduler.DAYS_PER_YEAR//6,
                 context={'object':obj,'household':household},motive='repair a household possession')
-            if not work:
-                raise tasks.Unavailable('Repairer unavailable')
+            if not work or not material_holds.reserve(db,work,material,1):
+                raise tasks.Unavailable('Repairer or material unavailable')
             db.execute('INSERT INTO household_repairs(work,object,household,material,price) VALUES(?,?,?,?,6)',
                        (work,obj,household,material))
         except tasks.Unavailable:
@@ -52,21 +52,24 @@ def plan(db, year):
             db.execute('RELEASE household_repair_plan')
 
 
-def settle(db, order, year, success):
-    row=db.execute("""SELECT object,household,material,price FROM household_repairs
+def settle(db, order, tick, success):
+    year=tick//scheduler.DAYS_PER_YEAR
+    row=db.execute("""SELECT household,material,price FROM household_repairs
         WHERE work=? AND closed IS NULL""",(order.id,)).fetchone()
     if not row:
         return
-    obj,household,material,price=row
+    household,material,price=row
+    held=material_holds.settle(db,order.id,tick,consume=success)
     if success:
-        db.execute('UPDATE settlement_economy SET treasury=treasury+2 WHERE settlement=?',(order.site,))
-        db.execute("""INSERT INTO personal_savings VALUES(?,4) ON CONFLICT(person)
-            DO UPDATE SET amount=personal_savings.amount+4""",(order.actor,))
+        fee=price//3
+        db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(fee,order.site))
+        db.execute("""INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person)
+            DO UPDATE SET amount=personal_savings.amount+excluded.amount""",(order.actor,price-fee))
     else:
         if not db.execute('UPDATE households SET savings=savings+? WHERE id=? AND dissolved IS NULL',
                           (price,household)).rowcount:
             db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(price,order.site))
-        if not adjust(db,order.site,material,1):
+        if not held and not adjust(db,order.site,material,1):
             raise ValueError('Reserved repair material could not be returned')
     db.execute('UPDATE household_repairs SET closed=?,outcome=? WHERE work=?',
                (year,'repaired' if success else 'refunded',order.id))
@@ -83,7 +86,7 @@ def resolve(db, order):
     obj,before=row
     after=min(100,before+20)
     db.execute('UPDATE ordinary_objects SET condition=? WHERE id=?',(after,obj))
-    settle(db,order,year,True)
+    settle(db,order,order.due,True)
     record(db,year,'household_object_repaired',order.actor,f'Object #{obj} repaired from {before} to {after}')
     return tasks.Outcome(f'Object #{obj} repaired to {after}')
 

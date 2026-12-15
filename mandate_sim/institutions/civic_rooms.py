@@ -11,8 +11,8 @@ CREATE INDEX civic_room_load ON civic_room_bookings(facility,year,state);
 """
 
 
-def reserve(db, town, year, service, subject):
-    from mandate_sim.economy import facility_operations
+def reserve(db, town, year, service, subject, person=None):
+    from mandate_sim.economy import facility_operations, facility_access
     from mandate_sim.institutions import civic_queue
     if service not in ('hearing','petition','festival'):
         raise ValueError('Unknown civic room service')
@@ -21,6 +21,8 @@ def reserve(db, town, year, service, subject):
     if not room:
         return -1
     facility,condition=room
+    if not facility_access.decide(db,facility,service,year,subject,person):
+        return None
     existing=db.execute('''SELECT id,state FROM civic_room_bookings WHERE facility=? AND year=?
         AND service=? AND subject=?''',(facility,year,service,subject)).fetchone()
     if existing:

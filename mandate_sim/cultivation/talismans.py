@@ -3,8 +3,6 @@
 from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
-from mandate_sim.society.society import rng_for
-from mandate_sim.economy.workshops import adjust as craft_material
 
 
 SCHEMA = """
@@ -106,6 +104,8 @@ def choose(db, sid, doctrine, qi):
 
 
 def write(world, year):
+    from mandate_sim.cultivation import talisman_work
+
     db=world.db
     seed=int(world.meta('seed'))
     expired=db.execute('''SELECT id,scribe,remaining FROM talisman_batches
@@ -136,25 +136,7 @@ def write(world, year):
             ORDER BY skill DESC,p.id LIMIT 1''',(sid,year)).fetchone()
         if scribe is None:
             continue
-        cost=inscription.ore
-        if not db.execute('UPDATE settlement_economy SET ore=ore-? WHERE settlement=? AND ore>=?',
-                          (cost,sid,cost)).rowcount:
-            continue
-        db.execute('UPDATE herb_patches SET stock=stock-4 WHERE settlement=? AND herb=?',(sid,inscription.herb))
-        power=inscription.strength+scribe[1]//15+rng_for(seed,'talisman',sect,year).randint(-3,3)
-        quantity=min(4,1+scribe[1]//35)
-        paper_used=craft_material(db,sid,'paper',-1)
-        if paper_used:
-            quantity+=1
-        bid=db.execute('''INSERT INTO talisman_batches(sect,home,scribe,inscription,made,expires,
-            power,produced,remaining) VALUES(?,?,?,?,?,?,?,?,?)''',
-            (sect,sid,scribe[0],inscription.name,year,year+inscription.years,power,quantity,quantity)).lastrowid
-        lines=[(bid,1,'ore',cost,sid),(bid,2,inscription.herb,4,sid)]
-        if paper_used:
-            lines.append((bid,3,'paper',1,sid))
-        db.executemany('''INSERT INTO talisman_batch_inputs
-            (batch,line,material,units,source_settlement,certainty) VALUES(?,?,?,?,?,'recorded')''',lines)
-        record(db,year,'talismans_written',scribe[0],f'Wrote {quantity} {inscription.name} talismans in batch #{bid}')
+        talisman_work.commission(db,year,seed,sect,sid,scribe[0],scribe[1],inscription)
 
 
 def use(db, year, expedition, margin):

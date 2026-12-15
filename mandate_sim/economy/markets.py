@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust
-from mandate_sim.economy import goods_shipments
+from mandate_sim.economy import commission_demand, goods_shipments
 
 
 SCHEMA = """
@@ -63,7 +63,9 @@ def quote(db, year):
     prior={(sid,kind):price for sid,kind,price in db.execute(
         'SELECT settlement,product,price FROM goods_prices WHERE year=?',(year-1,))}
     prices={}
+    pressure=[]
     for sid,goods in supply.items():
+        commission_needs=commission_demand.priorities(db,sid,year)
         for product in PRODUCTS:
             available,pop,policy,shortage=goods[product.name]
             wanted=max(product.reserve,pop//product.demand_divisor)
@@ -73,10 +75,16 @@ def quote(db, year):
                 wanted+=max(2,wanted//4)
             if shortage and product.name in ('wood','ceramics'):
                 wanted+=max(2,wanted//5)
+            deficit=commission_needs.get(product.name,0)
+            if deficit:
+                applied=min(deficit,max(2,wanted//2))
+                wanted+=applied
+                pressure.append((sid,product.name,year,deficit,applied))
             price=price_for(product,available,wanted,prior.get((sid,product.name)))
             prices[(sid,product.name)]=[available,wanted,price]
     db.executemany('INSERT INTO goods_prices VALUES(?,?,?,?,?,?)',
                    ((sid,kind,year,price,stock,wanted) for (sid,kind),(stock,wanted,price) in prices.items()))
+    db.executemany('INSERT INTO commission_market_pressure VALUES(?,?,?,?,?)',pressure)
     return prices
 
 
@@ -102,12 +110,12 @@ def exchange(db, year, prices):
     routes=corridors(db,year)
     incoming=goods_shipments.incoming(db)
     balances=dict(db.execute('SELECT settlement,treasury FROM settlement_economy'))
+    urgent={(site,product) for site,product in db.execute(
+        'SELECT settlement,product FROM commission_market_pressure WHERE year=?',(year,))}
     for buyer in sorted(routes):
-        if (buyer+year)%2:
-            continue
         for product in PRODUCTS:
             key=(buyer,product.name)
-            if key not in prices:
+            if key not in prices or ((buyer+year)%2 and key not in urgent):
                 continue
             stock,desired,bid=prices[key]
             if stock+incoming.get(key,0)>=desired or balances[buyer]<bid*2:

@@ -1,6 +1,6 @@
 """Paid, capacity-limited lodging for actual study journeys."""
 
-from mandate_sim.economy import facility_operations
+from mandate_sim.economy import facility_access
 
 SCHEMA = """
 CREATE TABLE waystation_stays(
@@ -20,12 +20,17 @@ def stay(db, journey, leg, town, year, purse):
     if prior:
         return 0
     row=db.execute("""SELECT f.id,f.condition,o.slots FROM civic_facilities f
-        JOIN facility_operations o ON o.facility=f.id AND o.year=?
-        WHERE f.settlement=? AND f.building='Waystation' AND f.closed IS NULL AND o.slots>0""",
+        LEFT JOIN facility_operations o ON o.facility=f.id AND o.year=?
+        WHERE f.settlement=? AND f.building='Waystation' AND f.closed IS NULL
+        ORDER BY f.condition DESC,f.id LIMIT 1""",
         (year,town)).fetchone()
     if not row:
         return 0
     facility,condition,slots=row
+    traveler=db.execute('SELECT person FROM study_journeys WHERE id=?',(journey,)).fetchone()
+    if not traveler or not facility_access.decide(db,facility,'lodging',year,
+                                                 journey*2+int(leg=='return'),traveler[0]):
+        return 0
     occupied=db.execute('SELECT count(*) FROM waystation_stays WHERE facility=? AND year=?',
                         (facility,year)).fetchone()[0]
     fee=1+condition//50

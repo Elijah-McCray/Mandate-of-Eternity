@@ -50,7 +50,10 @@ from mandate_sim.cultivation import gift_expression
 from mandate_sim.cultivation import paths
 from mandate_sim.cultivation import tribulations
 from mandate_sim.cultivation import formations
+from mandate_sim.cultivation import formation_work
 from mandate_sim.cultivation import talismans
+from mandate_sim.cultivation import talisman_work
+from mandate_sim.runtime import institution_work
 from mandate_sim.world import rules
 from mandate_sim.world import setting_profiles
 from mandate_sim.world import cosmic_cycles
@@ -84,16 +87,20 @@ from mandate_sim.economy import craft_lessons
 from mandate_sim.economy import craft_rediscovery
 from mandate_sim.economy import civic_maintenance_work
 from mandate_sim.economy import household_repairs
+from mandate_sim.population import household_wills
 from mandate_sim.economy import facility_history
 from mandate_sim.economy import depot_capacity
 from mandate_sim.runtime import metrics
 from mandate_sim.runtime import world_identity
 from mandate_sim.society import family_gatherings
-from mandate_sim.society import festival_packs
+from mandate_sim.society import festival_packs, hospitality_packs
 from mandate_sim.society import theory_mind
 from mandate_sim.society import advisor_budget
 from mandate_sim.society import advisor_queue, decision_broker
+from mandate_sim.economy import commission_demand, facility_access, lot_holds, material_holds
+from mandate_sim.economy import object_dependencies
 from mandate_sim.population import school_tutoring
+from mandate_sim.cultivation import local_lessons, manuscript_studies, replications, technique_trials
 from mandate_sim.world import records_view
 from mandate_sim.population import school_transfers
 from mandate_sim.population import teacher_recruitment
@@ -154,7 +161,7 @@ from mandate_sim.cultivation import ruins
 from mandate_sim.society import oaths
 from mandate_sim.tools import directory
 from mandate_sim.emergencies import relief
-from mandate_sim.institutions import libraries
+from mandate_sim.institutions import libraries, replication_reports
 from mandate_sim.institutions import envoys
 from mandate_sim.institutions import tournaments
 from mandate_sim.population import household_transitions
@@ -239,7 +246,13 @@ DOMAINS.register(
     actions={'produce service': production.resolve, 'give lecture': lectures.resolve,
              'renew anchor': continuity.renew},
     events={'field_change': fields.notify,'dependency_changed': dependencies.notify,
-            'facility_closed': facility_history.notify},
+            'work_object_unavailable': object_dependencies.notify,
+            'facility_closed': facility_history.notify,
+            'facility_policy_changed': facility_access.notify,
+            'school_instructor_changed': school_tutoring.notify_school,
+            'folio_loan_return': archive_loans.resolve,
+            'goods_shipment_arrival': goods_shipments.resolve,
+            'work_sponsor_unavailable': institution_work.notify},
     queries=(
         Query('anchors', 'PERSON', continuity.inspect),
         Query('gift-expression', 'PERSON', gift_expression.inspect),
@@ -250,6 +263,7 @@ DOMAINS.register(
         Query('energy-ledger', 'PERSON', spiritual_energy.inspect),
         Query('cosmic-tides', 'SITE', cosmic_cycles.inspect),
         Query('restoration', 'SITE', restoration.inspect),
+        Query('restoration-work', 'SITE', restoration.inspect_work),
         Query('mortal-anchors', 'PERSON', mortal_anchors.inspect),
         Query('life-chapters', 'PERSON', life_chapters.inspect),
         Query('local-chronicle', 'SITE', local_chronicles.inspect),
@@ -283,8 +297,19 @@ DOMAINS.register(
         Query('craft-lessons', 'PERSON', craft_lessons.inspect),
         Query('craft-reconstruction', 'DESIGN', craft_rediscovery.inspect),
         Query('school-tutoring', 'SCHOOL', school_tutoring.inspect),
+        Query('local-lessons', 'PERSON', local_lessons.inspect),
+        Query('manuscript-studies', 'MANUSCRIPT', manuscript_studies.inspect),
+        Query('technique-trials', 'PERSON', technique_trials.inspect),
+        Query('technique-replications', 'PROJECT', replications.inspect),
+        Query('replication-reports', 'TECHNIQUE', replication_reports.inspect),
+        Query('hospitality-customs', '', hospitality_packs.inspect, global_query=True),
         Query('civic-repair-work', 'SETTLEMENT', civic_maintenance_work.inspect),
         Query('household-repairs', 'HOUSEHOLD', household_repairs.inspect),
+        Query('household-wills', 'HOUSEHOLD', household_wills.inspect),
+        Query('formation-work', 'SETTLEMENT', formation_work.inspect),
+        Query('formation-construction', 'SETTLEMENT', formation_work.inspect_builds),
+        Query('talisman-work', 'SECT', talisman_work.inspect),
+        Query('institution-work-notices', 'ORGANIZATION', institution_work.inspect),
         Query('facility-history', 'SETTLEMENT', facility_history.inspect),
         Query('depot-capacity', 'SETTLEMENT', depot_capacity.inspect),
         Query('person-metrics', 'PERSON', lambda db, identity: metrics.inspect(db,'person',identity), False),
@@ -293,6 +318,13 @@ DOMAINS.register(
         Query('world-identity', '', world_identity.inspect, False, True),
         Query('advisor-budget', '', advisor_budget.inspect, False, True),
         Query('advisor-queue', '', advisor_queue.inspect, False, True),
+        Query('facility-access', 'FACILITY', facility_access.inspect),
+        Query('facility-policy-history', 'FACILITY', facility_access.history),
+        Query('object-work-notices', 'OBJECT', object_dependencies.inspect),
+        Query('work-materials', 'SETTLEMENT', material_holds.inspect),
+        Query('lot-holds', 'LOT', lot_holds.inspect),
+        Query('commission-shortages', 'SETTLEMENT', commission_demand.inspect),
+        Query('commission-market', 'SETTLEMENT', commission_demand.market_history),
         Query('family-gatherings', 'PERSON', family_gatherings.inspect),
         Query('personal-records', 'PERSON', records_view.person),
         Query('perspective', 'PERSON', theory_mind.inspect),
@@ -341,8 +373,17 @@ WORK_ACTIONS.update({'research foundation': architecture_research.resolve,
                      'demonstrate craft': craft_lessons.resolve,
                      'reconstruct craft': craft_rediscovery.resolve,
                      'tutor pupil': school_tutoring.resolve,
+                     'teach local technique': local_lessons.resolve,
+                     'study manuscript': manuscript_studies.resolve,
+                     'design technique': technique_trials.resolve,
+                     'replicate technique': replications.resolve,
                      'repair civic building': civic_maintenance_work.resolve,
-                     'repair household object': household_repairs.resolve})
+                     'repair household object': household_repairs.resolve,
+                     'record household will': household_wills.resolve,
+                     'maintain formation': formation_work.resolve,
+                     'construct formation': formation_work.resolve_build,
+                     'inscribe talismans': talisman_work.resolve,
+                     'restore habitat': restoration.resolve})
 for activity in foundations.PRACTICES:
     work_contracts.register(activity,'inner practice',realm=int,design=str,progress=int)
 work_contracts.register('combine arts','inner practice',signature=str,benefit=int)
@@ -360,8 +401,17 @@ work_contracts.register('discuss curriculum','instruction',project=int,peer=int)
 work_contracts.register('demonstrate craft','instruction',student=int,source=int,target=str)
 work_contracts.register('reconstruct craft','instruction',parent=int,first=int,second=int)
 work_contracts.register('tutor pupil','instruction',school=int,pupil=int,enrollment=int)
+work_contracts.register('teach local technique','instruction',pupil=int,technique=int)
+work_contracts.register('study manuscript','instruction',manuscript=int,technique=int)
+work_contracts.register('design technique','inner practice',parent=int)
+work_contracts.register('replicate technique','inner practice',project=int,technique=int)
 work_contracts.register('repair civic building','public workshop',facility=int)
 work_contracts.register('repair household object','public workshop',object=int,household=int)
+work_contracts.register('record household will','household',household=int,beneficiary=int)
+work_contracts.register('maintain formation','public workshop',formation=int)
+work_contracts.register('construct formation','public workshop',sect=int,pattern=str)
+work_contracts.register('inscribe talismans','public workshop',sect=int,inscription=str)
+work_contracts.register('restore habitat','public workshop',site=int)
 import shlex
 from pathlib import Path
 
@@ -392,8 +442,10 @@ FEATURE_SCHEMAS = {
     'public_housing_leases': (tenancies.SCHEMA,),
     'crop_loss_mutuals': (crop_mutuals.SCHEMA,),
     'manufactured_goods_freight': (goods_shipments.SCHEMA,),
+    'manufactured_goods_arrivals': (goods_shipments.WAKE_SCHEMA,),
     'civic_project_payroll': (project_labor.SCHEMA,),
     'archive_folio_loans': (archive_loans.SCHEMA,),
+    'folio_loan_schedule': (archive_loans.WAKE_SCHEMA,),
     'archive_service_bookings': (archive_bookings.SCHEMA,),
     'school_access_records': (school_access.SCHEMA,),
     'school_curriculum_versions': (school_curricula.SCHEMA,),
@@ -406,8 +458,15 @@ FEATURE_SCHEMAS = {
     'ordinary_craft_lessons': (craft_lessons.SCHEMA,),
     'ordinary_craft_rediscovery': (craft_rediscovery.SCHEMA,),
     'scheduled_school_tutoring': (school_tutoring.SCHEMA,),
+    'tutoring_venue_bindings': (school_tutoring.FACILITY_SCHEMA,),
+    'local_technique_instruction': (local_lessons.SCHEMA,),
+    'scheduled_manuscript_studies': (manuscript_studies.SCHEMA,),
+    'scheduled_technique_design': (technique_trials.SCHEMA,),
+    'independent_technique_replications': (replications.SCHEMA,),
+    'archived_replication_reports': (replication_reports.SCHEMA,),
     'scheduled_civic_repairs': (civic_maintenance_work.SCHEMA,),
     'scheduled_household_repairs': (household_repairs.SCHEMA,),
+    'documented_household_wills': (household_wills.SCHEMA,),
     'foundation_choice_evidence': (foundations.CHOICE_SCHEMA,),
     'civic_facility_history': (facility_history.SCHEMA,),
     'world_namespace': (world_identity.SCHEMA,),
@@ -415,10 +474,25 @@ FEATURE_SCHEMAS = {
     'family_gatherings': (family_gatherings.SCHEMA,),
     'depot_capacity_settlements': (depot_capacity.SCHEMA,),
     'history_archive_exports': (history_archive.SCHEMA,),
+    'independent_archive_members': (history_archive.MEMBER_MIGRATION,),
     'festival_content_packs': (festival_packs.SCHEMA,),
+    'hospitality_content_packs': (hospitality_packs.SCHEMA,),
     'subjective_social_predictions': (theory_mind.SCHEMA,),
     'advisor_request_budget': (advisor_budget.SCHEMA,),
     'advisor_request_queue': (advisor_queue.SCHEMA,),
+    'facility_access_policies': (facility_access.SCHEMA,),
+    'facility_policy_notifications': (facility_access.CHANGE_SCHEMA,),
+    'ordinary_object_work_notices': (object_dependencies.SCHEMA,),
+    'scheduled_work_materials': (material_holds.SCHEMA,),
+    'work_material_sources': (material_holds.SOURCE_SCHEMA,),
+    'municipal_work_materials': (material_holds.MUNICIPAL_SCHEMA,),
+    'scheduled_formation_repairs': (formation_work.SCHEMA,),
+    'scheduled_formation_construction': (formation_work.BUILD_SCHEMA,),
+    'scheduled_talisman_inscription': (talisman_work.SCHEMA,),
+    'institution_commission_notices': (institution_work.SCHEMA,),
+    'commissioned_lot_holds': (lot_holds.SCHEMA,),
+    'commission_supply_shortages': (commission_demand.SCHEMA,),
+    'commission_market_pressure': (commission_demand.MARKET_SCHEMA,),
     'registered_personal_names': (personal_names.SCHEMA,),
     'civic_hall_queue': (civic_queue.SCHEMA,),
     'household_civic_supply': (household_civic_orders.SCHEMA,),
@@ -567,6 +641,7 @@ FEATURE_SCHEMAS = {
     'world_setting_profiles': (setting_profiles.SCHEMA,),
     'long_cosmic_turnings': (cosmic_cycles.SCHEMA,),
     'funded_ecological_restoration': (restoration.SCHEMA,),
+    'scheduled_ecological_restoration': (restoration.WORK_SCHEMA,),
     'developmental_gifts': (gift_expression.SCHEMA,),
     'configurable_anatomy': (anatomy.SCHEMA,),
     'archaeological_strata': (stratigraphy.SCHEMA,),
@@ -603,6 +678,7 @@ for feature in (
     'ordinary_goods_warranties','authored_cultural_works','registered_personal_names','civic_hall_queue',
     'production_license_snapshots','household_civic_supply','ordinary_craft_lessons','civic_facility_history',
     'ordinary_craft_rediscovery','scheduled_school_tutoring','scheduled_civic_repairs',
+    'ordinary_object_work_notices','commissioned_lot_holds','tutoring_venue_bindings','commission_supply_shortages',
 ):
     FEATURE_SCHEMAS[feature] = FEATURE_SCHEMAS.pop(feature)
 
@@ -858,7 +934,7 @@ class World:
               f'{processed:,} events processed | {failed:,} failed')
 
     def step(self,meter=None):
-        if not self.db.in_transaction:
+        if not self.db.in_transaction and rules.get(self.db,'decision-broker')==2:
             advisor_queue.process(self.db,decision_broker.provider(),limit=1)
         y=self.year+1
         # Integer pseudo-random hashes are stable by entity, seed, and year.
@@ -914,9 +990,8 @@ class World:
             current_tick=self.day_tick
             through_tick=scheduler.year_tick(y)
             events_before=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]
-            processed,failed=scheduler.drain(
-                self.db,through_tick=through_tick,handlers={'natural_death':self._natural_death, **DOMAINS.events}
-            )
+            handlers={'natural_death':self._natural_death, **DOMAINS.events}
+            processed,failed=scheduler.drain(self.db,through_tick=through_tick,handlers=handlers)
             dead=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]-events_before
             scheduler.record_run(self.db,current_tick,through_tick,processed,failed)
             dead += civilization.famine(self.db,y,salt)
@@ -1021,6 +1096,7 @@ class World:
             dynasties.step(self.db,y)
             clan_education.step(self,y)
             formations.commission(self.db,y)
+            formation_work.plan(self.db,y)
             talismans.write(self,y)
             visitors.step(self,y)
             reconstruction.step(self.db,y)
@@ -1031,6 +1107,7 @@ class World:
             civic_maintenance_work.plan(self.db,y)
             ordinary_goods.step(self.db,y)
             household_repairs.plan(self.db,y)
+            household_wills.plan(self.db,y)
             hazard_planning.step(self.db,y)
             civil_protection.build(self.db,y)
             finance.step(self.db,y)
@@ -1084,6 +1161,7 @@ class World:
             obligations.plan(self.db,y)
             lectures.reconcile(self.db,y)
             research.review(self.db,y)
+            replication_reports.publish(self.db,y)
             research.found_projects(self.db,y)
             craft_comparisons.step(self.db,y)
             research.found_learning_projects(self.db,y)
@@ -1093,6 +1171,7 @@ class World:
             research.found_formation_siting_studies(self.db,y)
             research.found_forecast_research(self.db,y)
             research.found_fauna_ecology_studies(self.db,y)
+            replications.plan(self.db,y)
             research_partnerships.step(self.db,y)
             colloquia.plan(self.db,y)
             production.reconcile(self.db,y)
@@ -1114,6 +1193,11 @@ class World:
             composites.plan(self,y)
             lectures.plan(self.db,y)
             production.plan(self.db,y)
+            # Annual phases can publish notifications at the current boundary.
+            # Settle those before taking balance snapshots and evaluating watches.
+            late_processed,late_failed=scheduler.drain(self.db,through_tick=through_tick,handlers=handlers)
+            if late_processed or late_failed:
+                scheduler.record_run(self.db,through_tick,through_tick,late_processed,late_failed)
             economy.snapshot_balances(self.db,y)
             workshops.snapshot_balances(self.db,y)
             civilization.snapshot(self.db,y)
@@ -1309,9 +1393,15 @@ class World:
         if len(rows)>limit:
             print(f'More history on page {page+1}.')
     def event(self,eid):
-        row=self.db.execute('SELECT id,year,kind,person,detail FROM events WHERE id=?',(eid,)).fetchone()
-        if not row: print('No such event.'); return
+        item,archive=history_archive.resolve(self.db,eid)
+        if item is None: print('No such event.'); return
+        row=tuple(item[key] for key in ('id','year','kind','person','detail'))
         print(f'Event #{row[0]} | Year {row[1]} | {row[2]} | Person #{row[3]} | {row[4]}')
+        if archive is not None:
+            print(f'Verified archive #{archive}')
+            for cause,relation in item.get('causes',()):
+                print(f'Cause #{cause} | {relation}')
+            return
         decision=self.db.execute('SELECT id,actor,target,goal,action,scores,factors FROM decisions WHERE event=?',(eid,)).fetchone()
         if decision:
             print(f'Decision #{decision[0]}: #{decision[1]} -> #{decision[2]} | {decision[3]} | {decision[4]}')
@@ -1388,7 +1478,11 @@ EXPLORATION_COMMANDS = (
     'roads SETTLEMENT_ID | guilds SETTLEMENT_ID | market SETTLEMENT_ID\n'
     'audit [full] | export [DATASET PATH [FROM_YEAR] [TO_YEAR]] | backup PATH | compare PATH\n'
     'archive-export PATH FIRST_YEAR LAST_YEAR | archive-read PATH [EVENT] | event-archives EVENT\n'
+    'archive-search FIRST_YEAR LAST_YEAR [TEXT] [PAGE] | timeline FIRST_YEAR LAST_YEAR [TEXT] [PAGE]\n'
+    'facility-access FACILITY [PAGE] | facility-policy FACILITY SERVICE public|residents|closed\n'
+    'advisor-work [LIMIT]\n'
     'festival-packs | festival-pack PATH | festival-enable KEY 0|1\n'
+    'hospitality-customs [PAGE] | hospitality-pack PATH | hospitality-enable KEY 0|1\n'
     'journeys [PERSON_ID]\n'
     'annals [TEXT] [--town ID] [--topic DOMAIN/ID] [--kind KIND] | annals-index [BATCHES]\n'
     'profile [YEARS] | welfare SETTLEMENT_ID\n'
@@ -1586,6 +1680,12 @@ def interactive(w):
             elif cmd=='export': reports.command(w,parts[1:])
             elif cmd=='backup': checkpoints.backup(w,parts[1])
             elif cmd=='festival-packs': festival_packs.inspect(w.db)
+            elif cmd=='hospitality-pack':
+                if len(parts)!=2: raise ValueError('Use hospitality-pack PATH.')
+                hospitality_packs.load(w,parts[1])
+            elif cmd=='hospitality-enable':
+                if len(parts)!=3: raise ValueError('Use hospitality-enable KEY 0|1.')
+                hospitality_packs.set_enabled(w,parts[1],int(parts[2]))
             elif cmd=='festival-pack':
                 if len(parts)!=2: raise ValueError('Use festival-pack PATH.')
                 festival_packs.load(w,parts[1])
@@ -1598,6 +1698,23 @@ def interactive(w):
             elif cmd=='archive-read':
                 if len(parts) not in (2,3): raise ValueError('Use archive-read PATH [EVENT].')
                 history_archive.inspect_file(parts[1],int(parts[2]) if len(parts)==3 else None)
+            elif cmd in ('archive-search','timeline'):
+                if not 3<=len(parts)<=5: raise ValueError(f'Use {cmd} FIRST_YEAR LAST_YEAR [TEXT] [PAGE].')
+                history_archive.search(w.db,int(parts[1]),int(parts[2]),
+                                       parts[3] if len(parts)>3 else '',int(parts[4]) if len(parts)>4 else 1,
+                                       include_live=cmd=='timeline')
+            elif cmd=='facility-policy':
+                if len(parts)!=4: raise ValueError('Use facility-policy FACILITY SERVICE MODE.')
+                with w.db:
+                    w.db.execute('BEGIN IMMEDIATE')
+                    facility_access.set_policy(w.db,int(parts[1]),parts[2],parts[3],w.year,tick=w.day_tick)
+                print('Facility policy recorded.')
+            elif cmd=='advisor-work':
+                if len(parts)>2: raise ValueError('Use advisor-work [LIMIT].')
+                if rules.get(w.db,'decision-broker')!=2 or decision_broker.provider() is None:
+                    raise ValueError('Enable advisor mode 2 and configure a local provider first.')
+                count=advisor_queue.process(w.db,decision_broker.provider(),int(parts[1]) if len(parts)>1 else 10)
+                print(f'Processed {count} advisor requests.')
             elif cmd=='compare': checkpoints.compare(w,parts[1])
             elif cmd=='journeys': pilgrimages.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
             elif cmd=='annals': annals.command(w,parts[1:])
@@ -1718,6 +1835,7 @@ def interactive(w):
         except KeyboardInterrupt: print('\nInterrupted. Last committed year:',w.year)
         except EOFError: break
         except (ValueError,IndexError,AssertionError,argparse.ArgumentError) as e: print('Invalid command:',e)
+        except (OSError,EOFError) as e: print('File operation failed:',e)
         except sqlite3.DatabaseError as e: print('Database operation failed:',e)
 
 def main():

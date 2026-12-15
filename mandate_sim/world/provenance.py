@@ -33,7 +33,19 @@ def inspect(db, event, page=1):
         raise ValueError('Invalid page')
     root=db.execute('SELECT year,kind,detail FROM events WHERE id=?',(event,)).fetchone()
     if not root:
-        print('No such event.')
+        from mandate_sim.tools import history_archive
+
+        item,archive=history_archive.resolve(db,event)
+        if item is None:
+            print('No such event.')
+            return
+        print(f'Event #{event} | {item["year"]} | {item["kind"]} | {item["detail"]} | archive #{archive}')
+        causes=item.get('causes',())
+        offset=(page-1)*15
+        for cause,relation in causes[offset:offset+15]:
+            print(f'  cause #{cause} | {relation}')
+        if len(causes)>offset+15:
+            print(f'More links on page {page+1}.')
         return
     print(f'Event #{event} | {root[0]} | {root[1]} | {root[2]}')
     rows=db.execute('''SELECT l.cause,l.effect,l.relation,e.year,e.kind,e.detail

@@ -77,13 +77,17 @@ def take(db, year, sid, expected, purpose, limit_age=None):
 def step(db, year):
     register(db,year)
     banks=db.execute('''SELECT b.settlement,b.capacity,s.food,s.shortage,s.population,s.capacity,c.policy,
-        coalesce(w.moisture,45),CASE WHEN o.slots>0 THEN g.condition ELSE 0 END
+        coalesce(w.moisture,45),CASE WHEN o.slots>0 THEN g.condition ELSE 0 END,g.id
         FROM grain_banks b JOIN settlements s ON s.id=b.settlement JOIN councils c ON c.settlement=s.id
         LEFT JOIN town_climate w ON w.settlement=s.id
         LEFT JOIN civic_facilities g ON g.settlement=s.id AND g.building='Granary' AND g.closed IS NULL
         LEFT JOIN facility_operations o ON o.facility=g.id AND o.year=?
         ORDER BY b.settlement''',(year,)).fetchall()
-    for sid,capacity,food,shortage,population,carrying,policy,moisture,granary in banks:
+    for sid,capacity,food,shortage,population,carrying,policy,moisture,granary,facility in banks:
+        if facility is not None:
+            from mandate_sim.economy import facility_access
+            if not facility_access.decide(db,facility,'storage protection',year,sid):
+                granary=0
         opening=db.execute('SELECT coalesce(sum(remaining),0) FROM grain_lots WHERE bank=?',(sid,)).fetchone()[0]
         waste=degrade(db,year,sid,moisture,granary)
         issued=0

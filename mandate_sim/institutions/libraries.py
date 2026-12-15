@@ -7,6 +7,7 @@ from mandate_sim.institutions import archive_couriers
 from mandate_sim.institutions import written_languages
 from mandate_sim.institutions import calligraphy
 from mandate_sim.institutions import scripture
+from mandate_sim.institutions import replication_reports
 
 
 SCHEMA = """
@@ -139,26 +140,37 @@ def circulation(db, year):
                 readable,translation=written_languages.access(db,pid,folio,home,year)
                 if not readable:
                     continue
+                known=db.execute('SELECT 1 FROM knowledge WHERE person=? AND technique=?',(pid,technique)).fetchone()
+                if known and not replication_reports.unread(db,folio,pid,year):
+                    continue
                 annotation,clarity=scripture.bonus(db,folio,year)
                 from mandate_sim.institutions import archive_bookings
                 booking=archive_bookings.request(db,identity,pid,folio,'reading',year,year)
                 if not archive_bookings.admit(db,booking,year):
                     archive_bookings.close(db,booking,year,'cancelled','no desk available')
                     continue
-                if learn(db,year,pid,technique,mastery=16+literacy//15+clarity,folio=folio):
-                    archive_bookings.close(db,booking,year,'fulfilled','study completed')
-                    if annotation is not None:
+                booked=db.execute('SELECT folio FROM archive_bookings WHERE id=?',(booking,)).fetchone()
+                if booked!=(folio,):
+                    archive_bookings.close(db,booking,year,'cancelled','reserved folio changed')
+                    continue
+                learned=learn(db,year,pid,technique,mastery=16+literacy//15+clarity,folio=folio)
+                reports=replication_reports.read(db,booking,folio,pid,year)
+                if learned or reports:
+                    reason='study completed' if learned else 'replication report read'
+                    archive_bookings.close(db,booking,year,'fulfilled',reason)
+                    if learned and annotation is not None:
                         db.execute('INSERT INTO annotation_readings VALUES(?,?,?,?)',
                                    (annotation,pid,year,clarity))
-                    if translation is not None:
+                    if learned and translation is not None:
                         db.execute('INSERT INTO translation_readings VALUES(?,?,?)',(translation,pid,year))
-                    db.execute('INSERT INTO archive_visits VALUES(?,?,?,?,1)',(identity,pid,year,folio))
-                    db.execute('''INSERT INTO archive_access_evidence
+                    db.execute('INSERT INTO archive_visits VALUES(?,?,?,?,?)',(identity,pid,year,folio,int(learned)))
+                    if learned:
+                        db.execute('''INSERT INTO archive_access_evidence
                         (library,person,year,folio,technique,access,root,physique,comprehension,
                          literacy,difficulty,affinity,condition_before,source_manuscript,parent_folio)
                         VALUES(?,?,?,?,?,'public archive',?,?,?,?,?,?,?,?,?)''',
-                        (identity,pid,year,folio,technique,root,physique,skill,literacy,
-                         difficulty,affinity,condition[folio],*sources[folio]))
+                            (identity,pid,year,folio,technique,root,physique,skill,literacy,
+                             difficulty,affinity,condition[folio],*sources[folio]))
                     condition[folio]-=2
                     db.execute('UPDATE folios SET condition=? WHERE id=?',(condition[folio],folio))
                     record(db,year,'public_folio_read',pid,f'Read folio #{folio} of technique #{technique} in archive #{identity}')

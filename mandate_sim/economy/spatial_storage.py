@@ -17,7 +17,7 @@ CREATE TABLE depot_spatial_storage(
 def equip(db,site,year):
     row=db.execute("""SELECT l.id,l.quality,coalesce(f.pollution,0) FROM service_lots l
         LEFT JOIN field_sources f ON f.site=l.site WHERE l.site=? AND l.product='folded case'
-          AND l.available>0 AND l.created<=? AND l.expires>?
+          AND l.available>l.reserved AND l.created<=? AND l.expires>?
         ORDER BY l.quality DESC,l.expires,l.id LIMIT 1""",(site,year,year)).fetchone()
     if not row:
         return 0

@@ -29,6 +29,15 @@ class Metric:
 
 
 METRICS={
+    'held-work-materials': Metric('units of workshop stock held for scheduled work worldwide',
+        'SELECT coalesce(sum(quantity),0) FROM work_material_holds WHERE settled_tick IS NULL',False),
+    'site-held-work-materials': Metric('units of workshop stock held for scheduled work in a settlement',
+        '''SELECT coalesce(sum(h.quantity),0) FROM settlements s LEFT JOIN work_material_holds h
+            ON h.settlement=s.id AND h.settled_tick IS NULL WHERE s.id=?'''),
+    'object-work-interruptions': Metric('work orders interrupted by an ordinary object change worldwide',
+        "SELECT count(*) FROM object_work_notices WHERE result='work interrupted'",False),
+    'archived-event-count': Metric('distinct event IDs registered in history archives worldwide',
+        'SELECT count(DISTINCT event) FROM history_archive_members',False),
     'craft-lessons-completed': Metric('completed ordinary craft lessons worldwide',
         "SELECT count(*) FROM craft_lessons WHERE outcome='learned'",False),
     'person-craft-lessons': Metric('completed ordinary craft lessons for a person',

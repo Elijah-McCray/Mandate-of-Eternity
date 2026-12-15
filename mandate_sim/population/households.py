@@ -69,8 +69,11 @@ def settle_household(db, year, hid):
 
 
 def distribute_estate(db, year, hid, first, second, savings):
+    from mandate_sim.population import household_wills
+
     if not savings:
         return
+    savings=household_wills.cash_share(db,hid,year,savings)
     heirs = db.execute('''SELECT id FROM people WHERE death IS NULL AND id IN (
         SELECT id FROM people WHERE mother IN (?,?)
         UNION SELECT id FROM people WHERE father IN (?,?)
@@ -85,9 +88,7 @@ def distribute_estate(db, year, hid, first, second, savings):
     for position,(heir,) in enumerate(heirs):
         amount=share+(position<remainder)
         if amount:
-            db.execute('INSERT INTO household_estates VALUES(?,?,?,?)',(hid,heir,year,amount))
-            db.execute('''INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person)
-                DO UPDATE SET amount=personal_savings.amount+excluded.amount''',(heir,amount))
+            household_wills.pay(db,hid,heir,year,amount)
             record(db,year,'inheritance',heir,f'Inherited {amount:,} coins from household #{hid}')
 
 

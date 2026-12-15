@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "hospitality": [
+    {
+      "key": "mod_roadside_tea",
+      "name": "Roadside Tea",
+      "policy": "roads",
+      "minimum_trust": 38,
+      "food": 3,
+      "dish": "festival tea",
+      "trust_gain": 4
+    },
+    {
+      "key": "mod_harvest_supper",
+      "name": "Harvest Supper",
+      "policy": "granaries",
+      "minimum_trust": 45,
+      "food": 4,
+      "dish": "preserved greens",
+      "trust_gain": 5
+    }
+  ]
+}

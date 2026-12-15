@@ -5,8 +5,10 @@ from dataclasses import dataclass
 from mandate_sim.economy import production
 from mandate_sim.economy.workshops import adjust
 from mandate_sim.economy import object_custody
+from mandate_sim.economy import object_dependencies
 from mandate_sim.economy import warranties
 from mandate_sim.world.civilization import record
+from mandate_sim.world import causal_effects
 
 SCHEMA = """
 CREATE TABLE ordinary_objects(
@@ -47,7 +49,7 @@ def acquire(db, year, town, product, household=None, school=None):
         if object_custody.reuse(db,year,town,product,household,school):
             return True
     lot=db.execute('''SELECT l.id,l.quality,o.operator FROM service_lots l
-        JOIN production_orders o ON o.work=l.origin WHERE l.site=? AND l.product=? AND l.available>0
+        JOIN production_orders o ON o.work=l.origin WHERE l.site=? AND l.product=? AND l.available>l.reserved
         AND l.created<=? AND l.expires>? ORDER BY l.quality DESC,l.expires,l.id LIMIT 1''',
         (town,product,year,year)).fetchone()
     if not lot:
@@ -91,6 +93,10 @@ def maintain(db, year):
             action='retired'
         db.execute('UPDATE ordinary_objects SET condition=?,retired=? WHERE id=?',(after,year if not after else None,obj))
         db.execute('INSERT INTO ordinary_care VALUES(?,?,?,?,?)',(obj,year,before,after,action))
+        if not after or before>=40>after:
+            event=causal_effects.emit(db,'ordinary object',obj,year,'object_condition_changed',None,
+                f'Object #{obj} condition fell from {before} to {after}','condition change')
+            object_dependencies.publish(db,obj,year,event,repair=not after,reconstruction=True)
 
 
 def school_desks(db, school):

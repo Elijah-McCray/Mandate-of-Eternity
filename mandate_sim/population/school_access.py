@@ -21,7 +21,7 @@ CREATE TABLE school_attendance(
 """
 
 
-def attend(db, school, person, year, seed):
+def attend(db, school, person, year, seed, *, capacity_reason=None):
     row=db.execute('''SELECT e.started,p.death,p.home,s.settlement,h.death,
         EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL),
         EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id),
@@ -35,11 +35,16 @@ def attend(db, school, person, year, seed):
     if db.execute('SELECT status FROM school_attendance WHERE person=? AND enrollment=? AND year=?',
                   (person,started,year)).fetchone():
         raise ValueError('Attendance already recorded for this year')
-    reason=('school unavailable' if death is not None or home!=town or head_death is not None or head_ill
+    from mandate_sim.economy import facility_access, facility_operations
+    facility=facility_operations.school_facility(db,town)
+    access=facility is None or facility_access.decide(db,facility,'instruction',year,person,person)
+    unavailable=not access or death is not None or home!=town or head_death is not None or head_ill
+    cancelled=unavailable or capacity_reason is not None
+    reason=('school unavailable' if unavailable else capacity_reason if cancelled
             else 'illness' if ill else 'travel' if away else None)
     if not reason and rng_for(seed,'attendance',person,school,year).randrange(100)<4:
         reason='household obligations'
-    status='cancelled' if reason=='school unavailable' else 'absent' if reason else 'present'
+    status='cancelled' if cancelled else 'absent' if reason else 'present'
     db.execute('INSERT INTO school_attendance VALUES(?,?,?,?,?)',(person,started,year,status,reason or 'attended'))
     if status=='absent':
         missed=db.execute('''SELECT count(*) FROM school_attendance WHERE person=? AND enrollment=?

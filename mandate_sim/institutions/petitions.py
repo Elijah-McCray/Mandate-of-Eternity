@@ -100,7 +100,7 @@ def review(db, year):
         elif signatures<2:
             response='expired'
         else:
-            room=civic_rooms.reserve(db,sid,year,'petition',identity)
+            room=civic_rooms.reserve(db,sid,year,'petition',identity,sponsor)
             if room is None:
                 if year-filed<4:
                     db.execute('UPDATE resident_petitions SET review_year=? WHERE id=?',(year+1,identity))

@@ -2,8 +2,7 @@
 
 import json
 
-from mandate_sim.economy import ordinary_goods, production
-from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import ordinary_goods, production, material_holds
 from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.society.society import rng_for
 from mandate_sim.world.civilization import record
@@ -45,14 +44,12 @@ def plan(db, year):
             continue
         db.execute('SAVEPOINT reconstruction_plan')
         try:
-            if not adjust(db,town,'paper',-1):
-                raise tasks.Unavailable('No paper for notes')
             work=tasks.start(db,actor=researcher[0],site=town,activity='reconstruct craft',slot='instruction',
                 now=scheduler.year_tick(year),duration=scheduler.DAYS_PER_YEAR,
                 context={'parent':parent,'first':first,'second':second},
                 motive='compare surviving ordinary objects')
-            if not work:
-                raise tasks.Unavailable('Researcher unavailable')
+            if not work or not material_holds.reserve(db,work,'paper',1):
+                raise tasks.Unavailable('Researcher or paper unavailable')
             db.execute('INSERT INTO craft_reconstructions(work,parent,first_object,second_object) VALUES(?,?,?,?)',
                        (work,parent,first,second))
         except tasks.Unavailable:

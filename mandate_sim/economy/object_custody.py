@@ -1,6 +1,7 @@
 """Custody changes for durable objects, including household moves and succession."""
 
-from mandate_sim.world import causal_effects
+from mandate_sim.world import causal_effects, provenance
+from mandate_sim.economy import object_dependencies
 
 SCHEMA = """
 CREATE TABLE object_custody_history(
@@ -13,15 +14,24 @@ CREATE INDEX object_custody_chain ON object_custody_history(object,year,id);
 
 
 def change(db, obj, year, household, school, town, reason):
+    previous = db.execute('SELECT household,school,settlement FROM ordinary_objects WHERE id=?',
+                          (obj,)).fetchone()
     db.execute('UPDATE ordinary_objects SET household=?,school=?,settlement=? WHERE id=?',
                (household,school,town,obj))
     db.execute('''INSERT INTO object_custody_history(object,year,household,school,settlement,reason)
         VALUES(?,?,?,?,?,?)''',(obj,year,household,school,town,reason))
-    causal_effects.emit(db,'ordinary object',obj,year,'object_custody_changed',None,
+    event=causal_effects.emit(db,'ordinary object',obj,year,'object_custody_changed',None,
                          f'Object #{obj}: {reason} in settlement #{town}','custody transfer')
+    if previous!=(household,school,town):
+        object_dependencies.publish(db,obj,year,event,
+            repair=(previous[0],previous[2])!=(household,town),
+            reconstruction=(previous[1],previous[2])!=(school,town))
+    return event
 
 
 def settle(db, year):
+    from mandate_sim.population import household_wills
+
     rows=db.execute('''SELECT o.id,o.household,o.school,o.settlement,h.home,h.dissolved,s.closed,
         NOT EXISTS(SELECT 1 FROM object_custody_history c WHERE c.object=o.id)
         FROM ordinary_objects o LEFT JOIN households h ON h.id=o.household LEFT JOIN schools s ON s.id=o.school
@@ -30,6 +40,13 @@ def settle(db, year):
         if unrecorded:
             change(db,obj,year,household,school,town,'first observed')
         if household is not None and dissolved is not None:
+            bequest=household_wills.object_recipient(db,household,obj)
+            if bequest:
+                will,recipient,destination,cause=bequest
+                event=change(db,obj,year,recipient,None,destination,'documented household bequest')
+                provenance.link(db,event,cause,'documented bequest')
+                db.execute('UPDATE household_wills SET object_event=? WHERE id=?',(event,will))
+                continue
             heir=db.execute('''SELECT h.id,h.home FROM households old JOIN people p
                 ON p.mother IN (old.founder,old.partner) OR p.father IN (old.founder,old.partner)
                 JOIN household_members m ON m.person=p.id AND m.departed IS NULL

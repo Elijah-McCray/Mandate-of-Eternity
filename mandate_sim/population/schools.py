@@ -9,6 +9,7 @@ from mandate_sim.population import school_meals
 from mandate_sim.population import school_access
 from mandate_sim.population import school_curricula
 from mandate_sim.economy import ordinary_goods
+from mandate_sim.runtime import scheduler
 
 
 SCHEMA = """
@@ -57,10 +58,15 @@ def settle_heads(db, year):
         next_head=choose_head(db,sid,year)
         if next_head:
             db.execute('UPDATE schools SET head=? WHERE id=?',(next_head[0],school))
-            record(db,year,'school_succession',next_head[0],f'Became head of school #{school}')
+            source=record(db,year,'school_succession',next_head[0],f'Became head of school #{school}')
         else:
             db.execute('UPDATE schools SET closed=? WHERE id=?',(year,school))
-            record(db,year,'school_closed',prior,f'School #{school} closed in settlement #{sid}')
+            source=record(db,year,'school_closed',prior,f'School #{school} closed in settlement #{sid}')
+        if db.execute('SELECT 1 FROM school_tutoring WHERE school=? AND closed IS NULL',(school,)).fetchone():
+            tick=scheduler.year_tick(year)
+            scheduler.schedule(db,due_tick=tick,created_tick=tick,phase=45,
+                kind='school_instructor_changed',subject_type='school',subject_id=school,
+                payload={'source':source},dedupe_key=f'school-instructor:{school}:{source}')
 
 
 def open_schools(db, year):
@@ -100,13 +106,17 @@ def instruct(world, year):
         WHERE s.closed IS NULL ORDER BY s.id''').fetchall()
     for school,sid,head,focus,skill,shortage,teacher_focus,literacy_score in schools:
         slots=facility_operations.school_slots(db,sid,year)
-        if slots==0:
-            continue
         rows=db.execute('''SELECT e.person,e.finish,e.learning,p.comprehension FROM school_enrollment e
             JOIN people p ON p.id=e.person WHERE e.school=? AND e.departed IS NULL ORDER BY e.person''',
             (school,)).fetchall()
         if slots is not None and len(rows)>slots:
-            rows=sorted(rows,key=lambda r: ((r[0]+year)%100003,r[0]))[:slots]
+            # Rotate the first place through the roster across school years.
+            start=(year+school)%len(rows)
+            ordered=rows[start:]+rows[:start]
+            rows,waiting=ordered[:slots],ordered[slots:]
+            for pupil,_,_,_ in waiting:
+                school_access.attend(db,school,pupil,year,seed,
+                                     capacity_reason='no staffed place' if slots else 'facility not operating')
         rows=[row for row in rows if school_access.attend(db,school,row[0],year,seed)]
         if not rows:
             continue

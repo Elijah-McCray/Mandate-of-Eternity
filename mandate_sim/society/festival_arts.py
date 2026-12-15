@@ -25,7 +25,7 @@ def stage(db,festival,site,kind,year):
     benefit=0
     for product in PROGRAMS.get(kind,()):
         lot=db.execute("""SELECT id,quality FROM service_lots WHERE site=? AND product=?
-            AND available>0 AND created<=? AND expires>? ORDER BY quality DESC,expires,id LIMIT 1""",
+            AND available>reserved AND created<=? AND expires>? ORDER BY quality DESC,expires,id LIMIT 1""",
             (site,product,year,year)).fetchone()
         if not lot:
             continue

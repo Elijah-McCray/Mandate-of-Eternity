@@ -88,25 +88,30 @@ def scores(pieces, affinity, power, difficulty):
     return coherence,efficiency,strain
 
 
+def build(db, year, seed, identity, parent, affinity, power, difficulty):
+    rng=rng_for(seed,'method-form',identity)
+    origin=db.execute('SELECT breathing,circulation,concentration FROM technique_forms WHERE technique=?',
+                      (parent,)).fetchone() if parent else None
+    if origin:
+        parts=[PARTS[name] for name in origin]
+        changed=rng.randrange(len(parts))
+        alternatives=[part for part in FORMULA[changed] if part!=parts[changed]]
+        parts[changed]=prefer(alternatives,affinity,rng)
+    else:
+        parts=[prefer(group,affinity,rng) for group in FORMULA]
+    coherence,efficiency,strain=scores(parts,affinity,power,difficulty)
+    db.execute('INSERT INTO technique_forms VALUES(?,?,?,?,?,?,?,?)',
+               (identity,*(part.title for part in parts),coherence,efficiency,strain,year))
+    return coherence
+
+
 def register(world, year):
     db=world.db
     seed=int(world.meta('seed'))
     methods=db.execute('''SELECT t.id,t.parent,t.affinity,t.power,t.difficulty FROM techniques t
         WHERE NOT EXISTS(SELECT 1 FROM technique_forms q WHERE q.technique=t.id) ORDER BY t.id''').fetchall()
-    for identity,parent,affinity,power,difficulty in methods:
-        rng=rng_for(seed,'method-form',identity)
-        origin=db.execute('SELECT breathing,circulation,concentration FROM technique_forms WHERE technique=?',
-                          (parent,)).fetchone() if parent else None
-        if origin:
-            parts=[PARTS[name] for name in origin]
-            changed=rng.randrange(len(parts))
-            alternatives=[part for part in FORMULA[changed] if part!=parts[changed]]
-            parts[changed]=prefer(alternatives,affinity,rng)
-        else:
-            parts=[prefer(group,affinity,rng) for group in FORMULA]
-        coherence,efficiency,strain=scores(parts,affinity,power,difficulty)
-        db.execute('INSERT INTO technique_forms VALUES(?,?,?,?,?,?,?,?)',
-                   (identity,*(part.title for part in parts),coherence,efficiency,strain,year))
+    for method in methods:
+        build(db,year,seed,*method)
 
 
 def reviews(world, year):

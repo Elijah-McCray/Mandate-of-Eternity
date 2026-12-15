@@ -9,6 +9,7 @@ from mandate_sim.society.society import rng_for
 from mandate_sim.population import expertise
 from mandate_sim.economy import workshops
 from mandate_sim.economy import standards
+from mandate_sim.economy import commission_demand, lot_holds, material_holds
 from mandate_sim.institutions import design_licenses
 from mandate_sim.world import fields
 from mandate_sim.world.civilization import record
@@ -312,12 +313,12 @@ def install(db, year):
         """, (key, year, json.dumps(recipe.inputs), recipe.difficulty, recipe.lifetime,recipe.equipment))
 
 
-def stock(db, site, name, year):
+def stock(db, site, name, year, *, through=None):
     if name in CATALOG:
         row = db.execute("""
-            SELECT sum(available) FROM service_lots
-            WHERE site=? AND product=? AND expires>? AND available>0
-        """, (site, name, year)).fetchone()
+            SELECT sum(available-reserved) FROM service_lots
+            WHERE site=? AND product=? AND created<=? AND expires>? AND available>reserved
+        """, (site, name, year, year if through is None else through)).fetchone()
     elif name in HERBS:
         row = db.execute('SELECT stock FROM herb_patches WHERE settlement=? AND herb=?',
                          (site, name)).fetchone()
@@ -332,7 +333,7 @@ def consume(db, lot, year, purpose, subject, detail, units=1):
         raise ValueError('Service use must be positive')
     changed = db.execute("""
         UPDATE service_lots SET available=available-?,used=used+?
-        WHERE id=? AND available>=? AND expires>? AND created<=?
+        WHERE id=? AND available-reserved>=? AND expires>? AND created<=?
     """, (units, units, lot, units, year, year)).rowcount
     if not changed:
         return False
@@ -342,21 +343,21 @@ def consume(db, lot, year, purpose, subject, detail, units=1):
     return True
 
 
-def draw(db, work, site, year, ingredients):
+def draw(db, work, site, year, due_year, ingredients):
     line = 0
     for name, quantity in ingredients:
         if name in CATALOG:
             sources = db.execute("""
-                SELECT id,available,quality,expires FROM service_lots WHERE site=? AND product=?
-                AND available>0 AND expires>? ORDER BY EXISTS(
+                SELECT id,available-reserved,quality,expires FROM service_lots WHERE site=? AND product=?
+                AND available>reserved AND created<=? AND expires>? ORDER BY EXISTS(
                     SELECT 1 FROM lot_certifications c JOIN craft_standards s ON s.id=c.standard
                     WHERE c.lot=service_lots.id AND c.accepted=1 AND s.retired IS NULL
                 ) DESC,expires,quality DESC,id
-            """, (site, name, year)).fetchall()
+            """, (site, name, year, due_year)).fetchall()
             for lot, available, quality, expires in sources:
                 take = min(available, quantity)
-                if not consume(db, lot, year, 'production', work, name, take):
-                    raise tasks.Unavailable('Input already used')
+                if not lot_holds.reserve(db, work, lot, take, year):
+                    raise tasks.Unavailable('Intermediate lot cannot be reserved')
                 line += 1
                 db.execute('INSERT INTO production_inputs VALUES(?,?,?,?,?,?,?,?)',
                            (work, line, name, lot, take, quality, quality, min(100, 10*(expires-year))))
@@ -368,19 +369,13 @@ def draw(db, work, site, year, ingredients):
                 raise tasks.Unavailable('Missing intermediate product')
             continue
         if name in HERBS:
-            changed = db.execute("""
-                UPDATE herb_patches SET stock=stock-?
-                WHERE settlement=? AND herb=? AND stock>=?
-            """, (quantity, site, name, quantity)).rowcount
+            changed = material_holds.reserve(db,work,name,quantity,source_kind='herb storage')
             wild, capacity = db.execute("""
                 SELECT wild,capacity FROM herb_patches WHERE settlement=? AND herb=?
             """, (site, name)).fetchone() or (0, 1)
             potency = min(100, 25+wild*70//max(1, capacity))
         else:
-            changed = db.execute("""
-                UPDATE craft_stock SET units=units-?
-                WHERE settlement=? AND product=? AND units>=?
-            """, (quantity, site, name, quantity)).rowcount
+            changed = material_holds.reserve(db,work,name,quantity)
             potency = 50
         if not changed:
             raise tasks.Unavailable('Local stock depleted')
@@ -422,8 +417,6 @@ def commission(db, site, year, design, slots):
     identity, name, revision, ingredients, difficulty, stability, lifespan,equipment = design
     process = CATALOG[name]
     materials = ingredients
-    if any(stock(db, site, item, year)<units for item, units in materials):
-        return False
     chosen = operator(db, site, process, year, identity)
     if not chosen:
         return False
@@ -433,6 +426,20 @@ def commission(db, site, year, design, slots):
     if not known and (revision>1 or skill+12 < difficulty):
         return False
     wage = max(1, process.duration+difficulty//25)
+    due_year=year+process.duration
+    funding=db.execute("""SELECT 1 FROM settlement_economy e JOIN field_sources f ON f.site=e.settlement
+        WHERE e.settlement=? AND e.tools>=? AND e.treasury>=? AND f.condition>=? AND f.pollution<=?""",
+        (site,equipment,wage+5,process.field_min,process.taint_max)).fetchone()
+    if not funding:
+        return False
+    shortages=[]
+    for item,units in materials:
+        free=stock(db,site,item,year,through=due_year)
+        if free<units:
+            shortages.append((item,units,free))
+    if shortages:
+        commission_demand.record(db,site,identity,year,due_year,shortages)
+        return False
     db.execute('SAVEPOINT commission')
     try:
         if equipment and not db.execute("""
@@ -463,7 +470,7 @@ def commission(db, site, year, design, slots):
         if equipment:
             db.execute("""INSERT INTO process_equipment_holds(work,site,units,held_year)
                 VALUES(?,?,?,?)""", (work,site,equipment,year))
-        draw(db, work, site, year, materials)
+        draw(db, work, site, year, due_year, materials)
         fields.bind(db, work, site, process.field_min, process.taint_max)
         if not fields.suitable(db, work):
             raise tasks.Unavailable('Incompatible local field')
@@ -495,8 +502,10 @@ def plan(db, year):
             SELECT d.process FROM production_orders o JOIN process_designs d ON d.id=o.design
             WHERE o.site=? AND o.settled IS NULL
         """, (site,))}
+        demand = commission_demand.priorities(db,site,year)
         ranked = sorted(designs, key=lambda d: (
             0 if d[1]=='filter' and pollution>=20 else 1,
+            -demand.get(d[1],0),
             (list(CATALOG).index(d[1])+site+year)%len(CATALOG), -d[2]))
         for design in ranked:
             name = design[1]
@@ -542,14 +551,6 @@ def practice(db, person, process, year, quality, success):
 
 def resolve(db, order):
     year = order.due//scheduler.DAYS_PER_YEAR
-    def finish_equipment(reason):
-        held=db.execute('''SELECT site,units FROM process_equipment_holds
-            WHERE work=? AND released_year IS NULL''',(order.id,)).fetchone()
-        if held:
-            site,units=held
-            db.execute('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?',(units,site))
-            db.execute('''UPDATE process_equipment_holds SET released_year=?,release_reason=?
-                WHERE work=? AND released_year IS NULL''',(year,reason,order.id))
     row = db.execute("""
         SELECT d.id,d.process,d.revision,d.difficulty,d.stability,d.lifespan,
             o.wage,o.skill,f.pollution
@@ -559,24 +560,18 @@ def resolve(db, order):
         WHERE o.work=? AND o.operator=? AND o.site=? AND o.settled IS NULL
     """, (order.id, order.actor, order.site)).fetchone()
     if not row or row[0] != order.context['design'] or row[2] != order.context['revision']:
-        pay(db,order.id,year,0,'interrupted')
-        finish_equipment('interrupted')
         return tasks.Outcome('design authorization changed', 'interrupted', 0)
+    if lot_holds.expired(db,order.id,year):
+        return tasks.Outcome('reserved intermediate goods expired', 'interrupted', 0)
     compiled,issue=compile_design(db,row[0],year)
     if not compiled:
-        pay(db,order.id,year,0,'interrupted')
-        finish_equipment('interrupted')
         return tasks.Outcome(f'invalid process specification: {issue}', 'interrupted', 0)
     expected_equipment=compiled[7]
     held=db.execute('''SELECT site,units FROM process_equipment_holds
         WHERE work=? AND released_year IS NULL''',(order.id,)).fetchone()
     if (expected_equipment and held!=(order.site,expected_equipment)) or (not expected_equipment and held):
-        pay(db,order.id,year,0,'interrupted')
-        finish_equipment('interrupted')
         return tasks.Outcome('reserved equipment no longer matches the saved recipe', 'interrupted', 0)
     if not fields.suitable(db, order.id):
-        pay(db,order.id,year,0,'interrupted')
-        finish_equipment('interrupted')
         return tasks.Outcome('field incompatibility', 'interrupted', 0)
     design, name, revision, difficulty, stability, lifetime, wage, skill, taint = row
     recipe = CATALOG[name]
@@ -603,7 +598,6 @@ def resolve(db, order):
                 pressure=recipe.field_min//10, taint=0 if success else 2)
     if not success:
         pay(db, order.id, year, wage//2, 'failed')
-        finish_equipment('failed')
         return tasks.Outcome(f'{name} failed at {roll}/{chance}, materials expended', 'failed')
     units = max(1, recipe.capacity*(quality+40)//125)
     lot = db.execute("""
@@ -611,29 +605,41 @@ def resolve(db, order):
         VALUES(?,?,?,?,?,?,?,?)
     """, (order.id, order.site, name, quality, year, year+lifetime, units, units)).lastrowid
     pay(db, order.id, year, wage, 'delivered')
-    finish_equipment('completed')
     record(db, year, 'service_produced', order.actor,
            f'Produced {units} units of {name} in lot #{lot}, design #{design}')
     return tasks.Outcome(f'{name} lot #{lot}, quality {quality}, earned {wage}')
 
 
+def close(db, work, tick, status):
+    year=tick//scheduler.DAYS_PER_YEAR
+    consume=status in ('completed','failed')
+    lot_holds.settle(db,work,tick,consume=consume)
+    material_holds.settle(db,work,tick,consume=consume)
+    if db.execute('SELECT 1 FROM production_orders WHERE work=? AND settled IS NULL',(work,)).fetchone():
+        pay(db,work,year,0,status)
+    held=db.execute('''SELECT site,units FROM process_equipment_holds
+        WHERE work=? AND released_year IS NULL''',(work,)).fetchone()
+    if held:
+        site,units=held
+        db.execute('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?',(units,site))
+        db.execute('''UPDATE process_equipment_holds SET released_year=?,release_reason=?
+            WHERE work=? AND released_year IS NULL''',(year,status,work))
+
+
 def reconcile(db, year):
     rows = db.execute("""
-        SELECT o.work,w.status FROM production_orders o JOIN work_orders w ON w.id=o.work
-        WHERE o.settled IS NULL AND w.status<>'active' ORDER BY o.work
+        SELECT o.work,w.closed,w.status FROM production_orders o JOIN work_orders w ON w.id=o.work
+        WHERE w.status<>'active' AND (o.settled IS NULL OR EXISTS(
+            SELECT 1 FROM process_equipment_holds h WHERE h.work=o.work AND h.released_year IS NULL)
+            OR EXISTS(SELECT 1 FROM service_lot_holds h WHERE h.work=o.work AND h.settled_tick IS NULL)
+            OR EXISTS(SELECT 1 FROM work_material_holds h WHERE h.work=o.work AND h.settled_tick IS NULL))
+        ORDER BY o.work
     """).fetchall()
-    for work, status in rows:
-        pay(db, work, year, 0, status)
-    stale=db.execute('''SELECT h.work,h.site,h.units FROM process_equipment_holds h
-        JOIN work_orders w ON w.id=h.work WHERE h.released_year IS NULL AND w.status<>'active'
-        ORDER BY h.work''').fetchall()
-    for work,site,units in stale:
-        db.execute('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?',(units,site))
-        db.execute('''UPDATE process_equipment_holds SET released_year=?,release_reason='interrupted'
-            WHERE work=? AND released_year IS NULL''',(year,work))
+    for work,tick,status in rows:
+        close(db,work,tick if tick is not None else scheduler.year_tick(year),status)
     db.execute("""
-        UPDATE service_lots SET discarded=discarded+available,available=0
-        WHERE expires<=? AND available>0
+        UPDATE service_lots SET discarded=discarded+available-reserved,available=reserved
+        WHERE expires<=? AND available>reserved
     """, (year,))
 
 
@@ -735,16 +741,17 @@ def inspect(db, person, page):
 
 def lot_info(db, lot, page):
     row = db.execute("""
-        SELECT l.product,l.site,l.quality,l.created,l.expires,l.initial,l.available,l.used,
-            l.discarded,l.origin,o.operator,o.design FROM service_lots l
+        SELECT l.product,l.site,l.quality,l.created,l.expires,l.initial,l.available-l.reserved,l.used,
+            l.discarded,l.origin,o.operator,o.design,l.reserved FROM service_lots l
         JOIN production_orders o ON o.work=l.origin WHERE l.id=?
     """, (lot,)).fetchone()
     if not row:
         print('Unknown lot.')
         return
-    name, site, quality, year, expiry, total, left, used, lost, work, person, design = row
+    name, site, quality, year, expiry, total, left, used, lost, work, person, design, reserved = row
     print(f'{name} | quality {quality} | settlement #{site} | {year} to {expiry}')
-    print(f'Work #{work} by #{person} | design #{design} | {left}/{total} available, {used} used, {lost} lost')
+    print(f'Work #{work} by #{person} | design #{design} | {left}/{total} available, '
+          f'{reserved} reserved, {used} used, {lost} lost')
     for material, amount, source, purity, potency, stability in db.execute("""
         SELECT material,units,lot,purity,potency,stability FROM production_inputs
         WHERE work=? ORDER BY line

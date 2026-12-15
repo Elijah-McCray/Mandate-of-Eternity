@@ -3,6 +3,7 @@
 from mandate_sim.cultivation.cultivation import compatible, learn
 from mandate_sim.institutions import written_languages, scripture
 from mandate_sim.institutions import archive_bookings
+from mandate_sim.runtime import scheduler
 from mandate_sim.world.civilization import record
 
 SCHEMA = """
@@ -19,39 +20,77 @@ CREATE UNIQUE INDEX borrower_current_loan ON folio_loans(borrower) WHERE closed 
 CREATE INDEX loans_due ON folio_loans(due,id) WHERE closed IS NULL;
 """
 
+WAKE_SCHEMA = """
+CREATE TABLE folio_loan_wakes(
+    loan INTEGER PRIMARY KEY REFERENCES folio_loans(id),
+    event INTEGER NOT NULL UNIQUE REFERENCES scheduled_events(id),
+    due_tick INTEGER NOT NULL CHECK(due_tick>=0)
+);
+"""
 
-def return_due(db, year):
-    rows=db.execute('''SELECT l.id,l.folio,l.borrower,l.borrowed,p.death,p.home,f.technique,f.condition,
+
+def schedule_return(db, loan, borrower, now, due):
+    event=scheduler.schedule(db,kind='folio_loan_return',subject_type='loan',subject_id=loan,
+        created_tick=now,due_tick=due,phase=46,payload={'borrower':borrower},
+        dedupe_key=f'folio-loan:{loan}:{due}')
+    db.execute("""INSERT INTO folio_loan_wakes VALUES(?,?,?)
+        ON CONFLICT(loan) DO UPDATE SET event=excluded.event,due_tick=excluded.due_tick""",(loan,event,due))
+
+
+def resolve(db, event):
+    row=db.execute('SELECT event,due_tick FROM folio_loan_wakes WHERE loan=?',(event.subject_id,)).fetchone()
+    if row==(event.id,event.due_tick):
+        return_one(db,event.due_tick//scheduler.DAYS_PER_YEAR,event.subject_id,tick=event.due_tick)
+
+
+def return_one(db, year, identity, tick=None):
+    row=db.execute('''SELECT l.id,l.folio,l.borrower,l.borrowed,p.death,p.home,f.technique,f.condition,
         f.expires,a.settlement,a.closed,t.affinity,t.difficulty,p.root,p.physique,p.comprehension,
-        coalesce(s.literacy,0) FROM folio_loans l JOIN folios f ON f.id=l.folio
+        coalesce(s.literacy,0),l.booking FROM folio_loans l JOIN folios f ON f.id=l.folio
         JOIN libraries a ON a.id=f.library JOIN techniques t ON t.id=f.technique
         JOIN people p ON p.id=l.borrower LEFT JOIN academic_profiles s ON s.person=p.id
-        WHERE l.closed IS NULL AND l.due<=? ORDER BY l.due,l.id''',(year,)).fetchall()
-    for loan,folio,person,borrowed,death,home,technique,condition,expires,town,closed,affinity,difficulty,root,physique,mind,literacy in rows:
-        if death is None and home!=town and year-borrowed<3:
-            db.execute('UPDATE folio_loans SET due=? WHERE id=?',(year+1,loan))
-            continue
-        lost=death is not None or home!=town or closed is not None
-        readable=not lost and expires>=year and condition>=15 and compatible(root,physique,affinity)
-        learned=False
-        if readable and mind//2+literacy//2>=difficulty:
-            access,translation=written_languages.access(db,person,folio,town,year)
-            if access:
-                annotation,clarity=scripture.bonus(db,folio,year)
-                learned=learn(db,year,person,technique,mastery=18+literacy//15+clarity,folio=folio)
-                if learned and translation is not None:
-                    db.execute('INSERT OR IGNORE INTO translation_readings VALUES(?,?,?)',(translation,person,year))
-                if learned and annotation is not None:
-                    db.execute('INSERT OR IGNORE INTO annotation_readings VALUES(?,?,?,?)',
-                               (annotation,person,year,clarity))
-        outcome='lost' if lost else 'returned' if readable else 'unreadable'
-        db.execute('UPDATE folio_loans SET closed=?,outcome=?,learned=? WHERE id=?',
-                   (year,outcome,int(learned),loan))
-        booking=db.execute('SELECT booking FROM folio_loans WHERE id=?',(loan,)).fetchone()[0]
-        if booking is not None:
-            archive_bookings.close(db,booking,year,'fulfilled' if not lost else 'cancelled',outcome)
-        db.execute('UPDATE folios SET condition=? WHERE id=?',(0 if lost else max(0,condition-3),folio))
-        record(db,year,'folio_loan_'+outcome,person,f'Loan #{loan} of folio #{folio} {outcome}')
+        WHERE l.closed IS NULL AND l.id=?''',(identity,)).fetchone()
+    if row is None:
+        return
+    loan,folio,person,borrowed,death,home,technique,condition,expires,town,closed,affinity,difficulty,root,physique,mind,literacy,booking=row
+    if death is None and closed is None and home!=town and year-borrowed<3:
+        next_year=year+1
+        db.execute('UPDATE folio_loans SET due=? WHERE id=?',(next_year,loan))
+        if tick is not None:
+            schedule_return(db,loan,person,tick,scheduler.year_tick(next_year))
+        return
+    lost=death is not None or home!=town or closed is not None
+    readable=not lost and expires>=year and condition>=15 and compatible(root,physique,affinity)
+    learned=False
+    if readable and mind//2+literacy//2>=difficulty:
+        access,translation=written_languages.access(db,person,folio,town,year)
+        if access:
+            annotation,clarity=scripture.bonus(db,folio,year)
+            learned=learn(db,year,person,technique,mastery=18+literacy//15+clarity,folio=folio)
+            if learned and translation is not None:
+                db.execute('INSERT OR IGNORE INTO translation_readings VALUES(?,?,?)',(translation,person,year))
+            if learned and annotation is not None:
+                db.execute('INSERT OR IGNORE INTO annotation_readings VALUES(?,?,?,?)',
+                           (annotation,person,year,clarity))
+    outcome='lost' if lost else 'returned' if readable else 'unreadable'
+    db.execute('UPDATE folio_loans SET closed=?,outcome=?,learned=? WHERE id=?',
+               (year,outcome,int(learned),loan))
+    if booking is not None:
+        archive_bookings.close(db,booking,year,'fulfilled' if not lost else 'cancelled',outcome)
+    db.execute('UPDATE folios SET condition=? WHERE id=?',(0 if lost else max(0,condition-3),folio))
+    record(db,year,'folio_loan_'+outcome,person,f'Loan #{loan} of folio #{folio} {outcome}')
+
+
+def return_due(db, year):
+    # Older saves contain annual loans without a scheduled return. A failed or
+    # cancelled wake also falls back here so the copy cannot remain stuck.
+    rows=db.execute("""SELECT l.id,w.event FROM folio_loans l LEFT JOIN folio_loan_wakes w ON w.loan=l.id
+        LEFT JOIN scheduled_events e ON e.id=w.event WHERE l.closed IS NULL AND l.due<=?
+        AND (e.state IS NULL OR e.state IN ('failed','cancelled','processed')) ORDER BY l.due,l.id""",
+        (year,)).fetchall()
+    for loan,wake in rows:
+        tick=max(scheduler.frontier(db),scheduler.year_tick(year)) if wake is not None else None
+        return_one(db,year,loan,tick=tick)
 
 
 def lend(db, year):
@@ -93,15 +132,19 @@ def lend(db, year):
             archive_bookings.close(db,booking,year,'cancelled','folio or borrower unavailable')
             continue
         if archive_bookings.admit(db,booking,year):
-            db.execute('''INSERT INTO folio_loans(folio,borrower,borrowed,due,booking) VALUES(?,?,?,?,?)''',
-                       (folio,person,year,year+1,booking))
+            loan=db.execute('''INSERT INTO folio_loans(folio,borrower,borrowed,due,booking) VALUES(?,?,?,?,?)''',
+                            (folio,person,year,year+1,booking)).lastrowid
+            now=scheduler.year_tick(year)
+            schedule_return(db,loan,person,now,now+3*scheduler.DAYS_PER_YEAR//4)
 
 
 def inspect(db, person, page=1):
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
-    for identity,folio,borrowed,due,closed,outcome,learned in db.execute('''SELECT id,folio,borrowed,due,closed,
-        outcome,learned FROM folio_loans WHERE borrower=? ORDER BY borrowed DESC,id DESC LIMIT 15 OFFSET ?''',
+    for identity,folio,borrowed,due,closed,outcome,learned,tick in db.execute('''SELECT l.id,l.folio,l.borrowed,l.due,l.closed,
+        l.outcome,l.learned,w.due_tick FROM folio_loans l LEFT JOIN folio_loan_wakes w ON w.loan=l.id
+        WHERE l.borrower=? ORDER BY l.borrowed DESC,l.id DESC LIMIT 15 OFFSET ?''',
         (person,(page-1)*15)):
-        print(f'Loan #{identity} | folio #{folio} | {borrowed} to {closed or due} '
-              f'| {outcome or "active"} | learned {bool(learned)}')
+        print(f'Loan #{identity} | folio #{folio} | {borrowed} to {closed if closed is not None else due} '
+              f'| {outcome or "active"} | learned {bool(learned)}'
+              + (f' | return tick {tick}' if tick is not None and closed is None else ''))

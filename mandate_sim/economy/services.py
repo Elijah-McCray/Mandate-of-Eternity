@@ -320,20 +320,10 @@ def operate(world, year):
         fields.flux(db, site, year, 'construct', machine, pressure=2)
 
 
-def allocate(world, year):
-    db = world.db
-    seed = int(world.meta('seed'))
-    harvest(db, year)
-    operate(world, year)
-    used = set()
-    rows = db.execute("""
-        SELECT l.id,l.site,l.product,l.quality,f.pollution FROM service_lots l
-        JOIN field_sources f ON f.site=l.site
-        WHERE l.available>0 AND l.expires>? ORDER BY l.expires,l.id
-    """, (year,)).fetchall()
-    for lot, site, name, quality, taint in rows:
-        if (site, name) in used:
-            continue
+def apply_lot(db, year, seed, lot, site, name, quality, taint):
+    """Settle the service effect and its inventory claim in one savepoint."""
+    db.execute('SAVEPOINT apply_public_service_lot')
+    try:
         if name in SIMPLE:
             result = SIMPLE[name](db, site, year, quality)
         elif name == 'filter' and taint>=5:
@@ -347,13 +337,37 @@ def allocate(world, year):
         elif name == 'tender':
             result = install_construct(db, site, year, lot, quality)
         else:
-            continue
-        if result:
-            subject, detail = result
-            if not consume(db, lot, year, name, subject, detail):
-                raise ValueError('Service lot exhausted during allocation')
-            db.execute('INSERT INTO service_claims VALUES(?,?,?,?,?)', (site, year, name, subject, lot))
-            used.add((site, name))
+            return False
+        if not result:
+            db.execute('ROLLBACK TO apply_public_service_lot')
+            return False
+        subject,detail=result
+        if not consume(db,lot,year,name,subject,detail):
+            db.execute('ROLLBACK TO apply_public_service_lot')
+            return False
+        db.execute('INSERT INTO service_claims VALUES(?,?,?,?,?)',(site,year,name,subject,lot))
+        return True
+    except BaseException:
+        db.execute('ROLLBACK TO apply_public_service_lot')
+        raise
+    finally:
+        db.execute('RELEASE apply_public_service_lot')
+
+
+def allocate(world, year):
+    db = world.db
+    seed = int(world.meta('seed'))
+    harvest(db, year)
+    operate(world, year)
+    used=set(db.execute('SELECT site,service FROM service_claims WHERE year=?',(year,)))
+    rows=db.execute("""
+        SELECT l.id,l.site,l.product,l.quality,f.pollution FROM service_lots l
+        JOIN field_sources f ON f.site=l.site
+        WHERE l.available>l.reserved AND l.expires>? AND l.created<=? ORDER BY l.expires,l.id
+    """,(year,year)).fetchall()
+    for lot,site,name,quality,taint in rows:
+        if (site,name) not in used and apply_lot(db,year,seed,lot,site,name,quality,taint):
+            used.add((site,name))
 
 
 def inspect(db, site, page):

@@ -55,7 +55,7 @@ def adopt(db, year):
 def inspect_lots(db, year, seed):
     rows=db.execute('''SELECT l.id,l.site,l.quality,s.id,s.minimum,s.tolerance FROM service_lots l
         JOIN craft_standards s ON s.settlement=l.site AND s.product=l.product AND s.retired IS NULL
-        WHERE l.available>0 AND l.expires>? AND l.created<=? AND NOT EXISTS(
+        WHERE l.available>l.reserved AND l.expires>? AND l.created<=? AND NOT EXISTS(
             SELECT 1 FROM lot_certifications c WHERE c.lot=l.id AND c.standard=s.id)
         ORDER BY l.site,l.id''',(year,year)).fetchall()
     for lot,town,quality,standard,minimum,tolerance in rows:

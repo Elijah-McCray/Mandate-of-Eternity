@@ -173,7 +173,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 004 | Event-driven time and deterministic execution | partially-written — durable queue, phases, causes and annual dispatch |
 | 005 | Authoritative state and database contract | Partial; reconcile to full contract |
 | 006 | Transaction and integrity contracts | partially-written — order savepoints and escrow settlement |
-| 007 | Historical archive and lifecycle storage | Existing prototype; full contract not yet reconciled |
+| 007 | Historical archive and lifecycle storage | Partial. Checksummed event exports, independent archive membership, event lookup fallback and combined observer timeline are implemented. Broader lifecycle storage remains. |
 | 008 | World generation and exploration | Existing prototype; full contract not yet reconciled |
 | 009 | Population and genealogy | Partial; reconcile to full contract |
 | 010 | Household, health and ordinary life | Existing prototype; full contract not yet reconciled |
@@ -187,7 +187,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 018 | Fictional combat and technique interactions | Existing prototype; full contract not yet reconciled |
 | 019 | Cosmology, fate, karma, soul and ascension | Existing prototype; full contract not yet reconciled |
 | 020 | Material properties, renewable and finite resources | partially-written - finite workshop stocks, input consumption, source-settlement provenance, beast-material openings and movement balances with read-only audits |
-| 021 | Shared profession and crafting engine | partially-written - local workshop recipes, artisan expertise, versioned public designs, input lineage, recipe-source compilation checks, and reusable equipment custody |
+| 021 | Shared profession and crafting engine | Partial. Workshop recipes, expertise, versioned designs and input lineage are connected to public commissions. New commissions reserve workshop stock and manufactured lots, then settle materials, wages and tools when work closes. Other craft executors remain separate. |
 | 022 | Artifact lifecycle and supernatural infrastructure | Partial; artifact creation, repair, provenance, beast-material infusion, and use-driven living-treasure progression are recorded, with legacy state backfill and chronology audits; broader lifecycle and infrastructure contracts remain |
 | 023 | Spiritual ecology, species, beasts and environmental change | Partial; local spirit-beast habitats track annual population dynamics, pollution-influenced disturbance, adjacent transfers, predator-prey and competition effects, qi, hazard damage, and naturally shed materials with dated observational research; broader food webs remain |
 | 024 | Ruins, secret domains and archaeology | Partial; surveyed ruins contain finite, depth-dependent excavation layers with dated findings and exhaustion records |
@@ -199,7 +199,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 030 | Shared LLM service, scheduling and replay | Partial; persisted work, inner-practice, travel and research reservations; within-year event dispatch; finer simulation and replay reconciliation remain |
 | 031 | CLI and query contract | Partial; global reservations/research indexes, bounded histories and within-year event advancement added; reconcile to full contract |
 | 032 | Metrics, counters and definitions of quality | partially-written - research funding, discovery mail, studies, practice strain, compiler status, equipment holds, forecast/fauna ecology, wild populations and migration watches |
-| 033 | Configuration, modding, setup and usability | Existing prototype; full contract not yet reconciled |
+| 033 | Configuration, modding, setup and usability | Partial. Typed world settings and profiles coexist with bounded JSON packs for civic festivals and household hospitality. Other content families remain. |
 | 034 | Foundation packages — implementation-only now | Existing prototype; full contract not yet reconciled |
 | 035 | Full implementation dependency backlog | Existing prototype; full contract not yet reconciled |
 | 036 | Deferred acceptance and regression matrix — do not execute in writing sprint | Deferred per specification |
@@ -213,7 +213,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 044 | Realm mechanics: conventional progression plus genuine alternatives | Existing prototype; full contract not yet reconciled |
 | 045 | Bottlenecks, quality and breakthrough pipeline | partially-written — preparation, structural burden and recorded trial costs |
 | 046 | Spiritual experience, mind, learning and mastery | Existing prototype; full contract not yet reconciled |
-| 047 | Open-ended technique invention, manuscript engineering and research | partially-written - acquisition citations, public-folio copy ancestry, curriculum/version access records, and projects from form reviews, craft batches and use outcomes |
+| 047 | Open-ended technique invention, manuscript engineering and research | Partial. Scheduled invention composes a form and seeds research. Independent trials use reserved accessible sources and submit positive or negative evidence. Reviewed findings can be published on a local folio and read through archive desk bookings. Broader codification paths remain. |
 | 048 | Seclusion, schedules, spiritual conditions and immortality | partially-written — practice slots, seclusion exclusion and interruption |
 | 049 | Special gifts, curses, bloodlines and unusual cultivation | Existing prototype; full contract not yet reconciled |
 | 050 | Inner worlds, domains, Heavenly Dao and spiritual frontiers | Partial; advanced cultivators can establish inner worlds with bounded reserves, channel transfers, ecological upkeep and recorded practice |
@@ -222,7 +222,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 053 | Household, life cycle, education and mortal opportunities | Existing prototype; full contract not yet reconciled |
 | 054 | Spiritual ecology, beasts and living resources | Partial; habitat population, reproduction, loss, disturbance, adjacent migration, material shedding and environmental conditions are recorded yearly and linked to observational studies; detailed food webs remain |
 | 055 | Materials, grades, production, alchemy and medicine | Existing prototype; full contract not yet reconciled |
-| 056 | Artifact engineering, formations, talismans and spiritual infrastructure | Partial; artifact manufacture, repair, material infusion, provenance and formation/talisman systems are present; shared artifact design, durability and upgrade contracts remain |
+| 056 | Artifact engineering, formations, talismans and spiritual infrastructure | Partial; formation construction, maintenance and talisman inscription use timed scribe work, shared material holds and interruption refunds. Formation work also settles treasury escrow and wages. New talisman batches retain actual reserved-input provenance. Shared artifact design, durability and upgrade contracts remain. |
 | 057 | Exploration, hidden realms, inheritance sites and opportunities | partially-written - ruin discovery chance converges recent geomantic surveys, imprints, celestial observations and qi; source basis, local news, and last-holder technique-loss notices are retained; broader opportunity convergence remains |
 | 058 | Economic foundations and specialization | Existing prototype; full contract not yet reconciled |
 | 059 | Clans, sects, academies, guilds and organizations | Existing prototype; full contract not yet reconciled |
@@ -230,7 +230,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 061 | Individual decision-making across all systems | Existing prototype; full contract not yet reconciled |
 | 062 | Observer CLI is the first actual user experience | Partial; summary, paginated research/reservation/crafting/expertise views, learning access histories, filtered people/town directories, watch metrics and public-care/provenance inspection added; broader query contract remains |
 | 063 | Deferred player-facing design — preserve, do not implement in this writing sprint | Deferred per specification |
-| 064 | Additional content packs and novel-derived design prompts | Existing prototype; full contract not yet reconciled |
+| 064 | Additional content packs and novel-derived design prompts | Partial. Save-scoped festival and hospitality definitions use a common bounded reader, persistent activation and observed simulation outcomes. |
 | 065 | Implementation-first sprint instructions — highest authority for the next coding session | Existing prototype; full contract not yet reconciled |
 | 066 | Civilization-wide discovery of cultivation and unknown realms | Existing prototype; full contract not yet reconciled |
 | 067 | Cultivation quality, hidden levels, degradation and specialized progression | Existing prototype; full contract not yet reconciled |
@@ -273,9 +273,9 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 104 | Puppets, constructs, automation and artificial spiritual life | Partial; civic constructs inspect and service core, actuators and sensors with finite fittings, wear, downtime and condition-dependent operations; broader artificial life remains |
 | 105 | Spiritual cuisine, beverages, textile arts, music and other ordinary professions | Partial; commissioned food, infusions, textiles and instruments use finite inputs, qualified operators, equipment and dated service lots; festivals consume available cultural goods for cohesion benefits; wider demand remains |
 | 106 | Spatial engineering, architecture, logistics and service infrastructure | Partial; regional depots consume local folded cases for temporary, pollution-sensitive storage capacity with equipment-use provenance; broader spatial infrastructure remains |
-| 107 | Cross-profession invention, standards and production networks | partially-written - interdisciplinary reviews of production evidence, research funding, and versioned process compilation |
-| 108 | Everyday objects, social rituals and small opportunities | Partial; households commission durable objects, pay for upkeep and pass them to descendants or community custody |
-| 109 | Cross-system causal chains and failure propagation | Partial; `incident DISASTER` combines documented defense actions, climate damage, allied shipments and reconstruction work into a chronological trace; broader cross-system chains remain |
+| 107 | Cross-profession invention, standards and production networks | Partial. Interdisciplinary review, research funding and versioned compilation are connected. Viable commissions record input shortages that influence next-year production priority, workshop-market demand and freight eligibility. |
+| 108 | Everyday objects, social rituals and small opportunities | Partial; durable object production, upkeep and inheritance now include scheduled wills with reserved paper and steward time. Documented cash shares and named objects settle through existing estate and custody paths with causal history. |
+| 109 | Cross-system causal chains and failure propagation | Partial. Incident tracing links disaster response records. Object custody and condition changes now schedule interruption notices for dependent work and settle held materials at the boundary. Broader propagation remains. |
 | 110 | Additional future acceptance register and operational limits | Deferred per specification |
 | 111 | Coding-agent integration and autonomous expansion authority | Existing prototype; full contract not yet reconciled |
 

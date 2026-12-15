@@ -46,8 +46,11 @@ def change(db, facility, year, after, reason, causes=(), tick=None):
 
         news.add_notice(db,year,town,'public works',
                         f'{building} #{facility} closed in settlement #{town}',event,lifetime=6)
-    if after==0 and db.execute('SELECT 1 FROM civic_repair_work WHERE facility=? AND closed IS NULL',
-                               (facility,)).fetchone():
+    repair_affected=after==0 and db.execute(
+        'SELECT 1 FROM civic_repair_work WHERE facility=? AND closed IS NULL',(facility,)).fetchone()
+    lesson_affected=before>=20>after and db.execute(
+        'SELECT 1 FROM school_tutoring WHERE facility=? AND closed IS NULL',(facility,)).fetchone()
+    if repair_affected or lesson_affected:
         tick=scheduler.year_tick(year) if tick is None else tick
         scheduler.schedule(db,due_tick=tick,created_tick=tick,phase=45,kind='facility_closed',
             subject_type='facility',subject_id=facility,payload={'condition_event':event},
@@ -57,17 +60,21 @@ def change(db, facility, year, after, reason, causes=(), tick=None):
 
 def notify(db, event):
     facility=event.subject_id
-    row=db.execute("""SELECT 1 FROM facility_changes c JOIN civic_facilities f ON f.id=c.facility
-        WHERE c.event=? AND c.facility=? AND c.after=0 AND f.closed IS NOT NULL""",
+    row=db.execute("""SELECT f.closed FROM facility_changes c JOIN civic_facilities f ON f.id=c.facility
+        WHERE c.event=? AND c.facility=? AND c.after<20 AND f.condition<20""",
         (event.payload['condition_event'],facility)).fetchone()
     if not row:
         return
-    work=db.execute("""SELECT r.work FROM civic_repair_work r JOIN work_orders w ON w.id=r.work
-        WHERE r.facility=? AND r.closed IS NULL AND w.status='active' ORDER BY r.work""",(facility,)).fetchall()
+    work=db.execute("""SELECT q.work FROM school_tutoring q JOIN work_orders w ON w.id=q.work
+        WHERE q.facility=? AND q.closed IS NULL AND w.status='active'
+        UNION SELECT r.work FROM civic_repair_work r JOIN work_orders w ON w.id=r.work
+        WHERE ? AND r.facility=? AND r.closed IS NULL AND w.status='active' ORDER BY 1""",
+        (facility,row[0] is not None,facility)).fetchall()
     for identity, in work:
         order=tasks.lookup(db,identity)
         if order:
-            tasks.interrupt(db,order,event.due_tick,'facility closed')
+            tasks.interrupt(db,order,event.due_tick,
+                            f'Facility unavailable after event #{event.payload["condition_event"]}')
 
 
 def service(db, facility, year, reason):

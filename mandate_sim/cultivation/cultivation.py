@@ -6,7 +6,6 @@ from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
 from mandate_sim.society import news
 from mandate_sim.economy.workshops import adjust as craft_material
-from mandate_sim.population.schools import literacy
 from mandate_sim.world.rules import get
 from mandate_sim.society.aspirations import current as current_aspiration
 from mandate_sim.society import intentions
@@ -220,7 +219,10 @@ def upkeep(db, year, first_child):
                 record(db,year,'succession',remaining[0],f'Inherited {kind} #{oid} as a minor')
             else:
                 db.execute('UPDATE organizations SET dissolved=? WHERE id=?', (year,oid))
-                record(db,year,'organization_dissolved',previous,f'{kind.title()} #{oid} dissolved')
+                cause=record(db,year,'organization_dissolved',previous,f'{kind.title()} #{oid} dissolved')
+                from mandate_sim.runtime import institution_work
+
+                institution_work.publish(db,oid,year,cause)
 
 
 def local_sources(db, home, year):
@@ -244,6 +246,8 @@ def may_read(db, pid, manuscript):
 
 
 def teach_locally(db, year, seed, home, sources):
+    from mandate_sim.cultivation import local_lessons
+
     # Each advanced mentor can offer one lesson. Joining a mentor's group
     # gives precedence when several local candidates are available.
     mentors = set()
@@ -260,36 +264,38 @@ def teach_locally(db, year, seed, home, sources):
               AND (p.physique>0 OR (p.root>0 AND (?=0 OR p.root=?)))
               AND p.comprehension+?+8*p.bone>=?
               AND NOT EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.technique=?)
+              AND NOT EXISTS (SELECT 1 FROM local_technique_lessons l WHERE l.pupil=p.id AND l.closed_tick IS NULL)
+              AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id
+                  AND r.released IS NULL AND (r.slot='instruction' OR r.owner_type='research'))
             ORDER BY EXISTS (SELECT 1 FROM memberships a JOIN memberships b
                 ON a.organization=b.organization WHERE a.person=? AND b.person=p.id) DESC,
                 (p.id*65537+?)%1009,p.id LIMIT 1''',
             (home,mentor,year,affinity,affinity,mastery,difficulty,tid,mentor,rng.randrange(1009))).fetchone()
         if pupil:
-            learn(db,year,pupil[0],tid,mentor)
-            db.execute('UPDATE knowledge SET mastery=min(100,mastery+1) WHERE person=? AND technique=?',
-                       (mentor,tid))
+            local_lessons.schedule(db,year,home,mentor,pupil[0],tid)
 
 
 def enact(db, year, seed, person, plan, sources):
     pid, home, _, root, realm, ambition, loyalty, comprehension, bone, physique = person
     rng = rng_for(seed,'planning',year,pid)
     goal, target = plan
-    if goal == 'research':
-        if rng.randrange(100) < min(92,30+comprehension//2+8*bone+literacy(db,pid)//12):
-            invent(db,year,person,target,rng)
-        else:
-            record(db,year,'research_failed',pid,'Research ended without a working technique')
-    elif goal == 'practice':
+    if goal == 'practice':
         difficulty = db.execute('SELECT difficulty FROM techniques WHERE id=?', (target,)).fetchone()[0]
         gain = max(2, 9 + comprehension//9 + 2*bone - difficulty//6)
         db.execute('UPDATE knowledge SET mastery=min(100,mastery+?) WHERE person=? AND technique=?',
                    (gain,pid,target))
     elif goal == 'apprentice':
+        from mandate_sim.cultivation import local_lessons, manuscript_studies
+
         for tid, teacher, mastery, affinity, difficulty, manuscript in sources:
             if tid==target and teacher!=pid and compatible(root,physique,affinity):
                 if comprehension+mastery+bone*8 >= difficulty and may_read(db,pid,manuscript):
-                    learn(db,year,pid,tid,teacher if manuscript is None else None,manuscript)
-                    break
+                    if manuscript is not None:
+                        if manuscript_studies.schedule(db,year,home,pid,manuscript,tid):
+                            break
+                        continue
+                    if mastery>=35 and local_lessons.schedule(db,year,home,teacher,pid,tid):
+                        break
     elif goal == 'preserve':
         row = db.execute('''SELECT o.id FROM memberships m JOIN organizations o ON o.id=m.organization
             WHERE m.person=? AND o.home=? AND o.dissolved IS NULL
@@ -324,6 +330,8 @@ def select_plan(db, year, seed, person, sources, shortage):
         scores.append((30+loyalty//3,'seek_affiliation',None,'Seeking local family or sect ties'))
     if root or physique:
         for tid, teacher, mastery, affinity, difficulty, manuscript in sources:
+            if manuscript is None and mastery<35:
+                continue
             if tid not in known and teacher!=pid and compatible(root,physique,affinity):
                 if comprehension+mastery+8*bone >= difficulty and may_read(db,pid,manuscript):
                     scores.append((52+ambition//5-difficulty//5,'apprentice',tid,
@@ -358,6 +366,8 @@ PERSON_FIELDS = 'p.id,p.home,p.name,p.root,p.realm,p.ambition,p.loyalty,p.compre
 
 
 def step(world, year, first_child):
+    from mandate_sim.cultivation import technique_trials
+
     db = world.db
     seed = int(world.meta('seed'))
     budget=get(db,'planning-slots')
@@ -371,12 +381,16 @@ def step(world, year, first_child):
         sources = local_sources(db,home,year)
         for person, goal, phase, target in pending[home]:
             pid = person[0]
-            if goal=='research' and phase=='prepare' and not shortage:
-                db.execute("UPDATE plans SET phase='act',due=?,updated=? WHERE person=?",
-                           (year+1,year,pid))
-                continue
-            if shortage and goal=='research':
-                record(db,year,'plan_abandoned',pid,'Research interrupted by local food shortage')
+            if goal=='research':
+                if shortage or not technique_trials.parent_ready(db,pid,target):
+                    detail='local food shortage' if shortage else 'parent technique unavailable'
+                    record(db,year,'plan_abandoned',pid,f'Research interrupted by {detail}')
+                else:
+                    if technique_trials.schedule(db,year,pid,home,target,prepared=phase=='act'):
+                        db.execute('DELETE FROM plans WHERE person=?',(pid,))
+                    else:
+                        db.execute('UPDATE plans SET due=?,updated=? WHERE person=?',(year+1,year,pid))
+                    continue
             elif goal=='livelihood':
                 # Leave the planning pool so newly selected residents get a turn.
                 db.execute('DELETE FROM plans WHERE person=?', (pid,))
@@ -384,13 +398,17 @@ def step(world, year, first_child):
             else:
                 enact(db,year,seed,person,(goal,target),sources)
             select_plan(db,year,seed,person,sources,shortage)
-        active = db.execute('''SELECT count(*) FROM people p JOIN plans a ON a.person=p.id
-            WHERE p.home=? AND p.death IS NULL''', (home,)).fetchone()[0]
+        active = db.execute('''SELECT count(*) FROM people p WHERE p.home=? AND p.death IS NULL
+            AND (EXISTS(SELECT 1 FROM plans a WHERE a.person=p.id)
+              OR EXISTS(SELECT 1 FROM work_orders w WHERE w.actor=p.id
+                  AND w.activity='design technique' AND w.status='active'))''', (home,)).fetchone()[0]
         slots = max(0,budget-active)
         if slots:
             candidates = db.execute(f'''SELECT {PERSON_FIELDS} FROM people p
                 WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16
                 AND NOT EXISTS (SELECT 1 FROM plans WHERE person=p.id)
+                AND NOT EXISTS (SELECT 1 FROM work_orders w WHERE w.actor=p.id
+                    AND w.activity='design technique' AND w.status='active')
                 ORDER BY (p.id*104729+?*7919)%1009,p.id LIMIT ?''',
                 (home,year,year+seed%1009,slots)).fetchall()
             for person in candidates:

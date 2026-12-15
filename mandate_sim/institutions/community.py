@@ -116,7 +116,7 @@ def deliberate(db, year):
             else:
                 db.execute('UPDATE civil_cases SET due=? WHERE id=?',(year+1,cid))
             continue
-        room=civic_rooms.reserve(db,home,year,'hearing',cid)
+        room=civic_rooms.reserve(db,home,year,'hearing',cid,claimant)
         if room is None:
             if year-opened>=4:
                 resolve(db,year,cid,claimant,respondent,None,'dismissed',None,0)

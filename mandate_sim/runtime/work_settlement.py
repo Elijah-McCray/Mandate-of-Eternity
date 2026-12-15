@@ -5,19 +5,30 @@ def close(db, order, tick, status):
     from mandate_sim.runtime import scheduler
 
     year=tick//scheduler.DAYS_PER_YEAR
-    if order.activity=='produce service':
+    if order.activity=='record household will':
+        from mandate_sim.population import household_wills
+
+        household_wills.close(db,order.id,tick,status)
+    elif order.activity=='maintain formation':
+        from mandate_sim.cultivation import formation_work
+
+        formation_work.close(db,order,tick,status)
+    elif order.activity=='construct formation':
+        from mandate_sim.cultivation import formation_work
+
+        formation_work.close_build(db,order,tick,status)
+    elif order.activity=='inscribe talismans':
+        from mandate_sim.cultivation import talisman_work
+
+        talisman_work.close(db,order,tick,status)
+    elif order.activity=='restore habitat':
+        from mandate_sim.world import restoration
+
+        restoration.close(db,order,tick,status)
+    elif order.activity=='produce service':
         from mandate_sim.economy import production
 
-        if db.execute('SELECT 1 FROM production_orders WHERE work=? AND settled IS NULL',
-                      (order.id,)).fetchone():
-            production.pay(db,order.id,year,0,status)
-        held=db.execute("""SELECT site,units FROM process_equipment_holds
-            WHERE work=? AND released_year IS NULL""",(order.id,)).fetchone()
-        if held:
-            site,units=held
-            db.execute('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?',(units,site))
-            db.execute("""UPDATE process_equipment_holds SET released_year=?,release_reason=?
-                WHERE work=? AND released_year IS NULL""",(year,status,order.id))
+        production.close(db,order.id,tick,status)
     elif order.activity=='give lecture':
         from mandate_sim.institutions import lectures
 
@@ -35,13 +46,30 @@ def close(db, order, tick, status):
 
         craft_lessons.close(db,order,year,status,tick)
     elif order.activity=='reconstruct craft':
-        from mandate_sim.economy import craft_rediscovery
+        from mandate_sim.economy import craft_rediscovery, material_holds
 
+        material_holds.settle(db,order.id,tick,consume=status in ('completed','failed'))
         craft_rediscovery.close(db,order,year,status)
     elif order.activity=='tutor pupil':
         from mandate_sim.population import school_tutoring
 
         school_tutoring.close(db,order,year,status,tick)
+    elif order.activity=='teach local technique':
+        from mandate_sim.cultivation import local_lessons
+
+        local_lessons.close(db,order,tick,status)
+    elif order.activity=='study manuscript':
+        from mandate_sim.cultivation import manuscript_studies
+
+        manuscript_studies.close(db,order.id,tick,status)
+    elif order.activity=='design technique':
+        from mandate_sim.cultivation import technique_trials
+
+        technique_trials.close(db,order.id,tick,status)
+    elif order.activity=='replicate technique':
+        from mandate_sim.cultivation import replications
+
+        replications.close(db,order,tick,status)
     elif order.activity=='repair civic building':
         from mandate_sim.economy import civic_maintenance_work
 
@@ -49,4 +77,4 @@ def close(db, order, tick, status):
     elif order.activity=='repair household object':
         from mandate_sim.economy import household_repairs
 
-        household_repairs.settle(db,order,year,False)
+        household_repairs.settle(db,order,tick,False)

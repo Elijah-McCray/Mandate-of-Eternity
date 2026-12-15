@@ -129,7 +129,7 @@ def convene(world, year):
                        (year,home))
             record(db,year,'festival_cancelled',host,f'{name} in settlement #{home} cancelled: {cancelled}')
             continue
-        room=civic_rooms.reserve(db,home,year,'festival',event)
+        room=civic_rooms.reserve(db,home,year,'festival',event,host)
         civic_rooms.finish(db,room,reason='gathering held' if room not in (None,-1) else 'outdoor gathering')
         supplies=adjust(db,home,descriptor.goods,-2)
         from mandate_sim.society import festival_arts

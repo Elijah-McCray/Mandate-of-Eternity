@@ -240,7 +240,7 @@ def resolve(db, order):
         return tasks.Outcome('no eligible attendees', 'interrupted', 0)
     glossary = db.execute("""
         SELECT id,quality FROM service_lots WHERE product='glossary' AND site=?
-            AND available>0 AND expires>? ORDER BY expires,id LIMIT 1
+            AND available>reserved AND expires>? ORDER BY expires,id LIMIT 1
     """, (order.site, year)).fetchone()
     clarity = 0
     if glossary and consume(db, glossary[0], year, 'lecture', order.id, 'shared glossary'):

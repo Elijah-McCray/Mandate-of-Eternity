@@ -1,8 +1,7 @@
 """Validated, persistent data packs for ordinary civic festivals."""
 
-import json
 import re
-from pathlib import Path
+from mandate_sim.world import content_packs
 
 SCHEMA = """
 CREATE TABLE festival_definitions(
@@ -37,20 +36,7 @@ def validate(item):
 
 
 def load(world, path):
-    source=Path(path).expanduser().resolve()
-    try:
-        with source.open('rb') as stream:
-            data=stream.read(65537)
-    except OSError as error:
-        raise ValueError(f'Unable to read festival pack: {error}') from error
-    if len(data)>65536:
-        raise ValueError('Festival pack exceeds 64 KiB.')
-    document=json.loads(data)
-    if not isinstance(document,dict) or document.get('version')!=1 or set(document)!={'version','festivals'}:
-        raise ValueError('Expected a version 1 festival pack.')
-    items=document['festivals']
-    if not isinstance(items,list) or not 1<=len(items)<=100:
-        raise ValueError('A pack must contain 1-100 festivals.')
+    source,items=content_packs.read(path,'festivals')
     rows=[validate(item) for item in items]
     if len({row[0] for row in rows})!=len(rows):
         raise ValueError('Duplicate festival keys in pack.')

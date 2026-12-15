@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society import news
-from mandate_sim.world import geomancy
 
 
 SCHEMA = """
@@ -66,6 +65,8 @@ def active_pattern(db, sid, chart, policy, year):
 
 
 def commission(db, year):
+    from mandate_sim.cultivation import formation_work
+
     sites=db.execute('''SELECT o.id,o.home,c.doctrine,a.policy,s.qi,s.population
         FROM organizations o JOIN sect_charters c ON c.organization=o.id
         JOIN councils a ON a.settlement=o.home JOIN settlements s ON s.id=o.home
@@ -84,17 +85,9 @@ def commission(db, year):
         if architect is None:
             continue
         pattern=active_pattern(db,sid,chart,policy,year)
-        if not pay(db,sid,pattern.ore,pattern.tools,pattern.coins+pop//90):
-            continue
         pid,skill,qualified=architect
         strength=70+skill//3+qi//8+qualified*9
-        identity=db.execute('''INSERT INTO formations(settlement,sect,builder,pattern,constructed,integrity,strength)
-            VALUES(?,?,?,?,?,100,?)''',(sid,sect,pid,pattern.name,year,strength)).lastrowid
-        fit,_confidence=geomancy.site_formation(db,identity,sid,year,pattern.name)
-        if fit is not None:
-            strength+=max(0,fit-55)//8
-            db.execute('UPDATE formations SET strength=? WHERE id=?',(strength,identity))
-        record(db,year,'formation_built',pid,f'Built {pattern.name} #{identity} in settlement #{sid}')
+        formation_work.build(db,year,sect,sid,pid,pattern,strength,pop)
 
 
 def wear_and_maintain(db, year):
@@ -105,11 +98,6 @@ def wear_and_maintain(db, year):
         WHERE f.retired IS NULL AND f.constructed<? ORDER BY f.id''',(year,year)).fetchall()
     for identity,sid,name,integrity,strength,dissolved,damage,shortage in formations:
         remaining=max(0,integrity-5-damage*2-8*int(dissolved is not None))
-        if dissolved is None and 8<=remaining<=74 and not shortage and pay(db,sid,4,5,8):
-            regained=min(32,100-remaining)
-            remaining+=regained
-            db.execute('INSERT INTO formation_maintenance VALUES(?,?,?,?,?,?)',
-                       (identity,year,4,5,8,regained))
         if not remaining:
             db.execute('UPDATE formations SET retired=?,integrity=0 WHERE id=?',(year,identity))
             detail=f'{name} #{identity} fell inactive in settlement #{sid}; local notice posted'

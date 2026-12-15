@@ -4,6 +4,38 @@ See [IMPLEMENTATION_REQUIREMENTS.md](IMPLEMENTATION_REQUIREMENTS.md) for the sou
 
 Master specification is the Expanded(1)(3) Library document. Existing source and IMPLEMENTATION_CHECKLIST.md provide implementation notes. A checked item requires its complete source contract to be reconciled. Verification and player-facing work remain deferred as specified.
 
+## Implementation plan
+
+The current code has SQLite save migrations, an annual simulation loop, a persistent day scheduler, versioned work and reservations, and an observer CLI. Population, cultivation, economics, institutions and historical reporting already use those foundations. Most domain systems still mix yearly calculations with timed work. The checklist tracks source evidence, and all 111 sections still require section-level reconciliation.
+
+| Order | Existing foundation | Work remaining |
+| --- | --- | --- |
+| 1 | Feature migrations, scheduler phases, work settlement, causal links | Finish interrupted migrations, settle late boundary events, and connect changed resources, facilities and custody to work interruption. Keep legacy saves additive. |
+| 2 | Event histories, annals, archive exports, watches | Resolve archived records through the observer, improve causal inspection and distinguish personal knowledge, public records and authoritative state. |
+| 3 | Markets, workshops, service lots and civic budgets | Share material custody and reservation contracts across producers and services. Expand funded facilities, travel capacity and access outcomes. |
+| 4 | Genealogy, schools, livelihoods, beliefs and goal scoring | Expand timed life and learning activities, durable commitments, local knowledge, and consequences that propagate across households and organizations. |
+| 5 | Realms, foundation designs, channels, techniques and research | Complete alternative advancement, technique composition and transmission, research prerequisites, and energy and resource settlement across domains. |
+| 6 | Climate, habitats, geography, ruins, institutions and eras | Connect environmental recovery, exploration, political decisions and institutional succession to recorded evidence, resource costs, and downstream effects. |
+| 7 | Existing observer commands, civic festival packs and requirement index | Expand validated content support, finish observer and configuration contracts, and reconcile groups A–L requirement by requirement. Keep acceptance runs and player-facing work in their deferred phase. |
+
+For each batch, follow the normal execution path from eligibility and reservation through settlement or interruption to the observer query. Record checklist evidence at that boundary.
+
+### Sprint assessment
+
+Starting inventory is 37,613 physical production Python lines across 239 files in the entry point and package. Estimated source coverage is 40–65%, with low confidence. The current implementation likely needs another 10,000–30,000 physical lines, or roughly 25–75 active hours if the earlier 400 lines/hour planning assumption holds. Line count and throughput are budgeting assumptions, and coverage is a separate judgment based on source paths. No full specification section is marked reconciled.
+
+This pass ended at 38,061 physical lines across 243 production Python files. Source batches are recorded below. The coverage estimate remains 40–65%, and the remaining size and time are too uncertain to narrow from this pass alone. Save migrations and behavior await the deferred verification phase.
+
+| Groups | Source already in place | Priority gap or integration |
+| --- | --- | --- |
+| A, B, C | SQLite feature migrations and stable IDs, seeded world and real kinship, day scheduler, annual phases, read-only command registry | Bring more annual work under timed reservations and dependency changes. Keep aggregate processes annual where detailed events add no useful state. |
+| D, E, F | Channel accounting, multiple foundations, progression, technique forms, staged research, provenance, copies and alternate disciplines | Unify cost and access checks for practice, advancement and transfer. Expand genuinely discoverable progression and connect alternative techniques to actual practice and research outcomes. |
+| G, H | Craft recipes and lot provenance, civic services, funded work, logistics, artifacts, formations and spiritual ecology | Finish interrupted commission inventory work first. Join finished-goods demand to restocking and transport, then expand maintenance and environmental inputs through existing job and provenance contracts. |
+| I, J | Membership, law, household and educational routines, social scoring, scoped beliefs, optional advice | Convert selected school, teaching and community actions to durable commitments. Give autonomous choices local eligibility and observed consequences through existing executors. |
+| K, L | Direct inspection, watches, archive queries, rule profiles and festival packs | Add observer coverage alongside each system. Expand pack support after stable domain contracts exist and reconcile all 111 sections through the existing index, preserving the deferred sections. |
+
+The code has overlapping close paths for commissions and older modules that draw material directly from stock. Consolidate commission settlement first and leave completed historical orders untouched. The immediate queue is commission inputs and equipment, then continuity of institutional services when premises or participants become unavailable, followed by cultivation and learning as in the implementation plan.
+
 - [ ] 001 Goal and modes
 - [ ] 002 Canonical conventions and initial configuration
 - [ ] 003 Module boundaries and runtime ownership
@@ -167,10 +199,37 @@ Master specification is the Expanded(1)(3) Library document. Existing source and
 - [x] Record initial foundation alternatives, eligibility, costs and selected design.
 - [x] Budget optional advisor requests by world year and persist provider outcomes.
 - [x] Schedule paid household object repairs with material custody and refund on interruption.
+- [x] Drain same-boundary notifications before snapshots, including custody and condition changes that interrupt object-dependent work.
+- [x] Share tracked workshop-material reservations across household repairs, craft reconstruction and school tutoring, with unused material returned on interruption.
+- [x] Apply recorded access policies to civic hall bookings, trade-school instruction and tutoring, waystation lodging and granary protection.
+- [x] Rotate staffed school places across enrolled pupils and record capacity cancellations in attendance history.
+- [x] Resolve verified archived events and provide a combined live and archived timeline.
+- [x] Queue optional advisor requests and process them outside annual world transactions.
+- [x] Reserve workshop stock and manufactured inputs for public commissions. Settle materials, equipment and wages through one close path, and exclude reserved stock from public allocations.
+- [x] Bind new tutoring sessions to their actual venues. Propagate unsafe premises and school leadership changes to affected reservations, then allow interrupted pupils to reapply.
+- [x] Record material shortages for otherwise eligible commissions and give the missing intermediates priority in the next production year.
+- [x] Schedule local cultivation teaching and live apprenticeship through the shared work executor, reserve both participants, and cite the actual teacher on successful acquisition.
+- [x] Schedule manuscript study against a specific dated copy and recheck membership, custody and technique compatibility before granting knowledge.
+- [x] Feed recorded commission shortages into workshop-market demand and road freight eligibility, with a bounded price contribution and an observer history.
+- [x] Execute personal technique invention as scheduled work. Reserve practice time and optional paper, recheck parent mastery, and record failed trials or a source-linked new technique.
+- [x] Compose a personal invention's form at codification and seed replication research from high-coherence trials with a direct work citation.
+- [x] Bring stored plant inputs under the same commission hold and refund contract as workshop stock. Settle public service effects and lot usage in one transaction.
+- [x] Schedule independent technique replications against real personal knowledge, a reserved manuscript, or a booked instructor. Record positive and negative practice outcomes as project evidence.
+- [x] Publish reviewed replication findings in the local archive when a readable copy and paper are available. Record readership through fulfilled desk bookings without awarding duplicate techniques.
+- [x] Extend data-only packs to household hospitality. Customs use local policy, relationship eligibility, food, coins and available prepared dishes, with dated visits retaining the selected custom.
+- [x] Dispatch new folio returns on the day scheduler, with relocation delays and annual fallback for older loans and failed wakes.
+- [x] Record facility access changes at the current tick and reevaluate affected tutoring reservations through the scheduler.
+- [x] Schedule documented household wills with reserved paper and steward time. Settle cash bequests and named durable objects through existing estate and custody paths, preserving ordinary inheritance for remaining assets.
+- [x] Extend shared material holds to municipal ore and tools. New civic repairs use the common escrow while older saved repairs retain their original settlement path.
+- [x] Replace instant formation maintenance with reserved scribe work, municipal materials and funded wages. Recheck the formation and sponsoring sect before repair, refund interrupted orders, and expose work history through the observer. Annual service yields use the next annual integrity snapshot.
+- [x] Schedule formation construction with a unique pending site, architect reservation, municipal material holds and treasury escrow. Create the formation only at completion and retain existing formations and maintenance history.
+- [x] Schedule talisman inscription using the same municipal, herb-storage and workshop holds. Completed batches cite their actual inputs; interrupted inscription returns them and creates no usable stock. Existing batch use and expiry remain intact.
+- [x] Dispatch new manufactured-goods arrivals through the persistent day scheduler with road-dependent travel time, bounded delays, escrow settlement and annual fallback for legacy or failed wakes.
+- [x] Publish source-linked organization dissolution notices to pending formation construction, maintenance and talisman work. Matching work versions close through the normal settlement path and release their reserved supplies and funds.
 - [ ] Extend timed work beyond ordinary craft, civic maintenance and school tutoring. Annual phases still own many activities.
 - [ ] Expand content-pack support beyond civic festivals.
 - [ ] Reconcile remaining facility service types, booking policies and access contracts.
-- [ ] Extend archive retrieval across live and exported records. Exports currently retain live records.
+- [ ] Extend archive handling to additional historical record types and reconcile long-term storage policies. Event exports retain live originals.
 - [ ] Reconcile the remaining shared profession and inventory contracts across domains.
 - [ ] Extend scoped causal notifications beyond person, curriculum and civic facility closures.
 - [ ] Reconcile remaining facility types, access and service contracts.

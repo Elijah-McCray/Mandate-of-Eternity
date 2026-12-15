@@ -322,6 +322,19 @@ def found_projects(db, year):
     return opened
 
 
+def record_technique_trial(db, work, person, site, technique, year, coherence):
+    if coherence<65:
+        return
+    name=db.execute('SELECT name FROM techniques WHERE id=?',(technique,)).fetchone()[0]
+    project=db.execute("""INSERT INTO research_projects(site,kind,target,title,opened,deadline,
+        required_evidence,state) VALUES(?,'technique',?,?,?,?,3,'open')""",
+        (site,technique,f'Replication study: {name}',year,year+6)).lastrowid
+    db.execute("""INSERT INTO research_members(project,person,role,joined,departed,reason)
+        VALUES(?,?,'lead',?,NULL,'original researcher')""",(project,person,year))
+    evidence(db,project,person,'personal technique trial',work,year,
+             f'Codified {name} with form coherence {coherence}',coherence)
+
+
 def found_learning_projects(db, year):
     """Open technique and curriculum studies from recorded learning evidence."""
     opened=0

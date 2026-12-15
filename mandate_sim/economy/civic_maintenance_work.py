@@ -1,6 +1,6 @@
 """Scheduled preventive repairs for ordinary civic buildings."""
 
-from mandate_sim.economy import facility_history
+from mandate_sim.economy import facility_history, material_holds
 from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.world.rules import get
 
@@ -34,7 +34,7 @@ def plan(db, year):
             continue
         db.execute('SAVEPOINT civic_repair_plan')
         try:
-            if not db.execute("""UPDATE settlement_economy SET tools=tools-4,treasury=treasury-12
+            if not db.execute("""UPDATE settlement_economy SET treasury=treasury-12
                 WHERE settlement=? AND tools>=4 AND treasury>=24""",(town,)).rowcount:
                 raise tasks.Unavailable('Repair supplies unavailable')
             work=tasks.start(db,actor=artisan[0],site=town,activity='repair civic building',slot='public workshop',
@@ -42,6 +42,8 @@ def plan(db, year):
                 context={'facility':facility},motive='prevent civic infrastructure failure')
             if not work:
                 raise tasks.Unavailable('Repair artisan unavailable')
+            if not material_holds.reserve_municipal(db,work,'tools',4):
+                raise tasks.Unavailable('Repair tools unavailable')
             db.execute('INSERT INTO civic_repair_work(work,facility,tools,funds) VALUES(?,?,4,12)',(work,facility))
         except tasks.Unavailable:
             db.execute('ROLLBACK TO civic_repair_plan')
@@ -59,8 +61,14 @@ def settle(db, order, tick, success):
     duration=order.due-order.started
     used=tools if success else (tools*elapsed+duration-1)//duration
     paid=funds if success else (funds*elapsed+duration-1)//duration
+    tracked=db.execute('SELECT 1 FROM work_municipal_holds WHERE work=?',(order.id,)).fetchone()
+    if tracked:
+        percent=100 if success else (100*elapsed+duration-1)//duration
+        material_holds.settle_municipal(db,order.id,tick,percent)
+        used=db.execute('SELECT coalesce(sum(consumed),0) FROM work_municipal_holds WHERE work=?',
+                        (order.id,)).fetchone()[0]
     db.execute('UPDATE settlement_economy SET tools=tools+?,treasury=treasury+? WHERE settlement=?',
-               (tools-used,funds-paid,order.site))
+               (0 if tracked else tools-used,funds-paid,order.site))
     if paid:
         db.execute("""INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person)
             DO UPDATE SET amount=personal_savings.amount+excluded.amount""",(order.actor,paid))

@@ -21,6 +21,28 @@ class Finding:
 
 
 CHECKS=(
+    Check('replication evidence source','''SELECT e.id,e.project,e.source_id
+        FROM research_evidence e LEFT JOIN technique_replications r ON r.work=e.source_id
+        WHERE e.source_type='technique replication' AND
+          (r.work IS NULL OR r.project<>e.project OR r.practitioner<>e.person OR r.roll IS NULL)
+        LIMIT 5''','replication evidence lacks a matching observed trial'),
+    Check('replication report access','''SELECT r.project,r.person,r.booking
+        FROM replication_report_readings r JOIN replication_reports p ON p.project=r.project
+        JOIN archive_bookings b ON b.id=r.booking WHERE b.folio<>p.folio OR b.person<>r.person
+          OR r.year<p.published OR b.service_year IS NOT r.year OR b.state<>'fulfilled'
+        LIMIT 5''','replication report reading lacks a fulfilled booking for the correct copy'),
+    Check('manufactured input holds','''SELECT l.id,l.reserved,coalesce(sum(h.units),0)
+        FROM service_lots l LEFT JOIN service_lot_holds h ON h.lot=l.id AND h.settled_tick IS NULL
+        GROUP BY l.id HAVING l.reserved<>coalesce(sum(h.units),0) LIMIT 5''',
+        'reserved lot balance differs from open work holds'),
+    Check('closed work material holds','''SELECT w.id,h.material,w.status FROM work_material_holds h
+        JOIN work_orders w ON w.id=h.work WHERE h.settled_tick IS NULL AND w.status<>'active' LIMIT 5''',
+        'closed work still holds physical material'),
+    Check('local instruction outcome','''SELECT l.work,l.pupil,l.technique FROM local_technique_lessons l
+        JOIN work_orders w ON w.id=l.work LEFT JOIN knowledge_provenance p
+        ON p.person=l.pupil AND p.technique=l.technique AND p.source_person=w.actor
+        WHERE l.outcome='completed' AND p.person IS NULL LIMIT 5''',
+        'completed local lesson lacks the instructor citation'),
     Check('restoration funding evidence','''SELECT p.id,p.site,p.year FROM restoration_projects p
         WHERE NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=p.site AND f.year=p.year
             AND f.issue='restoration project' AND f.origin=p.id AND f.restoration=p.field_relief) LIMIT 5''',
@@ -84,7 +106,9 @@ CHECKS=(
         FROM annotation_readings r JOIN scripture_annotations a ON a.id=r.annotation
         WHERE r.year<a.year OR r.mastery_bonus<>a.clarity OR NOT EXISTS(
           SELECT 1 FROM archive_access_evidence e WHERE e.person=r.person AND e.year=r.year
-            AND e.folio=a.folio) LIMIT 5''','annotation reading lacks matching archive evidence'),
+            AND e.folio=a.folio) AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.borrower=r.person
+              AND l.closed=r.year AND l.folio=a.folio AND l.learned=1)
+        LIMIT 5''','annotation reading lacks matching archive evidence'),
     Check('calligraphic edition provenance','''SELECT c.folio,c.source,c.year,c.edition_condition
         FROM calligraphic_editions c JOIN folios f ON f.id=c.folio JOIN folios s ON s.id=c.source
         WHERE f.parent_folio<>c.source OR f.technique<>s.technique OR f.copied<>c.year
@@ -92,9 +116,11 @@ CHECKS=(
         'calligraphic edition does not preserve or improve its source'),
     Check('archive translation evidence','''SELECT r.translation,r.person,r.year,t.year,t.source_skill
         FROM translation_readings r JOIN archive_translations t ON t.id=r.translation
-        WHERE r.year<t.year OR t.source_skill<45 OR NOT EXISTS(
+        WHERE r.year<t.year OR t.source_skill<45 OR (NOT EXISTS(
             SELECT 1 FROM archive_access_evidence a WHERE a.person=r.person AND a.year=r.year
-              AND a.folio=t.folio) LIMIT 5''','translated reading lacks a valid archive access record'),
+              AND a.folio=t.folio) AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.borrower=r.person
+              AND l.closed=r.year AND l.folio=t.folio AND l.learned=1))
+        LIMIT 5''','translated reading lacks a valid archive access record'),
     Check('construct component history','''SELECT h.machine,h.year,h.component,h.before,h.after,h.fittings,h.result
         FROM construct_component_years h JOIN civic_constructs c ON c.id=h.machine
         WHERE h.year<=c.installed OR (c.retired IS NOT NULL AND h.year>=c.retired)
@@ -301,7 +327,9 @@ CHECKS=(
           ON f.id=p.source_folio AND f.technique=p.technique
         LEFT JOIN archive_visits v ON v.person=p.person AND v.folio=p.source_folio
           AND v.year=p.learned
-        WHERE p.source_type='public folio' AND (f.id IS NULL OR v.person IS NULL) LIMIT 5''',
+        WHERE p.source_type='public folio' AND (f.id IS NULL OR (v.person IS NULL AND NOT EXISTS(
+            SELECT 1 FROM folio_loans l WHERE l.borrower=p.person AND l.folio=p.source_folio
+              AND l.closed=p.learned AND l.learned=1))) LIMIT 5''',
         'public-folio technique citation lacks a matching folio and archive visit'),
     Check('sect vault provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN sect_vault_copies v ON v.id=k.source_id AND v.technique=k.technique
