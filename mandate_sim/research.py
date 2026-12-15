@@ -226,6 +226,45 @@ CREATE TABLE forecast_study_observations(
 CREATE INDEX forecast_research_timeline ON forecast_study_observations(study,target_year DESC,id);
 """
 
+FAUNA_RESEARCH_SCHEMA = """
+CREATE TABLE fauna_ecology_studies(
+    id INTEGER PRIMARY KEY,
+    site INTEGER NOT NULL REFERENCES settlements(id),
+    species TEXT NOT NULL,
+    created INTEGER NOT NULL,
+    protocol TEXT NOT NULL
+);
+CREATE TABLE fauna_study_projects(
+    study INTEGER PRIMARY KEY REFERENCES fauna_ecology_studies(id),
+    project INTEGER NOT NULL UNIQUE REFERENCES research_projects(id)
+);
+CREATE TABLE fauna_ecology_observations(
+    id INTEGER PRIMARY KEY,
+    study INTEGER NOT NULL REFERENCES fauna_ecology_studies(id),
+    site INTEGER NOT NULL,
+    species TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    population INTEGER NOT NULL CHECK(population>=0),
+    recruits INTEGER NOT NULL CHECK(recruits>=0),
+    losses INTEGER NOT NULL CHECK(losses>=0),
+    collected INTEGER NOT NULL CHECK(collected>=0),
+    potential INTEGER NOT NULL CHECK(potential>0),
+    disturbance INTEGER NOT NULL CHECK(disturbance BETWEEN 0 AND 100),
+    qi INTEGER NOT NULL CHECK(qi BETWEEN 0 AND 100),
+    shortage INTEGER NOT NULL CHECK(shortage IN (0,1)),
+    residents INTEGER NOT NULL CHECK(residents>=0),
+    infrastructure INTEGER NOT NULL CHECK(infrastructure>=0),
+    hazard_damage INTEGER NOT NULL CHECK(hazard_damage>=0),
+    analyst INTEGER NOT NULL REFERENCES people(id),
+    confidence INTEGER NOT NULL CHECK(confidence BETWEEN 1 AND 100),
+    method TEXT NOT NULL,
+    UNIQUE(study,site,species,year),
+    FOREIGN KEY(site,species,year) REFERENCES habitat_years(settlement,species,year),
+    FOREIGN KEY(site,species,year) REFERENCES habitat_conditions(settlement,species,year)
+);
+CREATE INDEX fauna_ecology_history ON fauna_ecology_observations(study,year DESC,id);
+"""
+
 
 def evidence(db, project, contributor, source_type, source_id, year, finding, confidence):
     if not db.execute("""
@@ -640,6 +679,104 @@ def found_forecast_research(db,year):
     return opened
 
 
+def found_fauna_ecology_studies(db,year):
+    """Record observational links between habitat conditions and local spirit-beast ecology."""
+    rows=db.execute('''SELECT h.settlement,h.species,h.population,h.recruits,h.losses,h.collected,
+            c.potential,c.disturbance,c.qi,c.shortage,c.residents,c.infrastructure,c.hazard_damage,
+            c.pollution,c.pollution_known,
+            coalesce((SELECT sum(m.units) FROM habitat_migrations m WHERE m.destination=h.settlement
+                AND m.species=h.species AND m.year=h.year),0),
+            coalesce((SELECT sum(m.units) FROM habitat_migrations m WHERE m.source=h.settlement
+                AND m.species=h.species AND m.year=h.year),0),
+            coalesce((SELECT count(*) FROM habitat_interactions i WHERE i.settlement=h.settlement
+                AND i.species=h.species AND i.year=h.year),0),
+            coalesce((SELECT sum(i.pressure) FROM habitat_interactions i WHERE i.settlement=h.settlement
+                AND i.species=h.species AND i.relationship='competition' AND i.year=h.year),0),
+            coalesce((SELECT sum(i.pressure) FROM habitat_interactions i WHERE i.settlement=h.settlement
+                AND i.species=h.species AND i.relationship='predation' AND i.year=h.year),0),
+            coalesce((SELECT sum(i.recruitment_effect) FROM habitat_interactions i WHERE i.settlement=h.settlement
+                AND i.species=h.species AND i.year=h.year),0),
+            coalesce((SELECT sum(i.loss_effect) FROM habitat_interactions i WHERE i.settlement=h.settlement
+                AND i.species=h.species AND i.year=h.year),0),
+            CASE WHEN EXISTS(SELECT 1 FROM habitat_interaction_years y
+                WHERE y.settlement=h.settlement AND y.year=h.year) THEN 1 ELSE 0 END,
+            coalesce((SELECT count(*) FROM beast_training_years t JOIN spirit_beasts b ON b.id=t.beast
+                WHERE t.settlement=h.settlement AND b.species=h.species AND t.year=h.year
+                  AND t.stage_after>t.stage_before),0),
+            CASE WHEN EXISTS(SELECT 1 FROM habitat_interaction_years y
+                WHERE y.settlement=h.settlement AND y.year=h.year) THEN 1 ELSE 0 END
+        FROM habitat_years h JOIN habitat_conditions c
+          ON c.settlement=h.settlement AND c.species=h.species AND c.year=h.year
+        WHERE h.year=? ORDER BY h.settlement,h.species''',(year,)).fetchall()
+    opened=0
+    for (site,species,population,recruits,losses,collected,potential,disturbance,qi,shortage,
+            residents,infrastructure,hazard_damage,pollution,pollution_known,immigrated,emigrated,
+            interaction_count,competition_pressure,predation_pressure,recruitment_effect,loss_effect,
+            interactions_known,beast_advances,beast_growth_known) in rows:
+        candidate=db.execute('''SELECT p.id,p.comprehension,r.qualified FROM people p
+            JOIN professions r ON r.person=p.id
+            WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16
+              AND r.profession IN ('farmer','scribe')
+              AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
+            ORDER BY r.qualified DESC,p.comprehension DESC,p.id LIMIT 1''',(site,year)).fetchone()
+        if candidate is None:
+            continue
+        analyst,comprehension,qualified=candidate
+        study=db.execute('''SELECT s.id,x.project FROM fauna_ecology_studies s
+            JOIN fauna_study_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
+            WHERE s.site=? AND s.species=? AND p.state='open'
+            ORDER BY p.opened DESC,p.id DESC LIMIT 1''',(site,species)).fetchone()
+        if study:
+            study_id,project=study
+        else:
+            protocol=('Longitudinal observational review of recorded habitat population, recruitment, losses, '
+                      'adjacent-habitat migration, predator-prey and shared-forage interactions, and naturally shed material '
+                      'alongside qi, disturbance, shortages, '
+                      'pollution, residents, infrastructure and hazard damage. This record reports covariation; it does not '
+                      'claim a single-factor cause.')
+            study_id=db.execute('''INSERT INTO fauna_ecology_studies(site,species,created,protocol)
+                VALUES(?,?,?,?)''',(site,species,year,protocol)).lastrowid
+            project=db.execute('''INSERT INTO research_projects(site,kind,target,title,opened,deadline,
+                required_evidence,state) VALUES(?,'process',?,?,?, ?,3,'open')''',
+                (site,-5_000_000_000-study_id,f'Spirit habitat ecology: {species}',year,year+7)).lastrowid
+            db.execute('INSERT INTO fauna_study_projects VALUES(?,?)',(study_id,project))
+            db.execute('''INSERT INTO research_members
+                (project,person,role,joined,departed,reason)
+                VALUES(?,?,'lead',?,NULL,'local habitat ecology analyst')''',(project,analyst,year))
+            opened+=1
+        if not db.execute('''SELECT 1 FROM research_members WHERE project=? AND person=?
+            AND departed IS NULL''',(project,analyst)).fetchone():
+            join(db,project,analyst,year,'contributor','observed local spirit-beast habitat')
+        confidence=max(1,min(100,35+comprehension//2+qualified*15))
+        inserted=db.execute('''INSERT OR IGNORE INTO fauna_ecology_observations
+            (study,site,species,year,population,recruits,losses,collected,potential,disturbance,qi,
+             shortage,residents,infrastructure,hazard_damage,analyst,confidence,method,pollution,pollution_known,
+             interaction_count,competition_pressure,predation_pressure,recruitment_effect,loss_effect,interactions_known,
+             beast_advances,beast_growth_known)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+            (study_id,site,species,year,population,recruits,losses,collected,potential,disturbance,qi,
+             shortage,residents,infrastructure,hazard_damage,analyst,confidence,
+             'pre-transfer interaction and final annual habitat/condition ledgers',pollution,pollution_known,interaction_count,
+             competition_pressure,predation_pressure,recruitment_effect,loss_effect,interactions_known,
+             beast_advances,beast_growth_known)).rowcount
+        if not inserted:
+            continue
+        observation=db.execute('SELECT last_insert_rowid()').fetchone()[0]
+        finding=(f'{species}: population {population}/{potential}, recruits {recruits}, losses {losses}, '
+                 f'naturally shed material {collected}, migrated in/out {immigrated}/{emigrated}; '
+                 f'disturbance {disturbance}, qi {qi}, shortage {shortage}, '
+                 f'pollution {pollution if pollution_known else "unknown"}, '
+                 f'species interactions {interaction_count} (competition pressure {competition_pressure}, '
+                 f'predation pressure {predation_pressure}, recruitment effect {recruitment_effect}, '
+                 f'loss effect {loss_effect}), '
+                 f'awakened-beast stage advances {beast_advances}, '
+                 f'residents {residents}, infrastructure {infrastructure}, hazard damage {hazard_damage}. '
+                 'Observational association only.')
+        if not evidence(db,project,analyst,'fauna habitat ledger',observation,year,finding,confidence):
+            db.execute('DELETE FROM fauna_ecology_observations WHERE id=?',(observation,))
+    return opened
+
+
 def _experiment_project(db,year,site,discipline,subject,observer):
     row=db.execute('''SELECT e.id,p.id FROM research_experiments e
         JOIN research_experiment_projects x ON x.experiment=e.id
@@ -752,6 +889,7 @@ def _review_result(db,project,kind,target):
         ('herb_ecology_projects','study'),
         ('formation_study_projects','study'),
         ('forecast_study_projects','study'),
+        ('fauna_study_projects','study'),
     ):
         row=db.execute(f'SELECT {identity} FROM {mapping} WHERE project=?',(project,)).fetchone()
         if row:
@@ -785,6 +923,9 @@ def inspect(db, project, page):
     forecast=db.execute('''SELECT s.id,s.protocol,s.created,s.site
         FROM forecast_research_studies s JOIN forecast_study_projects x ON x.study=s.id
         WHERE x.project=?''',(project,)).fetchone()
+    fauna=db.execute('''SELECT s.id,s.species,s.protocol,s.created,s.site
+        FROM fauna_ecology_studies s JOIN fauna_study_projects x ON x.study=s.id
+        WHERE x.project=?''',(project,)).fetchone()
     if experiment:
         exp_id,discipline,subject,protocol,created,experiment_site=experiment
         print(f'#{project} {title} | {discipline} experiment: {subject} at site #{experiment_site} | {state}')
@@ -800,6 +941,9 @@ def inspect(db, project, page):
     elif forecast:
         study_id,protocol,created,study_site=forecast
         print(f'#{project} {title} | forecast calibration at site #{study_site} | {state}')
+    elif fauna:
+        study_id,species,protocol,created,study_site=fauna
+        print(f'#{project} {title} | spirit-beast ecology: {species} at site #{study_site} | {state}')
     else:
         print(f'#{project} {title} | {kind} #{target} at site #{site} | {state}')
     evidence_count,voices,mean_confidence=db.execute('''SELECT count(*),count(DISTINCT person),
@@ -879,6 +1023,38 @@ def inspect(db, project, page):
         if db.execute('SELECT 1 FROM forecast_study_observations WHERE study=? LIMIT 1 OFFSET ?',
                       (study_id,page*15)).fetchone():
             print(f'More annual records on page {page+1}.')
+    if fauna:
+        print(f'  Started {created} | Protocol: {protocol}')
+        for (site,species,observed,population,recruits,losses,collected,potential,disturbance,qi,
+                shortage,residents,infrastructure,hazard,analyst,confidence,method,pollution,pollution_known,
+                immigrated,emigrated,interaction_count,competition_pressure,predation_pressure,
+                recruitment_effect,loss_effect,interactions_known,beast_advances,beast_growth_known) in db.execute('''
+            SELECT site,species,year,population,recruits,losses,collected,potential,disturbance,qi,
+                shortage,residents,infrastructure,hazard_damage,analyst,confidence,method,pollution,pollution_known,
+                coalesce((SELECT sum(m.units) FROM habitat_migrations m WHERE m.destination=o.site
+                    AND m.species=o.species AND m.year=o.year),0),
+                coalesce((SELECT sum(m.units) FROM habitat_migrations m WHERE m.source=o.site
+                    AND m.species=o.species AND m.year=o.year),0),
+                interaction_count,competition_pressure,predation_pressure,recruitment_effect,loss_effect,
+                interactions_known,beast_advances,beast_growth_known
+            FROM fauna_ecology_observations o WHERE study=? ORDER BY year DESC,id DESC LIMIT 15 OFFSET ?''',
+            (study_id,(page-1)*15)):
+            pollution_text=f'pollution {pollution}' if pollution_known else 'pollution unknown in legacy snapshot'
+            interaction_text=(f'interactions {interaction_count}: competition {competition_pressure}, '
+                f'predation {predation_pressure}, recruitment {recruitment_effect}, losses {loss_effect}'
+                if interactions_known else 'species interaction evidence unavailable in legacy snapshot')
+            beast_growth_text=(f'awakened-beast stage advances {beast_advances}' if beast_growth_known
+                               else 'beast cultivation history unavailable in legacy snapshot')
+            print(f'  Year {observed} | population {population}/{potential} | recruits {recruits}, losses {losses}, '
+                  f'shed material {collected}, migration in/out {immigrated}/{emigrated} '
+                  f'| disturbance {disturbance}, qi {qi}, shortage {shortage}, {pollution_text}, '
+                  f'{interaction_text}, '
+                  f'{beast_growth_text}, '
+                  f'residents {residents}, infrastructure {infrastructure}, hazard damage {hazard} '
+                  f'| analyst #{analyst}, confidence {confidence} | {method}')
+        if db.execute('SELECT 1 FROM fauna_ecology_observations WHERE study=? LIMIT 1 OFFSET ?',
+                      (study_id,page*15)).fetchone():
+            print(f'More annual records on page {page+1}.')
     print(f'Evidence: {evidence_count}/{need} observations | {voices} contributors | '
           f'mean confidence {mean_confidence:.1f}')
     for person, role, joined, departed, reason in db.execute("""
@@ -920,6 +1096,8 @@ def inspect_site(db, site, page=1):
                     JOIN formation_research_studies s ON s.id=x.study WHERE x.project=p.id),
                 (SELECT 'forecast calibration' FROM forecast_study_projects x
                     JOIN forecast_research_studies s ON s.id=x.study WHERE x.project=p.id),
+                (SELECT 'spirit-beast ecology: '||s.species FROM fauna_study_projects x
+                    JOIN fauna_ecology_studies s ON s.id=x.study WHERE x.project=p.id),
                 p.kind||' #'||p.target),
             p.opened,p.deadline,p.state,p.result,
             (SELECT count(*) FROM research_evidence e WHERE e.project=p.id),

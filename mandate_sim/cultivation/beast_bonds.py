@@ -99,7 +99,14 @@ def assistance(db, year, expedition, home, team):
         return 0
     identity,beast,intimacy,strength=guide
     gain=max(2,min(10,intimacy//19+strength//25))
+    discipline=db.execute('''SELECT skill FROM beast_disciplines
+        WHERE beast=? AND discipline='sky pathfinder' AND skill>=40''',(beast,)).fetchone()
+    bonus=min(3,discipline[0]//30) if discipline else 0
+    gain+=bonus
     db.execute('INSERT INTO expedition_beast_guides VALUES(?,?,?,?,?)',(expedition,beast,identity,year,gain))
+    if bonus:
+        db.execute('INSERT INTO beast_discipline_guidance VALUES(?,?,?,?)',
+                   (expedition,beast,discipline[0],bonus))
     db.execute('UPDATE spirit_beasts SET vitality=vitality-2 WHERE id=?',(beast,))
     return gain
 

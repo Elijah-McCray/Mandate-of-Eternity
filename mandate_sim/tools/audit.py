@@ -21,6 +21,59 @@ class Finding:
 
 
 CHECKS=(
+    Check('construct component history','''SELECT h.machine,h.year,h.component,h.before,h.after,h.fittings,h.result
+        FROM construct_component_years h JOIN civic_constructs c ON c.id=h.machine
+        WHERE h.year<=c.installed OR (c.retired IS NOT NULL AND h.year>=c.retired)
+          OR h.fittings NOT IN (0,1) OR (h.fittings=1 AND h.before>=55)
+          OR (h.fittings=0 AND h.result LIKE 'serviced%') LIMIT 5''',
+        'construct component service has inconsistent dates or material use'),
+    Check('construct component state','''SELECT c.machine,c.component,c.integrity,h.after
+        FROM construct_components c JOIN construct_component_years h
+          ON h.machine=c.machine AND h.component=c.component
+        WHERE h.year=(SELECT max(x.year) FROM construct_component_years x
+            WHERE x.machine=c.machine AND x.component=c.component) AND c.integrity<>h.after LIMIT 5''',
+        'construct component integrity differs from the latest recorded service'),
+    Check('specialist dispersal','''SELECT x.settlement,x.species,x.year,x.beast,x.bonus
+        FROM symbiosis_discipline_bonus x JOIN beast_herb_symbioses s
+          ON s.settlement=x.settlement AND s.species=x.species AND s.herb=x.herb AND s.year=x.year
+        JOIN spirit_beasts b ON b.id=x.beast JOIN beast_disciplines d ON d.beast=x.beast
+        WHERE b.species<>x.species OR d.discipline NOT IN ('seed steward','water steward')
+          OR x.bonus>min(2,x.skill/40) OR x.bonus>s.herb_bonus LIMIT 5''',
+        'specialist dispersal lacks matching beast discipline or growth evidence'),
+    Check('nonhuman pathfinding guidance','''SELECT g.expedition,g.beast,g.skill,g.bonus
+        FROM beast_discipline_guidance g JOIN beast_disciplines d ON d.beast=g.beast
+        JOIN expedition_beast_guides e ON e.expedition=g.expedition
+        WHERE d.discipline<>'sky pathfinder' OR e.beast<>g.beast OR g.bonus<>min(3,g.skill/30)
+          OR e.assistance<g.bonus+2 LIMIT 5''','expedition guidance has inconsistent beast discipline evidence'),
+    Check('nonhuman discipline history','''SELECT h.beast,h.year,h.discipline,h.skill_after,d.skill
+        FROM beast_discipline_years h JOIN beast_disciplines d ON d.beast=h.beast
+        LEFT JOIN beast_training_years t ON t.beast=h.beast AND t.year=h.year
+        WHERE t.id IS NULL OR t.stage_after<>h.stage OR d.discipline<>h.discipline
+          OR h.skill_after<>min(100,h.skill_before+max(1,1+h.aptitude/25-h.skill_before/30))
+          OR h.vitality_restored<>CASE WHEN h.aptitude>=55 AND h.skill_after>=20 THEN h.stage ELSE 0 END
+          OR (h.year=d.last_year AND h.skill_after<>d.skill) LIMIT 5''',
+        'nonhuman discipline practice differs from cultivation stages or recorded skill'),
+    Check('professional beast care','''SELECT h.id,h.beast,h.keeper,h.year FROM beast_care_years h
+        JOIN spirit_beasts b ON b.id=h.beast JOIN people p ON p.id=h.keeper
+        WHERE h.year<b.awakened OR (b.passed IS NOT NULL AND h.year>=b.passed)
+          OR (p.death IS NOT NULL AND h.year>p.death)
+          OR h.basic_care<>1+h.skill/25 OR (h.treatment>0 AND h.vitality_before>=65)
+          OR NOT EXISTS(SELECT 1 FROM vocational_experience v WHERE v.person=h.keeper
+              AND v.trade='beast keeper' AND v.year=h.year AND v.activity='spirit beast care')
+        LIMIT 5''','professional care has invalid dates, treatment or keeper experience'),
+    Check('beast herb symbiosis','''SELECT s.settlement,s.species,s.herb,s.year FROM beast_herb_symbioses s
+        LEFT JOIN habitat_years h ON h.settlement=s.settlement AND h.species=s.species AND h.year=s.year
+        WHERE h.settlement IS NULL OR s.herb_bonus>5 OR s.beast_population<5
+          OR NOT ((s.species='Jade Stag' AND s.herb='silverleaf')
+               OR (s.species IN ('Cloud Crane','Amber Carp') AND s.herb='red reed')
+               OR (s.species='Glass Lynx' AND s.herb='cloud moss')) LIMIT 5''',
+        'dispersal lacks a habitat record or has an invalid species pairing'),
+    Check('symbiosis recruitment','''SELECT r.settlement,r.species,r.year,r.recruits,s.herb_bonus,h.recruits
+        FROM symbiosis_recruitment r JOIN beast_herb_symbioses s ON s.settlement=r.settlement
+            AND s.species=r.species AND s.herb=r.herb AND s.year=r.source_year
+        LEFT JOIN habitat_years h ON h.settlement=r.settlement AND h.species=r.species AND h.year=r.year
+        WHERE r.recruits>s.herb_bonus OR h.settlement IS NULL OR r.recruits>h.recruits LIMIT 5''',
+        'mutualistic recruitment exceeds the prior dispersal benefit or annual recruitment'),
     Check('resettlement payments','''SELECT a.placement,a.paid,coalesce(sum(p.funds),0)
         FROM resettlement_awards a LEFT JOIN resettlement_payments p ON p.placement=a.placement
         GROUP BY a.placement HAVING a.paid<>coalesce(sum(p.funds),0) LIMIT 5''',
@@ -486,6 +539,291 @@ CHECKS=(
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
         LIMIT 5''','forecast calibration study and reviewed project identity do not reconcile'),
+    Check('fauna habitat research provenance','''SELECT o.id,o.study,o.site,o.species,o.year,o.population,h.population,
+            o.disturbance,c.disturbance,o.pollution,c.pollution,o.pollution_known,c.pollution_known,
+            o.interaction_count,o.competition_pressure,o.predation_pressure,o.recruitment_effect,o.loss_effect,
+            o.interactions_known,o.beast_advances,o.beast_growth_known,o.analyst,p.target,p.site
+        FROM fauna_ecology_observations o JOIN fauna_ecology_studies s ON s.id=o.study
+        JOIN habitat_years h ON h.settlement=o.site AND h.species=o.species AND h.year=o.year
+        JOIN habitat_conditions c ON c.settlement=o.site AND c.species=o.species AND c.year=o.year
+        JOIN fauna_study_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
+        WHERE s.site<>o.site OR s.species<>o.species OR o.population<>h.population
+          OR o.recruits<>h.recruits OR o.losses<>h.losses OR o.collected<>h.collected
+          OR o.potential<>c.potential OR o.disturbance<>c.disturbance OR o.qi<>c.qi
+          OR o.shortage<>c.shortage OR o.residents<>c.residents
+          OR o.infrastructure<>c.infrastructure OR o.hazard_damage<>c.hazard_damage
+          OR o.pollution<>c.pollution OR o.pollution_known<>c.pollution_known
+          OR (o.interactions_known=1 AND NOT EXISTS(SELECT 1 FROM habitat_interaction_years y
+              WHERE y.settlement=o.site AND y.year=o.year))
+          OR (o.interactions_known=1 AND o.interaction_count<>(SELECT count(*) FROM habitat_interactions i WHERE i.settlement=o.site
+              AND i.species=o.species AND i.year=o.year))
+          OR (o.interactions_known=1 AND o.competition_pressure<>coalesce((SELECT sum(i.pressure) FROM habitat_interactions i
+              WHERE i.settlement=o.site AND i.species=o.species AND i.year=o.year
+                AND i.relationship='competition'),0))
+          OR (o.interactions_known=1 AND o.predation_pressure<>coalesce((SELECT sum(i.pressure) FROM habitat_interactions i
+              WHERE i.settlement=o.site AND i.species=o.species AND i.year=o.year
+                AND i.relationship='predation'),0))
+          OR (o.interactions_known=1 AND o.recruitment_effect<>coalesce((SELECT sum(i.recruitment_effect) FROM habitat_interactions i
+              WHERE i.settlement=o.site AND i.species=o.species AND i.year=o.year),0))
+          OR (o.interactions_known=1 AND o.loss_effect<>coalesce((SELECT sum(i.loss_effect) FROM habitat_interactions i
+              WHERE i.settlement=o.site AND i.species=o.species AND i.year=o.year),0))
+          OR o.beast_growth_known<>o.interactions_known
+          OR (o.beast_growth_known=1 AND o.beast_advances<>(SELECT count(*) FROM beast_training_years t
+              JOIN spirit_beasts b ON b.id=t.beast WHERE t.settlement=o.site AND b.species=o.species
+                AND t.year=o.year AND t.stage_after>t.stage_before))
+          OR p.kind<>'process' OR p.target<>-5000000000-s.id OR p.site<>s.site
+          OR NOT EXISTS(SELECT 1 FROM research_members m WHERE m.project=p.id AND m.person=o.analyst
+              AND m.joined<=o.year AND (m.departed IS NULL OR m.departed>=o.year))
+          OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
+              AND r.source_type='fauna habitat ledger' AND r.source_id=o.id
+              AND r.person=o.analyst AND r.year=o.year AND r.confidence=o.confidence)
+        LIMIT 5''','spirit-beast research differs from its annual habitat and environment records'),
+    Check('habitat interaction calculations','''SELECT i.id,i.relationship,i.species,i.other_species,
+            i.species_population,i.species_potential,i.other_population,i.other_potential,
+            i.relationship_weight,i.pressure,i.recruitment_effect,i.loss_effect
+        FROM habitat_interactions i
+        JOIN habitat_conditions c ON c.settlement=i.settlement AND c.species=i.species AND c.year=i.year
+        JOIN habitat_conditions o ON o.settlement=i.settlement AND o.species=i.other_species AND o.year=i.year
+        WHERE i.species_potential<>c.potential OR i.other_potential<>o.potential
+          OR (i.relationship='predation' AND (i.species,i.other_species) NOT IN
+              (('Jade Stag','Glass Lynx'),('Glass Lynx','Jade Stag'),
+               ('Amber Carp','Cloud Crane'),('Cloud Crane','Amber Carp')))
+          OR (i.relationship='predation' AND i.species IN ('Jade Stag','Amber Carp')
+              AND i.other_species NOT IN ('Glass Lynx','Cloud Crane'))
+          OR (i.relationship='predation' AND i.species IN ('Glass Lynx','Cloud Crane')
+              AND i.other_species NOT IN ('Jade Stag','Amber Carp'))
+          OR (i.relationship='competition' AND (i.species,i.other_species) NOT IN
+              (('Cloud Crane','Amber Carp'),('Amber Carp','Cloud Crane')))
+          OR i.pressure<>CASE i.relationship
+              WHEN 'competition' THEN min(100,i.other_population*100/i.other_potential)
+              ELSE min(100,i.other_population*100/i.other_potential)*i.relationship_weight/100 END
+          OR i.recruitment_effect<>CASE i.relationship
+              WHEN 'competition' THEN -min(7,i.pressure*i.relationship_weight/100)
+              WHEN 'predation' AND i.species IN ('Jade Stag','Amber Carp') THEN -min(8,i.other_population*100/i.other_potential*
+                  i.relationship_weight/100)
+              WHEN 'predation' AND i.species IN ('Glass Lynx','Cloud Crane') THEN min(3,i.other_population*100/i.other_potential*
+                  i.relationship_weight/100)
+              ELSE 0 END
+          OR i.loss_effect<>CASE WHEN i.relationship='predation' AND i.species IN ('Jade Stag','Amber Carp')
+              THEN min(8,i.other_population*100/i.other_potential*i.relationship_weight/100) ELSE 0 END
+        LIMIT 5''','annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
+    Check('habitat interaction coverage','''WITH expected AS (
+            SELECT a.settlement,a.year,'Jade Stag' AS species,'Glass Lynx' AS other_species,'predation' AS relationship
+            FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
+            JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
+            WHERE a.species='Jade Stag' AND b.species='Glass Lynx'
+            UNION ALL SELECT a.settlement,a.year,'Glass Lynx','Jade Stag','predation'
+            FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
+            JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
+            WHERE a.species='Jade Stag' AND b.species='Glass Lynx'
+            UNION ALL SELECT a.settlement,a.year,'Amber Carp','Cloud Crane','predation'
+            FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
+            JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
+            WHERE a.species='Cloud Crane' AND b.species='Amber Carp'
+            UNION ALL SELECT a.settlement,a.year,'Cloud Crane','Amber Carp','predation'
+            FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
+            JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
+            WHERE a.species='Cloud Crane' AND b.species='Amber Carp'
+            UNION ALL SELECT a.settlement,a.year,'Cloud Crane','Amber Carp','competition'
+            FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
+            JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
+            WHERE a.species='Cloud Crane' AND b.species='Amber Carp'
+            UNION ALL SELECT a.settlement,a.year,'Amber Carp','Cloud Crane','competition'
+            FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
+            JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
+            WHERE a.species='Cloud Crane' AND b.species='Amber Carp'
+        ) SELECT e.* FROM expected e LEFT JOIN habitat_interactions i
+            ON i.settlement=e.settlement AND i.year=e.year AND i.species=e.species
+              AND i.other_species=e.other_species AND i.relationship=e.relationship
+        WHERE i.id IS NULL LIMIT 5''','co-located species pair lacks one of its annual interaction records'),
+    Check('habitat interaction year totals','''SELECT y.settlement,y.year,y.interaction_count,count(i.id)
+        FROM habitat_interaction_years y LEFT JOIN habitat_interactions i
+          ON i.settlement=y.settlement AND i.year=y.year
+        GROUP BY y.settlement,y.year
+        HAVING y.interaction_count<>count(i.id) LIMIT 5''',
+        'annual habitat interaction marker does not match its recorded interaction rows'),
+    Check('habitat interaction marker coverage','''SELECT i.id,i.settlement,i.year FROM habitat_interactions i
+        LEFT JOIN habitat_interaction_years y ON y.settlement=i.settlement AND y.year=i.year
+        WHERE y.settlement IS NULL LIMIT 5''',
+        'recorded species interactions are missing their annual completeness marker'),
+    Check('fauna ecology study mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        FROM fauna_ecology_studies s JOIN fauna_study_projects x ON x.study=s.id
+        JOIN research_projects p ON p.id=x.project
+        WHERE p.kind<>'process' OR p.target<>-5000000000-s.id OR p.site<>s.site
+          OR (p.state='completed' AND p.result IS NOT s.id)
+          OR (p.state<>'completed' AND p.result IS NOT NULL)
+        LIMIT 5''','fauna ecology study and reviewed project identity do not reconcile'),
+    Check('beast material stock balance','''SELECT b.settlement,b.material,b.stock,o.stock,
+            o.stock+coalesce(sum(CASE WHEN m.action='shed' THEN m.units
+                WHEN m.action='infused' THEN -m.units ELSE 0 END),0) AS expected
+        FROM beast_materials b JOIN beast_material_openings o
+          ON o.settlement=b.settlement AND o.material=b.material
+        LEFT JOIN beast_material_movements m ON m.settlement=b.settlement AND m.material=b.material
+        GROUP BY b.settlement,b.material
+        HAVING b.stock<>expected LIMIT 5''','living beast-material stocks differ from their opening balance and recorded movements'),
+    Check('beast material harvest accounting','''SELECT h.settlement,h.species,h.year,h.collected,
+            coalesce(sum(m.units),0) AS accounted
+        FROM habitat_years h JOIN habitat_conditions c
+          ON c.settlement=h.settlement AND c.species=h.species AND c.year=h.year
+        LEFT JOIN beast_material_movements m ON m.settlement=h.settlement AND m.species=h.species
+          AND m.habitat_year=h.year AND m.action IN ('shed','overflow')
+        GROUP BY h.settlement,h.species,h.year
+        HAVING h.collected<>accounted OR sum(CASE WHEN m.id IS NOT NULL AND m.year<>h.year
+            THEN 1 ELSE 0 END)>0 LIMIT 5''',
+        'recorded animal shedding differs from stored/overflow movements or their source year'),
+    Check('beast material movement chronology','''SELECT m.id,m.settlement,m.material,m.year,o.baseline_year,m.action
+        FROM beast_material_movements m JOIN beast_material_openings o
+          ON o.settlement=m.settlement AND o.material=m.material
+        WHERE m.action<>'legacy_infusion' AND m.year<o.baseline_year LIMIT 5''',
+        'new beast-material movement predates its recorded opening balance'),
+    Check('beast infusion provenance','''SELECT m.id,m.artifact,m.settlement,m.material,m.year,
+            a.settlement,a.material,a.year,b.stock
+        FROM beast_material_movements m JOIN artifact_materials a ON a.artifact=m.artifact
+        JOIN beast_materials b ON b.settlement=m.settlement AND b.material=m.material
+        WHERE m.action IN ('infused','legacy_infusion') AND (m.units<>1 OR a.settlement<>m.settlement
+          OR a.material<>m.material OR a.year<>m.year) LIMIT 5''',
+        'artifact infusion movements disagree with artifact material source records'),
+    Check('artifact material movement coverage','''SELECT a.artifact,a.settlement,a.material,a.year
+        FROM artifact_materials a LEFT JOIN beast_material_movements m
+          ON m.artifact=a.artifact AND m.action IN ('infused','legacy_infusion')
+        WHERE m.id IS NULL LIMIT 5''','artifact material origins lack corresponding stock-use movements'),
+    Check('artifact relocation provenance','''SELECT p.id,p.artifact,p.person,p.year,p.settlement,prior.settlement
+        FROM artifact_provenance p LEFT JOIN artifact_provenance prior ON prior.id=(
+            SELECT max(x.id) FROM artifact_provenance x WHERE x.artifact=p.artifact AND x.id<p.id
+                AND x.settlement IS NOT NULL)
+        WHERE p.action='relocated' AND (prior.id IS NULL OR prior.settlement=p.settlement
+            OR p.person IS NULL) LIMIT 5''',
+        'artifact relocation does not follow a dated prior location and named owner'),
+    Check('artifact refinement state','''SELECT a.id,a.created,g.stage,g.resonance,g.last_year,g.certainty,
+            h.year,h.stage_after
+        FROM artifacts a JOIN artifact_growth g ON g.artifact=a.id
+        LEFT JOIN artifact_growth_history h ON h.artifact=a.id AND h.year=(SELECT max(x.year)
+            FROM artifact_growth_history x WHERE x.artifact=a.id)
+        WHERE g.last_year<a.created OR (h.year IS NULL AND (g.stage<>0 OR g.resonance<>0
+                OR g.last_year<>a.created))
+          OR (h.year IS NOT NULL AND (g.last_year<>h.year OR g.stage<>h.stage_after
+                OR g.certainty<>'observed')) LIMIT 5''',
+        'artifact refinement state disagrees with its dated cultivation lineage'),
+    Check('artifact refinement coverage','''SELECT a.id,a.name FROM artifacts a
+        LEFT JOIN artifact_growth g ON g.artifact=a.id WHERE g.artifact IS NULL LIMIT 5''',
+        'artifact lacks an observed or reconstructed refinement baseline'),
+    Check('artifact refinement chronology','''SELECT h.id,h.artifact,h.year,h.owner,h.settlement,h.resonance_gain,
+            h.resonance_before,h.resonance_after,h.stage_before,h.stage_after,a.created
+        FROM artifact_growth_history h JOIN artifacts a ON a.id=h.artifact
+        WHERE h.year<a.created OR h.resonance_after<>min(100,h.resonance_before+h.resonance_gain)
+          OR h.resonance_gain<>1+h.owner_realm+h.quality/20
+          OR h.stage_after<h.stage_before
+          OR h.stage_after>h.stage_before+1
+          OR (h.stage_after>h.stage_before AND h.resonance_after<CASE h.stage_after
+              WHEN 1 THEN 20 WHEN 2 THEN 45 ELSE 75 END)
+          OR (h.stage_after=3 AND h.owner_realm<2)
+          OR NOT EXISTS(SELECT 1 FROM artifact_provenance p WHERE p.artifact=h.artifact
+              AND p.person=h.owner AND p.year<=h.year)
+        LIMIT 5''','artifact cultivation lineage has invalid dates, resonance, thresholds or owner provenance'),
+    Check('living treasure awakening provenance','''SELECT g.artifact,g.stage,h.year,h.owner
+        FROM artifact_growth g JOIN artifact_growth_history h ON h.artifact=g.artifact AND h.stage_after=3
+        WHERE NOT EXISTS(SELECT 1 FROM artifact_provenance p WHERE p.artifact=g.artifact
+            AND p.year=h.year AND p.person=h.owner AND p.action='awakened') LIMIT 5''',
+        'living treasure stage lacks its dated awakening provenance'),
+    Check('spirit beast cultivation coverage','''SELECT b.id,b.species,b.awakened FROM spirit_beasts b
+        LEFT JOIN spirit_beast_training g ON g.beast=b.id WHERE g.beast IS NULL LIMIT 5''',
+        'spirit beast lacks an observed or reconstructed cultivation baseline'),
+    Check('spirit beast cultivation state','''SELECT b.id,b.awakened,g.stage,g.qi_progress,g.last_year,
+            h.year,h.stage_after,h.progress_after
+        FROM spirit_beasts b JOIN spirit_beast_training g ON g.beast=b.id
+        LEFT JOIN beast_training_years h ON h.beast=b.id AND h.year=(SELECT max(x.year)
+            FROM beast_training_years x WHERE x.beast=b.id)
+        WHERE g.last_year<b.awakened OR (h.year IS NULL AND (g.stage<>0 OR g.qi_progress<>0
+                OR g.last_year<>b.awakened))
+          OR (h.year IS NOT NULL AND (g.last_year<>h.year OR g.stage<>h.stage_after
+                OR g.qi_progress<>h.progress_after)) LIMIT 5''',
+        'spirit-beast cultivation state differs from its dated habitat training records'),
+    Check('spirit beast cultivation chronology','''SELECT h.id,h.beast,h.year,h.settlement,h.qi,h.disturbance,
+            h.qi_gain,h.progress_before,h.progress_after,h.stage_before,h.stage_after
+        FROM beast_training_years h JOIN spirit_beasts b ON b.id=h.beast
+        LEFT JOIN habitat_conditions c ON c.settlement=h.settlement AND c.species=b.species AND c.year=h.year
+        WHERE h.year<b.awakened OR h.year>b.passed AND b.passed IS NOT NULL
+          OR c.settlement IS NULL OR h.qi<>c.qi OR h.disturbance<>c.disturbance
+          OR h.qi_gain<>CASE b.species
+              WHEN 'Jade Stag' THEN CASE WHEN h.qi>=44 THEN max(0,1+(h.qi-44)/6-h.disturbance/25) ELSE 0 END
+              WHEN 'Cloud Crane' THEN CASE WHEN h.qi>=49 THEN max(0,1+(h.qi-49)/6-h.disturbance/25) ELSE 0 END
+              WHEN 'Glass Lynx' THEN CASE WHEN h.qi>=61 THEN max(0,1+(h.qi-61)/6-h.disturbance/25) ELSE 0 END
+              WHEN 'Amber Carp' THEN CASE WHEN h.qi>=42 THEN max(0,1+(h.qi-42)/6-h.disturbance/25) ELSE 0 END
+              ELSE -1 END
+          OR h.stage_after<h.stage_before OR h.stage_after>h.stage_before+1
+          OR (h.stage_after>h.stage_before AND h.progress_before+h.qi_gain<40+h.stage_before*30)
+          OR (h.stage_before<3 AND h.progress_before+h.qi_gain>=40+h.stage_before*30
+              AND h.stage_after<>h.stage_before+1)
+          OR (h.stage_before<3 AND h.progress_before+h.qi_gain<40+h.stage_before*30
+              AND h.stage_after<>h.stage_before)
+          OR h.progress_after<>CASE WHEN h.stage_after>h.stage_before
+              THEN min(999,h.progress_before+h.qi_gain)-(40+h.stage_before*30)
+              ELSE min(999,h.progress_before+h.qi_gain) END
+          OR (h.stage_after>h.stage_before AND NOT EXISTS(SELECT 1 FROM beast_sightings s
+              WHERE s.beast=h.beast AND s.year=h.year AND s.kind='advanced'))
+          OR (h.stage_after>h.stage_before AND NOT EXISTS(SELECT 1 FROM events e
+              WHERE e.year=h.year AND e.kind='beast_advanced'
+                AND e.detail LIKE '%'||'#'||h.beast||' advanced to %'))
+        LIMIT 5''','spirit-beast stage, qi gain, habitat source or progress does not match its annual record'),
+    Check('habitat migration provenance','''SELECT m.id,m.species,m.year,m.source,m.destination,m.units,
+            m.source_disturbance,sc.disturbance,m.destination_disturbance,dc.disturbance,
+            m.source_after,sh.population,m.destination_after,dh.population
+        FROM habitat_migrations m
+        JOIN habitat_conditions sc ON sc.settlement=m.source AND sc.species=m.species AND sc.year=m.year
+        JOIN habitat_conditions dc ON dc.settlement=m.destination AND dc.species=m.species AND dc.year=m.year
+        JOIN settlements a ON a.id=m.source JOIN settlements b ON b.id=m.destination
+        JOIN habitat_years sh ON sh.settlement=m.source AND sh.species=m.species AND sh.year=m.year
+        JOIN habitat_years dh ON dh.settlement=m.destination AND dh.species=m.species AND dh.year=m.year
+        WHERE m.source_disturbance<>sc.disturbance OR m.destination_disturbance<>dc.disturbance
+          OR abs(a.x-b.x)+abs(a.y-b.y)<>1 OR m.source_after<>sh.population
+          OR m.destination_after<>dh.population LIMIT 5''',
+        'wildlife migration differs from its local habitat, disturbance or population snapshots'),
+    Check('habitat migration site exclusivity','''WITH participants AS (
+            SELECT species,year,source AS site FROM habitat_migrations
+            UNION ALL SELECT species,year,destination AS site FROM habitat_migrations
+        ) SELECT species,year,site,count(*) FROM participants
+        GROUP BY species,year,site HAVING count(*)>1 LIMIT 5''',
+        'a wild habitat both sends or receives multiple population transfers in one year'),
+    Check('current wild habitat population','''SELECT h.settlement,h.species,h.population,y.population,y.year
+        FROM spirit_habitats h JOIN habitat_years y ON y.settlement=h.settlement AND y.species=h.species
+        WHERE y.year=(SELECT max(z.year) FROM habitat_years z
+            WHERE z.settlement=h.settlement AND z.species=h.species)
+          AND h.population<>y.population LIMIT 5''',
+        'current wild habitat population differs from its latest dated annual record'),
+    Check('habitat disturbance accounting','''SELECT c.settlement,c.species,c.year,c.disturbance,p.disturbance,
+            c.infrastructure,c.hazard_damage,c.pollution,c.shortage
+        FROM habitat_conditions c JOIN habitat_conditions p ON p.settlement=c.settlement
+          AND p.species=c.species AND p.year=c.year-1
+        WHERE c.condition_model=1 AND c.pollution_known=1 AND p.pollution_known=1
+          AND c.disturbance<>max(0,min(100,p.disturbance-4+c.infrastructure/18+
+              c.hazard_damage*2+c.pollution/20+min(8,c.residents/250)+c.shortage)) LIMIT 5''',
+        'habitat disturbance does not reconcile with prior disturbance and current pressure factors'),
+    Check('habitat interaction source snapshots','''SELECT i.id,i.settlement,i.year,i.species,i.other_species,
+            i.species_population,i.other_population
+        FROM habitat_interactions i
+        LEFT JOIN habitat_conditions a ON a.settlement=i.settlement AND a.species=i.species AND a.year=i.year
+        LEFT JOIN habitat_conditions b ON b.settlement=i.settlement AND b.species=i.other_species AND b.year=i.year
+        WHERE a.settlement IS NULL OR b.settlement IS NULL OR i.species=i.other_species
+          OR i.species NOT IN ('Jade Stag','Cloud Crane','Glass Lynx','Amber Carp')
+          OR i.other_species NOT IN ('Jade Stag','Cloud Crane','Glass Lynx','Amber Carp')
+        LIMIT 5''','recorded species interactions lack a same-year habitat source for each participant'),
+    Check('habitat interaction calculations','''SELECT id,relationship,species,other_species,
+            species_population,species_potential,other_population,other_potential,
+            relationship_weight,pressure,recruitment_effect,loss_effect
+        FROM habitat_interactions
+        WHERE pressure<>CASE relationship
+              WHEN 'competition' THEN min(100,other_population*100/other_potential)
+              ELSE min(100,other_population*100/other_potential)*relationship_weight/100 END
+          OR recruitment_effect<>CASE relationship
+              WHEN 'competition' THEN -min(7,pressure*relationship_weight/100)
+              WHEN 'predation' AND species='Jade Stag' THEN -min(8,other_population*100/other_potential*
+                  relationship_weight/100)
+              WHEN 'predation' AND species='Glass Lynx' THEN min(3,other_population*100/other_potential*
+                  relationship_weight/100)
+              ELSE 0 END
+          OR loss_effect<>CASE WHEN relationship='predation' AND species='Jade Stag'
+              THEN min(8,other_population*100/other_potential*relationship_weight/100) ELSE 0 END
+        LIMIT 5''','annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
     Check('technique practice evidence','''SELECT y.person,y.year,y.technique,y.mastery,y.power,y.root,y.coherence,
             y.efficiency,y.form_strain,y.foundation_strain,y.progress_gain,y.applied
         FROM technique_practice_years y JOIN techniques t ON t.id=y.technique

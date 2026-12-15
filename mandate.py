@@ -7,6 +7,7 @@ from mandate_sim.society import society
 from mandate_sim.world import civilization
 from mandate_sim.cultivation import cultivation
 from mandate_sim.economy import economy
+from mandate_sim.economy import construct_components
 from mandate_sim.population import households
 from mandate_sim.population import health
 from mandate_sim.cultivation import artifacts
@@ -116,6 +117,9 @@ from mandate_sim.cultivation import cultivation_disciplines
 from mandate_sim.cultivation import spirit_wells
 from mandate_sim.cultivation import technique_forms
 from mandate_sim.cultivation import beast_bonds
+from mandate_sim.cultivation import husbandry
+from mandate_sim.cultivation import symbiosis
+from mandate_sim.cultivation import beast_disciplines
 from mandate_sim.population import legacies
 from mandate_sim.institutions import dynasties
 from mandate_sim.cultivation import soul_echoes
@@ -170,6 +174,7 @@ DOMAINS.register(
         Query('lecture', 'WORK', lectures.inspect),
         Query('curriculum', 'SECT', lectures.curriculum),
         Query('services', 'SITE', services.inspect),
+        Query('construct-components', 'MACHINE [PAGE]', construct_components.inspect),
         Query('strains', 'SITE', services.strains),
         Query('construct', 'ID', services.machine),
         Query('field', 'SITE', fields.inspect),
@@ -285,7 +290,21 @@ FEATURE_SCHEMAS = {
     'production_recipe_compiler': (production.COMPILER_SCHEMA,),
     'production_equipment_custody': (production.EQUIPMENT_SCHEMA,),
     'production_equipment_properties': (),
+    'artifact_refinement_lineage': (artifacts.REFINEMENT_SCHEMA,),
+    'habitat_condition_history': (fauna.ECOLOGY_HISTORY_SCHEMA,),
+    'habitat_interaction_history': (fauna.INTERACTION_HISTORY_SCHEMA,),
+    'habitat_pollution_history': (),
+    'habitat_condition_model_version': (),
+    'fauna_material_history': (fauna.MATERIAL_LEDGER_SCHEMA,),
+    'habitat_migration_history': (fauna.HABITAT_MIGRATION_SCHEMA,),
+    'beast_cultivation_history': (fauna.BEAST_CULTIVATION_SCHEMA,),
+    'professional_beast_husbandry': (husbandry.SCHEMA,),
+    'beast_herb_symbiosis': (symbiosis.SCHEMA,),
+    'nonhuman_cultivation_disciplines': (beast_disciplines.SCHEMA,),
     'interdisciplinary_research': (research.SCHEMA,),
+    'fauna_ecology_research': (research.FAUNA_RESEARCH_SCHEMA,),
+    'fauna_research_pollution_history': (),
+    'fauna_research_interaction_history': (),
     'craft_research_experiments': (research.EXPERIMENT_SCHEMA,),
     'clinical_outcome_research': (research.CLINICAL_SCHEMA,),
     'herb_ecology_research': (research.HERB_ECOLOGY_SCHEMA,),
@@ -325,6 +344,7 @@ FEATURE_SCHEMAS = {
     'sect_curricula': (lectures.SCHEMA,),
     'curriculum_access_evidence': (lectures.ACCESS_SCHEMA,),
     'local_services': (services.SCHEMA,),
+    'construct_component_history': (construct_components.SCHEMA,),
     'composite_arts': (composites.SCHEMA,),
 }
 
@@ -366,6 +386,53 @@ class World:
                 for recipe in production.CATALOG.values():
                     self.db.execute('UPDATE process_designs SET equipment=? WHERE process=?',
                                     (recipe.equipment,recipe.product))
+            if 'habitat_pollution_history' in features:
+                self.db.execute('''ALTER TABLE habitat_conditions ADD COLUMN pollution INTEGER NOT NULL
+                    DEFAULT 0 CHECK(pollution BETWEEN 0 AND 100)''')
+                self.db.execute('''ALTER TABLE habitat_conditions ADD COLUMN pollution_known INTEGER NOT NULL
+                    DEFAULT 0 CHECK(pollution_known IN (0,1))''')
+            if 'habitat_condition_model_version' in features:
+                self.db.execute('''ALTER TABLE habitat_conditions ADD COLUMN condition_model INTEGER NOT NULL
+                    DEFAULT 0 CHECK(condition_model IN (0,1))''')
+            if 'fauna_research_pollution_history' in features:
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN pollution INTEGER NOT NULL
+                    DEFAULT 0 CHECK(pollution BETWEEN 0 AND 100)''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN pollution_known INTEGER NOT NULL
+                    DEFAULT 0 CHECK(pollution_known IN (0,1))''')
+            if 'fauna_research_interaction_history' in features:
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN interaction_count INTEGER NOT NULL
+                    DEFAULT 0 CHECK(interaction_count>=0)''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN competition_pressure INTEGER NOT NULL
+                    DEFAULT 0 CHECK(competition_pressure>=0)''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN predation_pressure INTEGER NOT NULL
+                    DEFAULT 0 CHECK(predation_pressure>=0)''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN recruitment_effect INTEGER NOT NULL
+                    DEFAULT 0''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN loss_effect INTEGER NOT NULL
+                    DEFAULT 0''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN interactions_known INTEGER NOT NULL
+                    DEFAULT 0 CHECK(interactions_known IN (0,1))''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN beast_advances INTEGER NOT NULL
+                    DEFAULT 0 CHECK(beast_advances>=0)''')
+                self.db.execute('''ALTER TABLE fauna_ecology_observations ADD COLUMN beast_growth_known INTEGER NOT NULL
+                    DEFAULT 0 CHECK(beast_growth_known IN (0,1))''')
+            if 'fauna_material_history' in features:
+                self.db.execute('''INSERT OR IGNORE INTO beast_material_openings
+                    (settlement,material,baseline_year,stock,certainty)
+                    SELECT settlement,material,?,stock,
+                        CASE WHEN stock>0 THEN 'reconstructed' ELSE 'observed' END
+                    FROM beast_materials''',(self.year,))
+                self.db.execute('''INSERT INTO beast_material_movements
+                    (settlement,material,year,action,units,artifact)
+                    SELECT settlement,material,year,'legacy_infusion',1,artifact FROM artifact_materials''')
+            if 'artifact_refinement_lineage' in features:
+                self.db.execute('''INSERT OR IGNORE INTO artifact_growth
+                    (artifact,stage,resonance,last_year,certainty)
+                    SELECT id,0,0,created,'reconstructed' FROM artifacts''')
+            if 'beast_cultivation_history' in features:
+                self.db.execute('''INSERT OR IGNORE INTO spirit_beast_training
+                    (beast,stage,qi_progress,last_year,certainty)
+                    SELECT id,0,0,awakened,'reconstructed' FROM spirit_beasts''')
             if version<3:
                 civilization.install(self)
             if version<4:
@@ -553,7 +620,9 @@ class World:
             envoys.step(self,y)
             agriculture.step(self,y)
             fauna.grow(self,y)
+            fauna.migrate_habitats(self,y)
             fauna.wander(self,y)
+            husbandry.step(self,y)
             benchmark.mark(meter,'weather, transport and land')
             economy.prepare_harvest(self.db,y)
             workshop_procurement.settle(self.db,y)
@@ -729,6 +798,7 @@ class World:
             research.found_herb_ecology_studies(self.db,y)
             research.found_formation_siting_studies(self.db,y)
             research.found_forecast_research(self.db,y)
+            research.found_fauna_ecology_studies(self.db,y)
             research_partnerships.step(self.db,y)
             production.reconcile(self.db,y)
             services.allocate(self,y)
@@ -816,6 +886,34 @@ class World:
             (SELECT count(*) FROM forecast_study_observations)''').fetchone()
         print(f'Forecast calibration research: {forecast_studies:,} studies | '
               f'{forecast_observations:,} resolved forecast comparisons')
+        fauna_studies,fauna_observations=self.db.execute('''SELECT
+            (SELECT count(*) FROM fauna_ecology_studies),
+            (SELECT count(*) FROM fauna_ecology_observations)''').fetchone()
+        print(f'Spirit-beast ecology research: {fauna_studies:,} studies | '
+              f'{fauna_observations:,} annual observations')
+        wild_beasts,beast_material_stock=self.db.execute('''SELECT
+            (SELECT coalesce(sum(population),0) FROM spirit_habitats),
+            (SELECT coalesce(sum(stock),0) FROM beast_materials)''').fetchone()
+        print(f'Wild spirit-beast habitats: {wild_beasts:,} recorded population | '
+              f'{beast_material_stock:,} shed-material units in stock')
+        habitat_migrations,relocated_beasts=self.db.execute('''SELECT count(*),coalesce(sum(units),0)
+            FROM habitat_migrations WHERE year=?''',(self.year,)).fetchone()
+        print(f'Wildlife transfers this year: {habitat_migrations:,} routes | '
+              f'{relocated_beasts:,} animals moved between adjacent habitats')
+        species_interactions=self.db.execute('''SELECT count(*),coalesce(sum(pressure),0)
+            FROM habitat_interactions WHERE year=?''',(self.year,)).fetchone()
+        living_treasures,artifact_records=self.db.execute('''SELECT
+            (SELECT count(*) FROM artifact_growth WHERE stage=3),
+            (SELECT count(*) FROM artifact_growth_history)''').fetchone()
+        print(f'Wildlife interactions this year: {species_interactions[0]:,} records | '
+              f'{species_interactions[1]:,} combined pressure | '
+              f'{living_treasures:,} living treasures across {artifact_records:,} artifact cultivation records')
+        beast_stages,beast_advances=self.db.execute('''SELECT
+            (SELECT count(*) FROM spirit_beast_training g JOIN spirit_beasts b ON b.id=g.beast
+                WHERE g.stage>0 AND b.passed IS NULL),
+            (SELECT count(*) FROM beast_training_years WHERE stage_after>stage_before)''').fetchone()
+        print(f'Awakened beast cultivation: {beast_stages:,} beasts past awakening | '
+              f'{beast_advances:,} lifetime stage advances')
         compile_ready,compile_rejected=self.db.execute('''SELECT
             (SELECT count(*) FROM process_compile_checks c WHERE c.year=? AND c.status='ready'),
             (SELECT count(*) FROM process_compile_checks c WHERE c.year=? AND c.status='rejected')''',
@@ -972,7 +1070,10 @@ EXPLORATION_COMMANDS = (
     'tribulation PERSON_ID\n'
     'formations SETTLEMENT_ID | talismans [SECT_ID|all] [PAGE]\n'
     'visitors | visitor ID | settings | setting KEY [VALUE]\n'
-    'fauna SETTLEMENT_ID\n'
+    'fauna SETTLEMENT_ID [PAGE]\n'
+    'husbandry SETTLEMENT_ID [PAGE]\n'
+    'symbiosis SETTLEMENT_ID [PAGE]\n'
+    'beast-discipline BEAST_ID [PAGE]\n'
     'buildings SETTLEMENT_ID\n'
     'bonds PERSON_ID | news SETTLEMENT_ID [PAGE]\n'
     'water SETTLEMENT_ID | farms SETTLEMENT_ID | finance SETTLEMENT_ID | workshops SETTLEMENT_ID [PAGE]\n'
@@ -1033,7 +1134,7 @@ EXPLORATION_COMMANDS = (
     'workshop-upgrades WORKSHOP_ID\n'
     'guild-tools GUILD_ID\n'
     'grain-contracts SETTLEMENT_ID\n'
-    'artifacts [PAGE] | artifact ID\n'
+    'artifacts [PAGE] | artifact ID [HISTORY_PAGE]\n'
 
     'queries | reservations PERSON_ID [PAGE] | research PROJECT_ID [PAGE] | research-site SETTLEMENT_ID [PAGE] | research-team PROJECT_ID [PAGE] | imprints SITE [PAGE] | residue-custody ORGANIZATION [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | organizations [PAGE] | organization ID | chronicle [TEXT] [--kind KIND] '
     '[--from YEAR] [--to YEAR] [--person ID] [--page N]'
@@ -1156,7 +1257,10 @@ def interactive(w):
             elif cmd=='talismans': talismans.inspect(w.db,None if len(parts)<2 or parts[1]=='all' else int(parts[1]),
                                                      int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='visitors': visitors.inspect(w.db)
-            elif cmd=='fauna': fauna.inspect(w.db,int(parts[1]))
+            elif cmd=='fauna': fauna.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
+            elif cmd=='husbandry': husbandry.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
+            elif cmd=='symbiosis': symbiosis.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
+            elif cmd=='beast-discipline': beast_disciplines.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='buildings': projects.inspect(w.db,int(parts[1]))
             elif cmd=='bonds': bonds.inspect(w.db,int(parts[1]))
             elif cmd=='water': watersheds.inspect(w.db,int(parts[1]))
@@ -1273,7 +1377,7 @@ def interactive(w):
             elif cmd=='technique-search': technique_history.print_search(w.db,parts[1:])
             elif cmd=='technique-history': technique_history.inspect(w.db,int(parts[1]),w.year,int(parts[2]) if len(parts)>2 else 1)
             elif cmd=='organization': cultivation.print_organizations(w.db,int(parts[1]))
-            elif cmd=='artifact': artifacts.inspect(w.db,int(parts[1]))
+            elif cmd=='artifact': artifacts.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
             elif cmd in ('techniques','organizations','artifacts'):
                 page=int(parts[1]) if len(parts)>1 else 1
                 if page<1: raise ValueError('Page must be positive.')

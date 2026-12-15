@@ -1,5 +1,7 @@
 """Allocate local service lots to actual unmet needs in expiry order."""
 
+from mandate_sim.economy import construct_components
+
 from mandate_sim.economy.production import consume
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.society.society import rng_for
@@ -294,6 +296,11 @@ def operate(world, year):
         """, (site,)).fetchone()
         if not facility or away:
             continue
+        integrity=construct_components.prepare(db,machine,year)
+        if integrity<15:
+            db.execute('INSERT INTO construct_service VALUES(?,?,?,?,?,?)',
+                       (machine,year,facility[0],0,0,'component offline'))
+            continue
         if not db.execute("""
             UPDATE craft_stock SET units=units-1 WHERE settlement=? AND product='fittings' AND units>0
         """, (site,)).rowcount:
@@ -301,13 +308,14 @@ def operate(world, year):
                        (machine, year, facility[0], 0, 0, 'missing fittings'))
             continue
         rng = rng_for(seed, 'construct service', machine, year)
-        success = rng.randrange(100) < min(98, 45+reliability//2-wear//4)
+        success = rng.randrange(100) < max(5,min(98, 45+reliability//2-wear//4-(100-integrity)//3))
         gain = min(100-facility[1], 3+reliability//10) if success else 0
         db.execute('UPDATE civic_facilities SET condition=condition+? WHERE id=?', (gain, facility[0]))
         db.execute('UPDATE civic_constructs SET wear=min(100,wear+?) WHERE id=?',
                    (7 if success else 14, machine))
         db.execute('INSERT INTO construct_service VALUES(?,?,?,?,?,?)',
                    (machine, year, facility[0], 1, gain, 'repaired' if success else 'stalled'))
+        construct_components.wear(db,machine,year,success)
         fields.flux(db, site, year, 'construct', machine, pressure=2)
 
 
