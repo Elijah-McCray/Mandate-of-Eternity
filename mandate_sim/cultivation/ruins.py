@@ -5,6 +5,8 @@ from mandate_sim.society.society import rng_for
 from mandate_sim.economy.workshops import adjust
 from mandate_sim.world import geomancy
 from mandate_sim.society import news
+from mandate_sim.cultivation import stratigraphy
+from mandate_sim.cultivation import archaeology
 
 
 SCHEMA = """
@@ -134,10 +136,19 @@ def survey(db, year, expedition, team, result):
                    (identity,'access',year,confidence,'The party found a passage behind the outer chambers.'))
         record(db,year,'ruin_surveyed',team[0][0],f'Expedition #{expedition} surveyed ruin #{identity}')
         return False
-    if result+integrity//5<49:
+    result+=archaeology.consult(db,year,expedition,identity,team)
+    stratigraphy.prepare(db,identity,integrity)
+    layer=stratigraphy.next_layer(db,identity)
+    if not layer:
+        return False
+    depth,preservation=layer
+    if result+preservation//5<49+depth*2:
         db.execute('UPDATE ruins SET integrity=max(1,integrity-7) WHERE id=?',(identity,))
         return False
-    return choose_find(db,year,expedition,identity,integrity)
+    found=choose_find(db,year,expedition,identity,preservation)
+    if found:
+        stratigraphy.claim(db,identity,depth,expedition,year)
+    return found
 
 
 def choose_find(db, year, expedition, identity, integrity):
@@ -152,7 +163,7 @@ def choose_find(db, year, expedition, identity, integrity):
         quantity=max(2,integrity//12)
         db.execute('''INSERT INTO ruin_findings(ruin,expedition,found,kind,quantity)
             VALUES(?,?,?,'fittings',?)''',(identity,expedition,year,quantity))
-    db.execute('UPDATE ruins SET opened=?,exhausted=? WHERE id=?',(year,year,identity))
+    db.execute('UPDATE ruins SET opened=coalesce(opened,?) WHERE id=?',(year,identity))
     return True
 
 

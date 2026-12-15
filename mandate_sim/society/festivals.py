@@ -124,9 +124,11 @@ def convene(world, year):
             record(db,year,'festival_cancelled',host,f'{name} in settlement #{home} cancelled: {cancelled}')
             continue
         supplies=adjust(db,home,descriptor.goods,-2)
+        from mandate_sim.society import festival_arts
+        arts=festival_arts.stage(db,event,home,key,year)
         cap=max(8,min(65,population//17+4*int(supplies)))
         count=attendees(db,year,seed+event,home,host,cap,event)
-        gain=2+int(supplies)+min(4,count//15)
+        gain=2+int(supplies)+min(4,count//15)+arts
         db.execute('UPDATE settlement_cohesion SET cohesion=min(100,cohesion+?),updated=? WHERE settlement=?',
                    (gain,year,home))
         record(db,year,'festival_held',host,f'{name} #{event} drew {count} residents in settlement #{home}')

@@ -27,3 +27,13 @@ Annual spirit-habitat records now preserve local qi, pollution, hazard, shortage
 Co-located Glass Lynxes prey on Jade Stags, and Cloud Cranes prey on Amber Carp while also competing for shared forage. Their annual population inputs, pressure, and growth effects appear in fauna inspection, research, observer metrics, and audits. Awakened spirit beasts also cultivate through habitat qi, advancing through four stages that improve strength, vitality, and longevity; habitat studies count their stage advances and label unrecoverable older records unknown. Artifacts used in cultivation accumulate dated resonance and progress from unattuned to resonant, bonded, and living-treasure stages; inspect an artifact to see its stage and cultivation lineage.
 
 Institution-backed research teams pay a configurable public coin cost for each active research season. `stats` and `watch metrics` report spending and unfunded seasons; `setting research-season-cost VALUE` adjusts the seasonal cost.
+
+Professional beast keepers now gain experience through care. Use `husbandry SITE PAGE`, `symbiosis SITE PAGE`, and `beast-discipline BEAST PAGE` to inspect care, dispersal, recruitment and nonhuman specialties. Skilled sky pathfinders can assist bonded expeditions.
+
+Archives now track regional scripts, translation, calligraphic editions and scripture annotations. Use `written-language PERSON PAGE`, `calligraphy PERSON PAGE`, and `scripture PERSON PAGE` for records. Commissioned food, textiles and instruments can be consumed at civic festivals when local stock is available.
+Additional observer commands include `mortal-anchors PERSON [PAGE]`, `life-chapters PERSON [PAGE]`, `gift-expression PERSON [PAGE]`, `cosmic-tides SITE [PAGE]`, and `local-chronicle SITE [PAGE]`.
+
+World settings can be saved and applied atomically with `profile save NAME` and `profile apply NAME`. Use `profile show NAME`, `profile import NAME FILE`, or `profile export NAME FILE` to inspect or exchange validated JSON profiles. Exports require a new file.
+Further observer queries include `spiritual-anatomy PERSON`, `energy-ledger PERSON [PAGE]`, `inner-world PERSON [PAGE]`, `intentions PERSON [PAGE]`, `ruin-layers RUIN`, and `archaeology RUIN`. Use `queries` for the registered command list.
+
+Decision advice defaults to local scoring. Setting `decision-broker` to 1 replays recorded advice and falls back to local scoring. Setting it to 2 also permits an explicitly registered Python adapter to supply bounded score adjustments. No external provider is configured by default.

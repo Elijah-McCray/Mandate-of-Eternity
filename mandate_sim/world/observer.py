@@ -29,6 +29,22 @@ class Metric:
 
 
 METRICS={
+    'mortal-life-anchors': Metric('active mortal life anchors',
+        'SELECT count(*) FROM mortal_anchors WHERE ended IS NULL',False),
+    'life-chapters': Metric('recorded long-life chapters',
+        'SELECT count(*) FROM life_chapters',False),
+    'gift-development-records': Metric('recorded innate gift development years',
+        'SELECT count(*) FROM gift_expression_years',False),
+    'local-chronicles': Metric('written local historical entries',
+        'SELECT count(*) FROM local_chronicles',False),
+    'site-local-chronicles': Metric('written historical entries at a settlement',
+        'SELECT count(*) FROM local_chronicles WHERE site=?'),
+    'cosmic-tide-effects': Metric('recorded local cosmic tide effects',
+        'SELECT count(*) FROM cosmic_local_effects',False),
+    'archive-translations': Metric('recorded archive translations worldwide',
+        'SELECT count(*) FROM archive_translations',False),
+    'person-translated-readings': Metric('recorded translated readings by a person',
+        'SELECT count(*) FROM translation_readings WHERE person=?'),
     'imprint-intensity': Metric('total remaining trace intensity at a settlement',
         """SELECT coalesce((SELECT sum(intensity) FROM terrain_imprints
             WHERE site=s.id AND faded IS NULL),0) FROM settlements s WHERE s.id=?"""),

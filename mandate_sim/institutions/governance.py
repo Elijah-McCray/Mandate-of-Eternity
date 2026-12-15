@@ -3,6 +3,7 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.institutions.elections import run
 from mandate_sim.society.news import concern
+from mandate_sim.institutions import petitions
 
 
 SCHEMA = """
@@ -53,6 +54,9 @@ def choose_policy(db, sid, year):
         WHERE settlement=? AND year>=?''',(sid,year-3)).fetchone()[0]
     if food_pressure>population//8 or reserve<population//12 or concern(db,sid,year):
         return 'granaries'
+    requested=petitions.priority(db,sid,year)
+    if requested:
+        return requested
     if illness>population//14:
         return 'clinics'
     if tools<population//22:

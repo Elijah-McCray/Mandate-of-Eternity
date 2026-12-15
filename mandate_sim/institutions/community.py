@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
+from mandate_sim.institutions import case_law
 
 
 SCHEMA = """
@@ -117,7 +118,9 @@ def deliberate(db, year):
         mediator_id, comprehension, reputation_score=mediator
         evidence=db.execute('SELECT id FROM decisions WHERE event=? AND actor=? AND target=?',
                             (event,respondent,claimant)).fetchone()
-        assessment=(51 if evidence else 0)+comprehension//6+(reputation_score or 50)//10
+        adjustment,citations=case_law.consult(db,cid,home,event,year)
+        case_law.cite(db,cid,citations)
+        assessment=(51 if evidence else 0)+comprehension//6+(reputation_score or 50)//10+adjustment
         willingness=claim.trust+defense.trust+claim.loyalty+defense.loyalty-claim.resentment
         if willingness>=117:
             resolve(db,year,cid,claimant,respondent,mediator_id,'settled',assessment,3)
@@ -182,6 +185,7 @@ def step(db, year):
     filing(db,year)
     collect(db,year)
     submit(db,year)
+    case_law.publish(db,year)
 
 
 def inspect(db, sid=None):

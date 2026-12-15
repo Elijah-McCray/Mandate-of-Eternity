@@ -4,6 +4,7 @@ from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.world.civilization import record
 from mandate_sim.world.rules import get
+from mandate_sim.population import mortal_anchors
 
 
 SCHEMA = """
@@ -183,11 +184,12 @@ def maintain(db, year):
 
 
 def support(db, person):
-    return db.execute("""
+    anchors = db.execute("""
         SELECT coalesce(sum(strength),0) FROM (
             SELECT max(strength) AS strength FROM identity_anchors
             WHERE person=? AND ended IS NULL GROUP BY kind)
     """, (person,)).fetchone()[0]
+    return anchors + mortal_anchors.support(db, person)
 
 
 def assimilate(db, year):

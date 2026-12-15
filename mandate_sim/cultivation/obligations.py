@@ -4,6 +4,7 @@ from mandate_sim.runtime import scheduler
 from mandate_sim.society.society import edge_for, update_edge
 from mandate_sim.world.civilization import record
 from mandate_sim.world.rules import get
+from mandate_sim.cultivation import energy
 
 
 SCHEMA = """
@@ -92,16 +93,9 @@ def transfer(db, identity, year, giver, receiver, requested, floor):
         amount = min(free, room, requested-sent)
         if not amount:
             break
-        debit = db.execute("""
-            UPDATE qi_channels SET reserve=reserve-?
-            WHERE person=? AND channel=? AND reserve>=?
-        """, (amount, giver, outlet, floor+amount)).rowcount
-        credit = db.execute("""
-            UPDATE qi_channels SET reserve=reserve+?
-            WHERE person=? AND channel=? AND reserve+?<=min(100,10+depth*11+
-                5*(SELECT realm FROM people WHERE id=?))
-        """, (amount, receiver, inlet, amount, receiver)).rowcount
-        if debit != 1 or credit != 1:
+        debit = energy.withdraw(db,giver,outlet,amount,floor)
+        credit = energy.deposit(db,receiver,inlet,amount)
+        if not debit or not credit:
             raise ValueError('Reserve transfer changed under settlement')
         db.execute("""
             INSERT INTO reserve_transfers(obligation,year,giver,outlet,recipient,inlet,amount)

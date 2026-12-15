@@ -10,6 +10,7 @@ from bisect import bisect_left
 from mandate_sim.society import bonds, beliefs
 from mandate_sim.society.festivals import shared as shared_festival
 from mandate_sim.world.rules import get
+from mandate_sim.society import decision_broker
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS npc_state(
@@ -117,6 +118,7 @@ def step(world,y):
     from mandate_sim.society.philosophies import affinities
 
     db=world.db; seed=int(world.meta('seed'))
+    broker_mode=get(db,'decision-broker')
     # One staggered cohort of adults each year, plus a more frequent cultivator cohort.
     # Stable ID cohorts bound work at large populations. The annual model is deliberately coarse.
     period=get(db,'social-cohort-years')
@@ -166,6 +168,7 @@ def step(world,y):
                 factors['shared_philosophy_bonus']=bonus
         if a[4]:
             consider_memories(db,scores,factors,pid,target,y,t)
+        decision_broker.advise(db,broker_mode,pid,target,y,scores,goal)
         # Store random tie/variation contributions so the decision is auditable.
         for key in scores:
             if scores[key]>-1000: scores[key]=round(scores[key]+r.uniform(-6,6),3)

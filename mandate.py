@@ -8,8 +8,17 @@ from mandate_sim.world import civilization
 from mandate_sim.cultivation import cultivation
 from mandate_sim.economy import economy
 from mandate_sim.economy import construct_components
+from mandate_sim.economy import spatial_storage
+from mandate_sim.economy import heirlooms
+from mandate_sim.institutions import written_languages
+from mandate_sim.institutions import calligraphy
+from mandate_sim.institutions import scripture
 from mandate_sim.population import households
 from mandate_sim.population import health
+from mandate_sim.population import mortal_anchors
+from mandate_sim.population import life_chapters
+from mandate_sim.population import local_chronicles
+from mandate_sim.population import clinical_followups
 from mandate_sim.cultivation import artifacts
 from mandate_sim.population import education
 from mandate_sim.world import frontier
@@ -23,6 +32,7 @@ from mandate_sim.world import observer
 from mandate_sim.world import climate
 from mandate_sim.emergencies import civil_protection
 from mandate_sim.emergencies import reconstruction
+from mandate_sim.emergencies import incident_history
 from mandate_sim.emergencies import recovery_aid
 from mandate_sim.emergencies import hazard_planning
 from mandate_sim.economy import dryland_farming
@@ -31,11 +41,20 @@ from mandate_sim.emergencies import resettlement
 from mandate_sim.institutions import sects
 from mandate_sim.institutions import clans
 from mandate_sim.cultivation import bloodlines
+from mandate_sim.cultivation import anatomy
+from mandate_sim.cultivation import inner_worlds
+from mandate_sim.cultivation import energy as spiritual_energy
+from mandate_sim.cultivation import stratigraphy
+from mandate_sim.cultivation import archaeology
+from mandate_sim.cultivation import gift_expression
 from mandate_sim.cultivation import paths
 from mandate_sim.cultivation import tribulations
 from mandate_sim.cultivation import formations
 from mandate_sim.cultivation import talismans
 from mandate_sim.world import rules
+from mandate_sim.world import setting_profiles
+from mandate_sim.world import cosmic_cycles
+from mandate_sim.world import restoration
 from mandate_sim.cultivation import visitors
 from mandate_sim.cultivation import fauna
 from mandate_sim.economy import projects
@@ -46,6 +65,7 @@ from mandate_sim.economy import agriculture
 from mandate_sim.economy import finance
 from mandate_sim.economy import workshops
 from mandate_sim.society import festivals
+from mandate_sim.society import festival_arts
 from mandate_sim.population import schools
 from mandate_sim.population import school_transfers
 from mandate_sim.population import teacher_recruitment
@@ -61,6 +81,11 @@ from mandate_sim.economy import guild_tools
 from mandate_sim.economy import civic_fittings, civic_repair_aid, civic_repair_priority, civic_repair_reserves
 from mandate_sim.population import guardianship
 from mandate_sim.institutions import appeals
+from mandate_sim.institutions import petitions
+from mandate_sim.institutions import case_law
+from mandate_sim.population import tenancies
+from mandate_sim.economy import crop_mutuals
+from mandate_sim.world import provenance
 from mandate_sim.institutions import federations
 from mandate_sim.institutions import elections
 from mandate_sim.economy import roads
@@ -76,6 +101,9 @@ from mandate_sim.tools import benchmark
 from mandate_sim.population import pensions
 from mandate_sim.society import rituals
 from mandate_sim.society import aspirations
+from mandate_sim.society import intentions
+from mandate_sim.society import decision_broker
+from mandate_sim.society import local_advisor
 from mandate_sim.society import philosophies
 from mandate_sim.cultivation import dao
 from mandate_sim.world import eras
@@ -132,6 +160,7 @@ from mandate_sim.economy import warehouses
 from mandate_sim.economy import ferries
 from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.runtime import reservations
+from mandate_sim.runtime import work_contracts
 from mandate_sim.runtime.registry import Registry, Query
 from mandate_sim.world import fields
 from mandate_sim.world import astronomy
@@ -169,12 +198,37 @@ DOMAINS.register(
     events={'field_change': fields.notify},
     queries=(
         Query('anchors', 'PERSON', continuity.inspect),
+        Query('gift-expression', 'PERSON', gift_expression.inspect),
+        Query('spiritual-anatomy', 'PERSON', anatomy.inspect),
+        Query('ruin-layers', 'RUIN', stratigraphy.inspect, paginated=False),
+        Query('archaeology', 'RUIN', archaeology.inspect, paginated=False),
+        Query('inner-world', 'PERSON', inner_worlds.inspect),
+        Query('energy-ledger', 'PERSON', spiritual_energy.inspect),
+        Query('cosmic-tides', 'SITE', cosmic_cycles.inspect),
+        Query('restoration', 'SITE', restoration.inspect),
+        Query('mortal-anchors', 'PERSON', mortal_anchors.inspect),
+        Query('life-chapters', 'PERSON', life_chapters.inspect),
+        Query('local-chronicle', 'SITE', local_chronicles.inspect),
+        Query('heirlooms', 'HOUSEHOLD', heirlooms.inspect),
+        Query('intentions', 'PERSON', intentions.inspect),
+        Query('petitions', 'SETTLEMENT', petitions.inspect),
+        Query('case-law', 'SETTLEMENT', case_law.inspect),
+        Query('tenancies', 'SETTLEMENT', tenancies.inspect),
+        Query('crop-mutual', 'SETTLEMENT', crop_mutuals.inspect),
+        Query('event-links', 'EVENT', provenance.inspect),
+        Query('decision-advice', 'PERSON', decision_broker.inspect),
         Query('karma', 'PERSON', continuity.relations),
         Query('beliefs', 'PERSON', beliefs.inspect),
         Query('lecture', 'WORK', lectures.inspect),
         Query('curriculum', 'SECT', lectures.curriculum),
         Query('services', 'SITE', services.inspect),
         Query('construct-components', 'MACHINE [PAGE]', construct_components.inspect),
+        Query('written-language', 'PERSON [PAGE]', written_languages.inspect),
+        Query('calligraphy', 'PERSON [PAGE]', calligraphy.inspect),
+        Query('scripture', 'PERSON [PAGE]', scripture.inspect),
+        Query('spatial-storage', 'SITE [PAGE]', spatial_storage.inspect),
+        Query('incident', 'DISASTER', incident_history.inspect, paginated=False),
+        Query('clinical-followups', 'PERSON [PAGE]', clinical_followups.inspect),
         Query('strains', 'SITE', services.strains),
         Query('construct', 'ID', services.machine),
         Query('field', 'SITE', fields.inspect),
@@ -192,6 +246,16 @@ WORK_ACTIONS = DOMAINS.actions
 WORK_ACTIONS['study imprint'] = imprints.resolve
 WORK_ACTIONS.update({'combine arts': composites.resolve, 'codify art': composites.codify})
 WORK_ACTIONS.update({'reflection': inner_life.resolve, 'desperate cultivation': inner_life.resolve})
+for activity in foundations.PRACTICES:
+    work_contracts.register(activity,'inner practice',realm=int,design=str,progress=int)
+work_contracts.register('combine arts','inner practice',signature=str,benefit=int)
+work_contracts.register('codify art','inner practice',signature=str)
+work_contracts.register('renew anchor','inner practice',anchor=int)
+work_contracts.register('study imprint','inner practice',attempt=int)
+for activity in ('reflection','desperate cultivation'):
+    work_contracts.register(activity,'inner practice',episode=int,realm=int)
+work_contracts.register('produce service','public workshop',design=int,revision=int)
+work_contracts.register('give lecture','instruction',course=int,method=int)
 import shlex
 from pathlib import Path
 
@@ -217,6 +281,11 @@ CREATE TABLE yearly(year INTEGER PRIMARY KEY, population INTEGER NOT NULL, birth
 '''
 
 FEATURE_SCHEMAS = {
+    'resident_petitions': (petitions.SCHEMA,),
+    'local_case_law': (case_law.SCHEMA,),
+    'public_housing_leases': (tenancies.SCHEMA,),
+    'crop_loss_mutuals': (crop_mutuals.SCHEMA,),
+    'world_event_provenance': (provenance.SCHEMA,),
     'regional_systems': (governance.SCHEMA,frontier.SCHEMA,herbalism.SCHEMA,alchemy.SCHEMA,
                          expeditions.SCHEMA,community.SCHEMA,caravans.SCHEMA,observer.SCHEMA,climate.SCHEMA),
     'institutional_systems': (sects.SCHEMA,clans.SCHEMA,bloodlines.SCHEMA,paths.SCHEMA,
@@ -290,6 +359,10 @@ FEATURE_SCHEMAS = {
     'production_recipe_compiler': (production.COMPILER_SCHEMA,),
     'production_equipment_custody': (production.EQUIPMENT_SCHEMA,),
     'production_equipment_properties': (),
+    'expanded_craft_catalog': (),
+    'festival_art_programs': (festival_arts.SCHEMA,),
+    'spatial_storage_history': (spatial_storage.SCHEMA,),
+    'clinical_followup_history': (clinical_followups.SCHEMA,),
     'artifact_refinement_lineage': (artifacts.REFINEMENT_SCHEMA,),
     'habitat_condition_history': (fauna.ECOLOGY_HISTORY_SCHEMA,),
     'habitat_interaction_history': (fauna.INTERACTION_HISTORY_SCHEMA,),
@@ -340,11 +413,30 @@ FEATURE_SCHEMAS = {
     'workshop_input_history': (workshops.INPUT_SCHEMA,),
     'workshop_operator_history': (),
     'spiritual_continuity': (continuity.SCHEMA,),
+    'world_setting_profiles': (setting_profiles.SCHEMA,),
+    'long_cosmic_turnings': (cosmic_cycles.SCHEMA,),
+    'funded_ecological_restoration': (restoration.SCHEMA,),
+    'developmental_gifts': (gift_expression.SCHEMA,),
+    'configurable_anatomy': (anatomy.SCHEMA,),
+    'archaeological_strata': (stratigraphy.SCHEMA,),
+    'archaeological_studies': (archaeology.SCHEMA,),
+    'personal_inner_worlds': (inner_worlds.SCHEMA,),
+    'shared_energy_accounting': (spiritual_energy.SCHEMA,),
+    'mortal_life_anchors': (mortal_anchors.SCHEMA,),
+    'long_life_chapters': (life_chapters.SCHEMA,),
+    'local_written_chronicles': (local_chronicles.SCHEMA,),
+    'chronicle_readership': (local_chronicles.READING_SCHEMA,),
+    'household_heirlooms': (heirlooms.SCHEMA,),
+    'staged_personal_intentions': (intentions.SCHEMA,),
+    'bounded_decision_advice': (decision_broker.SCHEMA,),
     'scoped_beliefs': (beliefs.SCHEMA,),
     'sect_curricula': (lectures.SCHEMA,),
     'curriculum_access_evidence': (lectures.ACCESS_SCHEMA,),
     'local_services': (services.SCHEMA,),
     'construct_component_history': (construct_components.SCHEMA,),
+    'written_language_history': (written_languages.SCHEMA,),
+    'calligraphic_editions': (calligraphy.SCHEMA,),
+    'scripture_annotations': (scripture.SCHEMA,),
     'composite_arts': (composites.SCHEMA,),
 }
 
@@ -386,6 +478,8 @@ class World:
                 for recipe in production.CATALOG.values():
                     self.db.execute('UPDATE process_designs SET equipment=? WHERE process=?',
                                     (recipe.equipment,recipe.product))
+            if 'expanded_craft_catalog' in features:
+                production.install(self.db,self.year)
             if 'habitat_pollution_history' in features:
                 self.db.execute('''ALTER TABLE habitat_conditions ADD COLUMN pollution INTEGER NOT NULL
                     DEFAULT 0 CHECK(pollution BETWEEN 0 AND 100)''')
@@ -619,6 +713,7 @@ class World:
             caravans.advance(self,y)
             envoys.step(self,y)
             agriculture.step(self,y)
+            restoration.step(self.db,y)
             fauna.grow(self,y)
             fauna.migrate_habitats(self,y)
             fauna.wander(self,y)
@@ -652,6 +747,7 @@ class World:
             herbalism.prepare(self.db,y)
             herbalism.treat(self.db,y)
             dead += health.step(self.db,y,salt)
+            clinical_followups.step(self.db,y)
             households.update_membership(self.db,y)
             legacies.step(self.db,y)
             guardianship.step(self.db,y)
@@ -659,6 +755,7 @@ class World:
             foundations.begin(self,y)
             bloodlines.awaken(self.db,y)
             cultivation.train(self.db,y,self.meta('preset'))
+            gift_expression.step(self.db,y,self.meta('preset'))
             artifacts.train(self.db,y,self.meta('preset'))
             alchemy.distribute(self.db,y,self.meta('preset'))
             bloodlines.train(self.db,y,self.meta('preset'))
@@ -721,6 +818,7 @@ class World:
             benchmark.mark(meter,'apprenticeship matching')
             economy.wages_and_tax(self.db,y)
             aspirations.step(self,y)
+            intentions.step(self.db,y)
             libraries.step(self.db,y)
             mentorship.step(self,y)
             gift_guidance.step(self.db,y)
@@ -749,6 +847,8 @@ class World:
             visitors.step(self,y)
             reconstruction.step(self.db,y)
             housing.commission(self.db,y)
+            tenancies.step(self.db,y)
+            crop_mutuals.step(self.db,y)
             projects.step(self.db,y)
             hazard_planning.step(self.db,y)
             civil_protection.build(self.db,y)
@@ -763,6 +863,7 @@ class World:
             workshop_upgrades.step(self.db,y)
             household_trades.step(self.db,y)
             household_markets.step(self.db,y)
+            heirlooms.step(self.db,y)
             trade_fairs.step(self.db,y)
             working_capital.step(self.db,y)
             pensions.step(self.db,y)
@@ -770,6 +871,7 @@ class World:
             rituals.step(self,y)
             philosophies.step(self,y)
             dao.step(self,y)
+            inner_worlds.step(self.db,y,self.meta('preset'))
             tournaments.step(self,y)
             roads.commission(self.db,y)
             ferries.commission(self.db,y)
@@ -777,12 +879,17 @@ class World:
             society.step(self,y)
             oaths.step(self.db,y)
             community.step(self.db,y)
+            petitions.step(self.db,y)
             caravans.launch(self.db,y)
             beliefs.publish_deaths(self.db,y)
             news.step(self,y)
             biographies.step(self.db,y)
+            local_chronicles.step(self.db,y)
+            archaeology.step(self.db,y)
             soul_echoes.step(self,y)
+            mortal_anchors.step(self.db,y)
             continuity.step(self.db,y)
+            life_chapters.step(self.db,y)
             secret_legacies.step(self,y)
             expertise.step(self.db,y)
             benchmark.mark(meter,'social behavior and trade')
@@ -804,6 +911,7 @@ class World:
             services.allocate(self,y)
             production.research(self.db,y)
             production.teach(self.db,y)
+            cosmic_cycles.step(self.db,y,int(self.meta('seed')))
             fields.settle(self.db,y)
             inner_life.plan(self,y)
             continuity.plan(self.db,y)
@@ -1364,6 +1472,7 @@ def interactive(w):
                 news.inspect(w.db,int(parts[1]),w.year,page)
             elif cmd=='visitor': visitors.inspect(w.db,int(parts[1]))
             elif cmd=='settings': rules.inspect(w.db)
+            elif cmd=='profile': setting_profiles.command(w,parts[1:])
             elif cmd=='setting':
                 if len(parts)>2: rules.set_value(w,parts[1],int(parts[2]))
                 else: rules.inspect(w.db,parts[1])
@@ -1415,6 +1524,10 @@ def main():
     p.add_argument('--batch',action='store_true')
     p.add_argument('--profile',action='store_true',help='Report per-phase timing for batch advancement')
     a=p.parse_args()
+    try:
+        local_advisor.configure()
+    except ValueError as error:
+        p.error(str(error))
     creating=a.new or a.from_save is not None
     if not creating and not Path(a.file).is_file(): p.error('World not found. Use --new or --from-save.')
     if a.advance<0: p.error('Advance must be nonnegative.')

@@ -2,6 +2,7 @@
 
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust as craft_adjust
+from mandate_sim.economy import spatial_storage
 
 
 SCHEMA = """
@@ -129,7 +130,8 @@ def operate(db, year):
         if not shortage:
             distribute(db,year,sid)
         storage=dict(db.execute('SELECT product,amount FROM depot_cargo WHERE settlement=?',(sid,)))
-        free=max(0,capacity-sum(storage.values()))
+        extra=spatial_storage.equip(db,sid,year)
+        free=max(0,capacity+extra-sum(storage.values()))
         keep=max(3,population//48)
         for product in CATALOG:
             town=db.execute('SELECT units FROM craft_stock WHERE settlement=? AND product=?',(sid,product)).fetchone()

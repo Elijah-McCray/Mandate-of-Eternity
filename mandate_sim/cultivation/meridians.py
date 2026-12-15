@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.cultivation import anatomy
 
 
 SCHEMA = """
@@ -119,7 +120,7 @@ def refine(world, year):
             continue
         if injury>=15:
             continue
-        limit=min(100,10+depth*11+realm*5)
+        limit=min(100,10+depth*11+realm*5+anatomy.capacity(db,pid,name))
         new=min(limit,reserve+max(2,descriptor.growth+qi//25+aptitude//30))
         if new>=limit and depth<min(5,realm+1) and rng.randrange(3)==0:
             depth+=1
@@ -144,8 +145,10 @@ def training_bonus(db, year, preset):
 def step(world, year):
     recover(world.db,year)
     open_channels(world,year)
+    anatomy.establish(world.db,year)
     refine(world,year)
     training_bonus(world.db,year,world.meta('preset'))
+    anatomy.coordinate(world.db,year,world.meta('preset'))
 
 
 def inspect(db, person):

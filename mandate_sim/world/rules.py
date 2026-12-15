@@ -24,6 +24,7 @@ class Setting:
 
 
 SETTINGS={
+    'decision-broker':Setting(0,0,2,'0 local scoring, 1 replay recorded advice, 2 allow registered bounded advice'),
     'dao-assimilation':Setting(0,0,1,'enable identity drift from sustained Dao integration'),
     'karma-law':Setting(0,0,1,'enable temporary metaphysical ties from personal commitments'),
     'heavenly-signals':Setting(0,0,1,'enable local resonance after high-realm stabilization'),

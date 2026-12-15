@@ -9,6 +9,7 @@ from mandate_sim.economy.workshops import adjust as craft_material
 from mandate_sim.population.schools import literacy
 from mandate_sim.world.rules import get
 from mandate_sim.society.aspirations import current as current_aspiration
+from mandate_sim.society import intentions
 from mandate_sim.institutions.sect_vaults import READABLE
 from mandate_sim.cultivation import knowledge_provenance
 
@@ -343,6 +344,8 @@ def select_plan(db, year, seed, person, sources, shortage):
     desire,drive=current_aspiration(db,pid)
     if desire and drive>=32:
         scores=[(score+(drive//13 if task==desire.preferred_plan else 0),task,tid,reason)
+                for score,task,tid,reason in scores]
+        scores=[(score+intentions.preference(db,pid,task),task,tid,reason)
                 for score,task,tid,reason in scores]
     _, goal, target, reason = max(scores,key=lambda row: row[0]+rng.randrange(-5,6))
     duration = 3 if goal=='research' else 1

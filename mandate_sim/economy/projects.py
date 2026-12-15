@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from mandate_sim.economy import civic_fittings, civic_repair_aid, civic_repair_priority, civic_repair_reserves
 
 from mandate_sim.world.civilization import record
+from mandate_sim.world import provenance
 
 
 SCHEMA = """
@@ -85,7 +86,13 @@ def sponsor(db, year):
         identity=db.execute('''INSERT INTO civic_projects(settlement,sponsor,building,started,due,ore,tools,funds,state)
             VALUES(?,?,?,?,?,?,?,?,'building')''',
             (sid,pid,project.name,year,year+lead,project.ore,project.tools,funds)).lastrowid
-        record(db,year,'civic_project_started',pid,f'Began {project.name} project #{identity} in settlement #{sid}')
+        petition=db.execute('''SELECT p.response_event FROM resident_petitions p
+            JOIN petition_implementations i ON i.petition=p.id WHERE p.settlement=? AND p.policy=?
+            AND p.response='accepted' AND i.applied=1 AND p.effective_until>?
+            ORDER BY p.decided DESC,p.id DESC LIMIT 1''',(sid,project.priority,year)).fetchone()
+        provenance.record_after(db,year,'civic_project_started',pid,
+            f'Began {project.name} project #{identity} in settlement #{sid}',
+            ((petition[0],'petition priority'),) if petition else ())
 
 
 def complete(db, year):

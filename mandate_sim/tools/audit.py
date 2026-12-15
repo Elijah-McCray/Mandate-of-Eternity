@@ -21,6 +21,80 @@ class Finding:
 
 
 CHECKS=(
+    Check('restoration funding evidence','''SELECT p.id,p.site,p.year FROM restoration_projects p
+        WHERE NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=p.site AND f.year=p.year
+            AND f.issue='restoration project' AND f.origin=p.id AND f.restoration=p.field_relief) LIMIT 5''',
+        'restoration project lacks its recorded field effect'),
+    Check('archaeological evidence','''SELECT s.id,s.ruin,s.depth,s.year FROM archaeological_studies s
+        JOIN excavation_layers l ON l.ruin=s.ruin AND l.depth=s.depth
+        WHERE l.excavated IS NULL OR s.year<=l.excavated LIMIT 5''',
+        'archaeological study predates its source excavation'),
+    Check('heirloom history','''SELECT o.id,o.household,o.condition,h.condition FROM household_heirlooms o
+        JOIN heirloom_history h ON h.object=o.id WHERE h.id=(SELECT max(x.id) FROM heirloom_history x
+            WHERE x.object=o.id) AND (o.condition<>h.condition OR o.household IS NOT h.household) LIMIT 5''',
+        'household object state differs from its latest provenance'),
+    Check('mortal anchor state','''SELECT a.id,a.person,a.kind,a.last_year FROM mortal_anchors a
+        LEFT JOIN mortal_anchor_changes c ON c.anchor=a.id AND c.year=a.last_year
+        WHERE c.anchor IS NULL OR a.strength<>c.after OR (a.ended IS NULL AND a.reason IS NOT NULL)
+          OR (a.ended IS NOT NULL AND a.reason IS NULL) LIMIT 5''',
+        'mortal anchor state lacks matching history'),
+    Check('local chronicle provenance','''SELECT c.id,c.site,c.event_year FROM local_chronicles c
+        LEFT JOIN disasters d ON d.id=c.disaster LEFT JOIN festivals f ON f.id=c.festival
+        LEFT JOIN civic_traditions t ON t.id=f.tradition LEFT JOIN memorials m ON m.person=c.memorial
+        WHERE (c.disaster IS NOT NULL AND (d.settlement<>c.site OR d.began<>c.event_year))
+           OR (c.festival IS NOT NULL AND (t.settlement<>c.site OR f.year<>c.event_year))
+           OR (c.memorial IS NOT NULL AND (m.settlement<>c.site OR m.year<>c.event_year)) LIMIT 5''',
+        'local chronicle source does not match its recorded place or date'),
+    Check('cosmic tide provenance','''SELECT e.site,e.year,e.pressure,e.restoration
+        FROM cosmic_local_effects e WHERE NOT EXISTS(SELECT 1 FROM field_flux f
+            WHERE f.site=e.site AND f.year=e.year AND f.issue='cosmic tide' AND f.origin=e.year
+              AND f.pressure=e.pressure AND f.restoration=e.restoration) LIMIT 5''',
+        'cosmic tide has no matching local field effect'),
+    Check('life chapter provenance','''SELECT c.id,c.person,c.source_event FROM life_chapters c
+        JOIN events e ON e.id=c.source_event WHERE e.person<>c.person OR e.year<c.began OR e.year>c.ended
+        LIMIT 5''','life chapter has an event outside its person or period'),
+    Check('gift development continuity','''SELECT g.person,g.reviewed,y.year FROM gift_expression g
+        JOIN gift_expression_years y ON y.person=g.person WHERE y.year=g.reviewed
+          AND (g.expression<>y.expression_after OR g.stability<>y.stability_after) LIMIT 5''',
+        'gift state differs from the latest development record'),
+    Check('gift development chronology','''SELECT y.person,y.year,y.expression_before,y.expression_after,y.progress
+        FROM gift_expression_years y JOIN gift_expression g ON g.person=y.person
+        WHERE y.expression_after NOT BETWEEN y.expression_before AND 100
+          OR y.stability_after NOT BETWEEN 0 AND 100 OR y.progress NOT BETWEEN 0 AND 3
+          OR (y.year=g.reviewed AND (g.expression<>y.expression_after OR g.stability<>y.stability_after))
+        LIMIT 5''','developmental gift state disagrees with its recorded history'),
+    Check('clinical follow-up provenance','''SELECT f.episode,f.year,f.protected_until FROM clinical_followups f
+        JOIN illness_episodes e ON e.id=f.episode
+        WHERE e.outcome<>'recovered' OR f.year<>e.resolved+1 OR f.protected_until<>e.resolved+12
+          OR NOT EXISTS(SELECT 1 FROM treatments t WHERE t.episode=e.id) LIMIT 5''',
+        'clinical follow-up lacks a recovered treated episode'),
+    Check('spatial storage provenance','''SELECT s.settlement,s.year,s.lot,s.capacity
+        FROM depot_spatial_storage s JOIN service_lots l ON l.id=s.lot
+        WHERE l.site<>s.settlement OR l.product<>'folded case'
+          OR s.capacity<>max(0,s.quality-s.pollution)/2 OR NOT EXISTS(
+            SELECT 1 FROM service_uses u WHERE u.lot=s.lot AND u.year=s.year
+              AND u.purpose='spatial storage' AND u.subject=s.settlement) LIMIT 5''',
+        'spatial storage lacks a matching local equipment use'),
+    Check('festival arts consumption','''SELECT a.festival,a.lot,f.year,l.product FROM festival_arts a
+        JOIN festivals f ON f.id=a.festival JOIN service_lots l ON l.id=a.lot
+        WHERE f.success<>1 OR NOT EXISTS(SELECT 1 FROM service_uses u WHERE u.lot=a.lot
+            AND u.year=f.year AND u.purpose='festival' AND u.subject=f.id) LIMIT 5''',
+        'festival arts lack matching service-lot consumption'),
+    Check('scripture annotation readings','''SELECT r.annotation,r.person,r.year,r.mastery_bonus
+        FROM annotation_readings r JOIN scripture_annotations a ON a.id=r.annotation
+        WHERE r.year<a.year OR r.mastery_bonus<>a.clarity OR NOT EXISTS(
+          SELECT 1 FROM archive_access_evidence e WHERE e.person=r.person AND e.year=r.year
+            AND e.folio=a.folio) LIMIT 5''','annotation reading lacks matching archive evidence'),
+    Check('calligraphic edition provenance','''SELECT c.folio,c.source,c.year,c.edition_condition
+        FROM calligraphic_editions c JOIN folios f ON f.id=c.folio JOIN folios s ON s.id=c.source
+        WHERE f.parent_folio<>c.source OR f.technique<>s.technique OR f.copied<>c.year
+          OR c.edition_condition<=c.source_condition LIMIT 5''',
+        'calligraphic edition does not preserve or improve its source'),
+    Check('archive translation evidence','''SELECT r.translation,r.person,r.year,t.year,t.source_skill
+        FROM translation_readings r JOIN archive_translations t ON t.id=r.translation
+        WHERE r.year<t.year OR t.source_skill<45 OR NOT EXISTS(
+            SELECT 1 FROM archive_access_evidence a WHERE a.person=r.person AND a.year=r.year
+              AND a.folio=t.folio) LIMIT 5''','translated reading lacks a valid archive access record'),
     Check('construct component history','''SELECT h.machine,h.year,h.component,h.before,h.after,h.fittings,h.result
         FROM construct_component_years h JOIN civic_constructs c ON c.id=h.machine
         WHERE h.year<=c.installed OR (c.retired IS NOT NULL AND h.year>=c.retired)

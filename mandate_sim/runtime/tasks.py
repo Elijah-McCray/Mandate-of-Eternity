@@ -5,7 +5,9 @@ import json
 
 from mandate_sim.runtime import scheduler
 from mandate_sim.runtime import reservations
+from mandate_sim.runtime import work_contracts
 from mandate_sim.world.civilization import record
+from mandate_sim.cultivation import energy
 
 
 SCHEMA = """
@@ -119,11 +121,7 @@ def reserve(db, work, person, amount):
     """, (person,)).fetchall()
     for channel, stock in channels:
         take = min(amount, stock)
-        changed = db.execute("""
-            UPDATE qi_channels SET reserve=reserve-?
-            WHERE person=? AND channel=? AND reserve>=? AND injury<15
-        """, (take, person, channel, take)).rowcount
-        if not changed:
+        if not energy.withdraw(db,person,channel,take,healthy=True):
             raise Unavailable('Channel changed')
         db.execute("""
             INSERT INTO channel_escrow(work,person,channel,quantity) VALUES(?,?,?,?)
@@ -148,9 +146,8 @@ def settle(db, work, tick, percent):
         room = max(0, min(100, 10 + depth * 11 + realm * 5) - stock)
         refund = min(total - spent, room) if death is None else 0
         if refund:
-            db.execute("""
-                UPDATE qi_channels SET reserve=reserve+? WHERE person=? AND channel=?
-            """, (refund, person, channel))
+            if not energy.deposit(db,person,channel,refund):
+                raise Unavailable('Channel capacity changed')
         db.execute("""
             UPDATE channel_escrow SET spent=?,returned=?,dissipated=?,released=?
             WHERE work=? AND person=? AND channel=? AND released IS NULL
@@ -167,6 +164,7 @@ def enqueue(db, work, version, now, due):
 
 def start(db, *, actor, site, activity, slot, now, duration, context,
           motive, qi=0, capacity=None):
+    work_contracts.validate(activity,slot,context)
     if not db.in_transaction:
         raise RuntimeError('Work orders require a world transaction')
     if duration <= 0 or now < 0 or duration > (1 << 63)-1-now:

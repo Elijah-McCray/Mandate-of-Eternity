@@ -4,6 +4,9 @@ from mandate_sim.world.civilization import record
 from mandate_sim.cultivation.cultivation import compatible, learn
 from mandate_sim.economy.workshops import adjust
 from mandate_sim.institutions import archive_couriers
+from mandate_sim.institutions import written_languages
+from mandate_sim.institutions import calligraphy
+from mandate_sim.institutions import scripture
 
 
 SCHEMA = """
@@ -132,7 +135,16 @@ def circulation(db, year):
             for folio,technique,affinity,difficulty,_,_,_ in stock:
                 if condition[folio]<15 or not compatible(root,physique,affinity) or skill//2+literacy//2<difficulty:
                     continue
-                if learn(db,year,pid,technique,mastery=16+literacy//15,folio=folio):
+                readable,translation=written_languages.access(db,pid,folio,home,year)
+                if not readable:
+                    continue
+                annotation,clarity=scripture.bonus(db,folio,year)
+                if learn(db,year,pid,technique,mastery=16+literacy//15+clarity,folio=folio):
+                    if annotation is not None:
+                        db.execute('INSERT INTO annotation_readings VALUES(?,?,?,?)',
+                                   (annotation,pid,year,clarity))
+                    if translation is not None:
+                        db.execute('INSERT INTO translation_readings VALUES(?,?,?)',(translation,pid,year))
                     db.execute('INSERT INTO archive_visits VALUES(?,?,?,?,1)',(identity,pid,year,folio))
                     db.execute('''INSERT INTO archive_access_evidence
                         (library,person,year,folio,technique,access,root,physique,comprehension,
@@ -205,6 +217,9 @@ def step(db, year):
     open_archives(db,year)
     receive(db,year)
     copy_local(db,year)
+    written_languages.prepare(db,year)
+    calligraphy.step(db,year)
+    scripture.step(db,year)
     circulation(db,year)
     arrange(db,year)
 

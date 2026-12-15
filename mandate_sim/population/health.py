@@ -114,8 +114,11 @@ def expose(db, year, salt, pressures, outcomes):
                 ? * CASE WHEN ?-p.birth<8 OR ?-p.birth>60 THEN 2 ELSE 1 END / (1+p.realm)
             AND NOT EXISTS (SELECT 1 FROM illness_episodes e WHERE e.person=p.id
                 AND (e.resolved IS NULL OR (e.illness=? AND e.resolved>=?)))
+            AND NOT EXISTS (SELECT 1 FROM clinical_followups f JOIN illness_episodes e ON e.id=f.episode
+                WHERE e.person=p.id AND e.illness=? AND f.protected_until>=?)
             ORDER BY p.id''',
-            (illness.name,year,sid,salt,pressure,year,year,illness.name,year-illness.immunity)).rowcount
+            (illness.name,year,sid,salt,pressure,year,year,illness.name,year-illness.immunity,
+             illness.name,year)).rowcount
         if new:
             outcomes.setdefault((sid,illness.name),[0,0,0])[0]+=new
 

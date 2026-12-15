@@ -10,6 +10,13 @@ Source-line inventories are historical bookkeeping only. They are not completion
 
 ### Written, unverified
 
+- Added guarded energy transfers and a read-only channel movement view for work escrow, obligations and inner-world transfers.
+- Added spiritual body plans, linked channels, developmental gift expression and bounded inner-world upkeep.
+- Added mortal anchors, long-life recollections, staged aspirations and optional bounded decision advice with local fallback.
+- Added long cosmic tides, funded habitat restoration, excavation strata and source-linked archaeological studies.
+- Added local written chronicles and readership, household heirlooms, and saved world-setting profiles.
+- These additions remain partial. Full A–L reconciliation and the deferred verification phase remain outstanding.
+
 - Recovered the previous scheduler and connected work deadlines, lifespan events, reserve payments, recurrence, failure history and event causes to annual advancement.
 - Added inner practice work orders with versioned wake events, interruption, settlement and channel escrow. The annual step remains the transaction boundary.
 - Added structural load to the existing breakthrough evaluator. Larger structures require more progress and preparation. Existing cultivators receive a first-observed structure on advancement. The simulation does not reconstruct earlier architecture history.
@@ -181,7 +188,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 021 | Shared profession and crafting engine | partially-written - local workshop recipes, artisan expertise, versioned public designs, input lineage, recipe-source compilation checks, and reusable equipment custody |
 | 022 | Artifact lifecycle and supernatural infrastructure | Partial; artifact creation, repair, provenance, beast-material infusion, and use-driven living-treasure progression are recorded, with legacy state backfill and chronology audits; broader lifecycle and infrastructure contracts remain |
 | 023 | Spiritual ecology, species, beasts and environmental change | Partial; local spirit-beast habitats track annual population dynamics, pollution-influenced disturbance, adjacent transfers, predator-prey and competition effects, qi, hazard damage, and naturally shed materials with dated observational research; broader food webs remain |
-| 024 | Ruins, secret domains and archaeology | Existing prototype; full contract not yet reconciled |
+| 024 | Ruins, secret domains and archaeology | Partial; surveyed ruins contain finite, depth-dependent excavation layers with dated findings and exhaustion records |
 | 025 | Organizations, clans and mega-sects | Existing prototype; full contract not yet reconciled |
 | 026 | Political geography, mortal states and immortal relations | Existing prototype; full contract not yet reconciled |
 | 027 | Economy, markets, currencies and logistics | Existing prototype; full contract not yet reconciled |
@@ -198,8 +205,8 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 038 | Coding agent handoff — superseded by section 65 | Existing prototype; full contract not yet reconciled |
 | 039 | Final design decisions and remaining uncertainties | Existing prototype; full contract not yet reconciled |
 | 040 | Unified cultivation state, advancement and progression contracts | Existing prototype; full contract not yet reconciled |
-| 041 | Root, talent, physique and development genetics | Existing prototype; full contract not yet reconciled |
-| 042 | Anatomy as a configurable construction system | Existing prototype; full contract not yet reconciled |
+| 041 | Root, talent, physique and development genetics | Partial; innate gift expression and stability develop through eligible practice, with recorded environmental inputs and bounded progress effects |
+| 042 | Anatomy as a configurable construction system | Partial; spiritual body plans favor specific channels, establish links and contribute coordinated practice with recorded effects |
 | 043 | Spiritual energies, fields, resonance and transformations | Existing prototype; full contract not yet reconciled |
 | 044 | Realm mechanics: conventional progression plus genuine alternatives | Existing prototype; full contract not yet reconciled |
 | 045 | Bottlenecks, quality and breakthrough pipeline | partially-written — preparation, structural burden and recorded trial costs |
@@ -207,7 +214,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 047 | Open-ended technique invention, manuscript engineering and research | partially-written - acquisition citations, public-folio copy ancestry, curriculum/version access records, and projects from form reviews, craft batches and use outcomes |
 | 048 | Seclusion, schedules, spiritual conditions and immortality | partially-written — practice slots, seclusion exclusion and interruption |
 | 049 | Special gifts, curses, bloodlines and unusual cultivation | Existing prototype; full contract not yet reconciled |
-| 050 | Inner worlds, domains, Heavenly Dao and spiritual frontiers | Existing prototype; full contract not yet reconciled |
+| 050 | Inner worlds, domains, Heavenly Dao and spiritual frontiers | Partial; advanced cultivators can establish inner worlds with bounded reserves, channel transfers, ecological upkeep and recorded practice |
 | 051 | Spiritual encounters and nonviolent utility | Existing prototype; full contract not yet reconciled |
 | 052 | Geography, procedural generation, climate and travel | Existing prototype; full contract not yet reconciled |
 | 053 | Household, life cycle, education and mortal opportunities | Existing prototype; full contract not yet reconciled |
@@ -227,7 +234,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 067 | Cultivation quality, hidden levels, degradation and specialized progression | Existing prototype; full contract not yet reconciled |
 | 068 | Martial arts curricula, personal styles and intellectual genealogy | Existing prototype; full contract not yet reconciled |
 | 069 | Research institutions, experimental quality and transmission economics | partially-written - production, technique, curriculum, alchemy, talisman, forecast calibration and fauna ecology evidence projects with institution-backed mentor/apprentice teams, annual reservations and replacement cycles |
-| 070 | Long-term spiritual eras, rare phenomena and world equilibrium | Existing prototype; full contract not yet reconciled |
+| 070 | Long-term spiritual eras, rare phenomena and world equilibrium | Partial; long cosmic turnings create recorded local field pressure and recovery alongside historical eras |
 | 071 | Ancient immortals, long seclusion and spiritual identity continuity | Existing prototype; full contract not yet reconciled |
 | 072 | Supernatural support systems and collective practice | Existing prototype; full contract not yet reconciled |
 | 073 | Household budgets, daily routines and personal life | partially-written - existing household routines, service allocation and paginated public-care history |
@@ -235,7 +242,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 075 | Institutional traditions, founder legacies and internal administration | Existing prototype; full contract not yet reconciled |
 | 076 | Political geography, law, public works and civic life | Existing prototype; full contract not yet reconciled |
 | 077 | Economic edge cases, services and property | Existing prototype; full contract not yet reconciled |
-| 078 | Ordinary technology, art, language, cultural change and historical memory | Existing prototype; full contract not yet reconciled |
+| 078 | Ordinary technology, art, language, cultural change and historical memory | Partial; local scribes spend paper to preserve sourced disasters, festivals and memorials in dated chronicles |
 | 079 | Geography, ecology, exploration and opportunity details | partially-written - ruin discoveries retain local convergence evidence; environmental and opportunity chains remain incomplete |
 | 080 | Items, professions, spatial custody and preservation details | Existing prototype; full contract not yet reconciled |
 | 081 | Observer data contract and the full inspection backlog | partially-written - inspection commands, watch metrics, filtered directories, paginated histories, craft/accounting provenance, treatment provenance, research studies, recipe checks, and reservation inspection |
@@ -245,9 +252,9 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 085 | Consolidated coverage and coding-agent reconciliation | Existing prototype; full contract not yet reconciled |
 | 086 | Foundation architecture, perfection, debt and consolidation | partially-written — six designs, reconstruction, upkeep, consolidation and qi obligations |
 | 087 | Composite arts, curriculum ecosystems and skill expression | partially-written — trials, codification, constituent lineage, sect curricula |
-| 088 | Identity continuity, mortal anchors and ancient lives | Existing prototype; full contract not yet reconciled |
+| 088 | Identity continuity, mortal anchors and ancient lives | Partial; mortal household, place and vocation anchors support continuity; long-lived people record event-backed life chapters and selective recollections |
 | 089 | Environmental knowledge, tribulation byproducts and rare opportunity convergence | partially-written - local imprints, decaying residue, field signals, study, custodial residue, and evidence-backed convergent ruin discoveries |
-| 090 | Spiritual ecology, depletion, pollution and long-cycle recovery | Partial; medicinal herb growth, sustainable harvest limits, local field renewal, pollution-influenced habitat disturbance and population history, and observational herb/fauna ecology studies; broader ecosystem recovery remains |
+| 090 | Spiritual ecology, depletion, pollution and long-cycle recovery | Partial; funded restoration spends materials and tools, reduces habitat disturbance and contributes field recovery alongside existing pollution and population histories |
 | 091 | Karma, heavenly recognition, ascension and information limits | Existing prototype; full contract not yet reconciled |
 | 092 | Spiritual residues, recovery, and unorthodox traditions | Existing prototype; full contract not yet reconciled |
 | 093 | Teaching gatherings, collective insight and scholarly institutions | partially-written — funded sect curricula and evidence based attendance |
@@ -257,16 +264,16 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 097 | Formations as supernatural civil engineering | partially-written - construction, operation, maintenance, failure notices, geomantic siting, and research links between site-fit and output |
 | 098 | Artifact refinement, material engineering and living treasures | Partial; artifacts can be forged, repaired, infused with traceable beast material, and progress through resonance-backed living-treasure stages with dated use and provenance; material engineering breadth remains |
 | 099 | Spiritual agriculture, botany, husbandry and resource stewardship | Partial; medicinal herbs and spirit-beast habitats have renewable population/harvest histories, local condition snapshots, naturally shed material stock balances, and research links; broader agriculture and husbandry remain |
-| 100 | Beast husbandry, symbiosis and nonhuman cultivation professions | Partial; spirit-beast habitat, awakening, migration, qi cultivation, professional keeper care and experience, companion bonds, herb dispersal and next-year recruitment benefits are recorded; broader nonhuman professions remain |
-| 101 | Spiritual medicine, condition research and care institutions | Partial; treatment provenance and descriptive outcome studies now identify healer, analyst, episode, result, duration and onset age; broader care institutions remain |
-| 102 | Inscription, languages, translation, calligraphy and scripture engineering | Existing prototype; full contract not yet reconciled |
+| 100 | Beast husbandry, symbiosis and nonhuman cultivation professions | Partial; professional keeper care, companion bonds, herb dispersal, recruitment benefits, four species disciplines and pathfinding guidance have dated records; broader nonhuman professions remain |
+| 101 | Spiritual medicine, condition research and care institutions | Partial; treatment provenance, outcome studies and dose-funded clinic follow-ups are recorded; follow-ups extend protection against recurrence in the simulation; broader care institutions remain |
+| 102 | Inscription, languages, translation, calligraphy and scripture engineering | Partial; regional scripts, proficiency, translations, calligraphic editions and scholarly annotations affect archive study with dated provenance and material costs; broader inscription engineering remains |
 | 103 | Divination, geomancy, astronomy and fictional instruments | partially-written - observatory calendar and climate forecasts, forecast calibration research, traceable planning, periodic geomantic surveys, formation siting and operation research |
 | 104 | Puppets, constructs, automation and artificial spiritual life | Partial; civic constructs inspect and service core, actuators and sensors with finite fittings, wear, downtime and condition-dependent operations; broader artificial life remains |
-| 105 | Spiritual cuisine, beverages, textile arts, music and other ordinary professions | Existing prototype; full contract not yet reconciled |
-| 106 | Spatial engineering, architecture, logistics and service infrastructure | Existing prototype; full contract not yet reconciled |
+| 105 | Spiritual cuisine, beverages, textile arts, music and other ordinary professions | Partial; commissioned food, infusions, textiles and instruments use finite inputs, qualified operators, equipment and dated service lots; festivals consume available cultural goods for cohesion benefits; wider demand remains |
+| 106 | Spatial engineering, architecture, logistics and service infrastructure | Partial; regional depots consume local folded cases for temporary, pollution-sensitive storage capacity with equipment-use provenance; broader spatial infrastructure remains |
 | 107 | Cross-profession invention, standards and production networks | partially-written - interdisciplinary reviews of production evidence, research funding, and versioned process compilation |
-| 108 | Everyday objects, social rituals and small opportunities | Existing prototype; full contract not yet reconciled |
-| 109 | Cross-system causal chains and failure propagation | Existing prototype; full contract not yet reconciled |
+| 108 | Everyday objects, social rituals and small opportunities | Partial; households commission durable objects, pay for upkeep and pass them to descendants or community custody |
+| 109 | Cross-system causal chains and failure propagation | Partial; `incident DISASTER` combines documented defense actions, climate damage, allied shipments and reconstruction work into a chronological trace; broader cross-system chains remain |
 | 110 | Additional future acceptance register and operational limits | Deferred per specification |
 | 111 | Coding-agent integration and autonomous expansion authority | Existing prototype; full contract not yet reconciled |
 

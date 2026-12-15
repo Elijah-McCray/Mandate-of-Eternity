@@ -171,6 +171,13 @@ CATALOG = {p.product: p for p in (
     Process('construct engineering','artisan','tender',(('fittings',2),('anchor',1)),55,9,25,2,45,60,equipment=2),
     Process('spatial engineering','artisan','folded case',(('lining',1),('glyph',2)),58,5,18,2,60,40,equipment=2),
     Process('remediation','healer','filter',(('cloud moss',1),('vessel',1)),30,4,7),
+    Process('cuisine','farmer','preserved greens',(('silverleaf',2),('vessel',1)),27,5,5),
+    Process('cuisine','farmer','reed broth',(('red reed',2),('vessel',1)),24,5,2),
+    Process('spiritual cuisine','healer','cloud infusion',(('cloud moss',1),('vessel',1)),39,3,3,1,25,70),
+    Process('textiles','artisan','embroidered sash',(('cloth',2),('fiber',1)),35,4,16),
+    Process('textiles','artisan','ceremonial robe',(('wrap',2),('fiber',2)),44,3,22,2),
+    Process('music','artisan','ritual drum',(('wood',2),('wrap',1)),32,3,18),
+    Process('music','artisan','resonant flute',(('wood',2),('glyph',1)),46,3,16,2,30,75),
 )}
 
 
