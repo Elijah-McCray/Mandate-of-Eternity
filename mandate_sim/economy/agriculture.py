@@ -33,6 +33,28 @@ CREATE TABLE farm_yields(
 );
 """
 
+ENVIRONMENT_SCHEMA = """
+CREATE TABLE farm_environment_years(
+    settlement INTEGER NOT NULL REFERENCES settlements(id), year INTEGER NOT NULL,
+    field_condition INTEGER NOT NULL CHECK(field_condition BETWEEN 0 AND 100),
+    pollution INTEGER NOT NULL CHECK(pollution BETWEEN 0 AND 100),
+    water_shortage INTEGER NOT NULL CHECK(water_shortage>=0),
+    water_requirement INTEGER NOT NULL CHECK(water_requirement>=0),
+    harvest_adjustment INTEGER NOT NULL, soil_damage INTEGER NOT NULL CHECK(soil_damage>=0),
+    PRIMARY KEY(settlement,year)
+);
+"""
+
+LABOR_SCHEMA = """
+CREATE TABLE farm_labor_years(
+    plot INTEGER NOT NULL REFERENCES farm_plots(id), year INTEGER NOT NULL,
+    household INTEGER REFERENCES households(id), farmer_days INTEGER NOT NULL CHECK(farmer_days>=0),
+    farmers INTEGER NOT NULL CHECK(farmers>=0), management_bonus INTEGER NOT NULL CHECK(management_bonus>=0),
+    PRIMARY KEY(plot,year)
+);
+CREATE INDEX farm_labor_household ON farm_labor_years(household,year DESC,plot);
+"""
+
 
 @dataclass(frozen=True)
 class Crop:
@@ -114,25 +136,45 @@ def cultivate(world, year):
     totals={}
     reserves=dryland_farming.allocations(db,year)
     plots=db.execute('''SELECT p.id,p.settlement,p.area,p.soil,p.crop,p.rotation,
-        t.moisture,t.temperature,t.soil,coalesce(w.irrigation,0),l.household
+        t.moisture,t.temperature,t.soil,coalesce(w.irrigation,0),l.household,
+        coalesce(f.condition,100),coalesce(f.pollution,0),
+        coalesce(w.shortage,0),coalesce(w.requirement,0)
         FROM farm_plots p JOIN town_climate t ON t.settlement=p.settlement
         LEFT JOIN water_years w ON w.settlement=p.settlement AND w.year=?
+        LEFT JOIN field_sources f ON f.site=p.settlement
         LEFT JOIN land_leases l ON l.plot=p.id AND l.ended IS NULL
         ORDER BY p.settlement,p.id''',(year,)).fetchall()
-    for pid,sid,area,soil,old,rotation,moisture,temperature,ambient,irrigation,tenant in plots:
+    environment={}
+    for (pid,sid,area,soil,old,rotation,moisture,temperature,ambient,irrigation,tenant,
+         field_condition,pollution,water_shortage,water_requirement) in plots:
         rng=rng_for(seed,'plot',pid,year)
         reserve=reserves.get(pid)
         seed,bonus=reserve if reserve else (0,0)
         crop=choose(moisture,temperature,soil,old,rotation,irrigation,rng,bonus)
         stress=(abs(moisture-crop.moisture)+abs(temperature-crop.temperature))//5
-        harvest=area*max(0,crop.yield_percent-stress+(soil-60)//3+(2 if tenant else 0))//100
+        farmer_days=farmers=management_bonus=0
+        if tenant is not None:
+            farmer_days,farmers=db.execute('''SELECT coalesce(sum(l.available_days),0),count(*)
+                FROM household_members m JOIN professions f ON f.person=m.person
+                LEFT JOIN economic_labor_periods l ON l.person=m.person AND l.year=?
+                WHERE m.household=? AND m.departed IS NULL AND f.profession='farmer' ''',
+                (year,tenant)).fetchone()
+            management_bonus=min(4,farmer_days*2//365)
+        db.execute('INSERT INTO farm_labor_years VALUES(?,?,?,?,?,?)',
+                   (pid,year,tenant,farmer_days,farmers,management_bonus))
+        harvest=area*max(0,crop.yield_percent-stress+(soil-60)//3+management_bonus)//100
         if crop.yield_percent==0:
             harvest=0
         if seed and crop.name in dryland_farming.DRY_CROPS:
             gain=area*bonus//100
             harvest+=gain
             dryland_farming.planted(db,year,pid,sid,seed,crop.name,gain)
-        soil=max(0,min(100,soil+(ambient-soil)//8-crop.soil_cost+crop.nitrogen))
+        before_environment=harvest
+        water_penalty=min(18,water_shortage*25//max(1,water_requirement)) if water_requirement else 0
+        environment_percent=max(-25,min(5,(field_condition-80)//4-pollution//8-water_penalty))
+        harvest=max(0,harvest*(100+environment_percent)//100)
+        soil_damage=min(5,pollution//22)
+        soil=max(0,min(100,soil+(ambient-soil)//8-crop.soil_cost+crop.nitrogen-soil_damage))
         duration=(rotation+1 if crop.name==old else 1) if crop.yield_percent else 0
         db.execute('UPDATE farm_plots SET soil=?,crop=?,rotation=? WHERE id=?',(soil,crop.name,duration,pid))
         db.execute('INSERT INTO farm_harvests VALUES(?,?,?,?,?)',(pid,year,crop.name,soil,harvest))
@@ -143,12 +185,22 @@ def cultivate(world, year):
             summary[3].add(crop.name)
         else:
             summary[2]+=area
+        state=environment.setdefault(sid,[field_condition,pollution,water_shortage,
+                                          water_requirement,0,0])
+        state[4]+=harvest-before_environment
+        state[5]+=soil_damage*area
     for sid,(area,output,rested,kinds) in totals.items():
         # Use a limited modifier to preserve the baseline settlement model.
         efficiency=max(-15,min(14,(output-area)*60//max(1,area)+len(kinds)*2))
         db.execute('INSERT INTO farm_yields VALUES(?,?,?,?,?,?)',(sid,year,efficiency,rested,len(kinds),output))
         if rested>=max(12,area//4):
             record(db,year,'soil_rest',None,f'Settlement #{sid} rested {rested} farm units to recover soil')
+    for sid,(condition,pollution,shortage,requirement,adjustment,soil_damage) in environment.items():
+        db.execute('INSERT INTO farm_environment_years VALUES(?,?,?,?,?,?,?,?)',
+                   (sid,year,condition,pollution,shortage,requirement,adjustment,soil_damage))
+        if adjustment<0 and (pollution>=45 or shortage*2>max(1,requirement)):
+            record(db,year,'farm_environment_stress',None,
+                   f'Settlement #{sid} lost {-adjustment} expected food to field and water stress')
     dryland_farming.finish(db,year)
 
 
@@ -164,7 +216,19 @@ def inspect(db, sid):
         WHERE p.settlement=? ORDER BY p.id''',(sid,)):
         print(f'Plot #{plot} | area {area:,} | soil {soil}/100 | {crop or "unplanted"}'
               + (f' | leased to household #{tenant}' if tenant else ''))
+        labor=db.execute('''SELECT year,farmer_days,farmers,management_bonus FROM farm_labor_years
+            WHERE plot=? ORDER BY year DESC LIMIT 1''',(plot,)).fetchone()
+        if labor:
+            print(f'  Labor {labor[0]} | {labor[1]} available farmer-days across {labor[2]} farmers '
+                  f'| management bonus +{labor[3]}')
     for year,efficiency,rested,kinds,output in db.execute('''SELECT year,efficiency,rested,diversity,estimated_food
         FROM farm_yields WHERE settlement=? ORDER BY year DESC LIMIT 12''',(sid,)):
         print(f'Year {year} | crop efficiency {efficiency:+}% | rested area {rested:,} '
               f'| {kinds} crops | expected output {output:,}')
+        environment=db.execute('''SELECT field_condition,pollution,water_shortage,water_requirement,
+            harvest_adjustment,soil_damage FROM farm_environment_years
+            WHERE settlement=? AND year=?''',(sid,year)).fetchone()
+        if environment:
+            condition,pollution,shortage,requirement,adjustment,soil_damage=environment
+            print(f'  Environment | field {condition}/100 | pollution {pollution}/100 | '
+                  f'water unmet {shortage}/{requirement} | harvest {adjustment:+} | soil burden {soil_damage}')

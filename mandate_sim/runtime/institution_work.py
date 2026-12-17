@@ -21,7 +21,9 @@ def publish(db, organization, year, source):
         UNION SELECT w.work FROM formation_repair_work w JOIN formations f ON f.id=w.formation
             WHERE f.sect=? AND w.closed_tick IS NULL
         UNION SELECT work FROM talisman_inscription_work WHERE sect=? AND closed_tick IS NULL
-        ORDER BY 1''',(organization,organization,organization)).fetchall()
+        UNION SELECT work FROM artifact_commission_work WHERE sect=? AND closed_tick IS NULL
+        UNION SELECT work FROM alchemy_brew_work WHERE sect=? AND closed_tick IS NULL
+        ORDER BY 1''',(organization,organization,organization,organization,organization)).fetchall()
     tick=scheduler.year_tick(year)
     for identity, in work:
         order=tasks.lookup(db,identity)

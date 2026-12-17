@@ -142,6 +142,8 @@ def settle_ownership(db, year):
 
 
 def commission(world, year):
+    from mandate_sim.cultivation import artifact_work
+
     db=world.db
     seed=int(world.meta('seed'))
     workshops=db.execute('''SELECT o.id,o.home,p.id,p.root,s.qi FROM organizations o
@@ -151,34 +153,22 @@ def commission(world, year):
         AND ?-p.birth>=18 AND (o.id+?)%7=0 AND s.shortage=0 AND s.qi>=42
         ORDER BY o.id''',(year,year)).fetchall()
     for sect,home,leader,affinity,qi in workshops:
-        smith=db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+        smiths=db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 18 AND 70
             AND f.profession='artisan' AND NOT EXISTS (
                 SELECT 1 FROM illness_episodes e WHERE e.person=p.id AND e.resolved IS NULL
-            ) ORDER BY p.comprehension DESC,p.id LIMIT 1''',(home,year)).fetchone()
-        if smith is None:
+            ) ORDER BY p.comprehension DESC,p.id LIMIT 8''',(home,year)).fetchall()
+        if not smiths:
             continue
         repair=db.execute('''SELECT a.id,a.owner FROM artifacts a
             JOIN people p ON p.id=a.owner AND p.home=? AND p.death IS NULL
             WHERE a.patron=? AND a.lost IS NULL AND a.durability<65
             ORDER BY a.durability,a.id LIMIT 1''',(home,sect)).fetchone()
-        if repair:
-            if spend_materials(db,year,home,3,4):
-                db.execute('UPDATE artifacts SET durability=min(100,durability+35) WHERE id=?',(repair[0],))
-                provenance(db,year,repair[0],'repaired',repair[1],home)
-        elif not db.execute('SELECT 1 FROM artifacts WHERE patron=? AND lost IS NULL',(sect,)).fetchone():
-            if spend_materials(db,year,home,12,8):
-                rng=rng_for(seed,'forge',year,sect)
-                name=rng.choice(MODELS)
-                quality=4+qi//12+smith[1]//15+rng.randrange(4)+proficiency(db,smith[0],'artisan')//22
-                if craft_material(db,home,'fittings',-2):
-                    quality+=3
-                aid=db.execute('''INSERT INTO artifacts(name,maker,patron,owner,created,affinity,quality,durability)
-                    VALUES(?,?,?,?,?,?,?,100)''',(name,smith[0],sect,leader,year,affinity,quality)).lastrowid
-                db.execute("INSERT INTO artifact_growth VALUES(?,0,0,?,'observed')",(aid,year))
-                infuse(db,aid,home,year)
-                provenance(db,year,aid,'forged',smith[0],home)
-                provenance(db,year,aid,'granted',leader,home)
+        if not repair and db.execute('SELECT 1 FROM artifacts WHERE patron=? AND lost IS NULL',(sect,)).fetchone():
+            continue
+        for smith in smiths:
+            if artifact_work.commission(db,year,seed,sect,home,leader,affinity,qi,smith,repair):
+                break
 
 
 def spend_materials(db, year, home, ore, tools):

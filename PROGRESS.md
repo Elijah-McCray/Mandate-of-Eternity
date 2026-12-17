@@ -226,6 +226,17 @@ The code has overlapping close paths for commissions and older modules that draw
 - [x] Schedule talisman inscription using the same municipal, herb-storage and workshop holds. Completed batches cite their actual inputs; interrupted inscription returns them and creates no usable stock. Existing batch use and expiry remain intact.
 - [x] Dispatch new manufactured-goods arrivals through the persistent day scheduler with road-dependent travel time, bounded delays, escrow settlement and annual fallback for legacy or failed wakes.
 - [x] Publish source-linked organization dissolution notices to pending formation construction, maintenance and talisman work. Matching work versions close through the normal settlement path and release their reserved supplies and funds.
+- [x] Schedule ecological restoration with steward time, wood, municipal tools and treasury escrow. Completion records habitat relief, credits the next unsettled field cycle and pays the worker; interruption refunds the held inputs and funds.
+- [x] Reschedule delayed freight and folio returns after annual recovery of failed or cancelled wakes, preventing stale wake retries from advancing the same delayed obligation again.
+- [x] Freeze elapsed-year labor only after due scheduler work has settled, then use the same availability snapshot for settlement professions, workshops and household payroll with fractional carry.
+- [x] Reconcile medicine preparation, treatment and clinic follow-ups against one dated healer service budget, retaining the worker on every fulfilled service.
+- [x] Replace instant artifact forging and repairs with paid timed commissions, shared material custody, sponsor interruption and completion-only creation.
+- [x] Replace instant alchemy brewing with paid timed work, reserved herb and tool inputs, completion provenance and next-cycle spiritual-field effects.
+- [x] Bind active alchemy work to versioned field condition and taint limits so a field-regime notice can interrupt the batch and refund its escrow.
+- [x] Record field pollution and water stress in farm output and soil histories, and record pollution-limited herb growth alongside yearly gathering.
+- [x] Attribute each leased plot's management benefit to the tenant household's reservation-aware farmer-days without duplicating the settlement food labor calculation.
+
+Current continuation point: continue stage 6 environmental dependencies and stage 7 cross-domain reconciliation. Shared annual capacity now covers settlement professions, workshops, payroll, medical services and farm-tenant management. Artifact and alchemy commissions use timed work and shared escrow. Next reconcile remaining annual profession consumers, broader field-dependent production and scoped work interruption sources. This pass added source implementations only; no tests, simulations, benchmarks or profiling were run.
 - [ ] Extend timed work beyond ordinary craft, civic maintenance and school tutoring. Annual phases still own many activities.
 - [ ] Expand content-pack support beyond civic festivals.
 - [ ] Reconcile remaining facility service types, booking policies and access contracts.
@@ -235,3 +246,15 @@ The code has overlapping close paths for commissions and older modules that draw
 - [ ] Reconcile remaining facility types, access and service contracts.
 - [ ] Continue remaining shared contracts and domain integration.
 
+
+### Shared annual labor accounting source batch
+
+- Added immutable annual person capacity snapshots for the elapsed year, merging overlapping reservation intervals and clipping early releases. Annual production uses aggregate available worker-years; ordinary household wages use the same snapshot. Scheduled work payments retain their existing settlement paths.
+- Added settlement observer totals for reserved and available labor days. Existing history is retained; tables are created additively on first new annual settlement.
+- Source only: no tests, simulations, benchmarks or profiling run. Further reconciliation remains: historical reservation extensions, sub-worker production rounding, and other annual profession consumers. Full specification coverage remains incomplete.
+
+- Labor follow-up: reservation deadline revisions now contribute only their effective time segments, excluding gaps before late extensions. Household wage fractions aggregate before coin rounding. Added dated household wage/dependent/tax records and a payroll closure guard against repeated annual payment. Changes remain untested; production rounding and remaining annual profession consumers are outstanding.
+
+- Extended shared capacity into annual workshop production: operators use their elapsed-year availability instead of a boundary-only active reservation check. Added dated integer capacity settlement with fractional carry for workshop batches and settlement professions, preserving small contributions across periods. Historical reservation revision reads now exclude irrelevant released reservations. No execution verification performed. Remaining continuation: settle scheduler events before immutable labor snapshots and reconcile other annual profession consumers.
+
+- Settled due scheduled events before immutable annual labor capture and reconciled medicine preparation, treatment and follow-up through one healer service ledger. Converted artifact and alchemy production into paid timed commissions with shared material escrow, normal interruption settlement and institutional dissolution notices. Scheduled brewing assigns field pressure to the next open cycle. Farm and wild-herb histories now retain field, pollution and water effects. No tests, simulations, benchmarks or profiling were run.

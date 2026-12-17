@@ -21,6 +21,14 @@ def close(db, order, tick, status):
         from mandate_sim.cultivation import talisman_work
 
         talisman_work.close(db,order,tick,status)
+    elif order.activity=='refine artifact':
+        from mandate_sim.cultivation import artifact_work
+
+        artifact_work.close(db,order,tick,status)
+    elif order.activity=='brew alchemy batch':
+        from mandate_sim.cultivation import alchemy_work
+
+        alchemy_work.close(db,order,tick,status)
     elif order.activity=='restore habitat':
         from mandate_sim.world import restoration
 

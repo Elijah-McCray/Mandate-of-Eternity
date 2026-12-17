@@ -1,7 +1,7 @@
 """Local craft supply chains, workshop capacity, and traceable output."""
 
 from dataclasses import dataclass
-from mandate_sim.economy import workshop_succession
+from mandate_sim.economy import workshop_succession, labor_capacity
 from mandate_sim.population import expertise
 from mandate_sim.runtime import scheduler
 
@@ -210,6 +210,7 @@ def open_shops(db, year):
 
 
 def produce(db, year):
+    labor_capacity.capture(db, year)
     crafts={craft.name:craft for craft in CRAFTS}
     production={}
     shops=db.execute('''SELECT w.id,w.settlement,w.craft,w.capacity,s.population,c.policy,w.owner
@@ -220,16 +221,19 @@ def produce(db, year):
             AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=w.owner)
             AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=w.owner AND i.resolved IS NULL)
             AND NOT EXISTS (SELECT 1 FROM secluded_studies d WHERE d.person=w.owner AND d.ended IS NULL)
-            AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=w.owner
-                AND r.released IS NULL AND r.due>=?)
-        ORDER BY w.settlement,w.id''',(year,scheduler.year_tick(year))).fetchall()
+        ORDER BY w.settlement,w.id''',(year,)).fetchall()
     reserve={}
     for wid,home,kind,capacity,pop,policy,owner in shops:
         craft=crafts[kind]
         if home not in reserve:
             reserve[home]=dict(db.execute('SELECT product,units FROM craft_stock WHERE settlement=?',(home,)))
         stock=reserve[home]
-        batches=min(capacity+int(policy=='workshops'),
+        labor = db.execute('SELECT available_days FROM economic_labor_periods WHERE year=? AND person=?',
+                           (year,owner)).fetchone()
+        available = labor[0] if labor else 0
+        annual_capacity = labor_capacity.whole_capacity(db,year,'workshop',wid,'batches',
+            (capacity+int(policy=='workshops'))*available)
+        batches=min(annual_capacity,
                     *(stock[material]//units for material,units in craft.ingredients))
         room=max(20,pop//4)-stock[craft.product]
         batches=min(batches,max(0,room//craft.yield_units))

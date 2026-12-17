@@ -193,7 +193,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 024 | Ruins, secret domains and archaeology | Partial; surveyed ruins contain finite, depth-dependent excavation layers with dated findings and exhaustion records |
 | 025 | Organizations, clans and mega-sects | Existing prototype; full contract not yet reconciled |
 | 026 | Political geography, mortal states and immortal relations | Existing prototype; full contract not yet reconciled |
-| 027 | Economy, markets, currencies and logistics | Existing prototype; full contract not yet reconciled |
+| 027 | Economy, markets, currencies and logistics | Partial; new manufactured-goods freight uses persistent scheduled arrivals, road-dependent travel, bounded delays and escrow settlement. Legacy freight and failed wakes retain annual recovery. Shared labor capacity and broader contracts remain unreconciled. |
 | 028 | Culture, law, religion, language and ordinary technology | Existing prototype; full contract not yet reconciled |
 | 029 | Persistent mind and local cognition | partially-written — event-linked distress, reflection and lifespan urgency |
 | 030 | Shared LLM service, scheduling and replay | Partial; persisted work, inner-practice, travel and research reservations; within-year event dispatch; finer simulation and replay reconciliation remain |
@@ -275,7 +275,7 @@ Source-line inventories are historical bookkeeping only. They are not completion
 | 106 | Spatial engineering, architecture, logistics and service infrastructure | Partial; regional depots consume local folded cases for temporary, pollution-sensitive storage capacity with equipment-use provenance; broader spatial infrastructure remains |
 | 107 | Cross-profession invention, standards and production networks | Partial. Interdisciplinary review, research funding and versioned compilation are connected. Viable commissions record input shortages that influence next-year production priority, workshop-market demand and freight eligibility. |
 | 108 | Everyday objects, social rituals and small opportunities | Partial; durable object production, upkeep and inheritance now include scheduled wills with reserved paper and steward time. Documented cash shares and named objects settle through existing estate and custody paths with causal history. |
-| 109 | Cross-system causal chains and failure propagation | Partial. Incident tracing links disaster response records. Object custody and condition changes now schedule interruption notices for dependent work and settle held materials at the boundary. Broader propagation remains. |
+| 109 | Cross-system causal chains and failure propagation | Partial. Incident records and object custody and condition notices interrupt dependent work. Organization dissolution now schedules versioned notices for formation construction, maintenance and talisman commissions, releasing reserved materials and funds through ordinary work settlement. Broader propagation remains. |
 | 110 | Additional future acceptance register and operational limits | Deferred per specification |
 | 111 | Coding-agent integration and autonomous expansion authority | Existing prototype; full contract not yet reconciled |
 
@@ -298,3 +298,21 @@ Source-line inventories are historical bookkeeping only. They are not completion
 - Within-year day advancement dispatches the durable event queue but does not run annual ecology, population or institutional phases between ticks. The recurring scheduler and annual loop have not yet been connected to every periodic subsystem.
 - New implementation is unverified by design until the user requests the deferred verification phase.
 
+
+### Shared annual labor accounting source batch
+
+- Added immutable annual person capacity snapshots for the elapsed year, merging overlapping reservation intervals and clipping early releases. Annual production uses aggregate available worker-years; ordinary household wages use the same snapshot. Scheduled work payments retain their existing settlement paths.
+- Added settlement observer totals for reserved and available labor days. Existing history is retained; tables are created additively on first new annual settlement.
+- Source only: no tests, simulations, benchmarks or profiling run. Further reconciliation remains: historical reservation extensions, sub-worker production rounding, and other annual profession consumers. Full specification coverage remains incomplete.
+
+- Labor follow-up: reservation deadline revisions now contribute only their effective time segments, excluding gaps before late extensions. Household wage fractions aggregate before coin rounding. Added dated household wage/dependent/tax records and a payroll closure guard against repeated annual payment. Changes remain untested; production rounding and remaining annual profession consumers are outstanding.
+
+- Extended shared capacity into annual workshop production: operators use their elapsed-year availability instead of a boundary-only active reservation check. Added dated integer capacity settlement with fractional carry for workshop batches and settlement professions, preserving small contributions across periods. Historical reservation revision reads now exclude irrelevant released reservations. No execution verification performed. Remaining continuation: settle scheduler events before immutable labor snapshots and reconcile other annual profession consumers.
+
+- Annual settlement now drains due scheduled work before freezing labor availability. Medicine preparation, treatment and follow-up share a dated healer service budget with explicit provider records.
+- Artifact forging and repair now use timed artisan work, municipal and workshop escrow, wages, completion-only output, observer history and sponsor-dissolution interruption.
+- Alchemy brewing now uses timed paid work with reserved herbs and tools. Completed or failed batches retain their inputs and assign brewing load to the next unsettled spiritual-field cycle.
+- Alchemy work now holds a versioned field dependency; incompatible field changes interrupt it through the existing causal notice path and normal escrow settlement.
+- Farm histories now retain field condition, pollution, water shortage, harvest adjustment and soil burden. Herb histories retain field conditions, natural growth and pollution losses.
+- Leased farm plots now retain the tenant household's actual available farmer-days and use them only for the plot-management bonus; settlement food output continues to use the aggregate shared labor snapshot.
+- Source only; no tests, simulations, benchmarks or profiling were run. Remaining reconciliation includes tenant labor, other annual profession consumers, broader environmental production dependencies and additional scoped notifications.

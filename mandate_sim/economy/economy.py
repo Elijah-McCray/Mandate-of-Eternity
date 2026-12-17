@@ -104,12 +104,14 @@ def install(db):
 
 
 def read_towns(db, year):
+    from mandate_sim.economy import labor_capacity
+
+    labor_capacity.capture(db, year)
     labor = {}
-    for home, profession, count in db.execute('''SELECT p.home,f.profession,count(*)
-        FROM people p JOIN professions f ON f.person=p.id
-        WHERE p.death IS NULL AND ?-p.birth BETWEEN 16 AND 70 GROUP BY p.home,f.profession''',
-        (year,)):
-        labor.setdefault(home,{})[profession]=count
+    for home, profession, days in db.execute("""SELECT settlement,profession,sum(available_days)
+        FROM economic_labor_periods WHERE year=? GROUP BY settlement,profession""", (year,)):
+        labor.setdefault(home,{})[profession] = labor_capacity.whole_capacity(
+            db,year,'settlement',home,profession,days)
     return {
         (x,y): TownEconomy(sid,x,y,terrain,base,pop,ore,tools,works,coins,labor.get(sid,{}),policy)
         for sid,x,y,terrain,base,pop,ore,tools,works,coins,policy in db.execute('''SELECT
@@ -194,7 +196,17 @@ def prepare_harvest(db, year):
 
 
 def wages_and_tax(db, year):
-    from mandate_sim.economy import household_credit
+    from mandate_sim.economy import household_credit, labor_capacity
+
+    labor_capacity.capture(db, year)
+    db.execute("""CREATE TABLE IF NOT EXISTS household_wage_periods(
+        year INTEGER NOT NULL, household INTEGER NOT NULL REFERENCES households(id),
+        wages INTEGER NOT NULL, dependents INTEGER NOT NULL, tax INTEGER NOT NULL,
+        PRIMARY KEY(year,household))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS household_payroll_closures(
+        year INTEGER PRIMARY KEY)""")
+    if db.execute('SELECT 1 FROM household_payroll_closures WHERE year=?',(year,)).fetchone():
+        return
 
     db.execute('''CREATE TEMP TABLE IF NOT EXISTS household_accounts(
         household INTEGER PRIMARY KEY, wages INTEGER, dependents INTEGER
@@ -205,10 +217,14 @@ def wages_and_tax(db, year):
                 SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL) THEN
             (CASE f.profession WHEN 'merchant' THEN 9 WHEN 'artisan' THEN 8 ELSE 6 END)+2*f.qualified+
             2*EXISTS (SELECT 1 FROM guild_certifications g WHERE g.person=p.id AND g.profession=f.profession)
-            ELSE 0 END),count(*)
+            ELSE 0 END * coalesce(l.available_days,0)) / 365,count(*)
         FROM household_members m JOIN people p ON p.id=m.person
-        JOIN professions f ON f.person=p.id WHERE m.departed IS NULL AND p.death IS NULL
-        GROUP BY m.household''',(year,))
+        JOIN professions f ON f.person=p.id
+        LEFT JOIN economic_labor_periods l ON l.person=p.id AND l.year=?
+        WHERE m.departed IS NULL AND p.death IS NULL
+        GROUP BY m.household''',(year,year))
+    db.execute("""INSERT INTO household_wage_periods
+        SELECT ?,household,wages,dependents,wages/8 FROM household_accounts""", (year,))
     household_credit.advance(db,year)
     db.execute('''UPDATE households SET savings=max(0,savings+a.wages-a.dependents*2-a.wages/8+
             (SELECT count(*) FROM household_goods_use used WHERE used.household=households.id
@@ -219,6 +235,8 @@ def wages_and_tax(db, year):
             JOIN households h ON h.id=a.household GROUP BY h.home HAVING sum(a.wages/8)>0''').fetchall():
         db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(tax,sid))
         db.execute('UPDATE economy_years SET taxes=? WHERE settlement=? AND year=?',(tax,sid,year))
+    db.execute('INSERT INTO household_payroll_closures VALUES(?)',(year,))
+
 def snapshot_balances(db, year):
     db.execute('''UPDATE economy_years SET treasury=e.treasury,ore=e.ore,tools=e.tools
         FROM settlement_economy e
@@ -226,10 +244,12 @@ def snapshot_balances(db, year):
 
 
 def inspect_person(db, pid, age):
+    from mandate_sim.economy import labor_capacity
     profession = db.execute('SELECT profession,qualified FROM professions WHERE person=?',(pid,)).fetchone()
     if profession:
         status = 'working age' if 16<=age<=70 else 'outside working age'
         print(f'Trade: {profession[0]} ({status})' + (' | qualified' if profession[1] else ''))
+    labor_capacity.inspect_person(db,pid)
 
 
 def inspect(db, sid):
@@ -241,6 +261,11 @@ def inspect(db, sid):
         return
     name,ore,tools,works,treasury=row
     print(f'{name} | ore {ore:,} | tools {tools:,} | infrastructure {works}/100 | treasury {treasury:,}')
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='economic_labor_periods'").fetchone():
+        for period, reserved, available in db.execute("""SELECT year,sum(reserved_days),sum(available_days)
+                FROM economic_labor_periods WHERE settlement=? GROUP BY year
+                ORDER BY year DESC LIMIT 10""", (sid,)):
+            print(f'Year {period} | reserved labor days {reserved:,} | available labor days {available:,}')
     for record in db.execute('''SELECT year,farmers,miners,artisans,merchants,healers,scribes,
             ore_mined,tools_made,taxes FROM economy_years
             WHERE settlement=? ORDER BY year DESC LIMIT 10''',(sid,)):

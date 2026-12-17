@@ -116,7 +116,10 @@ def collect(db, year):
     """, (year,)):
         flux(db, site, year, 'trial', attempt, scattered, scattered//3)
     for batch, site, produced, quality in db.execute("""
-        SELECT id,settlement,produced,quality FROM alchemy_batches WHERE made=? ORDER BY id
+        SELECT id,settlement,produced,quality FROM alchemy_batches WHERE made=?
+          AND NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=alchemy_batches.settlement
+              AND f.issue='brewing' AND f.origin=alchemy_batches.id)
+        ORDER BY id
     """, (year,)):
         flux(db, site, year, 'brewing', batch, 2+produced//2, 1 if produced else 4)
     for formation, site, strength in db.execute("""

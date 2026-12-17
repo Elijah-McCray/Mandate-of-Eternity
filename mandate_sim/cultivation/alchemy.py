@@ -113,34 +113,30 @@ def install_expiry_history(db, year):
 
 
 def brew(world, year):
+    from mandate_sim.cultivation import alchemy_work
+
     db=world.db
     seed=int(world.meta('seed'))
     for sect,sid,qi in db.execute('''SELECT o.id,o.home,s.qi FROM organizations o
         JOIN settlements s ON s.id=o.home JOIN people p ON p.id=o.leader
         WHERE o.kind='sect' AND o.dissolved IS NULL AND p.death IS NULL AND p.realm>=1
         AND s.shortage=0 AND (o.id+?)%3=0 ORDER BY o.id''',(year,)).fetchall():
-        brewer=brewer_for(db,sid,year)
-        if brewer is None:
-            continue
         stocks=dict(db.execute('SELECT herb,stock FROM herb_patches WHERE settlement=?',(sid,)))
-        formula=choose_formula(qi,brewer[1],stocks)
-        if formula is None:
-            continue
-        rng=rng_for(seed,'alchemy',sect,year)
-        quality=max(0,min(100,brewer[1]//2+qi//3+rng.randint(-28,20)+proficiency(db,brewer[0],'healer')//6))
-        for herb,quantity in formula.ingredients:
-            db.execute('UPDATE herb_patches SET stock=stock-? WHERE settlement=? AND herb=?',
-                       (quantity,sid,herb))
-        yield_count=min(8,2+quality//18) if quality>=28 else 0
-        batch=db.execute('''INSERT INTO alchemy_batches(sect,settlement,brewer,formula,made,
-            expires,quality,produced,remaining) VALUES(?,?,?,?,?,?,?,?,?)''',
-            (sect,sid,brewer[0],formula.name,year,year+formula.lifespan,quality,yield_count,yield_count)).lastrowid
-        db.executemany('''INSERT INTO alchemy_batch_inputs
-            (batch,line,material,units,source_settlement,certainty) VALUES(?,?,?,?,?,'recorded')''',
-            ((batch,line,herb,quantity,sid)
-             for line,(herb,quantity) in enumerate(formula.ingredients,1)))
-        record(db,year,'tonic_brewed' if yield_count else 'alchemy_failed',brewer[0],
-               f'{formula.name} batch #{batch} yielded {yield_count} doses for sect #{sect}')
+        brewers=db.execute('''SELECT p.id,p.comprehension+f.qualified*8 FROM people p
+            JOIN professions f ON f.person=p.id
+            WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 22 AND 75
+              AND f.profession IN ('healer','artisan') AND NOT EXISTS (
+                  SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+            ORDER BY p.comprehension+f.qualified*8 DESC,p.realm DESC,p.id LIMIT 8''',(sid,year)).fetchall()
+        for brewer,skill in brewers:
+            formula=choose_formula(qi,skill,stocks)
+            if formula is None:
+                break
+            rng=rng_for(seed,'alchemy',sect,year)
+            quality=max(0,min(100,skill//2+qi//3+rng.randint(-28,20)
+                              +proficiency(db,brewer,'healer')//6))
+            if alchemy_work.commission(db,year,sect,sid,brewer,formula,quality):
+                break
 
 
 def distribute(db, year, preset):

@@ -19,12 +19,12 @@ from mandate_sim.population import mortal_anchors
 from mandate_sim.population import life_chapters
 from mandate_sim.population import local_chronicles
 from mandate_sim.population import clinical_followups
-from mandate_sim.cultivation import artifacts
+from mandate_sim.cultivation import artifacts, artifact_work
 from mandate_sim.population import education
 from mandate_sim.world import frontier
 from mandate_sim.institutions import governance
 from mandate_sim.cultivation import herbalism
-from mandate_sim.cultivation import alchemy
+from mandate_sim.cultivation import alchemy, alchemy_work
 from mandate_sim.cultivation import expeditions
 from mandate_sim.institutions import community
 from mandate_sim.economy import caravans
@@ -309,6 +309,8 @@ DOMAINS.register(
         Query('formation-work', 'SETTLEMENT', formation_work.inspect),
         Query('formation-construction', 'SETTLEMENT', formation_work.inspect_builds),
         Query('talisman-work', 'SECT', talisman_work.inspect),
+        Query('artifact-work', 'SECT', artifact_work.inspect),
+        Query('alchemy-work', 'SECT', alchemy_work.inspect),
         Query('institution-work-notices', 'ORGANIZATION', institution_work.inspect),
         Query('facility-history', 'SETTLEMENT', facility_history.inspect),
         Query('depot-capacity', 'SETTLEMENT', depot_capacity.inspect),
@@ -383,6 +385,8 @@ WORK_ACTIONS.update({'research foundation': architecture_research.resolve,
                      'maintain formation': formation_work.resolve,
                      'construct formation': formation_work.resolve_build,
                      'inscribe talismans': talisman_work.resolve,
+                     'refine artifact': artifact_work.resolve,
+                     'brew alchemy batch': alchemy_work.resolve,
                      'restore habitat': restoration.resolve})
 for activity in foundations.PRACTICES:
     work_contracts.register(activity,'inner practice',realm=int,design=str,progress=int)
@@ -411,6 +415,8 @@ work_contracts.register('record household will','household',household=int,benefi
 work_contracts.register('maintain formation','public workshop',formation=int)
 work_contracts.register('construct formation','public workshop',sect=int,pattern=str)
 work_contracts.register('inscribe talismans','public workshop',sect=int,inscription=str)
+work_contracts.register('refine artifact','public workshop',sect=int,artifact=int)
+work_contracts.register('brew alchemy batch','public workshop',sect=int,formula=str)
 work_contracts.register('restore habitat','public workshop',site=int)
 import shlex
 from pathlib import Path
@@ -489,6 +495,12 @@ FEATURE_SCHEMAS = {
     'scheduled_formation_repairs': (formation_work.SCHEMA,),
     'scheduled_formation_construction': (formation_work.BUILD_SCHEMA,),
     'scheduled_talisman_inscription': (talisman_work.SCHEMA,),
+    'scheduled_artifact_refinement': (artifact_work.SCHEMA,),
+    'scheduled_alchemy_brewing': (alchemy_work.SCHEMA,),
+    'farm_environment_dependencies': (agriculture.ENVIRONMENT_SCHEMA,),
+    'medicine_service_accounting': (herbalism.SERVICE_SCHEMA,),
+    'herb_environment_dependencies': (herbalism.ENVIRONMENT_SCHEMA,),
+    'farm_tenant_labor_accounting': (agriculture.LABOR_SCHEMA,),
     'institution_commission_notices': (institution_work.SCHEMA,),
     'commissioned_lot_holds': (lot_holds.SCHEMA,),
     'commission_supply_shortages': (commission_demand.SCHEMA,),
@@ -943,6 +955,22 @@ class World:
             self.db.execute('BEGIN IMMEDIATE')
             if self.year != y-1:
                 raise ValueError('Another process advanced this world. Retry from the current year.')
+            # Close elapsed scheduled work before any immutable annual capacity
+            # snapshot. Annual planners must create work at this boundary,
+            # never inside the interval whose labor is about to be settled.
+            current_tick=self.day_tick
+            through_tick=scheduler.year_tick(y)
+            handlers={'natural_death':self._natural_death, **DOMAINS.events}
+            processed,failed=scheduler.drain(self.db,through_tick=through_tick,handlers=handlers)
+            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'",(str(through_tick),))
+            tasks.reconcile(self.db,through_tick)
+            extra_processed,extra_failed=scheduler.drain(
+                self.db,through_tick=through_tick,handlers=handlers)
+            scheduler.record_run(self.db,current_tick,through_tick,
+                                 processed+extra_processed,failed+extra_failed)
+            from mandate_sim.economy import labor_capacity
+            labor_capacity.capture(self.db,y)
+            dead=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]
             news.receive(self.db,y)
             beliefs.delivered(self.db,y)
             beliefs.share(self,y)
@@ -987,13 +1015,6 @@ class World:
             river_trade.dispatch(self.db,y)
             warehouses.step(self.db,y)
             benchmark.mark(meter,'industry and supplies')
-            current_tick=self.day_tick
-            through_tick=scheduler.year_tick(y)
-            events_before=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]
-            handlers={'natural_death':self._natural_death, **DOMAINS.events}
-            processed,failed=scheduler.drain(self.db,through_tick=through_tick,handlers=handlers)
-            dead=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]-events_before
-            scheduler.record_run(self.db,current_tick,through_tick,processed,failed)
             dead += civilization.famine(self.db,y,salt)
             herbalism.gather(self.db,y,salt)
             herbalism.prepare(self.db,y)
