@@ -1,6 +1,8 @@
 """Sect curricula, paid instruction, local attendance and demonstrated learning."""
 
 from mandate_sim.cultivation.cultivation import compatible, learn
+from mandate_sim.cultivation import group_practice
+from mandate_sim.institutions import written_languages
 from mandate_sim.economy.production import consume
 from mandate_sim.institutions.sect_finance import post
 from mandate_sim.runtime import scheduler, tasks
@@ -139,7 +141,7 @@ def syllabus(db, sect, site, year, faculty):
     return identity
 
 
-def students(db, sect, site, teacher, curriculum, ordinal, public, year, limit):
+def students(db, sect, site, teacher, curriculum, ordinal, public, year, limit,session=None):
     rows = db.execute("""
         SELECT p.id,p.root,p.physique,p.comprehension,p.bone,coalesce(k.mastery,0),
             t.affinity,t.difficulty,m.person IS NOT NULL,prerequisite.technique,
@@ -161,8 +163,12 @@ def students(db, sect, site, teacher, curriculum, ordinal, public, year, limit):
             AND NOT EXISTS(SELECT 1 FROM work_orders WHERE actor=p.id AND status='active')
             AND NOT EXISTS(SELECT 1 FROM lecture_attendance a JOIN teaching_sessions s ON s.work=a.session
                 WHERE a.person=p.id AND s.settled=?)
+            AND (? IS NULL OR EXISTS(SELECT 1 FROM group_places g
+                JOIN practice_reservations r ON r.id=g.reserved WHERE g.work=? AND g.person=p.id
+                AND g.accepted=1 AND g.ended IS NULL AND r.released IS NULL AND r.due>=?))
         ORDER BY m.person IS NOT NULL DESC,k.mastery DESC,(p.id*127+?*991)%65537,p.id LIMIT ?
-    """, (site, sect, curriculum, ordinal, teacher, year, int(public), year, year, limit))
+    """, (site, sect, curriculum, ordinal, teacher, year, int(public), year,
+          session,session,scheduler.year_tick(year),year,limit))
     return rows.fetchall()
 
 
@@ -191,7 +197,8 @@ def plan(db, year):
             if not teacher:
                 continue
             size = min(16, 3+balance//8)
-            if not students(db, sect, site, teacher, course, ordinal, public, year, 1):
+            candidates=students(db,sect,site,teacher,course,ordinal,public,year,size*3)
+            if not candidates:
                 continue
             funds = 2+size//4
             work = tasks.start(db, actor=teacher, site=site, activity='give lecture', slot='instruction',
@@ -207,6 +214,10 @@ def plan(db, year):
                 INSERT INTO teaching_sessions(work,curriculum,ordinal,public,capacity,funds)
                 VALUES(?,?,?,?,?,?)
             """, (work, course, ordinal, int(public), size, funds))
+            enrolled=group_practice.enroll(db,work,sect,technique,'lecture',size,1,
+                                           (row[0] for row in candidates))
+            if not enrolled:
+                tasks.interrupt(db,tasks.lookup(db,work),scheduler.year_tick(year),'no accepted places')
             break
 
 
@@ -235,7 +246,11 @@ def resolve(db, order):
     if not row:
         return tasks.Outcome('teacher lost authorization', 'interrupted', 0)
     course, ordinal, public, size, funds, sect, technique, mastery = row
-    audience = students(db, sect, order.site, order.actor, course, ordinal, public, year, size)
+    if course!=order.context['course'] or technique!=order.context['method']:
+        return tasks.Outcome('curriculum content changed','interrupted',0)
+    context=group_practice.learning_context(db,order)
+    audience = students(db, sect, order.site, order.actor, course, ordinal, public, year, size,
+                        session=order.id if context else None)
     if not audience:
         return tasks.Outcome('no eligible attendees', 'interrupted', 0)
     glossary = db.execute("""
@@ -253,11 +268,16 @@ def resolve(db, order):
          is_member, prerequisite, prerequisite_mastery, required_mastery) in audience:
         if not compatible(root, physique, affinity):
             continue
-        chance = min(97, max(5, 30+mind//3+mastery//3+clarity+bone*4-difficulty//2-len(audience)//2))
+        teaching=0
+        if context:
+            script,notes,skill=context
+            literacy=written_languages.skill(db,person,script,year)
+            teaching=(skill-50)//4+(min(6,literacy//14) if notes else 0)
+        chance = min(97, max(5, 30+mind//3+mastery//3+clarity+teaching+bone*4-difficulty//2-len(audience)//2))
         roll = rng_for(seed, 'lecture', course, ordinal, year, person).randrange(100)
         final = prior
         outcome = 'unresolved'
-        if roll < chance:
+        if roll < chance and mastery>prior:
             final = min(mastery, prior+5+(chance-roll)//8)
             if not prior:
                 learn(db, year, person, technique, source=order.actor, mastery=final)
@@ -269,6 +289,8 @@ def resolve(db, order):
             award(db, course, person, year, order.id)
         db.execute('INSERT INTO lecture_attendance VALUES(?,?,?,?,?,?)',
                    (order.id, person, prior, final, chance, outcome))
+        if context:
+            group_practice.assess(db,order,person,year,context,mind,roll,final-prior)
         db.execute('''INSERT INTO lecture_access_evidence
             (session,person,curriculum,version,access,prerequisite_technique,
              prerequisite_mastery,required_mastery,mastery_before,recorded)

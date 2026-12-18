@@ -96,13 +96,14 @@ def train(db, year, preset):
     db.execute('''WITH bonuses AS MATERIALIZED (
         SELECT a.person,max(k.bonus+a.intensity/40) gain FROM bloodline_marks a
         JOIN people p ON p.id=a.person JOIN bloodline_bonus k ON k.mark=a.mark
+        JOIN ordinary_practice pr ON pr.person=p.id AND pr.year=? AND pr.outcome='practiced'
         WHERE a.awakened IS NOT NULL AND p.death IS NULL AND p.realm<4 AND ?-p.birth>=14
           AND (p.root>0 OR p.physique>0)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
           AND NOT EXISTS (SELECT 1 FROM expedition_members x WHERE x.person=p.id AND x.released IS NULL)
           AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge n WHERE n.person=p.id AND n.mastery>=15))
         GROUP BY a.person
-    ) UPDATE people SET progress=progress+b.gain FROM bonuses b WHERE people.id=b.person''',(year,preset))
+    ) UPDATE people SET progress=progress+b.gain FROM bonuses b WHERE people.id=b.person''',(year,year,preset))
 
 
 def deepen(db, year):

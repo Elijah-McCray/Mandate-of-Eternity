@@ -1,6 +1,7 @@
 """Towns with closed schools can recruit eligible scribes over open roads."""
 
 from mandate_sim.population.mobility import resident
+from mandate_sim.economy import labor_capacity
 from mandate_sim.world.civilization import record
 
 
@@ -114,9 +115,12 @@ def settle(db, year):
             outcome='cancelled'
         elif year>expires:
             outcome='expired'
-        elif reachable(db,year,origin,town):
+        elif reachable(db,year,origin,town) and labor_capacity.service_slots(
+                db,year,[teacher],'school instruction',2):
             outcome='accepted'
             school=appoint(db,year,teacher,origin,town,curriculum,stipend)
+            labor_capacity.record_service(db,year,teacher,'school instruction',
+                                          'teaching offer',identity,paid=True)
         else:
             continue
         if school is None:

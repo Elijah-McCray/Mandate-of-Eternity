@@ -1,6 +1,7 @@
 """Authored cultural works, revisions, and local performances."""
 
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
 from mandate_sim.world.civilization import record
 
 SCHEMA = """
@@ -24,15 +25,18 @@ def compose(db, year):
         WHERE EXISTS(SELECT 1 FROM festivals f WHERE f.tradition=t.id AND f.success=1 AND f.year=?)
         ORDER BY t.id''',(year,)).fetchall()
     for tradition,town,kind in traditions:
-        author=db.execute('''SELECT p.id,p.comprehension,coalesce(a.literacy,0),f.profession
+        authors=db.execute('''SELECT p.id,p.comprehension,coalesce(a.literacy,0),f.profession
             FROM people p JOIN professions f ON f.person=p.id LEFT JOIN academic_profiles a ON a.person=p.id
             WHERE p.home=? AND p.death IS NULL AND f.profession IN ('scribe','artisan') AND ?-p.birth>=18
               AND NOT EXISTS(SELECT 1 FROM away_residents v WHERE v.person=p.id)
               AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-            ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id LIMIT 1''',(town,year)).fetchone()
-        if not author:
+            ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id''',(town,year)).fetchall()
+        available=labor_capacity.service_slots(db,year,[row[0] for row in authors],
+                                                'cultural composition',4)
+        if not available:
             continue
-        person,mind,literacy,trade=author
+        person=available[0]
+        _,mind,literacy,trade=next(row for row in authors if row[0]==person)
         prior=db.execute('''SELECT id,quality FROM cultural_works WHERE tradition=?
             ORDER BY quality DESC,created DESC,id DESC LIMIT 1''',(tradition,)).fetchone()
         if prior and prior[1]>=95:
@@ -43,6 +47,7 @@ def compose(db, year):
         quality=min(100,20+mind//3+literacy//5+(min(8,prior[1]//12) if prior else 0))
         work=db.execute('''INSERT INTO cultural_works(settlement,author,tradition,parent,created,form,quality)
             VALUES(?,?,?,?,?,?,?)''',(town,person,tradition,prior[0] if prior else None,year,form,quality)).lastrowid
+        labor_capacity.record_service(db,year,person,'cultural composition','cultural work',work)
         record(db,year,'cultural_work_composed',person,f'Composed {form} #{work} for tradition #{tradition}')
 
 
@@ -52,15 +57,20 @@ def perform(db, festival, town, year):
         (festival,year)).fetchone()
     if not work:
         return 0
-    performer=db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+    performers=db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND f.profession IN ('scribe','artisan') AND ?-p.birth>=16
           AND NOT EXISTS(SELECT 1 FROM away_residents v WHERE v.person=p.id)
           AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-        ORDER BY p.comprehension DESC,p.id LIMIT 1''',(town,year)).fetchone()
-    if not performer:
+        ORDER BY p.comprehension DESC,p.id''',(town,year)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in performers],
+                                            'festival performance',12)
+    if not available:
         return 0
-    reception=max(1,min(5,(work[1]+performer[1]//5)//22))
-    db.execute('INSERT INTO cultural_performances VALUES(?,?,?,?)',(festival,work[0],performer[0],reception))
+    performer=available[0]
+    comprehension=next(row[1] for row in performers if row[0]==performer)
+    reception=max(1,min(5,(work[1]+comprehension//5)//22))
+    db.execute('INSERT INTO cultural_performances VALUES(?,?,?,?)',(festival,work[0],performer,reception))
+    labor_capacity.record_service(db,year,performer,'festival performance','festival',festival)
     return min(2,reception//2)
 
 

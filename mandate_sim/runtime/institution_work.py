@@ -23,7 +23,15 @@ def publish(db, organization, year, source):
         UNION SELECT work FROM talisman_inscription_work WHERE sect=? AND closed_tick IS NULL
         UNION SELECT work FROM artifact_commission_work WHERE sect=? AND closed_tick IS NULL
         UNION SELECT work FROM alchemy_brew_work WHERE sect=? AND closed_tick IS NULL
-        ORDER BY 1''',(organization,organization,organization,organization,organization)).fetchall()
+        UNION SELECT work FROM archive_folio_copy_work WHERE organization=? AND closed_tick IS NULL
+        UNION SELECT work FROM manuscript_studies WHERE organization=? AND closed_tick IS NULL
+        UNION SELECT r.work FROM technique_replications r JOIN manuscripts m ON m.id=r.manuscript
+            WHERE m.organization=? AND r.closed_tick IS NULL
+        UNION SELECT work FROM manuscript_writing WHERE organization=? AND closed_tick IS NULL
+        UNION SELECT work FROM practice_groups WHERE organization=? AND closed IS NULL
+        UNION SELECT t.work FROM teaching_sessions t JOIN curricula c ON c.id=t.curriculum
+            WHERE c.sect=? AND t.settled IS NULL
+        ORDER BY 1''',(organization,)*11).fetchall()
     tick=scheduler.year_tick(year)
     for identity, in work:
         order=tasks.lookup(db,identity)

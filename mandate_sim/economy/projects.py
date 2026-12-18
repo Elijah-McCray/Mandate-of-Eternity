@@ -155,7 +155,6 @@ def maintain(db, year):
 
 
 def step(db, year):
-    project_labor.pay(db,year)
     construction_phases.advance(db,year)
     civic_fittings.settle(db,year)
     complete(db,year)

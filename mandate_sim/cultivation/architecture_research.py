@@ -194,19 +194,21 @@ def plan_adoptions(db, year):
             now=scheduler.year_tick(year),duration=3*scheduler.DAYS_PER_YEAR,qi=8,
             motive=f'rebuild {previous} using {target.name}',context={'previous':previous,'target':target.name})
         if work:
-            db.execute('UPDATE people SET progress=progress-15 WHERE id=?',(person,))
+            from mandate_sim.cultivation import structure_work
+            structure_work.invest(db,work,person,15)
             db.execute('INSERT INTO architecture_adoptions(work,target,previous) VALUES(?,?,?)',
                        (work,target.name,previous))
 
 
 def adopt(db, order):
-    from mandate_sim.cultivation import foundations
+    from mandate_sim.cultivation import foundations, structure_work
 
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT a.target,a.previous,f.design,f.control FROM architecture_adoptions a
         JOIN foundation_structures f ON f.person=? WHERE a.work=? AND a.closed IS NULL""",
         (order.actor,order.id)).fetchone()
-    if not row or row[1]!=row[2] or row[:2]!=(order.context['target'],order.context['previous']):
+    if (not row or row[1]!=row[2] or row[:2]!=(order.context['target'],order.context['previous'])
+            or not structure_work.current(db,order)):
         return tasks.Outcome('Architecture superseded','interrupted',50)
     target,previous,_,control=row
     selected=design(db,target)
@@ -220,7 +222,7 @@ def adopt(db, order):
     if roll>=min(95,20+control):
         db.execute('UPDATE foundation_structures SET defects=min(100,defects+3) WHERE person=?',(order.actor,))
         return tasks.Outcome('Reconstruction incomplete','failed')
-    db.execute('DELETE FROM foundation_supports WHERE person=?',(order.actor,))
+    structure_work.release_support(db,order.actor,year,'adopted a researched design')
     db.execute("""UPDATE foundation_structures SET design=?,revision=?,capacity=?,built=?,
         phase='unstable',remaining=?,integrity=max(35,integrity-8),arrears=0,decision=?
         WHERE person=?""",(target,selected.revision,selected.capacity,year,selected.recovery,

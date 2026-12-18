@@ -5,7 +5,6 @@ from collections import defaultdict
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
 from mandate_sim.society import news
-from mandate_sim.economy.workshops import adjust as craft_material
 from mandate_sim.world.rules import get
 from mandate_sim.society.aspirations import current as current_aspiration
 from mandate_sim.society import intentions
@@ -73,54 +72,9 @@ def gifts(db, pid):
 
 
 def train(db, year, preset):
-    if preset != 'dawn':
-        db.execute('''UPDATE people SET progress=progress+1+aptitude/15+3*bone+2*physique+
-            2*(root>=6)+(aptitude>=97)+(SELECT qi/30 FROM settlements WHERE id=people.home)
-            WHERE death IS NULL AND (root>0 OR physique>0) AND ?-birth>=14 AND realm<4
-            AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=people.id
-                            AND i.resolved IS NULL)
-            AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=people.id)
-            AND NOT EXISTS (SELECT 1 FROM practice_reservations r
-                WHERE r.person=people.id AND r.released IS NULL)''', (year,))
-    elif db.execute('SELECT 1 FROM techniques WHERE lost_year IS NULL LIMIT 1').fetchone() is None:
-        return
-    # The strongest compatible known technique contributes once. Its form
-    # efficiency advances progress; its measured strain reaches the foundation.
-    db.execute('''WITH candidates AS MATERIALIZED (
-        SELECT k.person,k.technique,k.mastery,t.power,p.root,
-            coalesce(f.coherence,0) coherence,coalesce(f.efficiency,0) efficiency,
-            coalesce(f.strain,0) strain,
-            1+k.mastery/18+t.power/5+(t.affinity=p.root)*2+
-                coalesce((f.coherence+f.efficiency)/50,0) gain
-        FROM knowledge k JOIN techniques t ON t.id=k.technique
-        JOIN people p ON p.id=k.person LEFT JOIN technique_forms f ON f.technique=t.id
-        WHERE p.death IS NULL AND p.realm<4 AND ?-p.birth>=14 AND k.mastery>=15
-          AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id
-                          AND i.resolved IS NULL)
-          AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
-          AND NOT EXISTS (SELECT 1 FROM practice_reservations r
-              WHERE r.person=p.id AND r.released IS NULL)
-    ), ranked AS (
-        SELECT *,row_number() OVER(PARTITION BY person ORDER BY gain DESC,mastery DESC,technique) rank
-        FROM candidates
-    )
-    INSERT OR IGNORE INTO technique_practice_years
-        (person,year,technique,progress_gain,mastery,power,root,coherence,efficiency,form_strain,
-         foundation_strain,applied)
-    SELECT person,?,technique,gain,mastery,power,root,coherence,efficiency,strain,
-        max(0,(strain-35)/12),0 FROM ranked WHERE rank=1''',(year,year))
-    db.execute('''UPDATE people SET progress=progress+y.progress_gain+
-        CASE WHEN ?='dawn' THEN aptitude/22+3*bone+2*physique ELSE 0 END
-        FROM technique_practice_years y WHERE people.id=y.person AND y.year=? AND y.applied=0''',
-        (preset,year))
-    db.execute('''INSERT OR IGNORE INTO cultivation_foundations(person,quality)
-        SELECT p.id,min(93,20+p.aptitude/4+p.comprehension/5)
-        FROM people p JOIN technique_practice_years y ON y.person=p.id
-        WHERE y.year=? AND y.applied=0 AND y.foundation_strain>0''',(year,))
-    db.execute('''UPDATE cultivation_foundations SET strain=min(100,strain+y.foundation_strain)
-        FROM technique_practice_years y WHERE cultivation_foundations.person=y.person
-          AND y.year=? AND y.applied=0 AND y.foundation_strain>0''',(year,))
-    db.execute('UPDATE technique_practice_years SET applied=1 WHERE year=? AND applied=0',(year,))
+    from mandate_sim.cultivation import daily_practice
+
+    daily_practice.settle(db,year,preset)
 
 
 def compatible(root, physique, affinity):
@@ -134,6 +88,9 @@ def learn(db, year, pid, technique, source=None, manuscript=None, mastery=15,
     if inserted:
         knowledge_provenance.record(db,year,pid,technique,source=source,manuscript=manuscript,
                                     source_type=source_type,source_id=source_id,folio=folio)
+        if manuscript is not None or folio is not None or source_type=='sect vault':
+            from mandate_sim.cultivation import manuscript_writing
+            manuscript_writing.cite_learning(db,pid,technique,manuscript,folio,source_type,source_id)
         origin = f' from person #{source}' if source else ''
         if manuscript is not None:
             origin = f' from manuscript #{manuscript}'
@@ -301,16 +258,8 @@ def enact(db, year, seed, person, plan, sources):
             WHERE m.person=? AND o.home=? AND o.dissolved IS NULL
             ORDER BY o.kind DESC,o.id LIMIT 1''', (pid,home)).fetchone()
         if row:
-            durable=craft_material(db,home,'paper',-1)
-            changed = db.execute('''INSERT INTO manuscripts(technique,organization,author,written,expires)
-                VALUES(?,?,?,?,?) ON CONFLICT(technique,organization) DO UPDATE SET
-                author=excluded.author,written=excluded.written,expires=excluded.expires
-                WHERE manuscripts.expires<excluded.written+10''',
-                (target,row[0],pid,year,year+(55 if durable else 35))).rowcount
-            if changed:
-                record(db,year,'manuscript_written',pid,f'Copied technique #{target} for organization #{row[0]}')
-            elif durable:
-                craft_material(db,home,'paper',1)
+            from mandate_sim.cultivation import manuscript_writing
+            manuscript_writing.schedule(db,year,pid,home,row[0],target)
     elif goal == 'seek_affiliation':
         participate(db,year,person,rng)
 

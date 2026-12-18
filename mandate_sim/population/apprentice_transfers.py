@@ -1,6 +1,7 @@
 """Continuity for vocational apprentices who lose their instructors."""
 
 from mandate_sim.world.civilization import record
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -32,15 +33,21 @@ def request(db, year):
 
 
 def mentor_for(db, year, student, previous, home, profession):
-    return db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
+    candidates=db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND p.id<>? AND ?-p.birth BETWEEN 24 AND 68
           AND f.profession=? AND (f.qualified OR p.id=? OR p.comprehension>=65)
           AND (SELECT count(*) FROM apprenticeships a WHERE a.mentor=p.id AND a.ended IS NULL
                 AND a.student<>?)<2
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-        ORDER BY (p.id=?) DESC,f.qualified DESC,p.comprehension DESC,p.id LIMIT 1''',
-        (home,student,year,profession,previous,student,previous)).fetchone()
+        ORDER BY (p.id=?) DESC,f.qualified DESC,p.comprehension DESC,p.id''',
+        (home,student,year,profession,previous,student,previous)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                            'apprenticeship teaching',6)
+    if not available:
+        return None
+    mentor=available[0]
+    return (mentor,)
 
 
 def close(db, year, identity, student, outcome, mentor=None):
@@ -68,6 +75,8 @@ def assign(db, year):
                 mentor=replacement[0]
                 db.execute('UPDATE apprenticeships SET mentor=?,settlement=?,due=? WHERE student=?',
                            (mentor,home,year+remaining,student))
+                labor_capacity.record_service(db,year,mentor,'apprenticeship teaching',
+                                              'apprentice transfer',identity)
                 close(db,year,identity,student,'resumed' if mentor==previous else 'transferred',mentor)
 
 

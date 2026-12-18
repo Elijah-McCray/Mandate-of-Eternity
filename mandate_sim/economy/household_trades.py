@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -129,14 +130,19 @@ def procure(db, sid, household, materials):
 def produce(db, year):
     active=db.execute('''SELECT t.id,t.household,t.settlement,t.craft,t.level,t.proprietor FROM household_trades t
         JOIN settlements s ON s.id=t.settlement WHERE t.closed IS NULL AND t.opened<? AND s.shortage=0
+          AND NOT EXISTS(SELECT 1 FROM trade_production y WHERE y.trade=t.id AND y.year=?)
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=t.proprietor)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=t.proprietor AND i.resolved IS NULL)
-        ORDER BY t.id''',(year,)).fetchall()
+        ORDER BY t.id''',(year,year)).fetchall()
     for identity,home,sid,name,level,proprietor in active:
         craft=TRADES[name]
         stock=db.execute('SELECT amount FROM household_trade_stock WHERE trade=? AND product=?',
                          (identity,craft.product)).fetchone()
         if stock and stock[0]>=8+level*4:
+            continue
+        available=labor_capacity.service_slots(db,year,[proprietor],
+                                                'household trade production',4)
+        if not available:
             continue
         batches=min(2,1+level//3)
         cost=procure(db,sid,home,tuple((material,amount*batches) for material,amount in craft.inputs))
@@ -145,6 +151,8 @@ def produce(db, year):
         made=craft.output*batches
         shop_stock(db,identity,craft.product,made)
         db.execute('INSERT INTO trade_production VALUES(?,?,?,?,?)',(identity,year,craft.product,made,cost))
+        labor_capacity.record_service(db,year,proprietor,'household trade production',
+                                      'household trade',identity,paid=True)
 
 
 def cancel(db, identity, year, sid, reserved, delivered):

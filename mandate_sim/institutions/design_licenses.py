@@ -1,6 +1,7 @@
 """Voluntary guild agreements for locally recognized process designs."""
 
 from mandate_sim.world.civilization import record
+from mandate_sim.economy import labor_capacity
 
 SCHEMA = """
 CREATE TABLE design_rights(
@@ -45,13 +46,15 @@ def register(db, year):
 
 def negotiate(db, year):
     rows=db.execute('''SELECT r.design,r.author,r.guild,r.fee,a.settlement,a.profession,
-        b.id,b.settlement,b.treasury,k.trust FROM design_rights r JOIN guilds a ON a.id=r.guild
+        b.id,b.settlement,b.treasury,b.leader,k.trust FROM design_rights r JOIN guilds a ON a.id=r.guild
         JOIN guilds b ON b.profession=a.profession AND b.id<>a.id AND b.closed IS NULL
         JOIN regional_relations k ON k.first=min(a.settlement,b.settlement)
           AND k.second=max(a.settlement,b.settlement) AND k.pact_since IS NOT NULL
         WHERE r.expires>? AND a.closed IS NULL ORDER BY r.design,b.id''',(year,)).fetchall()
-    for design,author,owner,fee,origin,trade,guild,town,funds,trust in rows:
+    for design,author,owner,fee,origin,trade,guild,town,funds,leader,trust in rows:
         if trust<60:
+            continue
+        if not labor_capacity.service_slots(db,year,[leader],'guild administration',8):
             continue
         db.execute('INSERT OR IGNORE INTO design_recognitions VALUES(?,?,?)',(design,guild,year))
         if db.execute('''SELECT 1 FROM design_licenses WHERE design=? AND guild=? AND expires>?''',
@@ -69,6 +72,8 @@ def negotiate(db, year):
             db.execute('UPDATE guilds SET treasury=treasury+? WHERE id=?',(fee,owner))
         db.execute('INSERT INTO design_licenses VALUES(?,?,?,?,?,?)',
                    (design,guild,year,year+5,fee,recipient))
+        labor_capacity.record_service(db,year,leader,'guild administration',
+                                      'design license',design*100000+guild)
         record(db,year,'design_licensed',recipient,f'Guild #{guild} licensed design #{design} for {fee} coins')
 
 

@@ -3,6 +3,7 @@
 from collections import defaultdict, deque
 
 from mandate_sim.world.civilization import record
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -139,6 +140,9 @@ def summaries(db, league):
 
 
 def deliberate(db, year, league, seat, members):
+    leader=db.execute('SELECT leader FROM councils WHERE settlement=?',(seat,)).fetchone()
+    if not leader or not labor_capacity.service_slots(db,year,[leader[0]],'regional administration',4):
+        return
     votes={'relief':0,'works':0,'commerce':0}
     for sid,population,shortage,policy,_,infrastructure in members:
         if shortage or policy=='clinics':
@@ -153,6 +157,8 @@ def deliberate(db, year, league, seat, members):
     db.execute('UPDATE federations SET seat=?,mandate=? WHERE id=?',(seat,mandate,league))
     db.execute('INSERT INTO federation_sessions VALUES(?,?,?,?,?,?,?)',
                (league,year,seat,mandate,votes['relief'],votes['works'],votes['commerce']))
+    labor_capacity.record_service(db,year,leader[0],'regional administration',
+                                  'federation session',league)
     record(db,year,'federal_session',None,f'League #{league} selected {mandate} for its next session term')
 
 

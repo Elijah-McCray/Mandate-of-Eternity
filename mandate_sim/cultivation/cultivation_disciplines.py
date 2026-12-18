@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
 from mandate_sim.runtime import reservations, scheduler
+from mandate_sim.cultivation import ambient
 
 
 SCHEMA = """
@@ -54,12 +55,12 @@ def practice(world, year):
     active=db.execute('''SELECT r.id,r.person,r.approach,r.due,r.technique,r.home,r.years_practiced,
         p.home,p.death,p.realm,p.aptitude,p.comprehension,s.qi,s.shortage,
         coalesce(f.strain,0),EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id),
-        EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+        EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL),p.root
         FROM cultivation_regimens r JOIN people p ON p.id=r.person JOIN settlements s ON s.id=r.home
         LEFT JOIN cultivation_foundations f ON f.person=p.id
         WHERE r.ended IS NULL ORDER BY r.id''').fetchall()
     for row in active:
-        identity,pid,name,due,technique,home,practiced,location,death,realm,aptitude,learning,qi,shortage,strain,away,ill=row
+        identity,pid,name,due,technique,home,practiced,location,death,realm,aptitude,learning,qi,shortage,strain,away,ill,root=row
         if death is not None or home!=location:
             close(db,identity,pid,year,name,'interrupted')
             continue
@@ -70,8 +71,20 @@ def practice(world, year):
                 close(db,identity,pid,year,name,'abandoned')
             continue
         approach=CATALOG[name]
+        if technique is not None and name=='method refinement' and not db.execute(
+                'SELECT 1 FROM knowledge WHERE person=? AND technique=?',(pid,technique)).fetchone():
+            close(db,identity,pid,year,name,'interrupted')
+            continue
+        request=1+approach.progress//3
+        received=ambient.draw(db,year,home,pid,root,'regimen',str(identity),request)
+        if not received and name!='quiet restoration':
+            db.execute("INSERT INTO regimen_practice VALUES(?,?,0,0,'field exhausted')",(identity,year))
+            if year>=due:
+                close(db,identity,pid,year,name,'abandoned')
+            continue
         rng=rng_for(seed,'regimen-practice',identity,pid,year)
         gain=max(0,approach.progress+qi//20+aptitude//30+rng.randint(-2,3))
+        gain=gain*received//request
         if realm>=4:
             gain=0
         stress=approach.strain
@@ -89,7 +102,8 @@ def practice(world, year):
             form=db.execute('SELECT coherence FROM technique_forms WHERE technique=?',(technique,)).fetchone()
             db.execute('UPDATE knowledge SET mastery=min(100,mastery+?) WHERE person=? AND technique=?',
                        (3+learning//20+(form[0]//30 if form else 0),pid,technique))
-        db.execute('INSERT INTO regimen_practice VALUES(?,?,?,?,?)',(identity,year,gain,stress,'practice'))
+        db.execute('INSERT INTO regimen_practice VALUES(?,?,?,?,?)',
+                   (identity,year,gain,stress,f'practice with {received}/{request} ambient qi'))
         db.execute('UPDATE cultivation_regimens SET years_practiced=years_practiced+1 WHERE id=?',(identity,))
         if year>=due:
             finished=practiced+1>=approach.duration-1
@@ -120,6 +134,7 @@ def enroll(world, year):
             SELECT q.technique FROM knowledge q WHERE q.person=p.id ORDER BY q.mastery DESC,q.technique LIMIT 1)
         WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 3 AND p.birth<=?-18 AND s.shortage=0
           AND r.goal IN ('practice','preserve','research') AND (p.id+?)%4=0
+          AND NOT EXISTS(SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
           AND NOT EXISTS (SELECT 1 FROM work_orders w WHERE w.actor=p.id
               AND w.slot='inner practice' AND w.status='active')
           AND NOT EXISTS (SELECT 1 FROM cultivation_regimens x WHERE x.person=p.id AND

@@ -5,6 +5,9 @@ from mandate_sim.cultivation.cultivation import PERSON_FIELDS, invent
 from mandate_sim.institutions.sect_finance import post
 from mandate_sim.society.society import rng_for
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
+from mandate_sim.cultivation import manuscript_writing, technique_forms
+from mandate_sim.runtime import tasks
 
 
 SCHEMA = """
@@ -66,7 +69,7 @@ def finish(db, year, identity, scholar, outcome, result=None):
     message=f'Sect research #{identity} {outcome}'
     if result is not None:
         message+=f' with technique #{result}'
-    record(db,year,'sect_research_'+outcome,scholar,message)
+    return record(db,year,'sect_research_'+outcome,scholar,message)
 
 
 def season(db, identity, year, status, gain=0, funds=0, paper=0):
@@ -109,20 +112,29 @@ def progress(world, year):
         elif shortage or away or ill:
             season(db,identity,year,'shortage' if shortage else 'scholar unavailable')
         else:
+            if tasks.obstacle(db,scholar,home) or not labor_capacity.service_slots(
+                    db,year,[scholar],'research analysis',8):
+                season(db,identity,year,'scholar time unavailable')
+                continue
             fee=3+difficulty//24
             interruption=fund_season(db,sect,year,home,scholar,fee)
             if interruption is not None:
                 season(db,identity,year,interruption)
                 continue
+            labor_capacity.record_service(db,year,scholar,'research analysis','sect research season',identity)
             rng=rng_for(seed,'sect-research',identity,year)
             gain=min(100-state,max(8,8+(person[7]+mastery-difficulty)//7+rng.randint(-4,4)))
             db.execute('UPDATE sect_research_projects SET progress=progress+? WHERE id=?',(gain,identity))
             season(db,identity,year,'studied',gain,fee,1)
             if state+gain==100:
                 result=invent(db,year,person,parent,rng)
-                db.execute('''INSERT INTO manuscripts(technique,organization,author,written,expires)
-                    VALUES(?,?,?,?,?)''',(result,sect,scholar,year,year+20))
-                finish(db,year,identity,scholar,'completed',result)
+                form=db.execute('SELECT affinity,power,difficulty FROM techniques WHERE id=?',
+                                (result,)).fetchone()
+                technique_forms.build(db,year,seed,result,parent,*form)
+                manuscript=db.execute('''INSERT INTO manuscripts(technique,organization,author,written,expires)
+                    VALUES(?,?,?,?,?)''',(result,sect,scholar,year,year+20)).lastrowid
+                event=finish(db,year,identity,scholar,'completed',result)
+                manuscript_writing.preserve_edition(db,manuscript,'sect research',event)
 
 
 def step(world, year):

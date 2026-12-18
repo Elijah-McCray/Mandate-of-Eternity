@@ -1,6 +1,7 @@
 """Independent documentary comparisons of ordinary craft output."""
 
 from mandate_sim import research
+from mandate_sim.economy import labor_capacity
 
 SCHEMA = """
 CREATE TABLE craft_comparisons(
@@ -35,21 +36,26 @@ def step(db, year):
             if db.execute('SELECT 1 FROM craft_comparisons WHERE first_work=? AND second_work=?',
                           (first[0],second)).fetchone():
                 continue
-            reviewer=db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+            reviewers=db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
                 WHERE p.home=? AND p.death IS NULL AND p.id NOT IN (?,?) AND f.profession IN ('scribe','artisan')
                   AND ?-p.birth>=18 AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
-                ORDER BY p.comprehension DESC,p.id LIMIT 1''',(town,first[1],operator,year)).fetchone()
-            if not reviewer:
+                ORDER BY p.comprehension DESC,p.id''',(town,first[1],operator,year)).fetchall()
+            available=labor_capacity.service_slots(db,year,[row[0] for row in reviewers],
+                                                    'research analysis',8)
+            if not available:
                 continue
-            person,mind=reviewer
+            person=available[0]
+            mind=next(row[1] for row in reviewers if row[0]==person)
             research.join(db,project,person,year,'contributor','independent review of craft records')
             difference=abs(first[2]-quality)
             conclusion='consistent' if difference<=15 else 'variable'
             report=db.execute('''INSERT INTO craft_comparisons(design,first_work,second_work,reviewer,year,difference,
                 conclusion) VALUES(?,?,?,?,?,?,?)''',(design,first[0],second,person,year,difference,conclusion)).lastrowid
             confidence=max(1,min(90,40+mind//3-difference//2))
-            research.evidence(db,project,person,'independent craft comparison',report,year,
-                f'Independent operators produced lots with quality difference {difference}; {conclusion}.',confidence)
+            if research.evidence(db,project,person,'independent craft comparison',report,year,
+                    f'Independent operators produced lots with quality difference {difference}; {conclusion}.',confidence):
+                labor_capacity.record_service(db,year,person,'research analysis',
+                                              'craft comparison',report)
 
 
 def inspect(db, design, page=1):

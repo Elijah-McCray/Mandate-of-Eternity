@@ -13,6 +13,27 @@ def capture(db, year):
         PRIMARY KEY(year,person))""")
     db.execute("""CREATE TABLE IF NOT EXISTS economic_labor_closures(
         year INTEGER PRIMARY KEY, start_tick INTEGER NOT NULL, end_tick INTEGER NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_labor_services(
+        year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
+        activity TEXT NOT NULL, source_type TEXT NOT NULL, source_id INTEGER NOT NULL,
+        PRIMARY KEY(year,activity,source_type,source_id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_service_rates(
+        activity TEXT PRIMARY KEY, annual_units INTEGER NOT NULL CHECK(annual_units>0),
+        days_per_unit INTEGER NOT NULL CHECK(days_per_unit>0))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_labor_claims(
+        year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
+        activity TEXT NOT NULL REFERENCES economic_service_rates(activity),
+        source_type TEXT NOT NULL, source_id INTEGER NOT NULL,
+        days INTEGER NOT NULL CHECK(days>0), paid INTEGER NOT NULL DEFAULT 0 CHECK(paid IN (0,1)),
+        PRIMARY KEY(year,activity,source_type,source_id))""")
+    claim_columns={row[1] for row in db.execute("PRAGMA table_info('economic_labor_claims')")}
+    if 'paid' not in claim_columns:
+        db.execute('''ALTER TABLE economic_labor_claims ADD COLUMN paid INTEGER NOT NULL DEFAULT 0
+            CHECK(paid IN (0,1))''')
+    db.execute('''CREATE INDEX IF NOT EXISTS economic_service_person_year
+        ON economic_labor_services(person,year,activity)''')
+    db.execute('''CREATE INDEX IF NOT EXISTS economic_claim_person_year
+        ON economic_labor_claims(person,year,paid)''')
     if db.execute('SELECT 1 FROM economic_labor_closures WHERE year=?',(year,)).fetchone():
         return
     # Annual phases at year y settle the elapsed interval [y-1,y).
@@ -44,16 +65,23 @@ def capture(db, year):
         left, right = max(start,segment), min(limit,deadline)
         if right > left:
             intervals.setdefault(person,[]).append((left,right))
+    occupied_days={}
+    for person,segments in intervals.items():
+        occupied = 0
+        cursor = start
+        for left,right in sorted(segments):
+            occupied += max(0,right-max(cursor,left))
+            cursor = max(cursor,right)
+        if occupied:
+            occupied_days[person]=occupied
+    db.executemany('INSERT INTO activity_occupancy VALUES(?,?,?)',
+                   ((year,person,days) for person,days in occupied_days.items()))
     rows = []
     for person, home, profession in db.execute("""SELECT p.id,p.home,f.profession
         FROM people p JOIN professions f ON f.person=p.id
         WHERE (p.death IS NULL OR p.death>=?) AND ?-p.birth BETWEEN 16 AND 70 ORDER BY p.id""",
         (year,year)):
-        occupied = 0
-        cursor = start
-        for left,right in sorted(intervals.get(person,[])):
-            occupied += max(0,right-max(cursor,left))
-            cursor = max(cursor,right)
+        occupied=occupied_days.get(person,0)
         rows.append((year,person,home,profession,occupied,DAYS_PER_YEAR-occupied))
     db.executemany('INSERT INTO economic_labor_periods VALUES(?,?,?,?,?,?)',rows)
     db.execute('INSERT INTO economic_labor_closures VALUES(?,?,?)',(year,start,end))
@@ -97,6 +125,13 @@ def whole_capacity(db, year, owner_type, owner, activity, numerator):
     return units
 
 
+def working_days(db,year,person):
+    row=db.execute("""SELECT l.available_days-coalesce(a.days,0)
+        FROM economic_labor_periods l LEFT JOIN ordinary_practice a
+        ON a.year=l.year AND a.person=l.person WHERE l.year=? AND l.person=?""",(year,person)).fetchone()
+    return max(0,row[0]) if row else 0
+
+
 def service_slots(db, year, people, activity, annual_units):
     """Return unused annual service places, weighted by elapsed availability.
 
@@ -111,6 +146,22 @@ def service_slots(db, year, people, activity, annual_units):
         year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
         activity TEXT NOT NULL, source_type TEXT NOT NULL, source_id INTEGER NOT NULL,
         PRIMARY KEY(year,activity,source_type,source_id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_service_rates(
+        activity TEXT PRIMARY KEY, annual_units INTEGER NOT NULL CHECK(annual_units>0),
+        days_per_unit INTEGER NOT NULL CHECK(days_per_unit>0))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_labor_claims(
+        year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
+        activity TEXT NOT NULL REFERENCES economic_service_rates(activity),
+        source_type TEXT NOT NULL, source_id INTEGER NOT NULL,
+        days INTEGER NOT NULL CHECK(days>0), paid INTEGER NOT NULL DEFAULT 0 CHECK(paid IN (0,1)),
+        PRIMARY KEY(year,activity,source_type,source_id))""")
+    rate=max(1,DAYS_PER_YEAR//annual_units)
+    configured=db.execute('SELECT annual_units,days_per_unit FROM economic_service_rates WHERE activity=?',
+                          (activity,)).fetchone()
+    if configured is None:
+        db.execute('INSERT INTO economic_service_rates VALUES(?,?,?)',(activity,annual_units,rate))
+    elif configured!=(annual_units,rate):
+        raise ValueError('Annual service rate changed after use')
     slots = []
     for person in dict.fromkeys(people):
         row = db.execute('''SELECT available_days FROM economic_labor_periods
@@ -120,7 +171,10 @@ def service_slots(db, year, people, activity, annual_units):
         capacity = whole_capacity(db,year,'person',person,activity,row[0]*annual_units)
         used = db.execute('''SELECT count(*) FROM economic_labor_services
             WHERE year=? AND person=? AND activity=?''',(year,person,activity)).fetchone()[0]
-        slots.append([person,max(0,capacity-used)])
+        claimed=db.execute('''SELECT coalesce(sum(days),0) FROM economic_labor_claims
+            WHERE year=? AND person=?''',(year,person)).fetchone()[0]
+        remaining=max(0,working_days(db,year,person)-claimed)
+        slots.append([person,max(0,min(capacity-used,remaining//rate))])
     # Round-robin assignment avoids placing every patient with the first healer.
     result = []
     while any(remaining for _,remaining in slots):
@@ -131,10 +185,25 @@ def service_slots(db, year, people, activity, annual_units):
     return result
 
 
-def record_service(db, year, person, activity, source_type, source_id):
+def record_service(db, year, person, activity, source_type, source_id, *, paid=False):
     """Record a fulfilled service in the caller's settlement transaction."""
+    rate=db.execute('SELECT annual_units,days_per_unit FROM economic_service_rates WHERE activity=?',
+                    (activity,)).fetchone()
+    availability=db.execute('SELECT available_days FROM economic_labor_periods WHERE year=? AND person=?',
+                            (year,person)).fetchone()
+    claimed=db.execute('''SELECT coalesce(sum(days),0) FROM economic_labor_claims
+        WHERE year=? AND person=?''',(year,person)).fetchone()[0]
+    if rate is None or availability is None:
+        raise ValueError('Annual labor service has no capacity snapshot')
+    capacity=whole_capacity(db,year,'person',person,activity,availability[0]*rate[0])
+    used=db.execute('''SELECT count(*) FROM economic_labor_services
+        WHERE year=? AND person=? AND activity=?''',(year,person,activity)).fetchone()[0]
+    if used>=capacity or claimed+rate[1]>working_days(db,year,person):
+        raise ValueError('Annual labor service exceeds available person-days')
     db.execute('INSERT INTO economic_labor_services VALUES(?,?,?,?,?)',
                (year,person,activity,source_type,source_id))
+    db.execute('INSERT INTO economic_labor_claims VALUES(?,?,?,?,?,?,?)',
+               (year,person,activity,source_type,source_id,rate[1],int(paid)))
 
 
 def inspect_person(db, person):
@@ -149,3 +218,8 @@ def inspect_person(db, person):
                 FROM economic_labor_services WHERE person=? GROUP BY year,activity
                 ORDER BY year DESC,activity LIMIT 10''',(person,)):
             print(f'  Service {year} | {activity}: {count} fulfilled')
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='economic_labor_claims'").fetchone():
+        for year,days,paid in db.execute('''SELECT year,sum(days),sum(CASE WHEN paid THEN days ELSE 0 END)
+                FROM economic_labor_claims
+                WHERE person=? GROUP BY year ORDER BY year DESC LIMIT 10''',(person,)):
+            print(f'  Annual services {year} | {days} labor days claimed | {paid} separately paid')

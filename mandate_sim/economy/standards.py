@@ -1,6 +1,7 @@
 """Local craft standards, inspected lots and traceable input certification."""
 
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
 from mandate_sim.society.society import rng_for
 from mandate_sim.world.civilization import record
 
@@ -29,12 +30,18 @@ CREATE TABLE input_certifications(
 
 
 def inspector(db, town, year):
-    return db.execute('''SELECT p.id,p.comprehension,coalesce(a.literacy,0) FROM people p
+    candidates=db.execute('''SELECT p.id,p.comprehension,coalesce(a.literacy,0) FROM people p
         JOIN professions f ON f.person=p.id LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE p.home=? AND p.death IS NULL AND f.profession IN ('scribe','artisan') AND ?-p.birth>=21
           AND NOT EXISTS(SELECT 1 FROM away_residents x WHERE x.person=p.id)
           AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-        ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id LIMIT 1''',(town,year)).fetchone()
+        ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id''',(town,year)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                            'quality inspection',12)
+    if not available:
+        return None
+    person=available[0]
+    return next(row for row in candidates if row[0]==person)
 
 
 def adopt(db, year):
@@ -49,6 +56,7 @@ def adopt(db, year):
             continue
         identity=db.execute('''INSERT INTO craft_standards(settlement,product,revision,author,adopted,unit,minimum,tolerance)
             VALUES(?,?,1,?,?,'unit',45,12)''',(town,product,person[0],year)).lastrowid
+        labor_capacity.record_service(db,year,person[0],'quality inspection','craft standard',identity)
         record(db,year,'craft_standard_adopted',person[0],f'Standard #{identity} adopted for {product}')
 
 
@@ -68,6 +76,7 @@ def inspect_lots(db, year, seed):
         accepted=int(estimate-uncertainty>=minimum-tolerance)
         db.execute('INSERT INTO lot_certifications VALUES(?,?,?,?,?,?,?)',
                    (lot,standard,identity,year,estimate,uncertainty,accepted))
+        labor_capacity.record_service(db,year,identity,'quality inspection','lot certification',lot)
 
 
 def revise(db, year):
@@ -88,6 +97,7 @@ def revise(db, year):
         new=db.execute('''INSERT INTO craft_standards(settlement,product,revision,previous,author,adopted,
             unit,minimum,tolerance) VALUES(?,?,?,?,?,?,'unit',?,?)''',
             (town,product,revision+1,prior,author[0],year,next_min,next_tolerance)).lastrowid
+        labor_capacity.record_service(db,year,author[0],'quality inspection','craft standard',new)
         record(db,year,'craft_standard_revised',author[0],
                f'Standard #{new} replaced #{prior} after {observations-accepted} rejected inspections')
 

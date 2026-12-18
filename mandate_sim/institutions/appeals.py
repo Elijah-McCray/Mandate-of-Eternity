@@ -2,6 +2,7 @@
 
 from mandate_sim.world.civilization import record
 from mandate_sim.institutions.community import debit
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -58,13 +59,19 @@ def venue_available(db, first, second):
 
 
 def reviewer(db, home, appellant, claimant, year):
-    return db.execute('''SELECT p.id,p.comprehension,p.loyalty,coalesce(n.reputation,50)
+    candidates=db.execute('''SELECT p.id,p.comprehension,p.loyalty,coalesce(n.reputation,50)
         FROM councils c JOIN people p ON p.home=c.settlement LEFT JOIN npc_state n ON n.person=p.id
         WHERE c.settlement=? AND p.death IS NULL AND ?-p.birth BETWEEN 28 AND 78
           AND p.id NOT IN (?,?) AND NOT EXISTS (SELECT 1 FROM illness_episodes i
               WHERE i.person=p.id AND i.resolved IS NULL)
-        ORDER BY p.id=c.leader DESC,p.comprehension+p.loyalty DESC,p.id LIMIT 1''',
-        (home,year,appellant,claimant)).fetchone()
+        ORDER BY p.id=c.leader DESC,p.comprehension+p.loyalty DESC,p.id''',
+        (home,year,appellant,claimant)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                            'civic deliberation',12)
+    if not available:
+        return None
+    official=available[0]
+    return next(row for row in candidates if row[0]==official)
 
 
 def reimburse(db, person, deposit):
@@ -99,6 +106,8 @@ def decide(db, year):
         db.execute('UPDATE civil_cases SET award=? WHERE id=?',(new,cid))
         db.execute('UPDATE legal_appeals SET decided=?,reviewer=?,outcome=?,new_award=? WHERE case_id=?',
                    (year,official,outcome,new,cid))
+        if official is not None:
+            labor_capacity.record_service(db,year,official,'civic deliberation','legal appeal',cid)
         db.execute('''INSERT INTO recent_legal_review(settlement,last_year,affirmed,modified)
             VALUES(?,?,?,?) ON CONFLICT(settlement) DO UPDATE SET last_year=excluded.last_year,
             affirmed=affirmed+excluded.affirmed,modified=modified+excluded.modified''',

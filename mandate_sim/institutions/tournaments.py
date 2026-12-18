@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.economy import labor_capacity
+from mandate_sim.cultivation import capability
 
 
 SCHEMA = """
@@ -57,11 +59,15 @@ def announce(world, year):
         eligible=DISCIPLINES if qi>=60 else DISCIPLINES[:2]
         contest=rng.choice(eligible)
         purse=max(7,min(24,9+cohesion//8))
+        if not labor_capacity.service_slots(db,year,[host],'tournament administration',4):
+            continue
         if not db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
                           (purse,home,purse)).rowcount:
             continue
         identity=db.execute('''INSERT INTO tournaments(settlement,organizer,sect,discipline,announced,held,purse)
             VALUES(?,?,?,?,?,?,?)''',(home,host,sect,contest.title,year,year+1,purse)).lastrowid
+        # The purse belongs to the contest. Organizing earns no separate wage.
+        labor_capacity.record_service(db,year,host,'tournament administration','tournament',identity)
         record(db,year,'tournament_announced',host,f'{contest.title} #{identity} scheduled in settlement #{home}')
 
 
@@ -79,6 +85,8 @@ def register(db, year, contest, home, organizer, discipline, seed):
     for source in reception(db,year,home,discipline):
         entrants=db.execute('''SELECT p.id FROM people p WHERE p.home=? AND p.id<>? AND p.death IS NULL
           AND p.realm>=1 AND p.birth<=?-16
+          AND NOT EXISTS (SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
           AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
           AND NOT EXISTS (SELECT 1 FROM tournament_entries e JOIN tournaments t ON t.id=e.tournament
@@ -99,7 +107,9 @@ def score(db, contest, discipline, seed, year):
         (contest,)).fetchall()
     for pid,realm,specialty,root,physique,mastery,dao in rows:
         roll=rng_for(seed,'showcase',contest,pid,year).randrange(-10,15)
-        result=realm*9+specialty//4+mastery//5+dao//8+roll+2*int(physique>0 or root>=6)
+        profile=capability.snapshot(db,pid)
+        capability.public_assessment(db,year,seed,contest,pid,profile)
+        result=profile.active*9+specialty//4+profile.method//5+dao//8+roll+2*int(physique>0 or root>=6)
         ranks.append((pid,result))
     return sorted(ranks,key=lambda item: (-item[1],item[0]))
 
@@ -128,7 +138,11 @@ def hold(world, year):
     for contest,home,organizer,title,funds,shortage,dissolved in db.execute('''SELECT t.id,t.settlement,t.organizer,
         t.discipline,t.purse,s.shortage,o.dissolved FROM tournaments t JOIN settlements s ON s.id=t.settlement
         JOIN organizations o ON o.id=t.sect WHERE t.completed=0 AND t.held<=? ORDER BY t.id''',(year,)).fetchall():
-        if shortage or dissolved is not None:
+        present=db.execute("""SELECT 1 FROM people p WHERE p.id=? AND p.death IS NULL AND p.home=?
+            AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
+            AND NOT EXISTS(SELECT 1 FROM secluded_studies d WHERE d.person=p.id AND d.ended IS NULL)""",
+            (organizer,home)).fetchone()
+        if shortage or dissolved is not None or not present:
             awards(db,year,contest,home,funds,[])
             db.execute('UPDATE tournaments SET completed=1 WHERE id=?',(contest,))
             record(db,year,'tournament_cancelled',organizer,f'Showcase #{contest} cancelled')

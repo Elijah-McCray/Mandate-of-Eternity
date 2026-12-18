@@ -6,9 +6,10 @@ from mandate_sim.world.civilization import record
 
 SERVICES={
     'Civic Hall':('hearing','petition','festival'),
-    'Trade School':('instruction','tutoring'),
+    'Trade School':('instruction','tutoring','archive access'),
     'Waystation':('lodging',),
     'Granary':('storage protection',),
+    'Dispensary':('medicine preparation','treatment','follow-up','spiritual care'),
 }
 MODES=('public','residents','closed')
 
@@ -41,8 +42,8 @@ CREATE INDEX facility_policy_change_history ON facility_policy_changes(facility,
 def policy(db, facility, service, year):
     row=db.execute("""SELECT mode FROM facility_access_policies WHERE facility=? AND service=?
         AND effective<=? ORDER BY effective DESC LIMIT 1""",(facility,service,year)).fetchone()
-    if service=='tutoring':
-        instruction=policy(db,facility,'instruction',year)
+    if service in ('tutoring','archive access','spiritual care'):
+        instruction=policy(db,facility,'treatment' if service=='spiritual care' else 'instruction',year)
         if instruction=='closed' or row is None:
             return instruction
         if instruction=='residents' and row[0]=='public':
@@ -65,9 +66,11 @@ def set_policy(db, facility, service, mode, year, *, tick):
     cause=record(db,year,'facility_policy_changed',None,
                  f'Facility #{facility} {service}: {before} to {after}')
     wake=None
-    if service in ('instruction','tutoring') and db.execute(
+    if (service in ('instruction','tutoring') and db.execute(
         'SELECT 1 FROM school_tutoring WHERE facility=? AND closed IS NULL',(facility,)
-    ).fetchone():
+    ).fetchone()) or (service in ('treatment','spiritual care') and db.execute(
+        'SELECT 1 FROM spiritual_appointments WHERE facility=? AND closed IS NULL',(facility,)
+    ).fetchone()):
         wake=scheduler.schedule(db,due_tick=tick,created_tick=tick,phase=25,kind='facility_policy_changed',
             subject_type='facility',subject_id=facility,payload={'cause':cause},
             dedupe_key=f'facility-policy:{facility}:{cause}')
@@ -89,6 +92,11 @@ def notify(db, event):
         order=tasks.lookup(db,work)
         if order and not decide(db,facility,'tutoring',year,work,pupil):
             interrupted+=int(tasks.interrupt(db,order,event.due_tick,f'Facility policy changed at event #{cause}'))
+    for work,patient,case in db.execute("""SELECT work,patient,case_id FROM spiritual_appointments
+            WHERE facility=? AND closed IS NULL ORDER BY work""",(facility,)).fetchall():
+        order=tasks.lookup(db,work)
+        if order and not decide(db,facility,'spiritual care',year,case,patient):
+            interrupted+=int(tasks.interrupt(db,order,event.due_tick,f'Care policy changed at event #{cause}'))
     db.execute('UPDATE facility_policy_changes SET interrupted=? WHERE event=?',(interrupted,cause))
 
 
@@ -102,9 +110,11 @@ def history(db, facility, page=1):
 
 
 def decide(db, facility, service, year, subject, person=None):
-    row=db.execute("""SELECT f.building,f.settlement,f.closed,f.condition,coalesce(o.slots,0)
+    row=db.execute("""SELECT f.building,f.settlement,f.closed,f.condition,
+            coalesce(o.slots,c.slots,0)
         FROM civic_facilities f LEFT JOIN facility_operations o ON o.facility=f.id AND o.year=?
-        WHERE f.id=?""",(year,facility)).fetchone()
+        LEFT JOIN clinic_operations c ON c.facility=f.id AND c.year=?
+        WHERE f.id=?""",(year,year,facility)).fetchone()
     if not row or service not in SERVICES.get(row[0],()):
         raise ValueError('Unknown facility service.')
     building,town,closed,condition,slots=row

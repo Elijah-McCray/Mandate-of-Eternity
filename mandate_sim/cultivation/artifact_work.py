@@ -26,6 +26,7 @@ CREATE INDEX artifact_commission_history ON artifact_commission_work(artifact,wo
 
 def commission(db, year, seed, sect, site, leader, affinity, qi, smith, repair):
     from mandate_sim.cultivation.artifacts import MODELS
+    from mandate_sim.world import fields
 
     if db.execute('SELECT 1 FROM artifact_commission_work WHERE sect=? AND closed_tick IS NULL',
                   (sect,)).fetchone():
@@ -49,6 +50,7 @@ def commission(db, year, seed, sect, site, leader, affinity, qi, smith, repair):
             motive='repair a worn implement' if repair else 'forge a sect implement')
         if not work:
             raise tasks.Unavailable('Artisan unavailable')
+        fields.bind(db,work,site,minimum=25,maximum_taint=75)
         for material,amount in (('ore',3 if repair else 12),('tools',4 if repair else 8)):
             if not material_holds.reserve_municipal(db,work,material,amount):
                 raise tasks.Unavailable('Artifact material unavailable')
@@ -72,13 +74,14 @@ def commission(db, year, seed, sect, site, leader, affinity, qi, smith, repair):
 def resolve(db, order):
     from mandate_sim.cultivation import artifacts
     from mandate_sim.cultivation.fauna import infuse
+    from mandate_sim.world import fields
 
     row=db.execute('''SELECT c.sect,c.beneficiary,c.repair,c.model,c.affinity,c.quality
         FROM artifact_commission_work c JOIN organizations o ON o.id=c.sect
         JOIN people p ON p.id=c.beneficiary
         WHERE c.work=? AND c.closed_tick IS NULL AND o.dissolved IS NULL AND o.home=?
           AND p.death IS NULL AND p.home=?''',(order.id,order.site,order.site)).fetchone()
-    if row is None:
+    if row is None or not fields.suitable(db,order.id):
         return tasks.Outcome('Artifact sponsor or recipient unavailable','interrupted',0)
     sect,beneficiary,repair,model,affinity,quality=row
     year=order.due//scheduler.DAYS_PER_YEAR
@@ -105,6 +108,11 @@ def resolve(db, order):
         artifacts.provenance(db,year,identity,'granted',beneficiary,order.site)
     db.execute('UPDATE artifact_commission_work SET artifact=?,restored=? WHERE work=?',
                (identity,restored,order.id))
+    latest=db.execute('SELECT max(year) FROM field_cycles WHERE site=?',(order.site,)).fetchone()[0]
+    field_year=max(year,latest+1) if latest is not None else year
+    fields.flux(db,order.site,field_year,'artifact refinement',identity,
+                pressure=1 if repair is not None else max(2,quality//20),
+                taint=0 if repair is not None else int(quality<35))
     return tasks.Outcome(f'Artifact #{identity} settled by work #{order.id}')
 
 

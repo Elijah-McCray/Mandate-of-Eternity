@@ -16,6 +16,8 @@ CREATE INDEX facility_caretaker_year ON facility_operations(caretaker,year);
 
 
 def operate(db, year):
+    from mandate_sim.economy import labor_capacity
+
     facilities=db.execute("""SELECT id,settlement,building,condition FROM civic_facilities
         WHERE closed IS NULL AND opened<? AND building IN ('Civic Hall','Trade School','Waystation','Granary') ORDER BY id""",
         (year,)).fetchall()
@@ -23,7 +25,7 @@ def operate(db, year):
         if db.execute('SELECT 1 FROM facility_operations WHERE facility=? AND year=?',
                       (facility,year)).fetchone():
             continue
-        staff=db.execute("""SELECT p.id,m.household FROM people p JOIN professions f ON f.person=p.id
+        candidates=db.execute("""SELECT p.id,m.household FROM people p JOIN professions f ON f.person=p.id
             LEFT JOIN household_members m ON m.person=p.id AND m.departed IS NULL
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 20 AND 70
               AND (f.profession IN ('scribe','artisan') OR (?='Granary' AND f.profession='merchant'))
@@ -32,7 +34,11 @@ def operate(db, year):
               AND NOT EXISTS(SELECT 1 FROM facility_operations o WHERE o.caretaker=p.id AND o.year=?)
               AND NOT EXISTS(SELECT 1 FROM work_orders w WHERE w.actor=p.id AND w.status='active')
             ORDER BY f.qualified DESC,CASE f.profession WHEN 'scribe' THEN 0 ELSE 1 END,
-                p.comprehension DESC,p.id LIMIT 1""",(town,year,building,year)).fetchone()
+                p.comprehension DESC,p.id LIMIT 8""",(town,year,building,year)).fetchall()
+        available=labor_capacity.service_slots(db,year,(row[0] for row in candidates),
+                                               'civic facility operations',2)
+        selected=available[0] if available else None
+        staff=next((row for row in candidates if row[0]==selected),None)
         if condition<20 or staff is None:
             reason='unsafe building' if condition<20 else 'no available caretaker'
             db.execute('INSERT INTO facility_operations VALUES(?,?,NULL,0,0,0,?)',
@@ -58,6 +64,8 @@ def operate(db, year):
                max(1,condition//15) if building=='Waystation' else max(2,condition//8))
         db.execute('INSERT INTO facility_operations VALUES(?,?,?,?,?,?,?)',
                    (facility,year,person,wages,supplies,slots,'operating'))
+        labor_capacity.record_service(db,year,person,'civic facility operations',
+                                      'facility operation',facility,paid=True)
 
 
 def slots(db, facility, year):

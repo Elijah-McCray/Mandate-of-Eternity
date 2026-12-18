@@ -122,6 +122,8 @@ def establish(db, year):
 
 
 def review(db, year, seed):
+    from mandate_sim.economy import labor_capacity
+
     state = celestial(year, seed)
     db.execute('INSERT OR IGNORE INTO celestial_years VALUES(?,?,?,?,?,?)', (year, *state))
     for site, condition, instrument, archive, scholar, moisture, temperature in db.execute('''
@@ -130,18 +132,26 @@ def review(db, year, seed):
         JOIN town_climate c ON c.settlement=o.settlement
         WHERE o.last_review<? ORDER BY o.settlement''', (year,)).fetchall():
         conjunction, meteor, aurora, eclipse, _ = state
+        _resolve_forecast(db, site, year)
+        slots=labor_capacity.service_slots(db,year,(() if scholar is None else (scholar,)),
+                                           'scholarly field service',6)
+        if not slots:
+            db.execute('''UPDATE observatories SET condition=max(0,condition-1),last_review=?
+                WHERE settlement=?''',(year,site))
+            continue
+        recorder=slots[0]
         terrain = db.execute('SELECT terrain FROM settlements WHERE id=?', (site,)).fetchone()[0]
         obstruction = 12 if terrain in ('forest', 'wetland') else 0
         clarity = max(0, min(100, condition + instrument // 2 - obstruction))
         db.execute('INSERT OR IGNORE INTO sky_observations VALUES(?,?,?,?,?,?,?,?)',
-                   (site, year, conjunction, meteor, aurora, eclipse, clarity, scholar))
+                   (site, year, conjunction, meteor, aurora, eclipse, clarity, recorder))
+        labor_capacity.record_service(db,year,recorder,'scholarly field service','sky observation',site)
         maintained = condition < 95 and db.execute('''UPDATE settlement_economy
             SET treasury=treasury-2,tools=tools-1 WHERE settlement=? AND treasury>=2 AND tools>=1''',
             (site,)).rowcount
         repair = 5 if maintained else 0
         db.execute('''UPDATE observatories SET condition=min(100,max(0,condition-1)+?),last_review=?
             WHERE settlement=?''', (repair, year, site))
-        _resolve_forecast(db, site, year)
         _forecast(db, site, year, moisture, temperature, archive, conjunction)
     establish(db, year)
 

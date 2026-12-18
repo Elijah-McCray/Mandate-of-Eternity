@@ -50,7 +50,9 @@ def change(db, facility, year, after, reason, causes=(), tick=None):
         'SELECT 1 FROM civic_repair_work WHERE facility=? AND closed IS NULL',(facility,)).fetchone()
     lesson_affected=before>=20>after and db.execute(
         'SELECT 1 FROM school_tutoring WHERE facility=? AND closed IS NULL',(facility,)).fetchone()
-    if repair_affected or lesson_affected:
+    care_affected=before>=20>after and db.execute(
+        'SELECT 1 FROM spiritual_appointments WHERE facility=? AND closed IS NULL',(facility,)).fetchone()
+    if repair_affected or lesson_affected or care_affected:
         tick=scheduler.year_tick(year) if tick is None else tick
         scheduler.schedule(db,due_tick=tick,created_tick=tick,phase=45,kind='facility_closed',
             subject_type='facility',subject_id=facility,payload={'condition_event':event},
@@ -67,9 +69,11 @@ def notify(db, event):
         return
     work=db.execute("""SELECT q.work FROM school_tutoring q JOIN work_orders w ON w.id=q.work
         WHERE q.facility=? AND q.closed IS NULL AND w.status='active'
+        UNION SELECT a.work FROM spiritual_appointments a JOIN work_orders w ON w.id=a.work
+        WHERE a.facility=? AND a.closed IS NULL AND w.status='active'
         UNION SELECT r.work FROM civic_repair_work r JOIN work_orders w ON w.id=r.work
         WHERE ? AND r.facility=? AND r.closed IS NULL AND w.status='active' ORDER BY 1""",
-        (facility,row[0] is not None,facility)).fetchall()
+        (facility,facility,row[0] is not None,facility)).fetchall()
     for identity, in work:
         order=tasks.lookup(db,identity)
         if order:

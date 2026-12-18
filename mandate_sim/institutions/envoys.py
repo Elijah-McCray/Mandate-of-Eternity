@@ -3,6 +3,7 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.roads import between
 from mandate_sim.society.society import rng_for
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -61,6 +62,8 @@ def proposals(db, year):
         envoy=choose_envoy(db,origin,year)
         if not envoy:
             continue
+        if not labor_capacity.service_slots(db,year,[envoy[0]],'diplomatic service',4):
+            continue
         terms=3 if proposal=='mutual relief' else 4 if proposal=='safe passage' else 7
         paid=db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
                         (terms,origin,terms)).rowcount
@@ -68,6 +71,7 @@ def proposals(db, year):
             continue
         mission=db.execute('''INSERT INTO diplomatic_missions(origin,destination,envoy,proposed,hearing,proposal,terms)
             VALUES(?,?,?,?,?,?,?)''',(origin,destination,envoy[0],year,year+1,proposal,terms)).lastrowid
+        labor_capacity.record_service(db,year,envoy[0],'diplomatic service','mission',mission,paid=True)
         record(db,year,'envoy_dispatched',envoy[0],f'Mission #{mission} carried a {proposal} proposal to #{destination}')
 
 
@@ -122,6 +126,8 @@ def hear(world, year):
         impact=max(3,min(14,(merit-38)//3)) if accepted else -2
         conclude(db,year,mission,origin,destination,envoy,representative,merit,trust,impact,terms,
                  'accepted' if accepted else 'declined')
+        labor_capacity.record_service(db,year,representative,'diplomatic service',
+                                      'mission hearing',mission)
 
 
 def step(world, year):

@@ -75,6 +75,13 @@ def upgrade_owner_types(db):
 
 
 def available(db, person, slot, owner_type=None, owner_id=None):
+    if owner_type=='seclusion':
+        if db.execute("""SELECT 1 FROM practice_reservations WHERE person=? AND released IS NULL
+                AND NOT(owner_type='seclusion' AND owner_id=?)""",(person,owner_id)).fetchone():
+            return False
+    elif db.execute('SELECT 1 FROM secluded_studies WHERE person=? AND ended IS NULL',
+                    (person,)).fetchone():
+        return False
     active=db.execute('''SELECT owner_type,owner_id FROM practice_reservations
         WHERE person=? AND slot=? AND released IS NULL''',(person,slot)).fetchone()
     if active and active!=(owner_type,owner_id):

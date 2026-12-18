@@ -3,6 +3,9 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.institutions.sect_finance import post
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
+from mandate_sim.runtime import tasks
+from mandate_sim.cultivation import manuscript_studies, manuscript_writing
 
 
 SCHEMA = """
@@ -52,7 +55,20 @@ CREATE INDEX sect_vault_access_person ON sect_vault_access_evidence(person,year 
 """
 
 
+EDITION_SCHEMA="""
+CREATE TABLE vault_edition_sources(
+    copy INTEGER PRIMARY KEY REFERENCES sect_vault_copies(id),
+    edition INTEGER NOT NULL REFERENCES manuscript_editions(id),
+    event INTEGER NOT NULL UNIQUE REFERENCES events(id)
+);
+"""
+
 READABLE=20
+
+
+def keeper_available(db, year, home, leader):
+    return not tasks.obstacle(db,leader,home) and bool(
+        labor_capacity.service_slots(db,year,[leader],'archive services',4))
 
 
 def fund(db, sect, home, year, paper, funds, purpose, sponsor):
@@ -80,14 +96,19 @@ def copies(db, year):
         ORDER BY o.id,m.expires,t.difficulty DESC,m.id''',(year,year)).fetchall()
     sponsored=set()
     for sect,home,leader,manuscript,technique in candidates:
-        if sect in sponsored or not fund(db,sect,home,year,3,8,'vault_copy',leader):
+        if sect in sponsored or not manuscript_studies.available(db,manuscript):
+            continue
+        if not keeper_available(db,year,home,leader) or not fund(db,sect,home,year,3,8,'vault_copy',leader):
             continue
         sponsored.add(sect)
         identity=db.execute('''INSERT INTO sect_vault_copies(sect,technique,source,custodian,copied,condition)
             VALUES(?,?,?,?,?,90)''',(sect,technique,manuscript,leader,year)).lastrowid
         db.execute("INSERT INTO sect_vault_service VALUES(?,?,3,8,'copy')",(identity,year))
-        record(db,year,'sect_vault_copied',leader,
+        labor_capacity.record_service(db,year,leader,'archive services','vault copying',identity)
+        edition=manuscript_writing.preserve_edition(db,manuscript,'observed at vault deposit')
+        event=record(db,year,'sect_vault_copied',leader,
                f'Sect #{sect} deposited technique #{technique} as restricted copy #{identity}')
+        db.execute('INSERT INTO vault_edition_sources VALUES(?,?,?)',(identity,edition,event))
 
 
 def maintain(db, year):
@@ -100,8 +121,10 @@ def maintain(db, year):
         has_leader=leader is not None and death is None
         if dissolved is None and has_leader:
             custodian=leader
-            if state<50 and not shortage and (identity+year)%3==0 and fund(
-                    db,sect,home,year,2,5,'vault_restoration',leader):
+            if (state<50 and not shortage and (identity+year)%3==0
+                    and keeper_available(db,year,home,leader)
+                    and fund(db,sect,home,year,2,5,'vault_restoration',leader)):
+                labor_capacity.record_service(db,year,leader,'archive services','vault restoration',identity)
                 state=min(100,state+32)
                 db.execute("INSERT INTO sect_vault_service VALUES(?,?,2,5,'restoration')",(identity,year))
         retired=year if state==0 or dissolved is not None else None
@@ -138,13 +161,21 @@ def study(db, year):
               WHERE m.organization=v.sect AND p.death IS NULL AND p.home=o.home)
         ORDER BY v.sect,v.id''',(year,READABLE,year)).fetchall()
     for identity,sect,technique,state,home,affinity,difficulty in rows:
+        keeper=db.execute('SELECT custodian FROM sect_vault_copies WHERE id=?',(identity,)).fetchone()[0]
+        if not keeper_available(db,year,home,keeper):
+            continue
         for pid,root,physique,comprehension,literacy,birth,loyalty,joined in learners(
                 db,year,sect,home,technique,identity):
             if not compatible(root,physique,affinity) or (2*comprehension+literacy)//3<difficulty:
                 continue
+            if pid==keeper or tasks.obstacle(db,pid,home) or not labor_capacity.service_slots(
+                    db,year,[pid],'restricted reading',4):
+                continue
             if not learn(db,year,pid,technique,mastery=12+literacy//12,
                          source_type='sect vault',source_id=identity):
                 continue
+            labor_capacity.record_service(db,year,keeper,'archive services','vault admission',identity)
+            labor_capacity.record_service(db,year,pid,'restricted reading','vault study',identity)
             db.execute('INSERT INTO sect_vault_studies VALUES(?,?,?,?)',(identity,pid,year,state))
             source=db.execute('SELECT source FROM sect_vault_copies WHERE id=?',(identity,)).fetchone()[0]
             db.execute('''INSERT INTO sect_vault_access_evidence
@@ -173,6 +204,9 @@ def inspect(db, sect):
         status=f'retired in {retired}' if retired is not None else f'condition {condition}/100'
         print(f'Copy #{identity} | {name} (#{technique}) from manuscript #{source} | deposited {copied} '
               f'| custodian #{custodian} | {status}')
+        origin=db.execute('SELECT edition,event FROM vault_edition_sources WHERE copy=?',(identity,)).fetchone()
+        if origin:
+            print(f'  Source edition #{origin[0]} | deposit event #{origin[1]}')
     for year,person,identity in db.execute('''SELECT a.year,a.person,a.copy FROM sect_vault_studies a
         JOIN sect_vault_copies v ON v.id=a.copy WHERE v.sect=? ORDER BY a.year DESC,a.person LIMIT 20''',(sect,)):
         print(f'Year {year} | person #{person} learned from copy #{identity}')

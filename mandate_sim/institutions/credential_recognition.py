@@ -1,6 +1,7 @@
 """Review professional credentials carried by residents who move between towns."""
 
 from mandate_sim.world.civilization import record
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -53,7 +54,7 @@ def request(db, year):
 
 
 def review_queue(db, year):
-    return db.execute('''SELECT q.id,q.person,q.destination,q.due,p.home,p.death,g.settlement,g.closed,s.shortage,
+    return db.execute('''SELECT q.id,q.person,q.destination,q.due,p.home,p.death,g.settlement,g.closed,g.leader,s.shortage,
         f.profession=g.profession AND f.qualified,c.merit,g0.settlement,
         coalesce(b.amount,0)
         FROM guild_credential_reviews q JOIN people p ON p.id=q.person
@@ -81,17 +82,22 @@ def recognize(db, year, identity, guild, pid, merit, fee):
 
 
 def settle(db, year):
-    for identity,pid,guild,due,home,death,town,closed,shortage,qualified,merit,origin,wealth in review_queue(db,year):
+    for identity,pid,guild,due,home,death,town,closed,leader,shortage,qualified,merit,origin,wealth in review_queue(db,year):
         other=db.execute('SELECT 1 FROM guild_members WHERE person=? AND left IS NULL',(pid,)).fetchone()
         if death is not None or home!=town or closed is not None or not qualified or other:
             close(db,year,identity,pid,'withdrawn')
         elif year>due+2:
             close(db,year,identity,pid,'expired')
         elif not shortage:
+            if not labor_capacity.service_slots(db,year,[leader],'guild administration',8):
+                db.execute('UPDATE guild_credential_reviews SET due=? WHERE id=?',(year+1,identity))
+                continue
             allied=db.execute('''SELECT 1 FROM regional_relations
                 WHERE first=min(?,?) AND second=max(?,?) AND pact_since IS NOT NULL''',
                 (town,origin,town,origin)).fetchone()
             recognize(db,year,identity,guild,pid,merit,min(wealth,0 if allied else 3))
+            labor_capacity.record_service(db,year,leader,'guild administration',
+                                          'credential review',identity)
 
 
 def step(db, year):

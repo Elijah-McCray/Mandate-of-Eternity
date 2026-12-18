@@ -1,6 +1,7 @@
 """Professional care of living spirit beasts and keeper experience."""
 
 from mandate_sim.population import expertise
+from mandate_sim.economy import labor_capacity
 from mandate_sim.world.civilization import record
 
 
@@ -38,13 +39,15 @@ def step(world, year):
                   WHERE f.person=p.id AND f.profession IN ('farmer','healer')))
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
               AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-              AND NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
             ORDER BY coalesce(k.score,0) DESC,p.comprehension DESC,p.id''',(site,year,year))
-        chosen=next((row for row in keeper if row[0] not in used),None)
+        candidates=[row for row in keeper if row[0] not in used]
         keeper.close()
-        if chosen is None:
+        available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                'spirit beast husbandry',4)
+        if not available:
             continue
-        pid,score,comprehension=chosen
+        pid=available[0]
+        _,score,comprehension=next(row for row in candidates if row[0]==pid)
         used.add(pid)
         skill=min(100,score+comprehension//5)
         basic=1+skill//25
@@ -56,9 +59,10 @@ def step(world, year):
                 treatment=4
         after=vitality+basic+treatment
         db.execute('UPDATE spirit_beasts SET vitality=? WHERE id=?',(after,beast))
-        db.execute('''INSERT INTO beast_care_years
+        care=db.execute('''INSERT INTO beast_care_years
             (beast,keeper,settlement,year,skill,vitality_before,basic_care,treatment,vitality_after)
-            VALUES(?,?,?,?,?,?,?,?,?)''',(beast,pid,site,year,skill,vitality,basic,treatment,after))
+            VALUES(?,?,?,?,?,?,?,?,?)''',(beast,pid,site,year,skill,vitality,basic,treatment,after)).lastrowid
+        labor_capacity.record_service(db,year,pid,'spirit beast husbandry','beast care',care)
         expertise.credit(db,pid,'beast keeper',year,'spirit beast care',3+int(treatment>0))
         if score<34<=expertise.proficiency(db,pid,'beast keeper'):
             record(db,year,'beast_keeper_trained',pid,f'Qualified in spirit-beast care through tending {name}')

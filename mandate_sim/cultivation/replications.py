@@ -30,8 +30,7 @@ CREATE INDEX technique_replication_people ON technique_replications(project,prac
 
 
 def manuscript_available(db, manuscript):
-    return db.execute("""SELECT 1 FROM technique_replications
-        WHERE manuscript=? AND closed_tick IS NULL""",(manuscript,)).fetchone() is None
+    return manuscript_studies.available(db,manuscript)
 
 
 def source_for(db, year, site, practitioner, technique, mastery):
@@ -87,6 +86,8 @@ def plan(db, year):
 
 def start(db, year, project, site, technique, practitioner, source):
     teacher,manuscript,copy_year=source
+    if manuscript is not None and not manuscript_available(db,manuscript):
+        return False
     now=scheduler.year_tick(year)
     duration=scheduler.DAYS_PER_YEAR//4
     db.execute('SAVEPOINT start_technique_replication')

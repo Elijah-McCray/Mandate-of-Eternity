@@ -44,7 +44,13 @@ def notify(db, event):
         rows=db.execute("""SELECT DISTINCT w.id FROM practice_reservations r
             JOIN work_orders w ON w.id=r.owner_id
             WHERE r.person=? AND r.owner_type='work' AND r.released IS NULL
-              AND w.status='active' ORDER BY w.id""",(entity,)).fetchall()
+              AND w.status='active'
+            UNION SELECT w.work FROM artifact_commission_work w JOIN work_orders o ON o.id=w.work
+              WHERE w.beneficiary=? AND w.closed_tick IS NULL AND o.status='active'
+            UNION SELECT w.work FROM archive_folio_copy_work w JOIN work_orders o ON o.id=w.work
+              WHERE w.author=? AND w.closed_tick IS NULL AND o.status='active'
+                AND ?='worker died'
+            ORDER BY 1""",(entity,entity,entity,reason)).fetchall()
     elif scope=='curriculum':
         rows=db.execute("""SELECT w.id FROM teaching_sessions s JOIN work_orders w ON w.id=s.work
             JOIN curricula c ON c.id=s.curriculum WHERE s.curriculum=? AND c.retired IS NOT NULL
@@ -55,6 +61,12 @@ def notify(db, event):
     for work, in rows:
         order=tasks.lookup(db,work)
         if order and (scope=='curriculum' or tasks.obstacle(db,entity,order.site)):
+            if scope=='person' and entity!=order.actor and order.activity in ('give lecture','guided practice'):
+                from mandate_sim.cultivation import group_practice
+
+                if group_practice.depart(db,order,entity,event.due_tick,reason):
+                    affected+=1
+                    continue
             affected+=int(tasks.interrupt(db,order,event.due_tick,reason))
     db.execute('UPDATE dependency_notices SET affected=? WHERE event=?',(affected,event.id))
 

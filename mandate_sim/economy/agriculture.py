@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
-from mandate_sim.economy import dryland_farming
+from mandate_sim.economy import dryland_farming, labor_capacity
 from mandate_sim.society.society import rng_for
 
 
@@ -48,7 +48,8 @@ CREATE TABLE farm_environment_years(
 LABOR_SCHEMA = """
 CREATE TABLE farm_labor_years(
     plot INTEGER NOT NULL REFERENCES farm_plots(id), year INTEGER NOT NULL,
-    household INTEGER REFERENCES households(id), farmer_days INTEGER NOT NULL CHECK(farmer_days>=0),
+    household INTEGER REFERENCES households(id), manager INTEGER REFERENCES people(id),
+    farmer_days INTEGER NOT NULL CHECK(farmer_days>=0),
     farmers INTEGER NOT NULL CHECK(farmers>=0), management_bonus INTEGER NOT NULL CHECK(management_bonus>=0),
     PRIMARY KEY(plot,year)
 );
@@ -132,6 +133,9 @@ def choose(moisture, temperature, soil, old, rotation, irrigation, rng, dryland_
 
 def cultivate(world, year):
     db=world.db
+    labor_columns={row[1] for row in db.execute("PRAGMA table_info('farm_labor_years')")}
+    if 'manager' not in labor_columns:
+        db.execute('ALTER TABLE farm_labor_years ADD COLUMN manager INTEGER REFERENCES people(id)')
     seed=int(world.meta('seed'))
     totals={}
     reserves=dryland_farming.allocations(db,year)
@@ -152,16 +156,29 @@ def cultivate(world, year):
         seed,bonus=reserve if reserve else (0,0)
         crop=choose(moisture,temperature,soil,old,rotation,irrigation,rng,bonus)
         stress=(abs(moisture-crop.moisture)+abs(temperature-crop.temperature))//5
+        manager=None
         farmer_days=farmers=management_bonus=0
         if tenant is not None:
-            farmer_days,farmers=db.execute('''SELECT coalesce(sum(l.available_days),0),count(*)
-                FROM household_members m JOIN professions f ON f.person=m.person
-                LEFT JOIN economic_labor_periods l ON l.person=m.person AND l.year=?
-                WHERE m.household=? AND m.departed IS NULL AND f.profession='farmer' ''',
-                (year,tenant)).fetchone()
-            management_bonus=min(4,farmer_days*2//365)
-        db.execute('INSERT INTO farm_labor_years VALUES(?,?,?,?,?,?)',
-                   (pid,year,tenant,farmer_days,farmers,management_bonus))
+            candidates=db.execute('''SELECT p.id FROM household_members m
+                JOIN people p ON p.id=m.person JOIN professions f ON f.person=p.id
+                WHERE m.household=? AND m.departed IS NULL AND f.profession='farmer'
+                  AND p.death IS NULL AND NOT EXISTS(
+                    SELECT 1 FROM away_residents a WHERE a.person=p.id)
+                  AND NOT EXISTS(SELECT 1 FROM illness_episodes i
+                    WHERE i.person=p.id AND i.resolved IS NULL)
+                ORDER BY f.qualified DESC,p.comprehension DESC,p.id''',(tenant,)).fetchall()
+            available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                    'farm plot management',2)
+            if available:
+                manager=available[0]
+                farmer_days=db.execute('''SELECT days_per_unit FROM economic_service_rates
+                    WHERE activity='farm plot management' ''').fetchone()[0]
+                farmers=1
+                management_bonus=min(4,max(1,farmer_days*4//365))
+                labor_capacity.record_service(db,year,manager,'farm plot management','farm plot',pid)
+        db.execute('''INSERT INTO farm_labor_years
+            (plot,year,household,manager,farmer_days,farmers,management_bonus)
+            VALUES(?,?,?,?,?,?,?)''',(pid,year,tenant,manager,farmer_days,farmers,management_bonus))
         harvest=area*max(0,crop.yield_percent-stress+(soil-60)//3+management_bonus)//100
         if crop.yield_percent==0:
             harvest=0
@@ -216,11 +233,11 @@ def inspect(db, sid):
         WHERE p.settlement=? ORDER BY p.id''',(sid,)):
         print(f'Plot #{plot} | area {area:,} | soil {soil}/100 | {crop or "unplanted"}'
               + (f' | leased to household #{tenant}' if tenant else ''))
-        labor=db.execute('''SELECT year,farmer_days,farmers,management_bonus FROM farm_labor_years
+        labor=db.execute('''SELECT year,manager,farmer_days,farmers,management_bonus FROM farm_labor_years
             WHERE plot=? ORDER BY year DESC LIMIT 1''',(plot,)).fetchone()
         if labor:
-            print(f'  Labor {labor[0]} | {labor[1]} available farmer-days across {labor[2]} farmers '
-                  f'| management bonus +{labor[3]}')
+            print(f'  Labor {labor[0]} | manager #{labor[1] or "-"} | {labor[2]} claimed farmer-days '
+                  f'across {labor[3]} farmers | management bonus +{labor[4]}')
     for year,efficiency,rested,kinds,output in db.execute('''SELECT year,efficiency,rested,diversity,estimated_food
         FROM farm_yields WHERE settlement=? ORDER BY year DESC LIMIT 12''',(sid,)):
         print(f'Year {year} | crop efficiency {efficiency:+}% | rested area {rested:,} '

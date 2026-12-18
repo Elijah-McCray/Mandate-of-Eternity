@@ -69,12 +69,14 @@ def coordinate(db,year,preset):
         JOIN qi_channels x ON x.person=a.person AND x.channel=a.first
         JOIN qi_channels y ON y.person=a.person AND y.channel=a.second
         JOIN people p ON p.id=a.person WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 3
+          AND EXISTS(SELECT 1 FROM ordinary_practice pr WHERE pr.person=p.id
+                     AND pr.year=? AND pr.outcome='practiced')
           AND x.injury<20 AND y.injury<20
           AND NOT EXISTS(SELECT 1 FROM away_residents v WHERE v.person=p.id)
           AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
           AND NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
           AND (?<>'dawn' OR EXISTS(SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=15))
-        GROUP BY a.person ORDER BY a.person""",(preset,)).fetchall()
+        GROUP BY a.person ORDER BY a.person""",(year,preset)).fetchall()
     for person,links in rows:
         gain=min(3,links)
         db.execute('INSERT INTO anatomy_coordination VALUES(?,?,?,?)',(person,year,links,gain))

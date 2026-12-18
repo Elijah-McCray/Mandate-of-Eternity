@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from mandate_sim.world.civilization import record
 from mandate_sim.population.expertise import proficiency
 from mandate_sim.society.society import rng_for
+from mandate_sim.cultivation import conditions
 
 
 SCHEMA = """
@@ -159,15 +160,16 @@ def distribute(db, year, preset):
               AND ?-p.birth>=16 AND p.realm<4 AND (p.root>0 OR p.physique>0)
               AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=15))
               AND NOT EXISTS (SELECT 1 FROM tonic_consumption g WHERE g.person=p.id AND g.year>=?-4)
+              AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
+              AND NOT EXISTS (SELECT 1 FROM secluded_studies d WHERE d.person=p.id AND d.ended IS NULL)
               AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
               AND NOT EXISTS (SELECT 1 FROM expedition_members x WHERE x.person=p.id AND x.released IS NULL)
             ORDER BY p.progress+min(12,coalesce(r.merit,0)/3) DESC,p.aptitude DESC,p.id LIMIT ?''',
             (sect,sid,year,preset,year,remaining)).fetchall()
         bonus=descriptors[kind].strength+quality//12
         for (pid,) in recipients:
-            db.execute('INSERT INTO tonic_consumption VALUES(?,?,?,?)',(pid,year,batch,bonus))
-            db.execute('UPDATE people SET progress=progress+? WHERE id=?',(bonus,pid))
-            record(db,year,'tonic_consumed',pid,f'Used {kind} from batch #{batch} (+{bonus} progress)')
+            actual=conditions.consume(db,pid,year,batch,kind,quality,bonus)
+            record(db,year,'tonic_consumed',pid,f'Used {kind} from batch #{batch} (+{actual} progress)')
         db.execute('UPDATE alchemy_batches SET remaining=remaining-? WHERE id=?',(len(recipients),batch))
 
 

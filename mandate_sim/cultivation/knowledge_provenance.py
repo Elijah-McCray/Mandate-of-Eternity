@@ -125,6 +125,13 @@ def inspect(db, person, page=1):
     for technique,name,learned,mastery,kind,source_id,teacher,manuscript,folio,confidence,note in rows:
         kind = kind or 'legacy / unrecorded'
         print(f'#{technique} {name} | learned {learned} | mastery {mastery} | source {kind}')
+        edition=db.execute("""SELECT e.id,e.manuscript,e.written,e.author,e.script FROM manuscript_acquisitions a
+            JOIN manuscript_editions e ON e.id=a.edition WHERE a.person=? AND a.technique=?""",
+            (person,technique)).fetchone()
+        if edition:
+            identity,original,written,author,script=edition
+            print(f'  Manuscript #{original} edition #{identity} | written {written}'
+                  f' | author {author or "unrecorded"} | {script or "script unrecorded"}')
         if teacher is not None:
             print(f'  Teacher #{teacher} | confidence {confidence}%')
             lessons=db.execute('''SELECT x.curriculum,x.version,x.access,x.prerequisite_mastery,

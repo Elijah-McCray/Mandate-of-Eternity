@@ -2,6 +2,7 @@
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -44,6 +45,8 @@ def recruit(db, year):
         teacher=tutor_for(db,clan,home,year)
         if teacher is None:
             continue
+        if not labor_capacity.service_slots(db,year,[teacher[0]],'ancestral instruction',6):
+            continue
         pupil=db.execute('''SELECT p.id FROM memberships m JOIN people p ON p.id=m.person
             LEFT JOIN clan_pedigrees k ON k.clan=m.organization AND k.person=p.id
             WHERE m.organization=? AND p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-22 AND ?-12
@@ -60,6 +63,8 @@ def recruit(db, year):
         db.execute('''INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person) DO UPDATE
             SET amount=personal_savings.amount+excluded.amount''',(pid,amount))
         db.execute('INSERT INTO hall_grants VALUES(?,?,?)',(student,year,amount))
+        labor_capacity.record_service(db,year,teacher[0],'ancestral instruction',
+                                      'hall enrollment',student)
         record(db,year,'hall_student_enrolled',pid,f'Entered ancestral-hall study with person #{teacher[0]} in clan #{clan}')
 
 
@@ -90,13 +95,15 @@ def teach(world, year):
         ancestor=db.execute('''SELECT r.ancestor FROM hall_records r WHERE r.clan=?
             AND NOT EXISTS (SELECT 1 FROM hall_lessons l WHERE l.student=? AND l.ancestor=r.ancestor)
             ORDER BY r.entered,r.ancestor LIMIT 1''',(clan,identity)).fetchone()
-        if ancestor:
+        if ancestor and labor_capacity.service_slots(db,year,[tutor],'ancestral instruction',6):
             amount=2+skill//17+experience//25+rng_for(seed,'hall-lesson',identity,year).randrange(4)
             learning+=amount
             db.execute('INSERT INTO hall_lessons VALUES(?,?,?,?)',(identity,ancestor[0],year,amount))
             db.execute('UPDATE hall_students SET learning=? WHERE id=?',(learning,identity))
             db.execute('''UPDATE school_enrollment SET learning=learning+?
                 WHERE person=? AND departed IS NULL''',(max(1,amount//4),pid))
+            labor_capacity.record_service(db,year,tutor,'ancestral instruction',
+                                          'hall lesson',identity)
         if year>=due:
             finish(db,year,identity,pid,'graduated' if learning>=12 else 'withdrawn')
 

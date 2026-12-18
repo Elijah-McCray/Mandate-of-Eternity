@@ -12,7 +12,7 @@ CREATE INDEX followup_recurrence ON clinical_followups(protected_until,episode);
 
 
 def step(db,year):
-    from mandate_sim.economy import labor_capacity
+    from mandate_sim.economy import labor_capacity, clinic_operations
     towns=db.execute('''SELECT m.settlement,m.doses FROM medicine_stock m JOIN councils c
         ON c.settlement=m.settlement WHERE m.doses>0 AND c.policy='clinics' ORDER BY m.settlement''').fetchall()
     for site,doses in towns:
@@ -24,18 +24,28 @@ def step(db,year):
         slots=labor_capacity.service_slots(db,year,(row[0] for row in staff),'medical service',8)
         if not slots:
             continue
+        clinic_places=clinic_operations.slots(db,site,year,'follow-up')
+        base_limit=max(1,len(staff))
+        service_limit=base_limit+clinic_places
         patients=db.execute('''SELECT e.id,e.resolved FROM illness_episodes e JOIN people p ON p.id=e.person
             JOIN treatments t ON t.episode=e.id WHERE p.home=? AND p.death IS NULL
               AND e.outcome='recovered' AND e.resolved=? AND NOT EXISTS(
                 SELECT 1 FROM clinical_followups f WHERE f.episode=e.id)
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
-            ORDER BY p.realm,e.id LIMIT ?''',(site,year-1,min(doses,len(slots)))).fetchall()
+            ORDER BY p.realm,e.id LIMIT ?''',(site,year-1,min(doses,len(slots),service_limit))).fetchall()
+        completed=0
         for index,(episode,resolved) in enumerate(patients):
+            provider=slots[index]
+            if index>=base_limit:
+                patient=db.execute('SELECT person FROM illness_episodes WHERE id=?',(episode,)).fetchone()[0]
+                if not clinic_operations.admit(db,site,year,'follow-up',episode,patient,provider):
+                    continue
             db.execute('INSERT INTO clinical_followups VALUES(?,?,?,?,?)',
-                       (episode,site,slots[index],year,resolved+12))
-            labor_capacity.record_service(db,year,slots[index],'medical service','followup',episode)
-        if patients:
-            db.execute('UPDATE medicine_stock SET doses=doses-? WHERE settlement=?',(len(patients),site))
+                       (episode,site,provider,year,resolved+12))
+            labor_capacity.record_service(db,year,provider,'medical service','followup',episode)
+            completed+=1
+        if completed:
+            db.execute('UPDATE medicine_stock SET doses=doses-? WHERE settlement=?',(completed,site))
 
 
 def inspect(db,person,page=1):

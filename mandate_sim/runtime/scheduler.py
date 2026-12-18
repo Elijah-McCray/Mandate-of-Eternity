@@ -41,6 +41,35 @@ CREATE TABLE event_failures(
 """
 
 
+INTERVENTION_SCHEMA = """
+CREATE TABLE schedule_interventions(
+    id INTEGER PRIMARY KEY, tick INTEGER NOT NULL CHECK(tick>=0),
+    event INTEGER NOT NULL REFERENCES scheduled_events(id),
+    action TEXT NOT NULL, prior TEXT NOT NULL, current TEXT NOT NULL,
+    attempt INTEGER NOT NULL CHECK(attempt>=0), due_tick INTEGER NOT NULL
+);
+CREATE INDEX schedule_intervention_event ON schedule_interventions(event,id DESC);
+"""
+
+
+def intervention(db, identity, action, prior):
+    changed=db.execute("""INSERT INTO schedule_interventions(tick,event,action,prior,current,attempt,due_tick)
+        SELECT ?,id,?,?,state,attempts,due_tick FROM scheduled_events WHERE id=?""",
+        (frontier(db),action,prior,identity)).rowcount
+    if not changed:
+        raise ValueError('Schedule intervention target missing')
+
+
+def inspect_interventions(db, page=1):
+    from mandate_sim.runtime.registry import page_rows
+    for identity,tick,event,kind,action,prior,current,attempt,due in page_rows(db,"""
+        SELECT i.id,i.tick,i.event,e.kind,i.action,i.prior,i.current,i.attempt,i.due_tick
+        FROM schedule_interventions i JOIN scheduled_events e ON e.id=i.event
+        ORDER BY i.id DESC""",(),page):
+        print(f'Change #{identity} at tick {tick} | {action} | event #{event} {kind} due {due}'
+              f' | {prior} to {current} | attempts {attempt}')
+
+
 def checked_tick(value):
     if type(value) is not int or not 0 <= value <= MAX_TICK:
         raise ValueError('Time outside signed 64-bit world clock')
@@ -370,9 +399,12 @@ def retry_failed(db: sqlite3.Connection, event_id: int | None = None) -> int:
             continue
         if key is not None and db.execute("SELECT 1 FROM scheduled_events WHERE dedupe_key=? AND state='pending'",(key,)).fetchone():
             continue
-        retried+=db.execute(
+        changed=db.execute(
             "UPDATE scheduled_events SET state='pending',last_error=NULL WHERE id=? AND state='failed'",(current_id,)
         ).rowcount
+        if changed:
+            intervention(db,current_id,'operator retry','failed')
+            retried+=1
     return retried
 
 
@@ -544,26 +576,30 @@ def reconcile_natural_deaths(db: sqlite3.Connection, current_tick: int) -> dict[
                 kept=True
                 counts["unchanged"]+=1
             else:
-                counts["cancelled"]+=cancel(db,event_id)
+                if cancel(db,event_id):
+                    intervention(db,event_id,'lifespan reconciliation',state)
+                    counts["cancelled"]+=1
                 if kept and target is not None:
                     counts["duplicates"]+=1
         if target is not None and not kept:
             due_tick=max(current_tick,target)
-            schedule(
+            replacement=schedule(
                 db,due_tick=due_tick,kind="natural_death",subject_type="person",subject_id=person_id,
                 payload={"person_id":person_id,"lifespan_deadline":target},
                 dedupe_key=f"natural-death:{person_id}:{target}",created_tick=current_tick,
             )
+            intervention(db,replacement,'lifespan replacement','absent')
             counts["scheduled"]+=1
     for person_id,target in living.items():
         if person_id in active:
             continue
         due_tick=max(current_tick,target)
-        schedule(
+        replacement=schedule(
             db,due_tick=due_tick,kind="natural_death",subject_type="person",subject_id=person_id,
             payload={"person_id":person_id,"lifespan_deadline":target},
             dedupe_key=f"natural-death:{person_id}:{target}",created_tick=current_tick,
         )
+        intervention(db,replacement,'lifespan scheduling','absent')
         counts["scheduled"]+=1
     return counts
 
@@ -621,6 +657,9 @@ def trace(db, identity, depth=20):
             print(f'  {subject} #{person}')
         if series is not None:
             print(f'  Series #{series}')
+        for tick,action,prior,after in db.execute("""SELECT tick,action,prior,current
+                FROM schedule_interventions WHERE event=? ORDER BY id DESC LIMIT 12""",(current,)):
+            print(f'  Tick {tick} | {action} | {prior} to {after}')
         for attempt, tick, error in db.execute("""
             SELECT attempt,tick,error FROM event_failures WHERE event=? ORDER BY attempt
         """, (current,)):

@@ -126,6 +126,7 @@ def step(world,y):
     cohort=db.execute('''SELECT id,ambition,loyalty,root,realm,birth,home FROM people
         WHERE death IS NULL AND birth<=? AND (id%?=? OR (realm>0 AND id%?=?))
         AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=people.id)
+        AND NOT EXISTS (SELECT 1 FROM secluded_studies d WHERE d.person=people.id AND d.ended IS NULL)
         ORDER BY id''',(y-16,period,y%period,cultivator_period,y%cultivator_period)).fetchall()
     local_cohorts={}
     for pid,_,_,_,_,_,home in cohort:

@@ -1,5 +1,6 @@
 """Local chronicles preserve sourced public events in written form."""
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
 from mandate_sim.institutions import written_languages
 
 SCHEMA = """
@@ -25,14 +26,17 @@ CREATE INDEX chronicle_reader_history ON chronicle_readings(person,year DESC);
 
 
 def step(db,year):
-    for site,author,skill in db.execute("""WITH candidates AS (SELECT p.home,p.id,p.comprehension+coalesce(a.literacy,0) skill,
-        row_number() OVER(PARTITION BY p.home ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id) rank
+    rows=db.execute("""WITH candidates AS (SELECT p.home,p.id,p.comprehension+coalesce(a.literacy,0) skill
         FROM people p JOIN professions f ON f.person=p.id AND f.profession='scribe'
         LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE p.death IS NULL AND p.home IS NOT NULL AND p.birth<=?-18
           AND NOT EXISTS(SELECT 1 FROM away_residents v WHERE v.person=p.id)
           AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-        ) SELECT home,id,skill FROM candidates WHERE rank=1 ORDER BY home""",(year,)).fetchall():
+        ) SELECT home,id,skill FROM candidates ORDER BY home,skill DESC,id""",(year,)).fetchall()
+    by_site={}
+    for site,author,skill in rows:
+        by_site.setdefault(site,[]).append((author,skill))
+    for site,candidates in by_site.items():
         if db.execute('SELECT 1 FROM local_chronicles WHERE site=? AND year=?',(site,year)).fetchone():
             continue
         source=db.execute("""SELECT kind,identity,event_year FROM (
@@ -47,16 +51,25 @@ def step(db,year):
                 AND NOT EXISTS(SELECT 1 FROM local_chronicles c WHERE c.memorial=m.person)
             ) ORDER BY priority DESC,event_year,identity LIMIT 1""",
             (site,year-10,year,site,year-10,year,site,year-10,year)).fetchone()
-        if not source or not adjust(db,site,'paper',-1):
+        available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                'archive services',4)
+        if not source or not available or not adjust(db,site,'paper',-1):
             continue
+        author=available[0]
+        skill=next(row[1] for row in candidates if row[0]==author)
         kind,identity,event_year=source
         refs=[identity if kind==k else None for k in ('disaster','festival','memorial')]
-        db.execute("""INSERT INTO local_chronicles(site,author,year,event_year,disaster,festival,memorial,clarity)
-            VALUES(?,?,?,?,?,?,?,?)""",(site,author,year,event_year,*refs,min(100,max(1,skill//2))))
+        chronicle=db.execute("""INSERT INTO local_chronicles
+            (site,author,year,event_year,disaster,festival,memorial,clarity)
+            VALUES(?,?,?,?,?,?,?,?)""",(site,author,year,event_year,*refs,
+                                         min(100,max(1,skill//2)))).lastrowid
+        labor_capacity.record_service(db,year,author,'archive services','local chronicle',chronicle)
     read(db,year)
 
 
 def read(db,year):
+    from mandate_sim.institutions import archive_storage
+    archive_storage.ensure_chronicle_schema(db)
     sites=db.execute('SELECT DISTINCT site FROM local_chronicles WHERE year<=? ORDER BY site',(year,)).fetchall()
     for (site,) in sites:
         script=written_languages.language(db,site)
@@ -71,6 +84,8 @@ def read(db,year):
                 continue
             source=db.execute("""SELECT c.id,c.clarity FROM local_chronicles c WHERE c.site=? AND c.year<=?
                 AND NOT EXISTS(SELECT 1 FROM chronicle_readings r WHERE r.chronicle=c.id AND r.person=?)
+                AND NOT EXISTS(SELECT 1 FROM archive_chronicle_custody a
+                    WHERE a.chronicle=c.id AND a.retired IS NOT NULL)
                 ORDER BY c.event_year DESC,c.id DESC LIMIT 1""",(site,year,person)).fetchone()
             if source:
                 db.execute('INSERT INTO chronicle_readings VALUES(?,?,?,?)',

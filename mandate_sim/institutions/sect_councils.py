@@ -5,6 +5,7 @@ from collections import Counter
 from mandate_sim.world.civilization import record
 from mandate_sim.institutions.sect_finance import post as record_funds
 from mandate_sim.society.society import rng_for
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -77,6 +78,8 @@ def assign_posts(db, sect, year, leader, people):
             continue
         pid=winner[0]
         db.execute('INSERT INTO sect_offices VALUES(?,?,?,?,NULL)',(sect,post,pid,year))
+        labor_capacity.record_service(db,year,pid,'sect administration',
+                                      'sect office',sect*10+list(POSTS).index(post))
         available.pop(pid)
         if existing.get(post)!=pid:
             record(db,year,'sect_officer_appointed',pid,f'Appointed {post} of sect #{sect}')
@@ -110,6 +113,8 @@ def elect(db, seed, sect, year, leader, people):
         vote,detail=choose_candidate(db,seed,sect,year,elector,candidates,leader)
         ballots.append((sect,year,elector[0],vote,detail))
         tally[vote]+=1
+        labor_capacity.record_service(db,year,elector[0],'sect administration',
+                                      'sect ballot',sect*100000+elector[0])
     winner=max(tally,key=lambda pid: (tally[pid],pid==leader,-pid))
     db.execute('INSERT INTO sect_leadership_ballots VALUES(?,?,?,?,?,?)',
                (sect,year,leader,winner,'term review',len(ballots)))
@@ -128,6 +133,8 @@ def sponsorship(db, year, sect, town, doctrine):
                         (sect,post)).fetchone()
     if not official:
         return
+    if not labor_capacity.service_slots(db,year,[official[0]],'sect administration',6):
+        return
     recipient=db.execute('''SELECT r.person FROM sect_responsibilities r JOIN people p ON p.id=r.person
         WHERE r.organization=? AND p.home=? AND p.death IS NULL AND r.rank IN ('initiate','disciple')
           AND NOT EXISTS (SELECT 1 FROM sect_sponsorships s WHERE s.sect=r.organization
@@ -142,6 +149,8 @@ def sponsorship(db, year, sect, town, doctrine):
     db.execute('''INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person) DO UPDATE
         SET amount=personal_savings.amount+excluded.amount''',(pid,amount))
     db.execute('INSERT INTO sect_sponsorships VALUES(?,?,?,?,?,?)',(sect,pid,year,post,amount,official[0]))
+    labor_capacity.record_service(db,year,official[0],'sect administration',
+                                  'sect sponsorship',sect)
     record(db,year,'sect_scholarship',pid,f'Office of {post} in sect #{sect} sponsored study')
 
 

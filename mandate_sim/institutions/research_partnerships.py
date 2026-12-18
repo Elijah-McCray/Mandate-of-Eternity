@@ -180,13 +180,13 @@ def progress(db, year):
             continue
         if shortage or ill1 or ill2:
             _release(db,year,project,mentor,apprentice,'research paused')
-            db.execute('INSERT OR IGNORE INTO research_partnership_seasons
-                (project,year,mentor,apprentice,sample_quality,outcome) VALUES(?,?,?,?,0,?)',
+            db.execute('''INSERT OR IGNORE INTO research_partnership_seasons
+                (project,year,mentor,apprentice,sample_quality,outcome) VALUES(?,?,?,?,0,?)''',
                 (project,year,mentor,apprentice,'paused'))
             continue
         if not _hold(db,year,project,mentor,apprentice):
-            db.execute('INSERT OR IGNORE INTO research_partnership_seasons
-                (project,year,mentor,apprentice,sample_quality,outcome) VALUES(?,?,?,?,0,?)',
+            db.execute('''INSERT OR IGNORE INTO research_partnership_seasons
+                (project,year,mentor,apprentice,sample_quality,outcome) VALUES(?,?,?,?,0,?)''',
                 (project,year,mentor,apprentice,'commitment unavailable'))
             continue
         funded=db.execute('''SELECT outcome FROM research_season_costs WHERE project=? AND year=?''',
@@ -208,8 +208,8 @@ def progress(db, year):
             outcome=funded[0]
         if outcome!='funded':
             _release(db,year,project,mentor,apprentice,'research season lacked public funding')
-            db.execute('INSERT OR IGNORE INTO research_partnership_seasons
-                (project,year,mentor,apprentice,sample_quality,outcome) VALUES(?,?,?,?,0,?)',
+            db.execute('''INSERT OR IGNORE INTO research_partnership_seasons
+                (project,year,mentor,apprentice,sample_quality,outcome) VALUES(?,?,?,?,0,?)''',
                 (project,year,mentor,apprentice,'unfunded'))
             continue
         quality=max(10,min(100,32+mentor_comprehension//3+apprentice_comprehension//8+skill//5))

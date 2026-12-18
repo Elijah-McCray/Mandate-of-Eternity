@@ -1,5 +1,6 @@
 """Scholarly interpretations of documented excavation layers."""
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
 
 SCHEMA = """
 CREATE TABLE archaeological_studies(
@@ -25,19 +26,24 @@ def step(db,year):
     for ruin,depth,preservation,site in sources:
         if site in used:
             continue
-        scholar=db.execute("""SELECT p.id,p.comprehension,coalesce(a.literacy,0) FROM people p
+        scholars=db.execute("""SELECT p.id,p.comprehension,coalesce(a.literacy,0) FROM people p
             JOIN professions f ON f.person=p.id AND f.profession='scribe'
             LEFT JOIN academic_profiles a ON a.person=p.id WHERE p.home=? AND p.death IS NULL
               AND p.comprehension+coalesce(a.literacy,0)>=110
               AND NOT EXISTS(SELECT 1 FROM away_residents v WHERE v.person=p.id)
               AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-            ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id LIMIT 1""",(site,)).fetchone()
-        if not scholar or not adjust(db,site,'paper',-1):
+            ORDER BY p.comprehension+coalesce(a.literacy,0) DESC,p.id""",(site,)).fetchall()
+        available=labor_capacity.service_slots(db,year,[row[0] for row in scholars],
+                                                'archaeological interpretation',4)
+        if not available or not adjust(db,site,'paper',-1):
             continue
-        person,mind,literacy=scholar
+        person=available[0]
+        _,mind,literacy=next(row for row in scholars if row[0]==person)
         confidence=min(100,max(1,(preservation+mind+literacy)//3))
-        db.execute('INSERT INTO archaeological_studies(ruin,depth,scholar,year,confidence) VALUES(?,?,?,?,?)',
-                   (ruin,depth,person,year,confidence))
+        study=db.execute('''INSERT INTO archaeological_studies(ruin,depth,scholar,year,confidence)
+            VALUES(?,?,?,?,?)''',(ruin,depth,person,year,confidence)).lastrowid
+        labor_capacity.record_service(db,year,person,'archaeological interpretation',
+                                      'archaeological study',study)
         used.add(site)
 
 

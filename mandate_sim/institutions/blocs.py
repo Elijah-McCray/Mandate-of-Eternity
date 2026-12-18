@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -78,12 +79,17 @@ def spawn(db, year):
             roster=members(db,sid,policy,year,min(8,max(3,pop//120)))
             if len(roster)<3:
                 continue
-            founder=roster[0][0]
+            available=labor_capacity.service_slots(db,year,[row[0] for row in roster],
+                                                    'civic deliberation',12)
+            if not available:
+                continue
+            founder=available[0]
             name=PLATFORMS[policy].name
             bloc=db.execute('''INSERT INTO civic_blocs(settlement,name,platform,founded,founder,leader)
                 VALUES(?,?,?,?,?,?)''',(sid,name,policy,year,founder,founder)).lastrowid
             db.executemany('INSERT INTO bloc_members VALUES(?,?,?,NULL,?)',
                 ((bloc,pid,year,min(100,(loyalty+skill)//2+10)) for pid,loyalty,skill in roster))
+            labor_capacity.record_service(db,year,founder,'civic deliberation','bloc founding',bloc)
             record(db,year,'bloc_founded',founder,f'{name} #{bloc} began in settlement #{sid}')
             break
 
@@ -127,6 +133,9 @@ def local_needs(db, sid, year):
 
 
 def floor_vote(db, year, seed, sid, blocs):
+    available=set(labor_capacity.service_slots(db,year,[row[1] for row in blocs],
+                                               'civic deliberation',12))
+    blocs=[row for row in blocs if row[1] in available]
     needs,revenue,_=local_needs(db,sid,year)
     if revenue<8 or len(blocs)<2:
         return
@@ -149,6 +158,8 @@ def floor_vote(db, year, seed, sid, blocs):
         VALUES(?,?,?,?,?,?,?,?,?)''',(sid,identity,year,policy,spent,passed,favor,against,
                                        year+3 if passed else None)).lastrowid
     db.executemany('INSERT INTO motion_votes VALUES(?,?,?,?,?)',((motion,*data) for data in ballots))
+    for bloc,pid,_,_,_ in blocs:
+        labor_capacity.record_service(db,year,pid,'civic deliberation',f'motion vote:{bloc}',motion)
     if passed:
         db.execute('UPDATE councils SET policy=? WHERE settlement=?',(policy,sid))
         db.execute('UPDATE civic_blocs SET influence=min(100,influence+6) WHERE id=?',(identity,))

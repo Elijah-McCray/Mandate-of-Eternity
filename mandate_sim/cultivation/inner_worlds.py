@@ -31,7 +31,7 @@ def step(db,year,preset):
     worlds=db.execute("""SELECT w.person,w.capacity,w.reserve,w.ecology,w.stability FROM inner_worlds w
         JOIN people p ON p.id=w.person WHERE p.death IS NULL ORDER BY w.person""").fetchall()
     for person,capacity,opening,ecology,stability in worlds:
-        channel=db.execute("""SELECT channel,reserve FROM qi_channels WHERE person=? AND injury<20
+        channel=db.execute("""SELECT channel,reserve FROM qi_channels WHERE person=? AND injury<15
             AND reserve>12 ORDER BY reserve DESC,channel LIMIT 1""",(person,)).fetchone()
         transfer=min(max(0,capacity-opening),max(0,channel[1]-12),6) if channel else 0
         if transfer and not energy.withdraw(db,person,channel[0],transfer,12,healthy=True):
@@ -40,11 +40,13 @@ def step(db,year,preset):
         upkeep=min(available,1+ecology//30)
         available-=upkeep
         eligible=db.execute("""SELECT 1 FROM people p WHERE p.id=? AND p.realm<4
+            AND EXISTS(SELECT 1 FROM ordinary_practice pr WHERE pr.person=p.id
+                       AND pr.year=? AND pr.outcome='practiced')
             AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
             AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
             AND NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
             AND (?<>'dawn' OR EXISTS(SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=15))""",
-            (person,preset)).fetchone()
+            (person,year,preset)).fetchone()
         practice=min(available,2,stability//30) if eligible else 0
         available-=practice
         ecology=max(0,min(100,ecology+(1 if upkeep>=1+ecology//30 else -3)))

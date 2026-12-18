@@ -3,6 +3,9 @@
 import json
 
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
+from mandate_sim.runtime import tasks
+from mandate_sim.runtime.registry import page_rows
 from mandate_sim.world.civilization import record
 
 
@@ -16,6 +19,44 @@ CREATE TABLE archive_route_plans(
 );
 CREATE INDEX archive_route_progress ON archive_route_plans(next_hop,stalled,agreement);
 """
+
+
+OUTCOME_SCHEMA = """
+CREATE TABLE archive_exchange_outcomes(
+    agreement INTEGER PRIMARY KEY REFERENCES archive_copy_agreements(id),
+    event INTEGER NOT NULL UNIQUE REFERENCES events(id), year INTEGER NOT NULL,
+    copy INTEGER UNIQUE REFERENCES folios(id), copyist INTEGER REFERENCES people(id),
+    reason TEXT NOT NULL, CHECK((copy IS NULL)=(copyist IS NULL))
+);
+CREATE TABLE archive_exchange_steps(
+    agreement INTEGER NOT NULL REFERENCES archive_copy_agreements(id),
+    year INTEGER NOT NULL, origin INTEGER NOT NULL REFERENCES settlements(id),
+    target INTEGER NOT NULL REFERENCES settlements(id), result TEXT NOT NULL,
+    PRIMARY KEY(agreement,year)
+);
+CREATE INDEX archive_source_commitments ON archive_copy_agreements(folio) WHERE delivered IS NULL;
+"""
+
+
+def receive_copy(db, year, agreement, destination, target, origin, fee, folio, technique, hops):
+    keeper=db.execute('SELECT archivist FROM libraries WHERE id=? AND closed IS NULL',
+                      (destination,)).fetchone()
+    if (not keeper or tasks.obstacle(db,keeper[0],target)
+            or not labor_capacity.service_slots(db,year,keeper,'archive services',4)):
+        return 'destination lacked a copyist'
+    if not adjust(db,target,'paper',-1):
+        return 'destination lacked copying paper'
+    labor_capacity.record_service(db,year,keeper[0],'archive services','archive exchange',agreement)
+    copied=db.execute('''INSERT INTO folios(library,technique,parent_folio,copied,expires,condition)
+        VALUES(?,?,?,?,?,?)''',(destination,technique,folio,year,year+max(12,34-2*(hops-1)),
+                                 max(40,88-8*(hops-1)))).lastrowid
+    db.execute('UPDATE archive_copy_agreements SET delivered=? WHERE id=?',(year,agreement))
+    db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(fee,origin))
+    event=record(db,year,'archive_exchange',keeper[0],
+        f'Agreement #{agreement} delivered folio #{copied} from #{folio} after {hops} road legs')
+    db.execute("INSERT INTO archive_exchange_outcomes VALUES(?,?,?,?,?,'delivered')",
+               (agreement,event,year,copied,keeper[0]))
+    return None
 
 
 def network(db, year):
@@ -66,15 +107,23 @@ def advance(db, year):
         FROM archive_route_plans p JOIN archive_copy_agreements x ON x.id=p.agreement
         JOIN libraries a ON a.id=x.source JOIN libraries b ON b.id=x.destination
         JOIN folios f ON f.id=x.folio
-        WHERE x.delivered IS NULL AND p.created<? ORDER BY p.agreement''', (year,)).fetchall()
+        WHERE x.delivered IS NULL AND p.created<? AND NOT EXISTS(
+            SELECT 1 FROM archive_exchange_steps s WHERE s.agreement=p.agreement AND s.year=?)
+        ORDER BY p.agreement''', (year,year)).fetchall()
     for (agreement, encoded, next_hop, stalled, source, destination, folio, fee,
          origin, target, origin_closed, target_closed, technique, expiry, condition) in plans:
         path = json.loads(encoded)
-        if len(path) < 2 or next_hop >= len(path):
-            _fail(db, year, agreement, target, fee, 'invalid route record')
-            continue
+        if (not isinstance(path,list) or len(path)<2 or not 1<=next_hop<len(path)
+                or path[0]!=origin or path[-1]!=target or any(type(node) is not int for node in path)):
+            raise ValueError(f'Invalid archive route for agreement #{agreement}')
         edge = path[next_hop-1], path[next_hop]
+        if (origin_closed is not None or target_closed is not None or expiry < year or condition < 15
+                or db.execute('SELECT 1 FROM folio_loans WHERE folio=? AND closed IS NULL',(folio,)).fetchone()):
+            _fail(db, year, agreement, target, fee, 'source or destination copy unavailable')
+            continue
         if edge[1] not in links.get(edge[0], ()):
+            db.execute("INSERT INTO archive_exchange_steps VALUES(?,?,?,?,'route blocked')",
+                       (agreement,year,*edge))
             stalled += 1
             db.execute('UPDATE archive_route_plans SET stalled=? WHERE agreement=?',
                        (stalled, agreement))
@@ -83,34 +132,41 @@ def advance(db, year):
             continue
         next_hop += 1
         if next_hop < len(path):
+            db.execute("INSERT INTO archive_exchange_steps VALUES(?,?,?,?,'advanced')",
+                       (agreement,year,*edge))
             db.execute('UPDATE archive_route_plans SET next_hop=?,stalled=0 WHERE agreement=?',
                        (next_hop, agreement))
             continue
-        if origin_closed is not None or target_closed is not None or expiry < year or condition < 15:
-            _fail(db, year, agreement, target, fee, 'source or destination copy unavailable')
-            continue
-        if not adjust(db, target, 'paper', -1):
+        reason=receive_copy(db,year,agreement,destination,target,origin,fee,folio,technique,len(path)-1)
+        db.execute('INSERT INTO archive_exchange_steps VALUES(?,?,?,?,?)',
+                   (agreement,year,*edge,reason or 'delivered'))
+        if reason:
             stalled += 1
             db.execute('UPDATE archive_route_plans SET next_hop=?,stalled=? WHERE agreement=?',
                        (next_hop-1, stalled, agreement))
             if stalled >= 4:
-                _fail(db, year, agreement, target, fee, 'destination lacked copying paper')
-            continue
-        copied = db.execute('''INSERT INTO folios(library,technique,parent_folio,copied,expires,condition)
-            VALUES(?,?,?,?,?,?)''',
-            (destination, technique, folio, year, year+max(12,34-2*(len(path)-2)),
-             max(40,88-8*(len(path)-2)))).lastrowid
-        db.execute('UPDATE archive_copy_agreements SET delivered=? WHERE id=?', (year, agreement))
-        db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (fee, origin))
-        record(db, year, 'archive_exchange', None,
-               f'Public folio #{copied} reached library #{destination} after {len(path)-1} road legs')
+                _fail(db, year, agreement, target, fee, reason)
 
 
 def _fail(db, year, agreement, target, fee, reason):
     db.execute('UPDATE archive_copy_agreements SET delivered=? WHERE id=?', (year, agreement))
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (fee, target))
-    record(db, year, 'archive_exchange_failed', None,
+    event=record(db, year, 'archive_exchange_failed', None,
            f'Archive courier agreement #{agreement} failed: {reason}; destination fee refunded')
+    db.execute('INSERT INTO archive_exchange_outcomes VALUES(?,?,?,NULL,NULL,?)',
+               (agreement,event,year,reason))
+
+
+def history(db, agreement, page=1):
+    outcome=db.execute("""SELECT event,year,copy,copyist,reason FROM archive_exchange_outcomes
+        WHERE agreement=?""",(agreement,)).fetchone()
+    if outcome:
+        event,year,copy,copyist,reason=outcome
+        status=f'folio #{copy} by #{copyist}' if copy else f'refunded | {reason}'
+        print(f'Year {year} | event #{event} | {status}')
+    for year,origin,target,result in page_rows(db,"""SELECT year,origin,target,result
+            FROM archive_exchange_steps WHERE agreement=? ORDER BY year DESC""",(agreement,),page):
+        print(f'Year {year} | settlement #{origin} to #{target} | {result}')
 
 
 def inspect(db, settlement):
@@ -126,7 +182,14 @@ def inspect(db, settlement):
     for agreement,encoded,next_hop,stalled,fee,delivered,technique,origin,target in rows:
         path=json.loads(encoded)
         route_text=' -> '.join(f'#{town}' for town in path)
-        state=f'delivered {delivered}' if delivered is not None else f'in transit, next leg {next_hop}/{len(path)-1}'
+        state=f'in transit, next leg {next_hop}/{len(path)-1}'
+        if delivered is not None:
+            outcome=db.execute('SELECT copy,reason FROM archive_exchange_outcomes WHERE agreement=?',
+                               (agreement,)).fetchone()
+            state=f'closed {delivered}, outcome not recorded'
+            if outcome:
+                state=(f'delivered {delivered}, folio #{outcome[0]}' if outcome[0] else
+                       f'refunded {delivered}, {outcome[1]}')
         if stalled:
             state+=f', stalled {stalled} year(s)'
         print(f'  Agreement #{agreement}, technique #{technique} | {route_text} | {state} | escrow {fee}')

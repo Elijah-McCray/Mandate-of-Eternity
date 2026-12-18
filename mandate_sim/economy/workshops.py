@@ -228,9 +228,7 @@ def produce(db, year):
         if home not in reserve:
             reserve[home]=dict(db.execute('SELECT product,units FROM craft_stock WHERE settlement=?',(home,)))
         stock=reserve[home]
-        labor = db.execute('SELECT available_days FROM economic_labor_periods WHERE year=? AND person=?',
-                           (year,owner)).fetchone()
-        available = labor[0] if labor else 0
+        available = labor_capacity.working_days(db,year,owner)
         annual_capacity = labor_capacity.whole_capacity(db,year,'workshop',wid,'batches',
             (capacity+int(policy=='workshops'))*available)
         batches=min(annual_capacity,

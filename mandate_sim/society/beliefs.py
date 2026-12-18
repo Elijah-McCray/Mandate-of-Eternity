@@ -184,16 +184,24 @@ def delivered(db, year):
         ORDER BY t.received,t.notice,r.actor
     """, (year, year)).fetchall()
     for notice, event, lost, person, confidence, realm, arrived in rows:
-        confidence = max(1, confidence-(year-arrived)*3)
-        if observe(db, year, person, lost, 'death', event, 100, confidence, 'courier', notice=notice):
-            record(db, year, 'death_report_received', person,
-                   f'Notice #{notice} reports the death of #{lost}, confidence {confidence}')
-            if realm and confidence>=55 and not db.execute("""
-                SELECT 1 FROM heart_changes c JOIN heart_trials h ON h.id=c.episode
-                WHERE h.person=? AND c.event=?
-            """, (person, event)).fetchone():
-                trigger(db, year, person, 'grief', 10+confidence//8,
-                        f'distant loss reported in notice #{notice}', event, lost)
+        hear_report(db,year,notice,event,lost,person,confidence,realm,arrived)
+
+
+def hear_report(db,year,notice,event,lost,person,confidence,realm,arrived):
+    from mandate_sim.cultivation.inner_life import trigger
+
+    confidence = max(1, confidence-(year-arrived)*3)
+    if observe(db, year, person, lost, 'death', event, 100, confidence, 'courier', notice=notice):
+        record(db, year, 'death_report_received', person,
+               f'Notice #{notice} reports the death of #{lost}, confidence {confidence}')
+        if realm and confidence>=55 and not db.execute("""
+            SELECT 1 FROM heart_changes c JOIN heart_trials h ON h.id=c.episode
+            WHERE h.person=? AND c.event=?
+        """, (person, event)).fetchone():
+            trigger(db, year, person, 'grief', 10+confidence//8,
+                    f'distant loss reported in notice #{notice}', event, lost)
+        return True
+    return False
 
 
 def share(world, year):

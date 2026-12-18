@@ -111,13 +111,27 @@ def build(db, year):
 
 
 def service(db, year):
+    from mandate_sim.economy import labor_capacity
     for identity,home,kind,condition,shortage in db.execute('''SELECT d.id,d.settlement,d.kind,d.condition,s.shortage
         FROM civil_defenses d JOIN settlements s ON s.id=d.settlement WHERE d.retired IS NULL
           AND d.founded<? ORDER BY d.id''',(year,)).fetchall():
         state=max(0,condition-3-int(shortage>0))
-        if state<58 and (identity+year)%3==0 and procure(db,home,4,1,2):
+        candidates=[row[0] for row in db.execute('''SELECT p.id FROM people p
+            JOIN professions f ON f.person=p.id
+            WHERE p.home=? AND f.profession IN ('artisan','miner') AND p.death IS NULL
+            ORDER BY p.id''',(home,))]
+        slots=labor_capacity.service_slots(db,year,candidates,
+                                           'civil defense maintenance',10)
+        if state<58 and (identity+year)%3==0 and slots and procure(db,home,4,1,2):
+            worker=slots[0]
+            labor_capacity.record_service(db,year,worker,
+                                          'civil defense maintenance','defense',
+                                          identity,paid=True)
             state=min(100,state+17)
             db.execute("INSERT INTO civil_defense_spending VALUES(?,?,4,1,2,'maintenance')",(identity,year))
+            db.execute('''INSERT INTO events(year,kind,person,detail)
+                VALUES(?,?,?,?)''',(year,'civil_defense_maintenance',worker,
+                f'Worker #{worker} maintained defense #{identity}'))
         db.execute('UPDATE civil_defenses SET condition=?,retired=? WHERE id=?',
                    (state,None if state else year,identity))
         if not state:

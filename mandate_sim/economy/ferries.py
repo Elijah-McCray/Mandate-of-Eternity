@@ -48,6 +48,7 @@ def commission(db, year):
 
 
 def step(db, year):
+    from mandate_sim.economy import labor_capacity
     for first,second,sponsor,hull,capacity,closed,terrain,water in db.execute('''SELECT f.first,f.second,f.sponsor,
         f.hull,f.capacity,f.closed,r.crossing,coalesce(w.outflow,0)
         FROM ferries f JOIN roads r ON r.first=f.first AND r.second=f.second
@@ -56,7 +57,22 @@ def step(db, year):
              WHEN b.downstream=a.settlement THEN b.settlement END AND w.year=?
         ORDER BY f.first,f.second''',(year,)).fetchall():
         hull=max(0,hull-3)
-        if hull<60 and adjust(db,sponsor,'wood',-2):
+        candidates=[row[0] for row in db.execute('''SELECT p.id FROM people p
+            JOIN professions f ON f.person=p.id
+            WHERE p.home IN (?,?) AND f.profession IN ('artisan','merchant')
+              AND p.death IS NULL ORDER BY p.id''',(first,second))]
+        slots=labor_capacity.service_slots(db,year,candidates,
+                                           'water transport maintenance',10)
+        maintained=bool(slots)
+        if maintained:
+            worker=slots[0]
+            labor_capacity.record_service(db,year,worker,
+                                          'water transport maintenance','ferry',
+                                          first*1000000+second,paid=True)
+            db.execute('''INSERT INTO events(year,kind,person,detail)
+                VALUES(?,?,?,?)''',(year,'ferry_maintenance',worker,
+                f'Worker #{worker} maintained ferry #{first}-{second}'))
+        if hull<60 and maintained and adjust(db,sponsor,'wood',-2):
             hull=min(100,hull+16)
         if terrain=='bridge':
             served=0

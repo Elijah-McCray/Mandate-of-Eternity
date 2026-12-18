@@ -108,8 +108,10 @@ def read_towns(db, year):
 
     labor_capacity.capture(db, year)
     labor = {}
-    for home, profession, days in db.execute("""SELECT settlement,profession,sum(available_days)
-        FROM economic_labor_periods WHERE year=? GROUP BY settlement,profession""", (year,)):
+    for home, profession, days in db.execute("""SELECT l.settlement,l.profession,
+        sum(max(0,l.available_days-coalesce(a.days,0))) FROM economic_labor_periods l
+        LEFT JOIN ordinary_practice a ON a.year=l.year AND a.person=l.person
+        WHERE l.year=? GROUP BY l.settlement,l.profession""", (year,)):
         labor.setdefault(home,{})[profession] = labor_capacity.whole_capacity(
             db,year,'settlement',home,profession,days)
     return {
@@ -217,12 +219,15 @@ def wages_and_tax(db, year):
                 SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL) THEN
             (CASE f.profession WHEN 'merchant' THEN 9 WHEN 'artisan' THEN 8 ELSE 6 END)+2*f.qualified+
             2*EXISTS (SELECT 1 FROM guild_certifications g WHERE g.person=p.id AND g.profession=f.profession)
-            ELSE 0 END * coalesce(l.available_days,0)) / 365,count(*)
+            ELSE 0 END * max(0,coalesce(l.available_days,0)-coalesce(pr.days,0)-coalesce((
+                SELECT sum(c.days) FROM economic_labor_claims c
+                WHERE c.year=? AND c.person=p.id AND c.paid=1),0))) / 365,count(*)
         FROM household_members m JOIN people p ON p.id=m.person
         JOIN professions f ON f.person=p.id
         LEFT JOIN economic_labor_periods l ON l.person=p.id AND l.year=?
+        LEFT JOIN ordinary_practice pr ON pr.person=l.person AND pr.year=l.year
         WHERE m.departed IS NULL AND p.death IS NULL
-        GROUP BY m.household''',(year,year))
+        GROUP BY m.household''',(year,year,year))
     db.execute("""INSERT INTO household_wage_periods
         SELECT ?,household,wages,dependents,wages/8 FROM household_accounts""", (year,))
     household_credit.advance(db,year)
@@ -266,6 +271,13 @@ def inspect(db, sid):
                 FROM economic_labor_periods WHERE settlement=? GROUP BY year
                 ORDER BY year DESC LIMIT 10""", (sid,)):
             print(f'Year {period} | reserved labor days {reserved:,} | available labor days {available:,}')
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='economic_labor_claims'").fetchone():
+        for period,claimed,paid in db.execute('''SELECT c.year,sum(c.days),
+                sum(CASE WHEN c.paid THEN c.days ELSE 0 END)
+            FROM economic_labor_claims c JOIN economic_labor_periods p
+              ON p.year=c.year AND p.person=c.person
+            WHERE p.settlement=? GROUP BY c.year ORDER BY c.year DESC LIMIT 10''',(sid,)):
+            print(f'Year {period} | annual service labor {claimed:,} days | separately paid {paid:,} days')
     for record in db.execute('''SELECT year,farmers,miners,artisans,merchants,healers,scribes,
             ore_mined,tools_made,taxes FROM economy_years
             WHERE settlement=? ORDER BY year DESC LIMIT 10''',(sid,)):

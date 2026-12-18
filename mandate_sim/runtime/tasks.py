@@ -64,6 +64,7 @@ class Order:
     actor: int
     site: int
     activity: str
+    slot: str
     version: int
     started: int
     due: int
@@ -84,7 +85,7 @@ class Unavailable(Exception):
 
 def lookup(db, work):
     row = db.execute("""
-        SELECT id,actor,site,activity,version,started,due,wake,context
+        SELECT id,actor,site,activity,slot,version,started,due,wake,context
         FROM work_orders WHERE id=? AND status='active'
     """, (work,)).fetchone()
     if row:
@@ -132,18 +133,19 @@ def reserve(db, work, person, amount):
     raise Unavailable('Insufficient healthy qi reserves')
 
 
-def settle(db, work, tick, percent):
+def settle(db, work, tick, percent, *, person=None):
     if not 0 <= percent <= 100:
         raise ValueError('Invalid settlement percentage')
     rows = db.execute("""
         SELECT e.person,e.channel,e.quantity,q.reserve,q.depth,p.realm,p.death
         FROM channel_escrow e JOIN qi_channels q USING(person,channel)
         JOIN people p ON p.id=e.person
-        WHERE e.work=? AND e.released IS NULL ORDER BY e.person,e.channel
-    """, (work,)).fetchall()
+        WHERE e.work=? AND e.released IS NULL AND (? IS NULL OR e.person=?)
+        ORDER BY e.person,e.channel
+    """, (work,person,person)).fetchall()
     for person, channel, total, stock, depth, realm, death in rows:
         spent = (total * percent + 99) // 100
-        room = max(0, min(100, 10 + depth * 11 + realm * 5) - stock)
+        room = max(0, energy.limit(db,person,channel,depth,realm) - stock)
         refund = min(total - spent, room) if death is None else 0
         if refund:
             if not energy.deposit(db,person,channel,refund):
@@ -171,6 +173,12 @@ def start(db, *, actor, site, activity, slot, now, duration, context,
         raise ValueError('Work interval outside the simulation clock')
     if obstacle(db, actor, site):
         return None
+    if slot=='inner practice' and activity not in ('unseal path','mend','reconstruct',
+            'rebind support','reflection','renew anchor','purify','attune'):
+        from mandate_sim.cultivation import capability
+
+        if capability.sealed(db,actor):
+            return None
     if db.execute("""
         SELECT 1 FROM work_orders WHERE actor=? AND slot=? AND status='active'
     """, (actor, slot)).fetchone():
@@ -208,15 +216,24 @@ def start(db, *, actor, site, activity, slot, now, duration, context,
 
 
 def reschedule(db, order, now, due, reason):
+    if not db.in_transaction or now<scheduler.frontier(db):
+        raise ValueError('Changing work requires an open transaction at the current clock')
+    scheduler.checked_tick(due)
     if not order.started <= now < order.due or due <= now:
         raise ValueError('Cannot revise elapsed work')
+    participants=db.execute("""SELECT person,slot FROM practice_reservations
+        WHERE owner_type='work' AND owner_id=? AND released IS NULL ORDER BY id""",(order.id,)).fetchall()
+    if (order.actor,order.slot) not in participants:
+        return False
     changed = db.execute("""
         UPDATE work_orders SET version=version+1,due=?
         WHERE id=? AND version=? AND status='active'
     """, (due, order.id, order.version)).rowcount
     if not changed:
         return False
-    reservations.revise(db,order.actor,order.slot,'work',order.id,now,due,reason)
+    for person,slot in participants:
+        if not reservations.revise(db,person,slot,'work',order.id,now,due,reason):
+            raise RuntimeError('Participant reservation changed during revision')
     scheduler.cancel(db, order.wake)
     wake = enqueue(db, order.id, order.version+1, now, due)
     db.execute('UPDATE work_orders SET wake=? WHERE id=?', (wake, order.id))
@@ -226,6 +243,8 @@ def reschedule(db, order, now, due, reason):
 
 
 def finish(db, order, tick, outcome, *, dispatched=False):
+    if not db.in_transaction or tick<order.started:
+        raise ValueError('Invalid work settlement boundary')
     if outcome.status not in ('completed', 'interrupted', 'failed'):
         raise ValueError('Invalid work outcome')
     changed = db.execute("""
@@ -240,6 +259,9 @@ def finish(db, order, tick, outcome, *, dispatched=False):
     settle(db, order.id, tick, outcome.spend_percent)
     from mandate_sim.runtime import work_settlement
     work_settlement.close(db,order,tick,outcome.status)
+    db.execute("""UPDATE practice_reservations SET released=?,release_reason=?
+        WHERE owner_type='work' AND owner_id=? AND released IS NULL""",
+        (tick,outcome.reason,order.id))
     db.execute('INSERT INTO work_transitions VALUES(?,?,?,?,?)',
                (order.id, order.version+1, tick, outcome.status, outcome.reason))
     record(db, tick // scheduler.DAYS_PER_YEAR, 'work_'+outcome.status, order.actor,
@@ -261,6 +283,7 @@ def handler(actions):
             return
         if event.due_tick != order.due:
             raise ValueError('Mismatched work deadline')
+        work_contracts.validate(order.activity,order.slot,order.context)
         reason = obstacle(db, order.actor, order.site)
         if reason:
             interrupt(db, order, order.due, reason, dispatched=True)

@@ -18,6 +18,8 @@ CREATE INDEX calligraphic_source_history ON calligraphic_editions(source,year DE
 
 
 def step(db,year):
+    from mandate_sim.economy import labor_capacity
+
     archives=db.execute("""SELECT id,settlement,archivist FROM libraries WHERE closed IS NULL ORDER BY id""").fetchall()
     for library,site,scribe in archives:
         staff=db.execute("""SELECT p.comprehension,coalesce(a.literacy,0) FROM people p
@@ -27,7 +29,10 @@ def step(db,year):
             (scribe,site)).fetchone()
         if not staff or staff[1]<45:
             continue
-        candidates=db.execute("""SELECT f.id,f.technique,f.condition FROM folios f WHERE f.library=?
+        slots=labor_capacity.service_slots(db,year,(scribe,),'archive services',4)
+        if not slots:
+            continue
+        candidates=db.execute("""SELECT f.id,f.technique,f.condition FROM shelved_folios f WHERE f.library=?
             AND f.expires>=? AND f.condition BETWEEN 15 AND 65
             AND NOT EXISTS(SELECT 1 FROM folios child WHERE child.parent_folio=f.id AND child.expires>=?
                 AND child.condition>f.condition)
@@ -44,6 +49,8 @@ def step(db,year):
                 VALUES(?,?,?,?,?,?)""",(library,technique,source,year,year+28,quality)).lastrowid
             db.execute('INSERT INTO calligraphic_editions VALUES(?,?,?,?,?,?,?)',
                        (edition,source,scribe,year,literacy,condition,quality))
+            labor_capacity.record_service(db,year,scribe,'archive services',
+                                          'calligraphic edition',edition)
             break
 
 

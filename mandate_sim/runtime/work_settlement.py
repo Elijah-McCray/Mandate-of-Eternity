@@ -5,7 +5,19 @@ def close(db, order, tick, status):
     from mandate_sim.runtime import scheduler
 
     year=tick//scheduler.DAYS_PER_YEAR
-    if order.activity=='record household will':
+    from mandate_sim.cultivation import foundations, structure_work
+
+    if order.activity in foundations.PRACTICES or order.activity=='adopt architecture':
+        structure_work.close(db,order,tick,status)
+    if order.activity=='provide spiritual care':
+        from mandate_sim.population import spiritual_care
+
+        spiritual_care.close(db,order,tick,status)
+    elif order.activity=='attempt breakthrough':
+        from mandate_sim.cultivation import advancement
+
+        advancement.close(db,order,tick,status)
+    elif order.activity=='record household will':
         from mandate_sim.population import household_wills
 
         household_wills.close(db,order.id,tick,status)
@@ -29,6 +41,10 @@ def close(db, order, tick, status):
         from mandate_sim.cultivation import alchemy_work
 
         alchemy_work.close(db,order,tick,status)
+    elif order.activity=='copy archive folio':
+        from mandate_sim.institutions import archive_work
+
+        archive_work.close(db,order,tick,status)
     elif order.activity=='restore habitat':
         from mandate_sim.world import restoration
 
@@ -37,10 +53,12 @@ def close(db, order, tick, status):
         from mandate_sim.economy import production
 
         production.close(db,order.id,tick,status)
-    elif order.activity=='give lecture':
+    elif order.activity in ('give lecture','guided practice'):
+        from mandate_sim.cultivation import group_practice
         from mandate_sim.institutions import lectures
-
-        lectures.refund(db,order.id,year,status)
+        group_practice.close(db,order,tick,status)
+        if order.activity=='give lecture':
+            lectures.refund(db,order.id,year,status)
     elif order.activity in ('research foundation','adopt architecture','teach architecture'):
         from mandate_sim.cultivation import architecture_research
 
@@ -66,6 +84,10 @@ def close(db, order, tick, status):
         from mandate_sim.cultivation import local_lessons
 
         local_lessons.close(db,order,tick,status)
+    elif order.activity=='write manuscript':
+        from mandate_sim.cultivation import manuscript_writing
+
+        manuscript_writing.close(db,order,tick,status)
     elif order.activity=='study manuscript':
         from mandate_sim.cultivation import manuscript_studies
 

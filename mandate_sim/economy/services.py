@@ -1,6 +1,7 @@
 """Allocate local service lots to actual unmet needs in expiry order."""
 
 from mandate_sim.economy import construct_components
+from mandate_sim.economy import labor_capacity
 
 from mandate_sim.economy.production import consume
 from mandate_sim.runtime.registry import page_rows
@@ -197,22 +198,26 @@ SIMPLE = {
 
 
 def survey(db, site, year, lot, quality, seed):
-    row = first(db, """
+    candidates = db.execute("""
         SELECT p.id,p.comprehension,f.condition,f.pollution FROM people p
         JOIN professions r ON r.person=p.id JOIN field_sources f ON f.site=p.home
-        WHERE p.home=:site AND p.death IS NULL AND r.profession='scribe' AND p.birth<=:year-18
-        AND NOT EXISTS(SELECT 1 FROM field_readings WHERE site=:site AND year=:year)
+        WHERE p.home=? AND p.death IS NULL AND r.profession='scribe' AND p.birth<=?-18
+        AND NOT EXISTS(SELECT 1 FROM field_readings WHERE site=? AND year=?)
         AND NOT EXISTS(SELECT 1 FROM away_residents WHERE person=p.id)
-        ORDER BY r.qualified DESC,p.comprehension DESC,p.id LIMIT 1
-    """, site, year)
-    if not row:
+        ORDER BY r.qualified DESC,p.comprehension DESC,p.id
+    """, (site,year,site,year)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                            'scholarly field service',6)
+    if not available:
         return
-    person, mind, health, taint = row
+    person=available[0]
+    _,mind,health,taint=next(row for row in candidates if row[0]==person)
     uncertainty = max(2, 32-(mind+quality)//7)
     rng = rng_for(seed, 'field instrument', person, lot, year)
     estimates = [min(100, max(0, value+rng.randint(-uncertainty, uncertainty))) for value in (health, taint)]
     db.execute('INSERT INTO field_readings VALUES(?,?,?,?,?,?,?)',
                (site, person, year, lot, *estimates, uncertainty))
+    labor_capacity.record_service(db,year,person,'scholarly field service','field reading',lot)
     return person, f'field estimate {estimates[0]}, taint {estimates[1]}, uncertainty {uncertainty}'
 
 
@@ -261,19 +266,24 @@ def harvest(db, year):
 
 
 def install_construct(db, site, year, lot, quality):
-    row = first(db, """
+    candidates = db.execute("""
         SELECT p.id FROM people p JOIN professions r ON r.person=p.id
-        WHERE p.home=:site AND p.death IS NULL AND r.profession='artisan' AND p.birth<=:year-18
-            AND NOT EXISTS(SELECT 1 FROM civic_constructs WHERE site=:site AND retired IS NULL)
-            AND EXISTS(SELECT 1 FROM civic_facilities WHERE settlement=:site AND closed IS NULL)
+        WHERE p.home=? AND p.death IS NULL AND r.profession='artisan' AND p.birth<=?-18
+            AND NOT EXISTS(SELECT 1 FROM civic_constructs WHERE site=? AND retired IS NULL)
+            AND EXISTS(SELECT 1 FROM civic_facilities WHERE settlement=? AND closed IS NULL)
             AND NOT EXISTS(SELECT 1 FROM away_residents WHERE person=p.id)
-        ORDER BY r.qualified DESC,p.comprehension DESC,p.id LIMIT 1
-    """, site, year)
-    if row:
+        ORDER BY r.qualified DESC,p.comprehension DESC,p.id
+    """, (site,year,site,site)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                            'construct installation',4)
+    if available:
+        steward=available[0]
         machine = db.execute("""
             INSERT INTO civic_constructs(site,lot,steward,installed,reliability) VALUES(?,?,?,?,?)
-        """, (site, lot, row[0], year, quality)).lastrowid
-        return machine, f'facility tender assigned to #{row[0]}'
+        """, (site, lot, steward, year, quality)).lastrowid
+        labor_capacity.record_service(db,year,steward,'construct installation',
+                                      'civic construct',machine)
+        return machine, f'facility tender assigned to #{steward}'
 
 
 def operate(world, year):

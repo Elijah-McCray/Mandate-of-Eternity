@@ -23,9 +23,14 @@ CREATE TABLE annotation_readings(
 
 
 def step(db,year):
+    from mandate_sim.economy import labor_capacity
+
     for library,site,scribe in db.execute('''SELECT id,settlement,archivist FROM libraries
             WHERE closed IS NULL ORDER BY id''').fetchall():
-        candidates=db.execute("""SELECT f.id,k.mastery FROM folios f JOIN knowledge k
+        slots=labor_capacity.service_slots(db,year,(scribe,),'archive services',4)
+        if not slots:
+            continue
+        candidates=db.execute("""SELECT f.id,k.mastery FROM shelved_folios f JOIN knowledge k
             ON k.technique=f.technique AND k.person=? JOIN people p ON p.id=k.person
             WHERE f.library=? AND f.expires>=? AND f.condition>=20 AND k.mastery>=40
               AND p.death IS NULL AND p.home=?
@@ -38,8 +43,10 @@ def step(db,year):
                 continue
             if not adjust(db,site,'paper',-1):
                 break
-            db.execute('''INSERT INTO scripture_annotations(folio,author,year,mastery,clarity)
-                VALUES(?,?,?,?,?)''',(folio,scribe,year,mastery,min(8,1+mastery//15)))
+            annotation=db.execute('''INSERT INTO scripture_annotations(folio,author,year,mastery,clarity)
+                VALUES(?,?,?,?,?)''',(folio,scribe,year,mastery,min(8,1+mastery//15))).lastrowid
+            labor_capacity.record_service(db,year,scribe,'archive services',
+                                          'scripture annotation',annotation)
             break
 
 

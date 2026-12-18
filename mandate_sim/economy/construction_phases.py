@@ -63,8 +63,14 @@ def advance(db, year):
             gain=0
             reason='no funded crew'
         else:
-            duration=max(1,due-started)
-            gain=max(1,min(55,(100+duration-1)//duration))
+            # Partial crews deliver a fraction of the scope. Extending the due
+            # date cannot make an unchanged amount of paid work worth less.
+            allocated,paid=db.execute('''SELECT allocated,paid FROM project_labor_budgets
+                WHERE project=?''',(project,)).fetchone()
+            remaining_budget=max(wages,allocated-paid+wages)
+            gain=(100-progress)*wages//remaining_budget
+            if progress<100:
+                gain=max(1,gain)
             reason='crew work'
         after=min(100,progress+gain)
         for material,initial,available in db.execute('''SELECT material,initial,available FROM construction_materials

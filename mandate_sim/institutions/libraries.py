@@ -2,7 +2,6 @@
 
 from mandate_sim.world.civilization import record
 from mandate_sim.cultivation.cultivation import compatible, learn
-from mandate_sim.economy.workshops import adjust
 from mandate_sim.institutions import archive_couriers
 from mandate_sim.institutions import written_languages
 from mandate_sim.institutions import calligraphy
@@ -80,19 +79,25 @@ def open_archives(db, year):
 
 
 def keepers(db, year):
+    from mandate_sim.institutions import archive_work
+
     for library,school,old,status,head in db.execute('''SELECT a.id,a.school,a.archivist,k.closed,k.head
         FROM libraries a JOIN schools k ON k.id=a.school
         WHERE a.closed IS NULL AND (k.closed IS NOT NULL OR a.archivist<>k.head) ORDER BY a.id''').fetchall():
         if status is not None:
+            archive_work.interrupt_library(db,library,year,'public archive closed with its school')
             db.execute('UPDATE libraries SET closed=? WHERE id=?',(year,library))
             record(db,year,'library_closed',old,f'Public archive #{library} closed')
         else:
+            archive_work.interrupt_library(db,library,year,'archive stewardship changed')
             db.execute('UPDATE libraries SET archivist=? WHERE id=?',(head,library))
             record(db,year,'archivist_changed',head,f'Became archivist of library #{library}')
 
 
 def copy_local(db, year):
-    chosen=db.execute('''SELECT a.id,a.settlement,a.archivist,m.id,m.technique,m.author
+    from mandate_sim.institutions import archive_work
+
+    chosen=db.execute('''SELECT a.id,a.settlement,a.archivist,o.id,m.id,m.technique,m.author
         FROM libraries a JOIN organizations o ON o.home=a.settlement
         JOIN manuscripts m ON m.organization=o.id JOIN sect_charters c ON c.organization=o.id
         JOIN people p ON p.id=m.author JOIN techniques t ON t.id=m.technique
@@ -103,25 +108,23 @@ def copy_local(db, year):
               AND f.expires>=? AND f.condition>0)
         ORDER BY a.id,m.written DESC,m.id''',(year,year,year,year+8)).fetchall()
     copied=set()
-    for library,home,archivist,manuscript,technique,author in chosen:
-        if library in copied or not adjust(db,home,'paper',-2):
+    for library,home,archivist,organization,manuscript,technique,author in chosen:
+        if library in copied:
             continue
-        copied.add(library)
-        folio=db.execute('''INSERT INTO folios(library,technique,source_manuscript,copied,expires,condition)
-            VALUES(?,?,?,?,?,100)''',(library,technique,manuscript,year,year+34)).lastrowid
-        record(db,year,'public_folio_copied',archivist,
-               f'Archive #{library} copied technique #{technique} as folio #{folio} with approval from author #{author}')
+        if archive_work.commission(db,year,library,home,archivist,organization,
+                                   manuscript,technique,author):
+            copied.add(library)
 
 
 def circulation(db, year):
-    libraries=db.execute('''SELECT a.id,a.settlement,a.archivist FROM libraries a JOIN settlements s ON s.id=a.settlement
+    libraries=db.execute('''SELECT a.id,a.settlement
+        FROM libraries a JOIN settlements s ON s.id=a.settlement
         WHERE a.closed IS NULL AND s.shortage=0 AND (a.id+?)%2=0 ORDER BY a.id''',(year,)).fetchall()
-    for identity,home,archivist in libraries:
+    for identity,home in libraries:
         stock=db.execute('''SELECT f.id,f.technique,t.affinity,t.difficulty,f.condition,
-                f.source_manuscript,f.parent_folio FROM folios f
+                f.source_manuscript,f.parent_folio FROM shelved_folios f
             JOIN techniques t ON t.id=f.technique
             WHERE f.library=? AND f.expires>=? AND f.condition>=15 AND t.lost_year IS NULL
-              AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.folio=f.id AND l.closed IS NULL)
             ORDER BY f.copied DESC,f.id LIMIT 10''',(identity,year)).fetchall()
         if not stock:
             continue
@@ -192,8 +195,9 @@ def arrange(db, year):
             if path is None:
                 continue
             fee=4*(len(path)-1)
-            available=db.execute('''SELECT f.id FROM folios f WHERE f.library=? AND f.expires>=?
+            available=db.execute('''SELECT f.id FROM shelved_folios f WHERE f.library=? AND f.expires>=?
                 AND f.condition>=32
+                AND NOT EXISTS (SELECT 1 FROM archive_bookings b WHERE b.folio=f.id AND b.closed IS NULL)
                 AND NOT EXISTS (SELECT 1 FROM folios copy WHERE copy.library=? AND copy.technique=f.technique
                     AND copy.expires>=? AND copy.condition>=10)
                 AND NOT EXISTS (SELECT 1 FROM archive_copy_agreements p WHERE p.destination=? AND p.folio=f.id
@@ -221,22 +225,22 @@ def receive(db, year):
         ORDER BY x.id''',(year,)).fetchall():
         connected=db.execute('''SELECT 1 FROM roads WHERE first=? AND second=? AND blocked_until<?''',
                              (*sorted((from_home,home)),year)).fetchone()
-        success=status_a is None and status_b is None and expires>=year and connected and adjust(db,home,'paper',-1)
-        db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-                   (fee,from_home if success else home))
-        db.execute('UPDATE archive_copy_agreements SET delivered=? WHERE id=?',(year,pact))
-        if not success:
-            continue
-        copy=db.execute('''INSERT INTO folios(library,technique,parent_folio,copied,expires,condition)
-            VALUES(?,?,?,?,?,85)''',(target,technique,folio,year,year+28)).lastrowid
-        record(db,year,'archive_exchange',archivist,f'Archive #{target} received folio #{copy} of technique #{technique}')
+        accessible=db.execute('''SELECT 1 FROM folios f WHERE f.id=? AND f.condition>=15
+            AND NOT EXISTS(SELECT 1 FROM folio_loans b WHERE b.folio=f.id AND b.closed IS NULL)''',
+            (folio,)).fetchone()
+        reason='archive, source or road unavailable'
+        if status_a is None and status_b is None and expires>=year and connected and accessible:
+            reason=archive_couriers.receive_copy(db,year,pact,target,home,from_home,fee,folio,technique,1)
+        if reason:
+            archive_couriers._fail(db,year,pact,home,fee,reason)
 
 
 def step(db, year):
-    from mandate_sim.institutions import archive_loans, archive_bookings
+    from mandate_sim.institutions import archive_loans, archive_bookings, archive_work, archive_storage
 
     archive_loans.return_due(db,year)
     archive_bookings.sweep(db,year)
+    archive_work.reconcile_sources(db,year)
     keepers(db,year)
     open_archives(db,year)
     receive(db,year)
@@ -247,6 +251,7 @@ def step(db, year):
     archive_loans.lend(db,year)
     circulation(db,year)
     arrange(db,year)
+    archive_storage.settle(db,year)
 
 
 def inspect(db, sid):

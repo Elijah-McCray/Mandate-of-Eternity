@@ -96,7 +96,7 @@ def leave(db, year):
 
 
 def instruct(world, year):
-    from mandate_sim.economy import facility_operations
+    from mandate_sim.economy import facility_operations, labor_capacity
     db=world.db
     seed=int(world.meta('seed'))
     schools=db.execute('''SELECT s.id,s.settlement,s.head,s.curriculum,p.comprehension,t.shortage,
@@ -109,6 +109,11 @@ def instruct(world, year):
         rows=db.execute('''SELECT e.person,e.finish,e.learning,p.comprehension FROM school_enrollment e
             JOIN people p ON p.id=e.person WHERE e.school=? AND e.departed IS NULL ORDER BY e.person''',
             (school,)).fetchall()
+        teacher_slots=labor_capacity.service_slots(db,year,(head,),'school instruction',2)
+        if not teacher_slots:
+            for pupil,_,_,_ in rows:
+                school_access.attend(db,school,pupil,year,seed,capacity_reason='head teacher unavailable')
+            continue
         if slots is not None and len(rows)>slots:
             # Rotate the first place through the roster across school years.
             start=(year+school)%len(rows)
@@ -120,6 +125,7 @@ def instruct(world, year):
         rows=[row for row in rows if school_access.attend(db,school,row[0],year,seed)]
         if not rows:
             continue
+        labor_capacity.record_service(db,year,head,'school instruction','school year',school)
         paper=adjust(db,sid,'paper',-1) if not shortage else False
         meals=school_meals.serve(db,school,sid,year,shortage)
         references=db.execute('''SELECT count(*) FROM ordinary_objects WHERE school=?

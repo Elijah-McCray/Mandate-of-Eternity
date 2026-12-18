@@ -2,6 +2,7 @@
 
 from mandate_sim.world.civilization import record
 from mandate_sim.world import provenance
+from mandate_sim.economy import labor_capacity
 from mandate_sim.institutions import civic_rooms
 
 SCHEMA = """
@@ -74,13 +75,19 @@ def file_petitions(db, year):
                     supporters.append((pid,support))
             if len(supporters)<3:
                 continue
-            sponsor=max(supporters,key=lambda item:(item[1],-item[0]))[0]
+            supporters.sort(key=lambda item:(-item[1],item[0]))
+            available=labor_capacity.service_slots(db,year,[item[0] for item in supporters],
+                                                    'civic deliberation',12)
+            if not available:
+                continue
+            sponsor=available[0]
             pid=db.execute('''INSERT INTO resident_petitions(settlement,sponsor,policy,filed,review_year,evidence)
                 VALUES(?,?,?,?,?,?)''',(sid,sponsor,policy,year,year+1,pressure)).lastrowid
             db.executemany('INSERT INTO petition_signatures VALUES(?,?,?)',
                            ((pid,person,support) for person,support in supporters))
             event=record(db,year,'petition_filed',sponsor,f'Petition #{pid} requested {policy} in settlement #{sid}')
             db.execute('UPDATE resident_petitions SET filed_event=? WHERE id=?',(event,pid))
+            labor_capacity.record_service(db,year,sponsor,'civic deliberation','petition filing',pid)
 
 
 def review(db, year):
@@ -91,7 +98,9 @@ def review(db, year):
         LEFT JOIN people l ON l.id=c.leader WHERE p.decided IS NULL AND p.review_year<=?
         ORDER BY p.review_year,p.id''',(year,)).fetchall()
     for identity,sid,sponsor,policy,evidence,filed,leader,death,home,signatures in rows:
-        if leader is None or death is not None or home!=sid:
+        available=(labor_capacity.service_slots(db,year,[leader],'civic deliberation',12)
+                   if leader is not None and death is None and home==sid else [])
+        if leader is None or death is not None or home!=sid or not available:
             if year-filed<4:
                 db.execute('UPDATE resident_petitions SET review_year=? WHERE id=?',(year+1,identity))
                 continue
@@ -113,6 +122,8 @@ def review(db, year):
         until=year+3 if response=='accepted' else None
         db.execute('''UPDATE resident_petitions SET decided=?,response=?,effective_until=?,reviewer=?
             WHERE id=?''',(year,response,until,leader,identity))
+        if leader is not None and response in ('accepted','declined'):
+            labor_capacity.record_service(db,year,leader,'civic deliberation','petition review',identity)
         if response=='accepted':
             old=db.execute('SELECT policy FROM councils WHERE settlement=?',(sid,)).fetchone()[0]
             binding=db.execute('''SELECT 1 FROM civic_motions WHERE settlement=? AND passed=1

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from mandate_sim.world.civilization import record
 from mandate_sim.institutions import case_law
 from mandate_sim.institutions import civic_rooms
+from mandate_sim.economy import labor_capacity
 
 
 SCHEMA = """
@@ -77,13 +78,19 @@ def submit(db, year):
 
 
 def mediator_for(db, sid, claimant, respondent, year):
-    return db.execute('''SELECT p.id,p.comprehension,n.reputation FROM councils c JOIN people p ON p.home=c.settlement
+    candidates=db.execute('''SELECT p.id,p.comprehension,n.reputation FROM councils c JOIN people p ON p.home=c.settlement
         LEFT JOIN npc_state n ON n.person=p.id
         WHERE c.settlement=? AND p.death IS NULL AND ?-p.birth>=25 AND p.id NOT IN (?,?)
             AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
             AND NOT EXISTS (SELECT 1 FROM expedition_members x WHERE x.person=p.id AND x.released IS NULL)
-        ORDER BY p.id=c.leader DESC,p.loyalty+p.comprehension DESC,p.id LIMIT 1''',
-        (sid,year,claimant,respondent)).fetchone()
+        ORDER BY p.id=c.leader DESC,p.loyalty+p.comprehension DESC,p.id''',
+        (sid,year,claimant,respondent)).fetchall()
+    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                            'civic deliberation',12)
+    if not available:
+        return None
+    mediator=available[0]
+    return next(row for row in candidates if row[0]==mediator)
 
 
 def reputation(db, pid, amount, year):
@@ -138,6 +145,7 @@ def deliberate(db, year):
             reputation(db,respondent,-4,year)
         else:
             resolve(db,year,cid,claimant,respondent,mediator_id,'dismissed',assessment,0)
+        labor_capacity.record_service(db,year,mediator_id,'civic deliberation','civil case',cid)
         civic_rooms.finish(db,room)
 
 

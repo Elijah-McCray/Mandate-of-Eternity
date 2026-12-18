@@ -1271,17 +1271,17 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R040-L0536-5** · NOT STARTED · A body's ordinary age, spiritual age, biological condition, soul age and chronological age are distinct.
 - [ ] **R040-L0536-6** · NOT STARTED · A gift can change one without changing birth date.
 - [ ] **R040-L0536-7** · NOT STARTED · NPC death/ascension releases reservations and resolves all bound entities and inventory.
-- [ ] **R040-L0536-8** · NOT STARTED · Cultivation is an activity with real time and material cost and not an unconditional background bonus.
+- [ ] **R040-L0536-8** · PARTIALLY IMPLEMENTED · Cultivation is an activity with real time and material cost and not an unconditional background bonus. · daily_practice.allocate and settle, ordinary_practice and practice-history
 - [ ] **R040-L0536-9** · NOT STARTED · A person may practice ordinary skills while incapable of absorbing Qi.
-- [ ] **R040-L0538-1** · NOT STARTED · A CultivationTask is a persisted state machine: propose → inspect known method and resource availability → reserve …
-- [ ] **R040-L0538-2** · NOT STARTED · Reevaluate on depletion, injury, teacher loss, phase change, seclusion expiry, life event or site closure.
-- [ ] **R040-L0538-3** · NOT STARTED · Reserve energy rate rather than infinite energy; multiple cultivators divide actual available supply according to v…
-- [ ] **R040-L0538-4** · NOT STARTED · At each settlement compute elapsed effective practice, capped by reserved interval, actual time available, fatigue,…
+- [ ] **R040-L0538-1** · PARTIALLY IMPLEMENTED · A CultivationTask is a persisted state machine: propose → inspect known method and resource availability → reserve … · annual occupancy and ambient.draw, paid time and practice-history
+- [ ] **R040-L0538-2** · PARTIALLY IMPLEMENTED · Reevaluate on depletion, injury, teacher loss, phase change, seclusion expiry, life event or site closure. · annual occupancy and ambient.draw, paid time and practice-history
+- [ ] **R040-L0538-3** · PARTIALLY IMPLEMENTED · Reserve energy rate rather than infinite energy; multiple cultivators divide actual available supply according to v… · annual occupancy and ambient.draw, paid time and practice-history
+- [ ] **R040-L0538-4** · PARTIALLY IMPLEMENTED · At each settlement compute elapsed effective practice, capped by reserved interval, actual time available, fatigue,… · annual occupancy and ambient.draw, paid time and practice-history
 - [ ] **R040-L0538-5** · NOT STARTED · A recipe may transform pools rather than add XP.
 - [ ] **R040-L0538-6** · NOT STARTED · At bottleneck, continued practice may yield mastery or purity but does not bypass blocked stage.
-- [ ] **R040-L0538-7** · NOT STARTED · Resolve each output independently: retained energy, dissipated energy, transformation progress, condition/strain, i…
-- [ ] **R040-L0538-8** · NOT STARTED · Keep causal references from settlement to task, method, site, material lots and active laws.
-- [ ] **R040-L0538-9** · NOT STARTED · Ordinary practice, rest, profession, research and family time compete for finite activity budget.
+- [ ] **R040-L0538-7** · PARTIALLY IMPLEMENTED · Resolve each output independently: retained energy, dissipated energy, transformation progress, condition/strain, i… · annual occupancy and ambient.draw, paid time and practice-history
+- [ ] **R040-L0538-8** · PARTIALLY IMPLEMENTED · Keep causal references from settlement to task, method, site, material lots and active laws. · annual occupancy and ambient.draw, paid time and practice-history
+- [ ] **R040-L0538-9** · PARTIALLY IMPLEMENTED · Ordinary practice, rest, profession, research and family time compete for finite activity budget. · annual occupancy and ambient.draw, paid time and practice-history
 - [ ] **R040-L0540-1** · NOT STARTED · Suggested functions: assess_profile(actor, known_view), estimate_cultivation(actor, method, site, duration), start_…
 - [ ] **R040-L0540-2** · NOT STARTED · Estimates are not guarantees.
 - [ ] **R040-L0540-3** · NOT STARTED · Observer can see true values and reasons, NPCs see known/estimated values.
@@ -1348,27 +1348,27 @@ Candidate source: `mandate_sim/cultivation/energy.py`, `mandate_sim/world/fields
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R043-L0558-1** · NOT STARTED · Implement EnergyType, EnergyLot or pooled energy quantity by type, and FieldState.
-- [ ] **R043-L0558-2** · NOT STARTED · Start with ambient Qi, neutral refined Qi, five elemental types (wood, fire, earth, metal, water), Yin, Yang, body …
+- [ ] **R043-L0558-1** · PARTIALLY IMPLEMENTED · Implement EnergyType, EnergyLot or pooled energy quantity by type, and FieldState. · ambient.open_cycle, conversion, draw and energy-exchanges
+- [ ] **R043-L0558-2** · PARTIALLY IMPLEMENTED · Start with ambient Qi, neutral refined Qi, five elemental types (wood, fire, earth, metal, water), Yin, Yang, body … · ambient.open_cycle, conversion, draw and energy-exchanges
 - [ ] **R043-L0558-3** · NOT STARTED · Not all are enabled/accessible in every world.
 - [ ] **R043-L0558-4** · NOT STARTED · Intent, karma and faith may be information/obligation fields instead of interchangeable joules; resource dimension …
 - [ ] **R043-L0558-5** · NOT STARTED · Avoid treating a debt or belief as free physical fuel.
-- [ ] **R043-L0558-6** · NOT STARTED · Types have units, allowed origins, affinity, storage/containment rules, purity, density, phase, contamination, deca…
-- [ ] **R043-L0558-7** · NOT STARTED · Ambient field is a per-region/patch supply and regen flux; a spring, vein, ley junction, celestial cycle, living pr…
+- [ ] **R043-L0558-6** · PARTIALLY IMPLEMENTED · Types have units, allowed origins, affinity, storage/containment rules, purity, density, phase, contamination, deca… · ambient.open_cycle, conversion, draw and energy-exchanges
+- [ ] **R043-L0558-7** · PARTIALLY IMPLEMENTED · Ambient field is a per-region/patch supply and regen flux; a spring, vein, ley junction, celestial cycle, living pr… · ambient.open_cycle, conversion, draw and energy-exchanges
 - [ ] **R043-L0558-8** · NOT STARTED · A higher spiritual grade changes usable quality and compatibility, not arbitrarily multiplies all quantity.
-- [ ] **R043-L0558-9** · NOT STARTED · Conversion uses a declared ratio with cost/byproduct/loss and source; store quantities before/after.
-- [ ] **R043-L0558-10** · NOT STARTED · Mixing incompatible affinities can reduce usable purity, create lawful byproduct, consume stabilizer or produce a s…
-- [ ] **R043-L0558-11** · NOT STARTED · ResonanceRule supports favorable combinations, directional transforms, dissonance, shielding and environmental modi…
-- [ ] **R043-L0558-12** · NOT STARTED · Seed examples: compatible Water structure reduces transfer loss; balanced Yin/Yang input permits a neutral refineme…
+- [ ] **R043-L0558-9** · PARTIALLY IMPLEMENTED · Conversion uses a declared ratio with cost/byproduct/loss and source; store quantities before/after. · ambient.open_cycle, conversion, draw and energy-exchanges
+- [ ] **R043-L0558-10** · PARTIALLY IMPLEMENTED · Mixing incompatible affinities can reduce usable purity, create lawful byproduct, consume stabilizer or produce a s… · ambient.open_cycle, conversion, draw and energy-exchanges
+- [ ] **R043-L0558-11** · PARTIALLY IMPLEMENTED · ResonanceRule supports favorable combinations, directional transforms, dissonance, shielding and environmental modi… · ambient.open_cycle, conversion, draw and energy-exchanges
+- [ ] **R043-L0558-12** · PARTIALLY IMPLEMENTED · Seed examples: compatible Water structure reduces transfer loss; balanced Yin/Yang input permits a neutral refineme… · ambient.open_cycle, conversion, draw and energy-exchanges
 - [ ] **R043-L0558-13** · NOT STARTED · All are fictional game definitions.
-- [ ] **R043-L0560-1** · NOT STARTED · Spiritual density changes with consumption, seasonal tides, vein movement, formation collection, disasters, ley con…
-- [ ] **R043-L0560-2** · NOT STARTED · Maintain actual local competition: a large sect can deplete a small vein, a closed formation stores rather than cre…
-- [ ] **R043-L0560-3** · NOT STARTED · Use distinct stock, capacity and rate.
-- [ ] **R043-L0560-4** · NOT STARTED · EnergyExchange fields source, destination, type, amount, loss, law, transaction, tick.
+- [ ] **R043-L0560-1** · PARTIALLY IMPLEMENTED · Spiritual density changes with consumption, seasonal tides, vein movement, formation collection, disasters, ley con… · ambient_cycles, ambient_exchanges, fields.flux and ambient-field
+- [ ] **R043-L0560-2** · PARTIALLY IMPLEMENTED · Maintain actual local competition: a large sect can deplete a small vein, a closed formation stores rather than cre… · ambient_cycles, ambient_exchanges, fields.flux and ambient-field
+- [ ] **R043-L0560-3** · SOURCE IMPLEMENTED · Use distinct stock, capacity and rate. · ambient_cycles separates remaining, capacity and rate in open_cycle and ambient-field
+- [ ] **R043-L0560-4** · PARTIALLY IMPLEMENTED · EnergyExchange fields source, destination, type, amount, loss, law, transaction, tick. · ambient_cycles, ambient_exchanges, fields.flux and ambient-field
 - [ ] **R043-L0560-5** · NOT STARTED · A storage vessel may leak, become saturated, refuse affinity or change state when empty.
 - [ ] **R043-L0560-6** · NOT STARTED · Add spirit-stone charge as separate from material weight/price; empty stones may remain objects.
 - [ ] **R043-L0560-7** · NOT STARTED · Define optional nonlocal energy transport as a real link with capacity and toll, not global teleportation of invent…
-- [ ] **R043-L0560-8** · NOT STARTED · Observer commands show field flux, source attribution, regional surplus/deficit, consumers and transformations.
+- [ ] **R043-L0560-8** · PARTIALLY IMPLEMENTED · Observer commands show field flux, source attribution, regional surplus/deficit, consumers and transformations. · ambient_cycles, ambient_exchanges, fields.flux and ambient-field
 - [ ] **R043-L0560-9** · NOT STARTED · Keep rare energy discovery separate from existence: mortals may observe a strange effect without knowing what energ…
 
 ## 044 — Realm mechanics: conventional progression plus genuine alternatives
@@ -1420,29 +1420,29 @@ Candidate source: `mandate_sim/cultivation/tribulations.py`, `mandate_sim/cultiv
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R045-L0572-1** · NOT STARTED · Bottleneck taxonomy: insufficient retained progress; structural capacity; missing node; damaged route; low purity; …
-- [ ] **R045-L0572-2** · NOT STARTED · Keep actual requirement and actor's current diagnosis distinct.
+- [ ] **R045-L0572-1** · PARTIALLY IMPLEMENTED · Bottleneck taxonomy: insufficient retained progress; structural capacity; missing node; damaged route; low purity; … · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
+- [ ] **R045-L0572-2** · PARTIALLY IMPLEMENTED · Keep actual requirement and actor's current diagnosis distinct. · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
 - [ ] **R045-L0572-3** · NOT STARTED · A failed estimate may misidentify cause.
-- [ ] **R045-L0572-4** · NOT STARTED · Diagnostics should suggest only known candidate remedies for NPC; observer can inspect authoritative blockers.
-- [ ] **R045-L0572-5** · NOT STARTED · A person stuck at peak may choose cheaper imperfect route, wait for resources, switch site, request teacher, resear…
-- [ ] **R045-L0572-6** · NOT STARTED · A BreakthroughPlan records target, method, prior structures, reservations, intended quality, preparations, duration…
-- [ ] **R045-L0572-7** · NOT STARTED · Steps: gate check → prepare site/resources → begin transformation (reserve) → settle stages and mandatory trial → o…
-- [ ] **R045-L0572-8** · NOT STARTED · Hard gates cannot be bypassed by luck.
-- [ ] **R045-L0572-9** · NOT STARTED · Conditional success can use seeded draws with a bounded score based on readiness, compatibility, comprehension, sta…
+- [ ] **R045-L0572-4** · PARTIALLY IMPLEMENTED · Diagnostics should suggest only known candidate remedies for NPC; observer can inspect authoritative blockers. · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
+- [ ] **R045-L0572-5** · PARTIALLY IMPLEMENTED · A person stuck at peak may choose cheaper imperfect route, wait for resources, switch site, request teacher, resear… · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
+- [ ] **R045-L0572-6** · PARTIALLY IMPLEMENTED · A BreakthroughPlan records target, method, prior structures, reservations, intended quality, preparations, duration… · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
+- [ ] **R045-L0572-7** · PARTIALLY IMPLEMENTED · Steps: gate check → prepare site/resources → begin transformation (reserve) → settle stages and mandatory trial → o… · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
+- [ ] **R045-L0572-8** · PARTIALLY IMPLEMENTED · Hard gates cannot be bypassed by luck. · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
+- [ ] **R045-L0572-9** · PARTIALLY IMPLEMENTED · Conditional success can use seeded draws with a bounded score based on readiness, compatibility, comprehension, sta… · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
 - [ ] **R045-L0572-10** · NOT STARTED · Example provisional formula: readiness = weighted mean of normalized valid factors (0..1); success probability = si…
-- [ ] **R045-L0572-11** · NOT STARTED · Use separately configured quality and failure-severity distribution.
+- [ ] **R045-L0572-11** · PARTIALLY IMPLEMENTED · Use separately configured quality and failure-severity distribution. · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
 - [ ] **R045-L0572-12** · NOT STARTED · Do not treat coefficients as empirical.
-- [ ] **R045-L0572-13** · NOT STARTED · Outcome taxonomy: perfect, successful, flawed, partial, ordinary failure, regression, spiritual deviation, foundati…
-- [ ] **R045-L0572-14** · NOT STARTED · Every outcome has costs, actual retained transformations, future condition changes and recoverability.
-- [ ] **R045-L0572-15** · NOT STARTED · Recovery can be a long task with scarce resources or permanent limitations.
+- [ ] **R045-L0572-13** · PARTIALLY IMPLEMENTED · Outcome taxonomy: perfect, successful, flawed, partial, ordinary failure, regression, spiritual deviation, foundati… · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
+- [ ] **R045-L0572-14** · PARTIALLY IMPLEMENTED · Every outcome has costs, actual retained transformations, future condition changes and recoverability. · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
+- [ ] **R045-L0572-15** · PARTIALLY IMPLEMENTED · Recovery can be a long task with scarce resources or permanent limitations. · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
 - [ ] **R045-L0572-16** · NOT STARTED · Rebuilding must explicitly dismantle/reconfigure prior structures; preserve learned knowledge while losing incompat…
-- [ ] **R045-L0572-17** · NOT STARTED · Allow postponement and incremental optional milestones.
-- [ ] **R045-L0574-1** · NOT STARTED · Tribulation TrialDefinition: trigger realm/path/structural load, allowed supernatural challenge types, phases, envi…
-- [ ] **R045-L0574-2** · NOT STARTED · Types include celestial resonance, soul coherence, elemental balance, spatial boundary, karma obligations, Dao cont…
+- [ ] **R045-L0572-17** · PARTIALLY IMPLEMENTED · Allow postponement and incremental optional milestones. · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
+- [ ] **R045-L0574-1** · PARTIALLY IMPLEMENTED · Tribulation TrialDefinition: trigger realm/path/structural load, allowed supernatural challenge types, phases, envi… · trial_stages.evaluate and observe, trial_signals and personal_evidence
+- [ ] **R045-L0574-2** · PARTIALLY IMPLEMENTED · Types include celestial resonance, soul coherence, elemental balance, spatial boundary, karma obligations, Dao cont… · trial_stages.evaluate and observe, trial_signals and personal_evidence
 - [ ] **R045-L0574-3** · NOT STARTED · Challenge behavior is a fictional rule evaluator, not real-world ordeal.
-- [ ] **R045-L0574-4** · NOT STARTED · Preparation actions include acquiring compatible spiritual materials, choosing eligible site, studying a known prin…
-- [ ] **R045-L0574-5** · NOT STARTED · Distinguish direct protection and assistance from completing another's personal comprehension.
-- [ ] **R045-L0574-6** · NOT STARTED · Other entities can observe trial signals when in range; observer receives actual trial summary.
+- [ ] **R045-L0574-4** · PARTIALLY IMPLEMENTED · Preparation actions include acquiring compatible spiritual materials, choosing eligible site, studying a known prin… · trial_stages.evaluate and observe, trial_signals and personal_evidence
+- [ ] **R045-L0574-5** · PARTIALLY IMPLEMENTED · Distinguish direct protection and assistance from completing another's personal comprehension. · trial_stages.evaluate and observe, trial_signals and personal_evidence
+- [ ] **R045-L0574-6** · PARTIALLY IMPLEMENTED · Other entities can observe trial signals when in range; observer receives actual trial summary. · trial_stages.evaluate and observe, trial_signals and personal_evidence
 - [ ] **R045-L0574-7** · NOT STARTED · A rare trial can reveal evidence about hidden law; rewards only from validated transformations, released resources …
 - [ ] **R045-L0574-8** · NOT STARTED · Heavenly policy can select permitted trial variants but not invent new penalties or arbitrarily save favorite indiv…
 
@@ -1537,16 +1537,16 @@ Candidate source: `mandate_sim/cultivation/continuity.py`, `mandate_sim/runtime/
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R048-L0596-1** · NOT STARTED · SeclusionPlan goal, site, duration/end condition, active technique, reserve supplies, maximum cost, accepted interr…
-- [ ] **R048-L0596-2** · NOT STARTED · Goals: accumulation, purity, repair, mastery, Dao comprehension, foundation redesign, bloodline awakening, aging mi…
-- [ ] **R048-L0596-3** · NOT STARTED · Site has actual space, ownership, field capacity and protection/maintenance.
-- [ ] **R048-L0596-4** · NOT STARTED · Settle partial intervals if a material or energy regime changes.
-- [ ] **R048-L0596-5** · NOT STARTED · A secluded NPC is not immune to age, obligations, site failures or significant world events.
-- [ ] **R048-L0596-6** · NOT STARTED · Interruption policy: emergency (forced), accepted event, objective fulfilled, resource exhaustion, deadline, condit…
-- [ ] **R048-L0596-7** · NOT STARTED · Resume after recovery with remaining actual reservations.
+- [ ] **R048-L0596-1** · PARTIALLY IMPLEMENTED · SeclusionPlan goal, site, duration/end condition, active technique, reserve supplies, maximum cost, accepted interr… · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
+- [ ] **R048-L0596-2** · PARTIALLY IMPLEMENTED · Goals: accumulation, purity, repair, mastery, Dao comprehension, foundation redesign, bloodline awakening, aging mi… · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
+- [ ] **R048-L0596-3** · PARTIALLY IMPLEMENTED · Site has actual space, ownership, field capacity and protection/maintenance. · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
+- [ ] **R048-L0596-4** · PARTIALLY IMPLEMENTED · Settle partial intervals if a material or energy regime changes. · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
+- [ ] **R048-L0596-5** · PARTIALLY IMPLEMENTED · A secluded NPC is not immune to age, obligations, site failures or significant world events. · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
+- [ ] **R048-L0596-6** · PARTIALLY IMPLEMENTED · Interruption policy: emergency (forced), accepted event, objective fulfilled, resource exhaustion, deadline, condit… · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
+- [ ] **R048-L0596-7** · PARTIALLY IMPLEMENTED · Resume after recovery with remaining actual reservations. · dao.opportunity, retreats.supply and close, seclusion_plans and seclusion-periods
 - [ ] **R048-L0596-8** · NOT STARTED · Group practice is explicit allocation of compatible time and energy between willing participants; mutual benefit mu…
 - [ ] **R048-L0596-9** · NOT STARTED · Ordinary rest/recovery remains required unless lawful alternative exists.
-- [ ] **R048-L0598-1** · NOT STARTED · SpiritualCondition tracks affected structure/pool, severity, progression rate, causal refs, visibility/diagnosis, i…
+- [ ] **R048-L0598-1** · PARTIALLY IMPLEMENTED · SpiritualCondition tracks affected structure/pool, severity, progression rate, causal refs, visibility/diagnosis, i… · conditions.change and decay, spiritual_conditions, spiritual-condition
 - [ ] **R048-L0598-2** · NOT STARTED · Types: root dormancy, fractured core, clogged fictional meridians, depleted essence, unstable foundation, discordan…
 - [ ] **R048-L0598-3** · NOT STARTED · Diagnosis consumes access/time/instrument and returns evidence.
 - [ ] **R048-L0598-4** · NOT STARTED · Treatment via fictional recipe, healing art, rest, source replacement, repair, controlled path transition or specia…
@@ -2176,27 +2176,27 @@ Candidate source: `mandate_sim/cultivation/foundations.py`, `mandate_sim/cultiva
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R067-L0770-1** · NOT STARTED · Expand sections 40–48 using a common structure rather than ad hoc realm exceptions.
-- [ ] **R067-L0770-2** · NOT STARTED · Keep public_rank, claimed_rank, perceived_rank, actual_path_state, maximum_historical_attainment, active_capability…
-- [ ] **R067-L0770-3** · NOT STARTED · Half-step realm is a partial transformation with specific completed milestones and prerequisites still unmet; false…
+- [ ] **R067-L0770-1** · PARTIALLY IMPLEMENTED · Expand sections 40–48 using a common structure rather than ad hoc realm exceptions. · capability.snapshot, path_seals, trial_milestones and public_assessments in capability PERSON
+- [ ] **R067-L0770-2** · PARTIALLY IMPLEMENTED · Keep public_rank, claimed_rank, perceived_rank, actual_path_state, maximum_historical_attainment, active_capability… · capability.snapshot, path_seals, trial_milestones and public_assessments in capability PERSON
+- [ ] **R067-L0770-3** · PARTIALLY IMPLEMENTED · Half-step realm is a partial transformation with specific completed milestones and prerequisites still unmet; false… · capability.snapshot, path_seals, trial_milestones and public_assessments in capability PERSON
 - [ ] **R067-L0770-4** · NOT STARTED · Artificial advancement can provide some effects but must pay real cost and may leave permanent limitations.
-- [ ] **R067-L0770-5** · NOT STARTED · Sealing restricts access to actual structures rather than erasing the historical realm.
-- [ ] **R067-L0770-6** · NOT STARTED · A weakened immortal may retain knowledge and maximum historical attainment while current capability is low.
+- [ ] **R067-L0770-5** · PARTIALLY IMPLEMENTED · Sealing restricts access to actual structures rather than erasing the historical realm. · capability.snapshot, path_seals, trial_milestones and public_assessments in capability PERSON
+- [ ] **R067-L0770-6** · PARTIALLY IMPLEMENTED · A weakened immortal may retain knowledge and maximum historical attainment while current capability is low. · capability.snapshot, path_seals, trial_milestones and public_assessments in capability PERSON
 - [ ] **R067-L0770-7** · NOT STARTED · A low-rank master can excel in a narrow specialty without invalidating structural gates.
-- [ ] **R067-L0772-1** · NOT STARTED · Define quality profiles as multiple bounded dimensions: purity, capacity, stability, control, flexibility, efficien…
-- [ ] **R067-L0772-2** · NOT STARTED · A perfect foundation is a particular feasible region of these dimensions under a path version, not infinite quality…
-- [ ] **R067-L0772-3** · NOT STARTED · Store original build choices; optional refinements trade time/resources for specific improvements.
-- [ ] **R067-L0772-4** · NOT STARTED · Include technique-switching adaptation, accumulated incompatible residue, sustained overload, injury, prolonged neg…
+- [ ] **R067-L0772-1** · PARTIALLY IMPLEMENTED · Define quality profiles as multiple bounded dimensions: purity, capacity, stability, control, flexibility, efficien… · snapshot dimensions and versioned structure_investments, structure-work and capability
+- [ ] **R067-L0772-2** · PARTIALLY IMPLEMENTED · A perfect foundation is a particular feasible region of these dimensions under a path version, not infinite quality… · snapshot dimensions and versioned structure_investments, structure-work and capability
+- [ ] **R067-L0772-3** · PARTIALLY IMPLEMENTED · Store original build choices; optional refinements trade time/resources for specific improvements. · snapshot dimensions and versioned structure_investments, structure-work and capability
+- [ ] **R067-L0772-4** · PARTIALLY IMPLEMENTED · Include technique-switching adaptation, accumulated incompatible residue, sustained overload, injury, prolonged neg… · conditions.practice, spiritual_condition_changes and conditions
 - [ ] **R067-L0772-5** · NOT STARTED · Loss of fluency, decline in active reserves and true structural regression are separate.
 - [ ] **R067-L0772-6** · NOT STARTED · Inactivity does not automatically destroy an established realm unless its documented maintenance rule demands upkee…
 - [ ] **R067-L0772-7** · NOT STARTED · Temporary boosts have scope, expiry, cost and aftereffects.
 - [ ] **R067-L0772-8** · NOT STARTED · Overlapping boosts share declared stacking categories and caps.
 - [ ] **R067-L0772-9** · NOT STARTED · Lifespan sacrifices deduct a finite reserve and use the proper age regime; repeated advancement does not reset birt…
 - [ ] **R067-L0772-10** · NOT STARTED · Chronological, biological, spiritual and subjective elapsed ages are independently derived.
-- [ ] **R067-L0774-1** · NOT STARTED · Use a CapabilitySnapshot at the relevant tick to derive actual action eligibility from active structures, mastery, …
-- [ ] **R067-L0774-2** · NOT STARTED · Invalidate cached capabilities on dependencies changing, not just realm change.
-- [ ] **R067-L0774-3** · NOT STARTED · Estimate readiness with the actor's own evidence; do not leak a concealed condition via a diagnostic.
-- [ ] **R067-L0774-4** · NOT STARTED · Include request_assessment, seal_path, unseal_path, suspend_training, rebuild_foundation, maintain_structure, resol…
+- [ ] **R067-L0774-1** · PARTIALLY IMPLEMENTED · Use a CapabilitySnapshot at the relevant tick to derive actual action eligibility from active structures, mastery, … · capability.snapshot recomputes on demand, tournaments.score, scheduled path seals and structural repairs
+- [ ] **R067-L0774-2** · PARTIALLY IMPLEMENTED · Invalidate cached capabilities on dependencies changing, not just realm change. · capability.snapshot recomputes on demand, tournaments.score, scheduled path seals and structural repairs
+- [ ] **R067-L0774-3** · PARTIALLY IMPLEMENTED · Estimate readiness with the actor's own evidence; do not leak a concealed condition via a diagnostic. · capability.snapshot recomputes on demand, tournaments.score, scheduled path seals and structural repairs
+- [ ] **R067-L0774-4** · PARTIALLY IMPLEMENTED · Include request_assessment, seal_path, unseal_path, suspend_training, rebuild_foundation, maintain_structure, resol… · capability.snapshot recomputes on demand, tournaments.score, scheduled path seals and structural repairs
 - [ ] **R067-L0774-5** · NOT STARTED · Include historical versions of lifespan curves and use old regimes up to change time.
 
 ## 068 — Martial arts curricula, personal styles and intellectual genealogy
@@ -2301,14 +2301,14 @@ Candidate source: `mandate_sim/population/life_chapters.py`, `mandate_sim/popula
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R071-L0804-1** · NOT STARTED · Long-lived inhabitants are actual people with commitments, aging laws, memory, goals and finite resources.
-- [ ] **R071-L0804-2** · NOT STARTED · A cultivator may remain secluded across the fall of a dynasty, become forgotten by their descendants, return to a c…
+- [ ] **R071-L0804-1** · PARTIALLY IMPLEMENTED · Long-lived inhabitants are actual people with commitments, aging laws, memory, goals and finite resources. · retreats.file_notices and close, seclusion_mail, beliefs.hear_report and seclusion-plans
+- [ ] **R071-L0804-2** · PARTIALLY IMPLEMENTED · A cultivator may remain secluded across the fall of a dynasty, become forgotten by their descendants, return to a c… · retreats.file_notices and close, seclusion_mail, beliefs.hear_report and seclusion-plans
 - [ ] **R071-L0804-3** · NOT STARTED · Do not generate such an encounter unless the relevant people, techniques and knowledge paths actually exist.
-- [ ] **R071-L0804-4** · NOT STARTED · Seclusion persists site, activity, resource schedule, permissions, guard/support commitments, queued communications…
+- [ ] **R071-L0804-4** · PARTIALLY IMPLEMENTED · Seclusion persists site, activity, resource schedule, permissions, guard/support commitments, queued communications… · retreats.file_notices and close, seclusion_mail, beliefs.hear_report and seclusion-plans
 - [ ] **R071-L0804-5** · NOT STARTED · Long sleep, suspended animation and active research have different time/energy/aging rules.
-- [ ] **R071-L0804-6** · NOT STARTED · When a site or supply changes, settle old regime then apply new; if the participant cannot continue, schedule an ac…
-- [ ] **R071-L0804-7** · NOT STARTED · Messages can expire or be stored with real custody.
-- [ ] **R071-L0804-8** · NOT STARTED · A secluded person learns outside events only from legitimately available evidence after return.
+- [ ] **R071-L0804-6** · PARTIALLY IMPLEMENTED · When a site or supply changes, settle old regime then apply new; if the participant cannot continue, schedule an ac… · retreats.file_notices and close, seclusion_mail, beliefs.hear_report and seclusion-plans
+- [ ] **R071-L0804-7** · PARTIALLY IMPLEMENTED · Messages can expire or be stored with real custody. · retreats.file_notices and close, seclusion_mail, beliefs.hear_report and seclusion-plans
+- [ ] **R071-L0804-8** · PARTIALLY IMPLEMENTED · A secluded person learns outside events only from legitimately available evidence after return. · retreats.file_notices and close, seclusion_mail, beliefs.hear_report and seclusion-plans
 - [ ] **R071-L0806-1** · NOT STARTED · Soul continuity: distinguish biological identity, soul lineage, body/vessel, projection, spiritual presence, stored…
 - [ ] **R071-L0806-2** · NOT STARTED · SoulLink defines continuity and permitted actions; Projection defines owner, finite duration, source resources, spa…
 - [ ] **R071-L0806-3** · NOT STARTED · A projection must not cause duplicate physical presence, independent parentage or a second estate.
@@ -2334,17 +2334,17 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R072-L0810-6** · NOT STARTED · A character can conceal a realm or gift through lawful effect; known estimates age and can be incorrect.
 - [ ] **R072-L0810-7** · NOT STARTED · Disguise changes visible persona not stable identity.
 - [ ] **R072-L0810-8** · NOT STARTED · Public reputation uses actual attribution and beliefs.
-- [ ] **R072-L0812-1** · NOT STARTED · GroupPracticeSession records consenting eligible participants, compatible methods, roles, site, scheduled time, res…
-- [ ] **R072-L0812-2** · NOT STARTED · Shared resonance or teacher demonstration may improve efficiency only within law and finite source.
-- [ ] **R072-L0812-3** · NOT STARTED · Participation occupies each person's time.
-- [ ] **R072-L0812-4** · NOT STARTED · Cancellation/departure recomputes capacity, notifies reachable participants and settles resources.
-- [ ] **R072-L0812-5** · NOT STARTED · Group advancement, collective formation maintenance, communal retreats, teacher-led workshops and mutual healing us…
-- [ ] **R072-L0812-6** · NOT STARTED · No automatic shared mastery.
-- [ ] **R072-L0812-7** · NOT STARTED · Spiritual diagnostics and fictional physician services record observed indicators, practitioner skill, uncertainty,…
-- [ ] **R072-L0812-8** · NOT STARTED · Repair depends on actual known method and material/site compatibility; permanent injury may remain.
+- [ ] **R072-L0812-1** · PARTIALLY IMPLEMENTED · GroupPracticeSession records consenting eligible participants, compatible methods, roles, site, scheduled time, res… · group_practice.enroll, depart, resolve and close, practice-group WORK
+- [ ] **R072-L0812-2** · PARTIALLY IMPLEMENTED · Shared resonance or teacher demonstration may improve efficiency only within law and finite source. · group_practice.enroll, depart, resolve and close, practice-group WORK
+- [ ] **R072-L0812-3** · SOURCE IMPLEMENTED · Participation occupies each person's time. · participants hold named practice_reservations, individual assessment rolls in group_assessments and lecture_attendance, practice-group WORK
+- [ ] **R072-L0812-4** · PARTIALLY IMPLEMENTED · Cancellation/departure recomputes capacity, notifies reachable participants and settles resources. · group_practice.enroll, depart, resolve and close, practice-group WORK
+- [ ] **R072-L0812-5** · PARTIALLY IMPLEMENTED · Group advancement, collective formation maintenance, communal retreats, teacher-led workshops and mutual healing us… · group_practice.enroll, depart, resolve and close, practice-group WORK
+- [ ] **R072-L0812-6** · SOURCE IMPLEMENTED · No automatic shared mastery. · participants hold named practice_reservations, individual assessment rolls in group_assessments and lecture_attendance, practice-group WORK
+- [ ] **R072-L0812-7** · PARTIALLY IMPLEMENTED · Spiritual diagnostics and fictional physician services record observed indicators, practitioner skill, uncertainty,… · spiritual_care.assess and resolve, spiritual_cases and care-cases
+- [ ] **R072-L0812-8** · PARTIALLY IMPLEMENTED · Repair depends on actual known method and material/site compatibility; permanent injury may remain. · spiritual_care.assess and resolve, spiritual_cases and care-cases
 - [ ] **R072-L0812-9** · NOT STARTED · Appraisal, material identification, ancient inscription reading, geomancy and divination are distinct skills with b…
 - [ ] **R072-L0812-10** · NOT STARTED · A novice may correctly recognize a broad category but not grade, provenance or flaws.
-- [ ] **R072-L0812-11** · NOT STARTED · The true observer view is never the practitioner view.
+- [ ] **R072-L0812-11** · PARTIALLY IMPLEMENTED · The true observer view is never the practitioner view. · spiritual_care.assess and resolve, spiritual_cases and care-cases
 
 ## 073 — Household budgets, daily routines and personal life
 
@@ -2820,19 +2820,19 @@ Candidate source: `mandate_sim/cultivation/foundations.py`, `mandate_sim/cultiva
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R086-L1012-1** · NOT STARTED · FoundationArchitecture is a versioned design with required structures, quality targets, compatible paths, construct…
-- [ ] **R086-L1012-2** · NOT STARTED · Seed designs: balanced (flexible), layered (expensive expandable capacity), intent-aligned (specialized), dual-rese…
-- [ ] **R086-L1012-3** · NOT STARTED · Researchers can introduce new architectures with the same compiler.
-- [ ] **R086-L1012-4** · NOT STARTED · Grade labels are derived from properties and local appraisal; a supposed flawless foundation may have hidden defect…
+- [ ] **R086-L1012-1** · PARTIALLY IMPLEMENTED · FoundationArchitecture is a versioned design with required structures, quality targets, compatible paths, construct… · foundations.DESIGNS, architecture_research, structure_work and capability
+- [ ] **R086-L1012-2** · PARTIALLY IMPLEMENTED · Seed designs: balanced (flexible), layered (expensive expandable capacity), intent-aligned (specialized), dual-rese… · foundations.DESIGNS, architecture_research, structure_work and capability
+- [ ] **R086-L1012-3** · PARTIALLY IMPLEMENTED · Researchers can introduce new architectures with the same compiler. · foundations.DESIGNS, architecture_research, structure_work and capability
+- [ ] **R086-L1012-4** · PARTIALLY IMPLEMENTED · Grade labels are derived from properties and local appraisal; a supposed flawless foundation may have hidden defect… · foundations.DESIGNS, architecture_research, structure_work and capability
 - [ ] **R086-L1012-5** · NOT STARTED · No universal best design.
-- [ ] **R086-L1014-1** · NOT STARTED · For a target transition, calculate required stock, preparation time, steady upkeep and trial burden from the actual…
-- [ ] **R086-L1014-2** · NOT STARTED · Illustrative bounded model: load = sum(component_capacity * complexity_weight) / reference_load; required_work = ba…
-- [ ] **R086-L1014-3** · NOT STARTED · Coefficients and caps are path data; never exponentiate indefinitely or count quality twice.
-- [ ] **R086-L1014-4** · NOT STARTED · Stability can improve conditional success after gates while large structure increases the gates themselves.
-- [ ] **R086-L1014-5** · NOT STARTED · Some cheap foundations cannot support later milestones without reconstruction; never hardcode Nascent Soul as the c…
-- [ ] **R086-L1014-6** · NOT STARTED · An ordinary structure may be the better choice in a scarce era.
-- [ ] **R086-L1014-7** · NOT STARTED · NPCs evaluate lifetime remaining, available research, costs, achievable future capabilities and uncertainty, not ju…
-- [ ] **R086-L1014-8** · NOT STARTED · Provide affordable preparation and voluntary perfection, not forced optimization.
+- [ ] **R086-L1014-1** · PARTIALLY IMPLEMENTED · For a target transition, calculate required stock, preparation time, steady upkeep and trial burden from the actual… · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-2** · PARTIALLY IMPLEMENTED · Illustrative bounded model: load = sum(component_capacity * complexity_weight) / reference_load; required_work = ba… · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-3** · PARTIALLY IMPLEMENTED · Coefficients and caps are path data; never exponentiate indefinitely or count quality twice. · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-4** · PARTIALLY IMPLEMENTED · Stability can improve conditional success after gates while large structure increases the gates themselves. · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-5** · PARTIALLY IMPLEMENTED · Some cheap foundations cannot support later milestones without reconstruction; never hardcode Nascent Soul as the c… · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-6** · PARTIALLY IMPLEMENTED · An ordinary structure may be the better choice in a scarce era. · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-7** · PARTIALLY IMPLEMENTED · NPCs evaluate lifetime remaining, available research, costs, achievable future capabilities and uncertainty, not ju… · foundations.choose and gate, advancement.plan, trial-stages and structure-work
+- [ ] **R086-L1014-8** · PARTIALLY IMPLEMENTED · Provide affordable preparation and voluntary perfection, not forced optimization. · foundations.choose and gate, advancement.plan, trial-stages and structure-work
 - [ ] **R086-L1016-1** · NOT STARTED · SpiritualObligation represents borrowed supernatural power, external supports, pledges of future maintenance or tem…
 - [ ] **R086-L1016-2** · NOT STARTED · It records provider, beneficiary, actual reserve or capacity commitment, terms, repayment/expiry, source and allowe…
 - [ ] **R086-L1016-3** · NOT STARTED · Borrowing transfers or reserves existing capacity, never creates energy or deducts an imaginary future stock.
@@ -3004,15 +3004,15 @@ Candidate source: `mandate_sim/cultivation/imprints.py`, `mandate_sim/cultivatio
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R092-L1058-1** · NOT STARTED · Expand the existing SpiritualCondition and fictional material ledger, not a second toxin system.
-- [ ] **R092-L1058-2** · NOT STARTED · Each supernatural impurity family has compatible affected pool/node classes, accumulation, threshold, decay, possib…
-- [ ] **R092-L1058-3** · NOT STARTED · Track aggregate burden plus sparse structural conditions when meaningful.
-- [ ] **R092-L1058-4** · NOT STARTED · A burden may impair throughput, purity or compatibility without reducing every statistic.
-- [ ] **R092-L1058-5** · NOT STARTED · Recovery actions (rest, fictional purification practice, licensed spiritual care, compatible medicine or structural…
-- [ ] **R092-L1058-6** · NOT STARTED · Some conditions are temporary; others remain permanent or need research.
+- [ ] **R092-L1058-1** · PARTIALLY IMPLEMENTED · Expand the existing SpiritualCondition and fictional material ledger, not a second toxin system. · conditions.consume, change and decay, tonic_responses and tonic-history
+- [ ] **R092-L1058-2** · PARTIALLY IMPLEMENTED · Each supernatural impurity family has compatible affected pool/node classes, accumulation, threshold, decay, possib… · conditions.consume, change and decay, tonic_responses and tonic-history
+- [ ] **R092-L1058-3** · PARTIALLY IMPLEMENTED · Track aggregate burden plus sparse structural conditions when meaningful. · conditions.consume, change and decay, tonic_responses and tonic-history
+- [ ] **R092-L1058-4** · PARTIALLY IMPLEMENTED · A burden may impair throughput, purity or compatibility without reducing every statistic. · conditions.consume, change and decay, tonic_responses and tonic-history
+- [ ] **R092-L1058-5** · PARTIALLY IMPLEMENTED · Recovery actions (rest, fictional purification practice, licensed spiritual care, compatible medicine or structural… · conditions.consume, change and decay, tonic_responses and tonic-history
+- [ ] **R092-L1058-6** · PARTIALLY IMPLEMENTED · Some conditions are temporary; others remain permanent or need research. · conditions.consume, change and decay, tonic_responses and tonic-history
 - [ ] **R092-L1058-7** · NOT STARTED · Do not generate real medical guidance.
-- [ ] **R092-L1058-8** · NOT STARTED · Compare tolerance, impurity accumulation and effect resistance independently; use elapsed-time decay where applicab…
-- [ ] **R092-L1058-9** · NOT STARTED · Repeated doses must consume actual items and cannot reset state on reload.
+- [ ] **R092-L1058-8** · PARTIALLY IMPLEMENTED · Compare tolerance, impurity accumulation and effect resistance independently; use elapsed-time decay where applicab… · conditions.consume, change and decay, tonic_responses and tonic-history
+- [ ] **R092-L1058-9** · PARTIALLY IMPLEMENTED · Repeated doses must consume actual items and cannot reset state on reload. · conditions.consume, change and decay, tonic_responses and tonic-history
 - [ ] **R092-L1060-1** · NOT STARTED · Optional unorthodox paths have distinct metaphysical sources, costs, compatibility and institution-specific classif…
 - [ ] **R092-L1060-2** · NOT STARTED · A world may allow inert supernatural remnants from a deceased entity as abstract fantasy material lots only when de…
 - [ ] **R092-L1060-3** · NOT STARTED · No procedures for harming people, extracting real body material or optimizing predatory violence.
@@ -3030,15 +3030,15 @@ Candidate source: `mandate_sim/institutions/lectures.py`, `mandate_sim/instituti
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R093-L1064-1** · NOT STARTED · TeachingSession/DaoLecture extends normal teaching: instructor(s), known content/chapter list, lesson objective, ve…
-- [ ] **R093-L1064-2** · NOT STARTED · Public lecture teaches bounded content, not the speaker's entire mind.
-- [ ] **R093-L1064-3** · NOT STARTED · Each learner gains access and comprehension separately from mastery, affected by prior knowledge, aptitude, transla…
-- [ ] **R093-L1064-4** · NOT STARTED · A high-realm expert may be a poor lecturer.
-- [ ] **R093-L1064-5** · NOT STARTED · Capacity, instructor time and materials are finite; overlapping events compete for resources.
-- [ ] **R093-L1064-6** · NOT STARTED · MartialExchange/ResearchColloquium uses abstract demonstrations, questions, dialogue and mutually accessible result…
-- [ ] **R093-L1064-7** · NOT STARTED · Record independent evidence and actual claims; a persuasive lecturer can transmit a mistaken theory.
+- [ ] **R093-L1064-1** · PARTIALLY IMPLEMENTED · TeachingSession/DaoLecture extends normal teaching: instructor(s), known content/chapter list, lesson objective, ve… · lectures.plan and resolve, group_places, group_assessments and practice-group WORK
+- [ ] **R093-L1064-2** · SOURCE IMPLEMENTED · Public lecture teaches bounded content, not the speaker's entire mind. · one curriculum module per session, questions lead to field_studies.observe and reviewed projects in applied-studies
+- [ ] **R093-L1064-3** · PARTIALLY IMPLEMENTED · Each learner gains access and comprehension separately from mastery, affected by prior knowledge, aptitude, transla… · lectures.plan and resolve, group_places, group_assessments and practice-group WORK
+- [ ] **R093-L1064-4** · PARTIALLY IMPLEMENTED · A high-realm expert may be a poor lecturer. · lectures.plan and resolve, group_places, group_assessments and practice-group WORK
+- [ ] **R093-L1064-5** · PARTIALLY IMPLEMENTED · Capacity, instructor time and materials are finite; overlapping events compete for resources. · lectures.plan and resolve, group_places, group_assessments and practice-group WORK
+- [ ] **R093-L1064-6** · PARTIALLY IMPLEMENTED · MartialExchange/ResearchColloquium uses abstract demonstrations, questions, dialogue and mutually accessible result… · lectures.plan and resolve, group_places, group_assessments and practice-group WORK
+- [ ] **R093-L1064-7** · PARTIALLY IMPLEMENTED · Record independent evidence and actual claims; a persuasive lecturer can transmit a mistaken theory. · lectures.plan and resolve, group_places, group_assessments and practice-group WORK
 - [ ] **R093-L1064-8** · NOT STARTED · No hidden world-truth access.
-- [ ] **R093-L1064-9** · NOT STARTED · Public questions can initiate research projects.
+- [ ] **R093-L1064-9** · SOURCE IMPLEMENTED · Public questions can initiate research projects. · one curriculum module per session, questions lead to field_studies.observe and reviewed projects in applied-studies
 - [ ] **R093-L1064-10** · NOT STARTED · An audience member can later derive a novel method without automatically receiving the original's complete lineage …
 - [ ] **R093-L1066-1** · NOT STARTED · Universities, academies, traveling scholarly networks, libraries, informal independent cultivator associations and …
 - [ ] **R093-L1066-2** · NOT STARTED · Scholarships, research sponsorship, fellowships, teaching duties, public services and publication rights are contra…
@@ -3289,27 +3289,27 @@ Candidate source: No source mapped.
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R101-L1126-1** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-2** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-3** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-4** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-5** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-6** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-7** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-8** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1126-9** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-1** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-2** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-3** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-4** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-5** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-6** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-7** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-8** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-9** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-10** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-11** · NOT STARTED · Source unit in section 101
-- [ ] **R101-L1128-12** · NOT STARTED · Source unit in section 101
+- [ ] **R101-L1126-1** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-2** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-3** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-4** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-5** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-6** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-7** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-8** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1126-9** · PARTIALLY IMPLEMENTED · Source unit in section 101 · condition_registry, spiritual_cases, spiritual_care.assess and book, care-cases
+- [ ] **R101-L1128-1** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-2** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-3** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-4** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-5** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-6** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-7** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-8** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-9** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-10** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-11** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
+- [ ] **R101-L1128-12** · PARTIALLY IMPLEMENTED · Source unit in section 101 · spiritual_appointments, clinic_admissions, spiritual_care.resolve and study, applied-studies
 
 ## 102 — Inscription, languages, translation, calligraphy and scripture engineering
 

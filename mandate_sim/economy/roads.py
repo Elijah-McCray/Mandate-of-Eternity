@@ -71,6 +71,7 @@ def complete(db, year):
 
 def wear(world, year):
     db=world.db
+    from mandate_sim.economy import labor_capacity
     seed=int(world.meta('seed'))
     routes=db.execute('''SELECT r.first,r.second,r.surface,r.condition,r.crossing,r.blocked_until,
             coalesce(a.damage,0)+coalesce(b.damage,0),coalesce(d1.kind,''),coalesce(d2.kind,'')
@@ -83,6 +84,20 @@ def wear(world, year):
         traffic=db.execute('''SELECT count(*) FROM market_trades WHERE year=? AND
             ((buyer=? AND seller=?) OR (buyer=? AND seller=?))''',(year-1,first,second,second,first)).fetchone()[0]
         loss=max(1,4+traffic//3+damage//2-(2 if surface=='stone' else 1 if surface=='graded' else 0))
+        candidates=[row[0] for row in db.execute('''SELECT p.id FROM people p
+            JOIN professions f ON f.person=p.id
+            WHERE p.home IN (?,?) AND f.profession IN ('artisan','miner')
+              AND p.death IS NULL ORDER BY p.id''',(first,second))]
+        slots=labor_capacity.service_slots(db,year,candidates,
+                                           'transport maintenance',12)
+        if slots:
+            worker=slots[0]
+            labor_capacity.record_service(db,year,worker,'transport maintenance',
+                                          'road',first*1000000+second,paid=True)
+            loss=max(1,loss-1)
+            db.execute('''INSERT INTO events(year,kind,person,detail)
+                VALUES(?,?,?,?)''',(year,'road_maintenance',worker,
+                f'Worker #{worker} maintained route #{first}-{second}'))
         flood='flood' in (weather_a,weather_b)
         if flood and crossing=='ford':
             loss+=5

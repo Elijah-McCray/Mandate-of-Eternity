@@ -17,6 +17,40 @@ CREATE UNIQUE INDEX manuscript_study_place ON manuscript_studies(manuscript) WHE
 CREATE INDEX manuscript_study_history ON manuscript_studies(manuscript,work DESC);
 """
 
+ACCESS_SCHEMA = """
+CREATE VIEW manuscript_bookings AS
+    SELECT manuscript,work,copy_year,closed_tick FROM manuscript_studies
+    UNION ALL SELECT manuscript,work,copy_year,closed_tick FROM technique_replications
+        WHERE manuscript IS NOT NULL
+    UNION ALL SELECT a.manuscript,a.work,d.written,a.closed_tick FROM archive_folio_copy_work a
+        LEFT JOIN archive_source_dates d ON d.work=a.work;
+CREATE TABLE archive_source_dates(
+    work INTEGER PRIMARY KEY REFERENCES archive_folio_copy_work(work),
+    written INTEGER NOT NULL
+);
+CREATE INDEX manuscript_sponsor_active ON manuscript_studies(organization,work) WHERE closed_tick IS NULL;
+"""
+
+
+def available(db, manuscript):
+    return db.execute("""SELECT 1 FROM manuscript_bookings
+        WHERE manuscript=? AND closed_tick IS NULL
+        UNION ALL SELECT 1 FROM manuscript_writing WHERE previous=? AND closed_tick IS NULL
+        LIMIT 1""",(manuscript,manuscript)).fetchone() is None
+
+
+def bookings(db, manuscript, page=1):
+    for work,actor,activity,written,start,due,closed,state in page_rows(db,"""
+        SELECT b.work,w.actor,w.activity,b.copy_year,w.started,w.due,b.closed_tick,w.status
+        FROM manuscript_bookings b JOIN work_orders w ON w.id=b.work
+        WHERE b.manuscript=?
+        UNION ALL SELECT m.work,w.actor,w.activity,m.previous_date,w.started,w.due,m.closed_tick,w.status
+        FROM manuscript_writing m JOIN work_orders w ON w.id=m.work
+        WHERE m.previous=? ORDER BY 1 DESC""",(manuscript,manuscript),page):
+        date=written if written is not None else 'not recorded'
+        end=f'closed {closed}' if closed is not None else f'due {due}'
+        print(f'Work #{work} | {activity} | person #{actor} | edition {date} | tick {start} | {end} | {state}')
+
 
 def source(db, person, site, manuscript, year):
     return db.execute("""SELECT m.organization,m.technique,m.written,t.affinity,t.difficulty,
@@ -40,12 +74,8 @@ def eligible(details, technique):
 
 
 def schedule(db, year, site, person, manuscript, technique):
-    from mandate_sim.cultivation import replications
-
     details=source(db,person,site,manuscript,year)
-    if not eligible(details,technique) or not replications.manuscript_available(db,manuscript) or db.execute(
-        'SELECT 1 FROM manuscript_studies WHERE manuscript=? AND closed_tick IS NULL',(manuscript,)
-    ).fetchone():
+    if not eligible(details,technique) or not available(db,manuscript):
         return False
     if db.execute('SELECT 1 FROM knowledge WHERE person=? AND technique=?',(person,technique)).fetchone():
         return False

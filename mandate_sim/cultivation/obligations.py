@@ -63,12 +63,14 @@ def available(db, person, floor):
 
 
 def space(db, person):
-    return db.execute("""
-        SELECT q.channel,min(100,10+q.depth*11+p.realm*5)-q.reserve AS room
+    rows=db.execute("""
+        SELECT q.channel,q.depth,p.realm,q.reserve
         FROM qi_channels q JOIN people p ON p.id=q.person
-        WHERE q.person=? AND q.injury<15 AND q.reserve<min(100,10+q.depth*11+p.realm*5)
-        ORDER BY room DESC,q.channel
+        WHERE q.person=? AND q.injury<15 ORDER BY q.channel
     """, (person,)).fetchall()
+    capacity=[(name,energy.limit(db,person,name,depth,realm)-stock)
+              for name,depth,realm,stock in rows]
+    return sorted((item for item in capacity if item[1]>0),key=lambda item:(-item[1],item[0]))
 
 
 def transfer(db, identity, year, giver, receiver, requested, floor):

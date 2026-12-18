@@ -17,8 +17,60 @@ CREATE INDEX active_students_by_mentor ON apprenticeships(mentor) WHERE ended IS
 CREATE INDEX apprenticeship_due ON apprenticeships(due,student) WHERE ended IS NULL;
 """
 
+SERVICE_SCHEMA = """
+CREATE TABLE apprenticeship_years(
+    student INTEGER NOT NULL REFERENCES people(id), year INTEGER NOT NULL,
+    mentor INTEGER NOT NULL REFERENCES people(id), profession TEXT NOT NULL,
+    mentor_days INTEGER NOT NULL CHECK(mentor_days>=0),
+    student_days INTEGER NOT NULL CHECK(student_days>=0),
+    status TEXT NOT NULL CHECK(status IN ('trained','paused')),
+    reason TEXT NOT NULL, PRIMARY KEY(student,year)
+);
+CREATE INDEX apprenticeship_mentor_year ON apprenticeship_years(mentor,year DESC,student);
+"""
+
+
+def account_year(db, year):
+    from mandate_sim.economy import labor_capacity
+
+    rows=db.execute('''SELECT a.student,a.mentor,a.profession,s.birth,s.death,s.home,m.death,m.home
+        FROM apprenticeships a JOIN people s ON s.id=a.student JOIN people m ON m.id=a.mentor
+        WHERE a.started<? AND a.ended IS NULL
+          AND NOT EXISTS(SELECT 1 FROM apprenticeship_years y WHERE y.student=a.student AND y.year=?)
+        ORDER BY a.student''',(year,year)).fetchall()
+    for student,mentor,profession,birth,death,home,mentor_death,mentor_home in rows:
+        reason=None
+        if death is not None or mentor_death is not None or home!=mentor_home:
+            reason='participant unavailable'
+        mentor_slots=labor_capacity.service_slots(db,year,(mentor,),
+                                                  'apprenticeship teaching',6) if reason is None else []
+        youth=year-birth<16
+        student_slots=([student] if youth else labor_capacity.service_slots(
+            db,year,(student,),'apprenticeship study',2)) if reason is None else []
+        if not mentor_slots:
+            reason=reason or 'mentor capacity unavailable'
+        elif not student_slots:
+            reason='student capacity unavailable'
+        if reason:
+            db.execute('''INSERT INTO apprenticeship_years
+                VALUES(?,?,?,?,0,0,'paused',?)''',(student,year,mentor,profession,reason))
+            if death is None and mentor_death is None and home==mentor_home:
+                db.execute('UPDATE apprenticeships SET due=due+1 WHERE student=?',(student,))
+            continue
+        labor_capacity.record_service(db,year,mentor,'apprenticeship teaching',
+                                      'apprentice',student)
+        student_days=0
+        if not youth:
+            labor_capacity.record_service(db,year,student,'apprenticeship study',
+                                          'student',student)
+            student_days=365//2
+        db.execute('''INSERT INTO apprenticeship_years
+            VALUES(?,?,?,?,?,?,'trained','annual instruction completed')''',
+            (student,year,mentor,profession,365//6,student_days))
+
 
 def progress(db, year):
+    account_year(db,year)
     apprentice_transfers.step(db,year)
     rows=db.execute('''SELECT a.student,a.mentor,a.profession,a.due,s.home,s.death,m.home,m.death,
             EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person IN (s.id,m.id) AND i.resolved IS NULL),
@@ -107,6 +159,10 @@ def inspect_person(db, pid):
         print(f'{profession.title()} apprenticeship with person #{mentor} since {started}'
               + (f' | {result} in {ended}' if result else f' | due {due}'))
         apprentice_transfers.inspect(db,pid)
+        for year,mentor_days,student_days,status,reason in db.execute('''SELECT year,mentor_days,
+            student_days,status,reason FROM apprenticeship_years WHERE student=?
+            ORDER BY year DESC LIMIT 10''',(pid,)):
+            print(f'  {year} | {status} | mentor {mentor_days} days | student {student_days} days | {reason}')
 
 
 def inspect(db, sid, page=1):
@@ -118,3 +174,7 @@ def inspect(db, sid, page=1):
     for student,name,mentor,profession,started,due,ended,result in rows:
         print(f'#{student} {name} | {profession} with #{mentor} | started {started}'
               + (f' | {result} in {ended}' if result else f' | due {due}'))
+        latest=db.execute('''SELECT year,status,reason FROM apprenticeship_years
+            WHERE student=? ORDER BY year DESC LIMIT 1''',(student,)).fetchone()
+        if latest:
+            print(f'  Year {latest[0]} | {latest[1]} | {latest[2]}')

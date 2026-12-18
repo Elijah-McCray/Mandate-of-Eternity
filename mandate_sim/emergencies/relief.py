@@ -99,6 +99,7 @@ def procure(db, year):
 
 
 def shelter(db, year):
+    from mandate_sim.economy import labor_capacity
     for identity,home,balance in db.execute('''SELECT a.id,a.settlement,e.treasury FROM emergencies a
         JOIN settlement_economy e ON e.settlement=a.settlement WHERE a.resolved IS NULL ORDER BY a.id''').fetchall():
         available=min(30,balance//8)
@@ -113,10 +114,25 @@ def shelter(db, year):
             if available<2:
                 break
             grant=min(available,max(2,size))
+            candidates=[row[0] for row in db.execute('''SELECT p.id FROM people p
+                JOIN professions f ON f.person=p.id
+                WHERE p.home=? AND f.profession IN ('merchant','scribe','healer')
+                  AND p.death IS NULL ORDER BY p.id''',(home,))]
+            slots=labor_capacity.service_slots(db,year,candidates,
+                                               'emergency shelter service',20)
+            if not slots:
+                continue
+            worker=slots[0]
+            labor_capacity.record_service(db,year,worker,
+                                          'emergency shelter service','shelter',
+                                          identity*1000000+hid,paid=True)
             available-=grant
             db.execute('INSERT INTO emergency_shelter VALUES(?,?,?,?,?)',(identity,hid,year,size,grant))
             db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=?',(grant,home))
             db.execute('UPDATE households SET savings=savings+? WHERE id=?',(grant,hid))
+            db.execute('''INSERT INTO events(year,kind,person,detail)
+                VALUES(?,?,?,?)''',(year,'emergency_shelter_service',worker,
+                f'Worker #{worker} arranged emergency shelter for household #{hid}'))
 
 
 def step(db, year):

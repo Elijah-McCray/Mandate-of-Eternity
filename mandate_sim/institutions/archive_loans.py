@@ -95,9 +95,9 @@ def return_due(db, year):
 
 def lend(db, year):
     for library,town in db.execute('''SELECT id,settlement FROM libraries WHERE closed IS NULL ORDER BY id''').fetchall():
-        folios=db.execute('''SELECT f.id,f.technique,t.affinity,t.difficulty FROM folios f
+        folios=db.execute('''SELECT f.id,f.technique,t.affinity,t.difficulty FROM shelved_folios f
             JOIN techniques t ON t.id=f.technique WHERE f.library=? AND f.expires>? AND f.condition>=35
-              AND t.lost_year IS NULL AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.folio=f.id AND l.closed IS NULL)
+              AND t.lost_year IS NULL
             ORDER BY f.condition DESC,f.id LIMIT 8''',(library,year+1)).fetchall()
         if not folios:
             continue
@@ -122,10 +122,9 @@ def lend(db, year):
     queue=db.execute('''SELECT id,library,person,folio FROM archive_bookings
         WHERE service='loan' AND state='queued' ORDER BY requested,id''').fetchall()
     for booking,library,person,folio in queue:
-        available=db.execute('''SELECT 1 FROM folios f JOIN libraries a ON a.id=f.library
+        available=db.execute('''SELECT 1 FROM shelved_folios f JOIN libraries a ON a.id=f.library
             JOIN people p ON p.id=? WHERE f.id=? AND a.id=? AND a.closed IS NULL AND p.death IS NULL
               AND p.home=a.settlement AND f.expires>? AND f.condition>=15
-              AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.folio=f.id AND l.closed IS NULL)
               AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.borrower=p.id AND l.closed IS NULL)''',
               (person,folio,library,year)).fetchone()
         if not available:

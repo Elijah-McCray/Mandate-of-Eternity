@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from mandate_sim.world.civilization import record
 from mandate_sim.society.society import rng_for
-from mandate_sim.cultivation import anatomy
+from mandate_sim.cultivation import anatomy, ambient, energy
 
 
 SCHEMA = """
@@ -62,9 +62,13 @@ def open_channels(world, year):
         FROM people p JOIN settlements s ON s.id=p.home
         WHERE p.death IS NULL AND p.realm>=1 AND p.birth<=?-18 AND s.shortage=0
           AND (p.id*4099+?)%23=0
+          AND NOT EXISTS(SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
+          AND (p.realm=4 OR EXISTS(SELECT 1 FROM ordinary_practice a
+              WHERE a.person=p.id AND a.year=? AND a.outcome='practiced'))
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes e WHERE e.person=p.id AND e.resolved IS NULL)
-        ORDER BY p.realm DESC,p.id''',(year,year*97+seed%100019)).fetchall()
+          AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
+        ORDER BY p.realm DESC,p.id''',(year,year*97+seed%100019,year)).fetchall()
     for pid,realm,root,bone,physique,talent,qi,mastery in people:
         seen={name for (name,) in db.execute('SELECT channel FROM qi_channels WHERE person=?',(pid,))}
         if len(seen)>=min(4,realm+1) or (realm==1 and mastery<30):
@@ -77,7 +81,10 @@ def open_channels(world, year):
         if rng.randrange(100)>min(92,23+talent//3+mastery//4+bone*8):
             continue
         channel=rng.choice(choices)
-        reserve=12+talent//10+channel.growth
+        requested=min(energy.limit(db,pid,channel.name,1,realm),12+talent//10+channel.growth)
+        reserve=ambient.draw(db,year,home,pid,root,'channel opening',channel.name,requested,minimum=6)
+        if not reserve:
+            continue
         db.execute('INSERT INTO qi_channels VALUES(?,?,?,1,?,0,?)',(pid,channel.name,year,reserve,year))
         changelog(db,pid,channel.name,year,'opened',0,1)
         record(db,year,'qi_channel_opened',pid,f'Opened the {channel.name} with {reserve} reserve')
@@ -104,12 +111,17 @@ def refine(world, year):
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute('''SELECT q.person,q.channel,q.depth,q.reserve,q.injury,p.realm,p.aptitude,
-        coalesce(f.strain,0),s.qi FROM qi_channels q JOIN people p ON p.id=q.person
+        coalesce(f.strain,0),s.qi,p.home,p.root FROM qi_channels q JOIN people p ON p.id=q.person
         JOIN settlements s ON s.id=p.home LEFT JOIN cultivation_foundations f ON f.person=q.person
         WHERE p.death IS NULL AND q.opened<? AND (q.person+?)%3=0
+            AND NOT EXISTS(SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
+            AND (p.realm=4 OR EXISTS(SELECT 1 FROM ordinary_practice a
+                WHERE a.person=p.id AND a.year=? AND a.outcome='practiced'))
             AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
-        ORDER BY q.person,q.channel''',(year,year)).fetchall()
-    for pid,name,depth,reserve,injury,realm,aptitude,strain,qi in rows:
+            AND NOT EXISTS (SELECT 1 FROM illness_episodes e WHERE e.person=p.id AND e.resolved IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
+        ORDER BY q.person,q.channel''',(year,year,year)).fetchall()
+    for pid,name,depth,reserve,injury,realm,aptitude,strain,qi,home,root in rows:
         descriptor=BY_NAME[name]
         rng=rng_for(seed,'channel-refinement',pid,name,year)
         risk=max(0,strain-depth*9-injury//2)
@@ -120,8 +132,10 @@ def refine(world, year):
             continue
         if injury>=15:
             continue
-        limit=min(100,10+depth*11+realm*5+anatomy.capacity(db,pid,name))
-        new=min(limit,reserve+max(2,descriptor.growth+qi//25+aptitude//30))
+        limit=energy.limit(db,pid,name,depth,realm)
+        request=min(limit-reserve,max(2,descriptor.growth+qi//25+aptitude//30))
+        gain=ambient.draw(db,year,home,pid,root,'channel refinement',name,request) if request>0 else 0
+        new=reserve+gain
         if new>=limit and depth<min(5,realm+1) and rng.randrange(3)==0:
             depth+=1
             changelog(db,pid,name,year,'deepened',depth-1,depth)
@@ -131,15 +145,17 @@ def refine(world, year):
 
 
 def training_bonus(db, year, preset):
-    db.execute('''WITH focused AS MATERIALIZED (
-        SELECT q.person,sum(max(0,q.depth+q.reserve/35-q.injury/9)) AS gain FROM qi_channels q
+    rows=db.execute("""SELECT q.person,sum(max(0,q.depth+q.reserve/35-q.injury/9)),
+        a.days,a.desired_days FROM qi_channels q JOIN ordinary_practice a ON a.person=q.person
         JOIN people p ON p.id=q.person WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 3
-          AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
-          AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-          AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=15))
-        GROUP BY q.person
-    ) UPDATE people SET progress=progress+min(9,q.gain) FROM focused q
-        WHERE people.id=q.person AND q.gain>0''',(preset,))
+          AND a.year=? AND a.outcome='practiced' AND q.injury<15
+        GROUP BY q.person ORDER BY q.person""",(year,)).fetchall()
+    for person,benefit,days,desired in rows:
+        gain=min(9,benefit)*days//desired
+        if gain:
+            spent=energy.spend(db,year,person,'channel practice',(gain+2)//3,floor=4,partial=True)
+            if spent:
+                db.execute('UPDATE people SET progress=progress+? WHERE id=?',(min(gain,spent*3),person))
 
 
 def step(world, year):

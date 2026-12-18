@@ -3,7 +3,7 @@
 from mandate_sim.world.civilization import record
 from mandate_sim.economy.workshops import adjust as craft_adjust
 from mandate_sim.economy import spatial_storage
-from mandate_sim.economy import depot_capacity
+from mandate_sim.economy import depot_capacity, labor_capacity
 
 
 SCHEMA = """
@@ -55,6 +55,8 @@ def recruit(db, year, home):
         WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-68 AND ?-22
           AND f.profession IN ('merchant','scribe') AND NOT EXISTS (
               SELECT 1 FROM away_residents a WHERE a.person=p.id)
+          AND NOT EXISTS (SELECT 1 FROM illness_episodes i
+              WHERE i.person=p.id AND i.resolved IS NULL)
         ORDER BY f.qualified DESC,p.comprehension+p.loyalty DESC,p.id LIMIT 1''',(home,year,year)).fetchone()
     return result[0] if result else None
 
@@ -82,10 +84,15 @@ def stewardship(db, year):
         LEFT JOIN climate_years w ON w.settlement=s.id AND w.year=? WHERE d.established<? ORDER BY d.settlement''',
         (year,year)).fetchall()
     for sid,condition,keeper,death,home,shortage,damage in rows:
-        if keeper is None or death is not None or home!=sid:
+        unavailable=keeper is not None and db.execute('''SELECT 1 FROM away_residents
+            WHERE person=? UNION SELECT 1 FROM illness_episodes
+            WHERE person=? AND resolved IS NULL''',(keeper,keeper)).fetchone()
+        if keeper is None or death is not None or home!=sid or unavailable:
             keeper=recruit(db,year,sid)
-        condition=max(0,condition-2-damage-int(keeper is None)*2)
-        if condition<62 and shortage==0 and craft_adjust(db,sid,'wood',-2):
+        staffed=keeper is not None and bool(labor_capacity.service_slots(
+            db,year,[keeper],'depot stewardship',12))
+        condition=max(0,condition-2-damage-int(not staffed)*2)
+        if staffed and condition<62 and shortage==0 and craft_adjust(db,sid,'wood',-2):
             condition=min(100,condition+13)
         if condition<40:
             for product,volume in db.execute('SELECT product,amount FROM depot_cargo WHERE settlement=? AND amount>0',
@@ -94,6 +101,9 @@ def stewardship(db, year):
                 if loss:
                     shelf(db,sid,product,-loss,year,'storage loss')
         db.execute('UPDATE regional_depots SET condition=?,keeper=? WHERE settlement=?',(condition,keeper,sid))
+        if staffed:
+            labor_capacity.record_service(db,year,keeper,'depot stewardship',
+                                          'regional depot',sid)
 
 
 def depot_neighbors(db, sid, year, product):
@@ -129,9 +139,19 @@ def operate(db, year):
         JOIN settlements s ON s.id=w.settlement ORDER BY w.settlement''').fetchall()
     for sid,condition,capacity,population,shortage in rows:
         keeper=db.execute('SELECT keeper FROM regional_depots WHERE settlement=?',(sid,)).fetchone()[0]
-        extra=spatial_storage.equip(db,sid,year) if keeper is not None and condition>=25 else 0
+        staffed=keeper is not None and bool(db.execute('''SELECT 1 FROM economic_labor_services
+            WHERE year=? AND person=? AND activity='depot stewardship'
+              AND source_type='regional depot' AND source_id=?''',(year,keeper,sid)).fetchone())
+        # A newly opened depot has not passed through annual stewardship yet.
+        if keeper is not None and not staffed and year==db.execute(
+                'SELECT established FROM regional_depots WHERE settlement=?',(sid,)).fetchone()[0]:
+            if labor_capacity.service_slots(db,year,[keeper],'depot stewardship',12):
+                labor_capacity.record_service(db,year,keeper,'depot stewardship',
+                                              'regional depot',sid)
+                staffed=True
+        extra=spatial_storage.equip(db,sid,year) if staffed and condition>=25 else 0
         depot_capacity.settle(db,sid,year,capacity+extra,condition,shelf,craft_adjust)
-        if keeper is None or condition<25:
+        if not staffed or condition<25:
             continue
         if not shortage:
             distribute(db,year,sid)
@@ -168,6 +188,11 @@ def inspect(db, sid):
         print('No regional depot in that settlement.')
         return
     print(f'Warehouse | established {row[0]} | capacity {row[1]} | condition {row[2]} | keeper #{row[3]}')
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='economic_labor_services'").fetchone():
+        for year,person in db.execute('''SELECT year,person FROM economic_labor_services
+            WHERE activity='depot stewardship' AND source_type='regional depot' AND source_id=?
+            ORDER BY year DESC LIMIT 5''',(sid,)):
+            print(f'  Stewardship {year} | keeper #{person}')
     for product,stock in db.execute('SELECT product,amount FROM depot_cargo WHERE settlement=? ORDER BY product',(sid,)):
         print(f'  {product} | {stock} stored')
     for year,recipient,product,volume in db.execute('''SELECT year,recipient,product,volume FROM depot_relief

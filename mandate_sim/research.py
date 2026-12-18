@@ -1,6 +1,7 @@
 """Shared, evidence based research across cultivation and civic production."""
 
 from mandate_sim.runtime import scheduler, tasks
+from mandate_sim.economy import labor_capacity
 from mandate_sim.society.society import rng_for
 from mandate_sim.world.civilization import record
 
@@ -454,14 +455,16 @@ def found_clinical_studies(db, year):
         ORDER BY t.settlement,e.illness,t.healer,e.id''',(year,)).fetchall()
     opened=0
     for site,illness,episode,healer,began,resolved,outcome,age in cases:
-        analyst=db.execute('''SELECT p.id FROM people p JOIN professions r ON r.person=p.id
+        candidates=db.execute('''SELECT p.id FROM people p JOIN professions r ON r.person=p.id
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16
               AND r.profession IN ('healer','scribe')
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
-            ORDER BY r.qualified DESC,p.comprehension DESC,p.id LIMIT 1''',(site,year)).fetchone()
-        if analyst is None:
+            ORDER BY r.qualified DESC,p.comprehension DESC,p.id''',(site,year)).fetchall()
+        available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                'research analysis',8)
+        if not available:
             continue
-        analyst=analyst[0]
+        analyst=available[0]
         study=db.execute('''SELECT s.id,x.project FROM clinical_studies s
             JOIN clinical_study_projects x ON x.study=s.id
             JOIN research_projects p ON p.id=x.project
@@ -498,6 +501,9 @@ def found_clinical_studies(db, year):
                      'Descriptive record only; no causal conclusion.')
             if not evidence(db,project,analyst,'clinical case',case_id,year,finding,60):
                 db.execute('DELETE FROM clinical_study_cases WHERE id=?',(case_id,))
+            else:
+                labor_capacity.record_service(db,year,analyst,'research analysis',
+                                              'clinical case',case_id)
     return opened
 
 
@@ -519,11 +525,16 @@ def found_herb_ecology_studies(db, year):
             WHERE p.home=? AND p.death IS NULL AND r.profession IN ('healer','farmer')
               AND (r.qualified=1 OR p.comprehension>=40)
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
-            ORDER BY r.qualified DESC,coalesce(v.score,0)+p.comprehension DESC,p.id LIMIT 1''',
-            (site,)).fetchone()
+            ORDER BY r.qualified DESC,coalesce(v.score,0)+p.comprehension DESC,p.id''',
+            (site,)).fetchall()
         if not analysts:
             continue
-        analyst,comprehension,qualified,expertise_score=analysts
+        available=labor_capacity.service_slots(db,year,[row[0] for row in analysts],
+                                                'research analysis',8)
+        if not available:
+            continue
+        analyst=available[0]
+        _,comprehension,qualified,expertise_score=next(row for row in analysts if row[0]==analyst)
         study=db.execute('''SELECT s.id,x.project FROM herb_ecology_studies s
             JOIN herb_ecology_projects x ON x.study=s.id
             JOIN research_projects p ON p.id=x.project
@@ -564,6 +575,9 @@ def found_herb_ecology_studies(db, year):
                  'Annual observational record; no single-factor causal claim.')
         if not evidence(db,project,analyst,'herb ecology ledger',observation,year,finding,confidence):
             db.execute('DELETE FROM herb_ecology_observations WHERE id=?',(observation,))
+        else:
+            labor_capacity.record_service(db,year,analyst,'research analysis',
+                                          'herb ecology observation',observation)
     return opened
 
 
@@ -578,16 +592,19 @@ def found_formation_siting_studies(db, year):
         ORDER BY f.settlement,f.pattern,f.id''',(year,)).fetchall()
     opened=0
     for site,pattern,formation,constructed,builder,survey_year,survey_confidence,fit_score,strength,integrity,training,harvest,healing in rows:
-        analyst=db.execute('''SELECT p.id,p.comprehension,r.qualified FROM people p
+        candidates=db.execute('''SELECT p.id,p.comprehension,r.qualified FROM people p
             JOIN professions r ON r.person=p.id
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16 AND r.profession='scribe'
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
               AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
-            ORDER BY (p.id=?) DESC,r.qualified DESC,p.comprehension DESC,p.id LIMIT 1''',
-            (site,year,builder)).fetchone()
-        if analyst is None:
+            ORDER BY (p.id=?) DESC,r.qualified DESC,p.comprehension DESC,p.id''',
+            (site,year,builder)).fetchall()
+        available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                'research analysis',8)
+        if not available:
             continue
-        analyst,comprehension,qualified=analyst
+        analyst=available[0]
+        _,comprehension,qualified=next(row for row in candidates if row[0]==analyst)
         study=db.execute('''SELECT s.id,x.project FROM formation_research_studies s
             JOIN formation_study_projects x ON x.study=s.id
             JOIN research_projects p ON p.id=x.project
@@ -629,6 +646,9 @@ def found_formation_siting_studies(db, year):
                  'Observed association only; other causes remain.')
         if not evidence(db,project,analyst,'geomantic operation review',observation,year,finding,confidence):
             db.execute('DELETE FROM formation_study_observations WHERE id=?',(observation,))
+        else:
+            labor_capacity.record_service(db,year,analyst,'research analysis',
+                                          'formation study observation',observation)
     return opened
 
 
@@ -640,14 +660,16 @@ def found_forecast_research(db,year):
         WHERE f.resolved=? ORDER BY f.settlement,f.target_year''',(year,)).fetchall()
     opened=0
     for site,issued,target,conjunction,expected_m,expected_t,actual_m,actual_t,confidence,basis,error in forecasts:
-        analyst=db.execute('''SELECT p.id FROM people p JOIN professions r ON r.person=p.id
+        candidates=db.execute('''SELECT p.id FROM people p JOIN professions r ON r.person=p.id
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16
               AND r.profession IN ('scribe','healer')
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
-            ORDER BY r.qualified DESC,p.comprehension DESC,p.id LIMIT 1''',(site,year)).fetchone()
-        if analyst is None:
+            ORDER BY r.qualified DESC,p.comprehension DESC,p.id''',(site,year)).fetchall()
+        available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                'research analysis',8)
+        if not available:
             continue
-        analyst=analyst[0]
+        analyst=available[0]
         row=db.execute('''SELECT s.id,x.project FROM forecast_research_studies s
             JOIN forecast_study_projects x ON x.study=s.id
             JOIN research_projects p ON p.id=x.project
@@ -689,6 +711,9 @@ def found_forecast_research(db,year):
         if not evidence(db,project,analyst,'forecast calibration',observation,year,finding,
                         max(1,min(100,confidence))):
             db.execute('DELETE FROM forecast_study_observations WHERE id=?',(observation,))
+        else:
+            labor_capacity.record_service(db,year,analyst,'research analysis',
+                                          'forecast study observation',observation)
     return opened
 
 
@@ -726,15 +751,18 @@ def found_fauna_ecology_studies(db,year):
             residents,infrastructure,hazard_damage,pollution,pollution_known,immigrated,emigrated,
             interaction_count,competition_pressure,predation_pressure,recruitment_effect,loss_effect,
             interactions_known,beast_advances,beast_growth_known) in rows:
-        candidate=db.execute('''SELECT p.id,p.comprehension,r.qualified FROM people p
+        candidates=db.execute('''SELECT p.id,p.comprehension,r.qualified FROM people p
             JOIN professions r ON r.person=p.id
             WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16
               AND r.profession IN ('farmer','scribe')
               AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
-            ORDER BY r.qualified DESC,p.comprehension DESC,p.id LIMIT 1''',(site,year)).fetchone()
-        if candidate is None:
+            ORDER BY r.qualified DESC,p.comprehension DESC,p.id''',(site,year)).fetchall()
+        available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
+                                                'research analysis',8)
+        if not available:
             continue
-        analyst,comprehension,qualified=candidate
+        analyst=available[0]
+        _,comprehension,qualified=next(row for row in candidates if row[0]==analyst)
         study=db.execute('''SELECT s.id,x.project FROM fauna_ecology_studies s
             JOIN fauna_study_projects x ON x.study=s.id JOIN research_projects p ON p.id=x.project
             WHERE s.site=? AND s.species=? AND p.state='open'
@@ -787,6 +815,9 @@ def found_fauna_ecology_studies(db,year):
                  'Observational association only.')
         if not evidence(db,project,analyst,'fauna habitat ledger',observation,year,finding,confidence):
             db.execute('DELETE FROM fauna_ecology_observations WHERE id=?',(observation,))
+        else:
+            labor_capacity.record_service(db,year,analyst,'research analysis',
+                                          'fauna study observation',observation)
     return opened
 
 
@@ -798,6 +829,10 @@ def _experiment_project(db,year,site,discipline,subject,observer):
         ORDER BY p.opened DESC,p.id DESC LIMIT 1''',(site,discipline,subject)).fetchone()
     if row:
         experiment,project=row
+        joined=db.execute('''SELECT 1 FROM research_members WHERE project=? AND person=?
+            AND departed IS NULL''',(project,observer)).fetchone()
+        if not joined:
+            join(db,project,observer,year,'contributor',f'observed {discipline} experiment')
     else:
         protocol=(f'Repeat {subject} with recorded local inputs; compare batch quality, remaining stock, '
                   f'and documented use outcomes.' if discipline=='alchemy' else
@@ -815,11 +850,6 @@ def _experiment_project(db,year,site,discipline,subject,observer):
             (project,person,role,joined,departed,reason)
             VALUES(?,?,'lead',?,NULL,?)''',
             (project,observer,year,f'{discipline} experiment originator'))
-    else:
-        joined=db.execute('''SELECT 1 FROM research_members WHERE project=? AND person=?
-            AND departed IS NULL''',(project,observer)).fetchone()
-        if not joined:
-            join(db,project,observer,year,'contributor',f'observed {discipline} experiment')
     return project
 
 
@@ -863,6 +893,8 @@ def join(db, project, person, year, role, reason):
 
 
 def review(db, year):
+    from mandate_sim.economy import labor_capacity
+
     rows = db.execute("""
         SELECT p.id,p.site,p.kind,p.target,p.title,p.opened,p.deadline,p.required_evidence,
             count(e.id),coalesce(avg(e.confidence),0),count(DISTINCT e.person),
@@ -872,6 +904,18 @@ def review(db, year):
         WHERE p.state='open' AND p.deadline<=? GROUP BY p.id ORDER BY p.deadline,p.id
     """, (year,)).fetchall()
     for project, site, kind, target, title, opened, deadline, required, observations, confidence, voices, lead in rows:
+        reviewers=db.execute('''SELECT m.person FROM research_members m JOIN people p ON p.id=m.person
+            WHERE m.project=? AND m.departed IS NULL AND p.death IS NULL AND p.home=?
+            ORDER BY (m.role='lead') DESC,m.joined,m.person LIMIT 8''',(project,site)).fetchall()
+        available=labor_capacity.service_slots(db,year,(row[0] for row in reviewers),
+                                               'research review',4)
+        if not available:
+            db.execute('UPDATE research_projects SET deadline=? WHERE id=? AND state=\'open\'',
+                       (year+1,project))
+            record(db,year,'research_review_deferred',lead,
+                   f'{title}: no research member had review capacity; deadline moved to {year+1}')
+            continue
+        reviewer=available[0]
         if observations < required or voices < 2 or confidence < 45:
             state = 'stalled'
             result = None
@@ -887,9 +931,10 @@ def review(db, year):
         """, (state, result, year, project))
         db.execute("""
             INSERT INTO research_reviews VALUES(?,?,?,?,?,?)
-        """, (project, lead, year, observations, 'codify' if decision=='codify' else 'reject',
+        """, (project, reviewer, year, observations, 'codify' if decision=='codify' else 'reject',
               f'{voices} contributors, {observations}/{required} observations, confidence {confidence:.1f}'))
-        record(db, year, 'research_'+state, lead,
+        labor_capacity.record_service(db,year,reviewer,'research review','project',project)
+        record(db, year, 'research_'+state, reviewer,
                f'{title}: {decision}, contributors {voices}, evidence {observations}')
 
 
@@ -897,6 +942,7 @@ def _review_result(db,project,kind,target):
     if kind!='process':
         return target
     for mapping,identity in (
+        ('applied_studies','id'),
         ('research_experiment_projects','experiment'),
         ('clinical_study_projects','study'),
         ('herb_ecology_projects','study'),
@@ -1101,6 +1147,7 @@ def inspect_site(db, site, page=1):
             coalesce((SELECT e.discipline||' experiment: '||e.subject
                 FROM research_experiment_projects x JOIN research_experiments e ON e.id=x.experiment
                 WHERE x.project=p.id),
+                (SELECT s.discipline||' | '||s.question FROM applied_studies s WHERE s.project=p.id),
                 (SELECT 'clinical study: '||s.illness FROM clinical_study_projects x
                     JOIN clinical_studies s ON s.id=x.study WHERE x.project=p.id),
                 (SELECT 'herb ecology: '||s.herb FROM herb_ecology_projects x

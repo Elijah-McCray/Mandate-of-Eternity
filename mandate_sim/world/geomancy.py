@@ -33,6 +33,8 @@ CREATE TABLE formation_siting(
 
 
 def step(world, year):
+    from mandate_sim.economy import labor_capacity
+
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute('''SELECT s.id,s.qi,s.terrain,c.moisture,c.soil,f.condition,f.pollution,
@@ -57,8 +59,19 @@ def step(world, year):
         ORDER BY s.id''',(year,year,year,year,seed,year-2)).fetchall()
     for (site,qi,terrain,moisture,soil,condition,pollution,disaster,hazard,
          surveyor,comprehension,qualification) in rows:
-        if surveyor is None or comprehension<42:
+        candidates=db.execute('''SELECT p.id,p.comprehension,r.qualified FROM people p
+            JOIN professions r ON r.person=p.id WHERE p.home=? AND p.death IS NULL
+              AND r.profession='scribe' AND p.comprehension>=42
+            ORDER BY p.comprehension DESC,r.qualified DESC,p.id LIMIT 8''',(site,)).fetchall()
+        if not candidates:
             continue
+        skills={person:(skill,qualified) for person,skill,qualified in candidates}
+        slots=labor_capacity.service_slots(db,year,(row[0] for row in candidates),
+                                           'scholarly field service',6)
+        if not slots:
+            continue
+        surveyor=slots[0]
+        comprehension,qualification=skills[surveyor]
         hazard=max(hazard,disaster)
         qi_flow=max(0,min(100,qi+condition//4-pollution//3))
         water=max(0,min(100,100-abs(moisture-58)*2))
@@ -72,6 +85,7 @@ def step(world, year):
         method='qi flow, soil stability, water balance, and recent hazard records'
         db.execute('INSERT INTO geomantic_surveys VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                    (site,year,surveyor,qi_flow,water,stability,pressure,growth,focus,care,confidence,method))
+        labor_capacity.record_service(db,year,surveyor,'scholarly field service','geomantic survey',site)
         record(db,year,'geomantic_survey',surveyor,
                f'Surveyed settlement #{site}: growth {growth}, focus {focus}, care {care} '
                f'({confidence}% confidence)')

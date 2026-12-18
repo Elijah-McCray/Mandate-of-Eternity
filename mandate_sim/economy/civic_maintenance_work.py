@@ -21,7 +21,7 @@ def plan(db, year):
         return
     rows=db.execute("""SELECT f.id,f.settlement,f.condition FROM civic_facilities f
         JOIN settlements s ON s.id=f.settlement WHERE f.closed IS NULL AND f.opened<?
-          AND f.building IN ('Civic Hall','Trade School','Waystation','Granary')
+          AND f.building IN ('Civic Hall','Trade School','Waystation','Granary','Dispensary')
           AND f.condition BETWEEN 35 AND 81 AND s.shortage=0
           AND NOT EXISTS(SELECT 1 FROM civic_repair_work r WHERE r.facility=f.id AND r.closed IS NULL)
         ORDER BY f.condition,f.id""",(year,)).fetchall()

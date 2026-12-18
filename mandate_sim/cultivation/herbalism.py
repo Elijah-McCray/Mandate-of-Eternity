@@ -119,15 +119,15 @@ def gather(db, year, salt):
 
 
 def prepare(db, year):
-    from mandate_sim.economy import labor_capacity
+    from mandate_sim.economy import labor_capacity, clinic_operations
 
-    for sid,healers,policy,doses,facility in db.execute('''SELECT h.settlement,h.healers,c.policy,m.doses,
-            coalesce(f.condition,0)
+    for sid,healers,policy,doses in db.execute('''SELECT h.settlement,h.healers,c.policy,m.doses
             FROM harvest_inputs h JOIN councils c ON c.settlement=h.settlement
             JOIN medicine_stock m ON m.settlement=h.settlement
-            LEFT JOIN civic_facilities f ON f.settlement=h.settlement AND f.building='Dispensary' AND f.closed IS NULL
             WHERE h.healers>0 ORDER BY h.settlement''').fetchall():
-        limit=max(0,healers*(3 if policy=='clinics' else 2)+healers*facility//60-doses)
+        base_limit=max(0,healers*(3 if policy=='clinics' else 2)-doses)
+        clinic_places=clinic_operations.slots(db,sid,year,'medicine preparation')
+        limit=base_limit+clinic_places
         if not limit:
             continue
         staff=db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
@@ -151,6 +151,9 @@ def prepare(db, year):
                 service=db.execute('''INSERT INTO medicine_preparation_services
                     (year,settlement,healer,herb,units) VALUES(?,?,?,?,2)''',
                     (year,sid,healer,herb)).lastrowid
+                if made>=base_limit:
+                    clinic_operations.admit(db,sid,year,'medicine preparation',
+                                            service,healer,healer)
                 labor_capacity.record_service(db,year,healer,'medical service','preparation',service)
                 made+=1
             if made==limit:
@@ -162,7 +165,7 @@ def prepare(db, year):
 
 
 def treat(db, year):
-    from mandate_sim.economy import labor_capacity
+    from mandate_sim.economy import labor_capacity, clinic_operations
     for sid,doses,healers in db.execute('''SELECT m.settlement,m.doses,h.healers FROM medicine_stock m
         JOIN harvest_inputs h ON h.settlement=m.settlement WHERE m.doses>0 AND h.healers>0
         AND EXISTS (SELECT 1 FROM illness_episodes e JOIN people p ON p.id=e.person
@@ -175,16 +178,26 @@ def treat(db, year):
         slots=labor_capacity.service_slots(db,year,(row[0] for row in staff),'medical service',8)
         if not slots:
             continue
+        clinic_places=clinic_operations.slots(db,sid,year,'treatment')
+        base_limit=max(1,healers*2)
+        service_limit=base_limit+clinic_places
         patients=db.execute('''SELECT e.id FROM illness_episodes e JOIN people p ON p.id=e.person
             WHERE p.home=? AND p.death IS NULL AND e.resolved IS NULL
               AND NOT EXISTS (SELECT 1 FROM treatments t WHERE t.episode=e.id)
             ORDER BY CASE WHEN ?-p.birth<8 OR ?-p.birth>65 THEN 0 ELSE 1 END,
-                     p.realm,e.began,e.id LIMIT ?''',(sid,year,year,min(doses,len(slots)))).fetchall()
-        db.executemany('INSERT INTO treatments VALUES(?,?,?,?)',
-                       ((episode,year,sid,slots[index]) for index,(episode,) in enumerate(patients)))
+                     p.realm,e.began,e.id LIMIT ?''',
+            (sid,year,year,min(doses,len(slots),service_limit))).fetchall()
+        completed=0
         for index,(episode,) in enumerate(patients):
+            provider=slots[index]
+            if index>=base_limit:
+                patient=db.execute('SELECT person FROM illness_episodes WHERE id=?',(episode,)).fetchone()[0]
+                if not clinic_operations.admit(db,sid,year,'treatment',episode,patient,provider):
+                    continue
+            db.execute('INSERT INTO treatments VALUES(?,?,?,?)',(episode,year,sid,provider))
             labor_capacity.record_service(db,year,slots[index],'medical service','treatment',episode)
-        db.execute('UPDATE medicine_stock SET doses=doses-? WHERE settlement=?',(len(patients),sid))
+            completed+=1
+        db.execute('UPDATE medicine_stock SET doses=doses-? WHERE settlement=?',(completed,sid))
 
 
 def inspect(db, sid):

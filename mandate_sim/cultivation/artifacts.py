@@ -72,6 +72,7 @@ def train(db, year, preset):
             ) AS rank
             FROM artifacts a JOIN artifact_growth g ON g.artifact=a.id
             JOIN people p ON p.id=a.owner
+            JOIN ordinary_practice pr ON pr.person=p.id AND pr.year=? AND pr.outcome='practiced'
             WHERE a.lost IS NULL AND a.durability>0 AND p.death IS NULL
                 AND p.realm<4 AND ?-p.birth>=14
                 AND (p.root>0 OR p.physique>0) AND (a.affinity=0 OR a.affinity=p.root OR p.physique>0)
@@ -81,7 +82,7 @@ def train(db, year, preset):
                 AND NOT EXISTS (SELECT 1 FROM practice_reservations r
                     WHERE r.person=p.id AND r.released IS NULL)
                 AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=15))
-        ) SELECT owner,id,bonus FROM candidates WHERE rank=1''',(year,preset))
+        ) SELECT owner,id,bonus FROM candidates WHERE rank=1''',(year,year,preset))
     db.execute('''UPDATE people SET progress=progress+i.gain FROM implements i WHERE people.id=i.owner''')
     db.execute('UPDATE artifacts SET durability=durability-1 WHERE id IN (SELECT id FROM implements)')
     for owner,aid,quality,realm,home in db.execute('''SELECT i.owner,i.id,a.quality,p.realm,p.home

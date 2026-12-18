@@ -26,12 +26,13 @@ def step(db,year,preset):
         coalesce(g.stability,min(85,35+p.bone*8)),coalesce(f.strain,0),
         EXISTS(SELECT 1 FROM technique_practice_years t WHERE t.person=p.id AND t.year=? AND t.applied=1)
         FROM people p JOIN settlements s ON s.id=p.home LEFT JOIN gift_expression g ON g.person=p.id
+        JOIN ordinary_practice pr ON pr.person=p.id AND pr.year=? AND pr.outcome='practiced'
         LEFT JOIN cultivation_foundations f ON f.person=p.id
         WHERE p.death IS NULL AND p.realm<4 AND (p.root>0 OR p.physique>0) AND ?-p.birth>=14
           AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
           AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
-        ORDER BY p.id""",(year,year)).fetchall()
+        ORDER BY p.id""",(year,year,year)).fetchall()
     for person,aptitude,bone,physique,root,qi,expression,stability,strain,practiced in rows:
         if preset=='dawn' and not practiced:
             continue

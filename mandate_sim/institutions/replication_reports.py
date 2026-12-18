@@ -1,6 +1,8 @@
 """Create physical archive annotations from reviewed replication evidence."""
 
 from mandate_sim.economy.workshops import adjust
+from mandate_sim.economy import labor_capacity
+from mandate_sim.runtime import tasks
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.world.civilization import record
 
@@ -38,15 +40,19 @@ def publish(db, year):
     for project,site,technique,state,attempts,positive in projects:
         if site in served:
             continue
-        vessel=db.execute("""SELECT f.id,l.archivist FROM folios f JOIN libraries l ON l.id=f.library
+        vessel=db.execute("""SELECT f.id,l.archivist FROM shelved_folios f JOIN libraries l ON l.id=f.library
             JOIN people p ON p.id=l.archivist JOIN settlements s ON s.id=l.settlement
             WHERE l.settlement=? AND l.closed IS NULL AND p.death IS NULL AND p.home=l.settlement
               AND s.shortage=0 AND f.technique=? AND f.expires>? AND f.condition>=25
-              AND NOT EXISTS(SELECT 1 FROM folio_loans x WHERE x.folio=f.id AND x.closed IS NULL)
             ORDER BY f.condition DESC,f.expires DESC,f.id LIMIT 1""",(site,technique,year)).fetchone()
-        if vessel is None or not adjust(db,site,'paper',-1):
+        if vessel is None:
             continue
         folio,archivist=vessel
+        if (tasks.obstacle(db,archivist,site)
+                or not labor_capacity.service_slots(db,year,[archivist],'archive services',4)
+                or not adjust(db,site,'paper',-1)):
+            continue
+        labor_capacity.record_service(db,year,archivist,'archive services','replication report',project)
         if state=='stalled' or attempts<2:
             verdict='limited evidence'
         elif positive==attempts:
