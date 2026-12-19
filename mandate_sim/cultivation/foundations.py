@@ -50,6 +50,39 @@ CREATE TABLE trial_costs(
     instability INTEGER NOT NULL,
     inner_pressure INTEGER NOT NULL
 );
+CREATE TABLE foundation_life_constraints(
+    id INTEGER PRIMARY KEY,
+    person INTEGER NOT NULL REFERENCES people(id),
+    year INTEGER NOT NULL,
+    foundation TEXT NOT NULL,
+    upkeep_due INTEGER NOT NULL CHECK(upkeep_due>=0),
+    household_budget INTEGER REFERENCES household_budgets(id),
+    household_paid INTEGER NOT NULL CHECK(household_paid>=0),
+    household_debt INTEGER NOT NULL CHECK(household_debt>=0),
+    dependents INTEGER NOT NULL CHECK(dependents>=0),
+    years_remaining INTEGER NOT NULL,
+    consequence TEXT NOT NULL,
+    UNIQUE(person,year)
+);
+CREATE INDEX foundation_life_constraint_history
+    ON foundation_life_constraints(person,year DESC,id DESC);
+"""
+
+# Kept separately so old saves receive this additive table even though the
+# original foundation feature was installed long ago.
+LIFE_CONSTRAINT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS foundation_life_constraints(
+    id INTEGER PRIMARY KEY,
+    person INTEGER NOT NULL REFERENCES people(id), year INTEGER NOT NULL,
+    foundation TEXT NOT NULL, upkeep_due INTEGER NOT NULL CHECK(upkeep_due>=0),
+    household_budget INTEGER REFERENCES household_budgets(id),
+    household_paid INTEGER NOT NULL CHECK(household_paid>=0),
+    household_debt INTEGER NOT NULL CHECK(household_debt>=0),
+    dependents INTEGER NOT NULL CHECK(dependents>=0), years_remaining INTEGER NOT NULL,
+    consequence TEXT NOT NULL, UNIQUE(person,year)
+);
+CREATE INDEX IF NOT EXISTS foundation_life_constraint_history
+    ON foundation_life_constraints(person,year DESC,id DESC);
 """
 
 SUPPORT_SCHEMA = """
@@ -138,7 +171,8 @@ def history(db, person, year, reason):
     """, (year, reason, person))
 
 
-def choose(realm, left, ambition, control, qi, gifted, insight, diversity, support=None, evaluations=None):
+def choose(realm, left, ambition, control, qi, gifted, insight, diversity, support=None, evaluations=None,
+           household_pressure=0):
     """Choose.
 
     Parameters: realm, left, ambition, control, qi, gifted, insight, diversity, support, evaluations.
@@ -169,6 +203,10 @@ def choose(realm, left, ambition, control, qi, gifted, insight, diversity, suppo
             continue
         benefit = design.capacity * (ambition + control) // 200
         burden = design.upkeep * (6 + max(0, 60 - qi) // 3)
+        # A complicated foundation is a recurring claim on a finite household,
+        # not merely an abstract cultivation preference.  Pressure is derived
+        # from actual recorded savings/debt and dependents below.
+        burden += design.upkeep * household_pressure
         burden += max(0, design.complexity - control - 40)
         burden += design.recovery * max(0, 25 - left)
         if design.name == 'intent aligned':
@@ -192,8 +230,38 @@ def choose(realm, left, ambition, control, qi, gifted, insight, diversity, suppo
             evaluations.append((design.name, 1, benefit, burden, benefit - burden, 'available'))
     score, name = max(choices)
     reason = (f'{left} years remaining, local qi {qi}, control {control}, '
-              f'ambition {ambition}, net preference {score}')
+              f'ambition {ambition}, household pressure {household_pressure}, net preference {score}')
     return DESIGNS[name], reason
+
+
+def household_context(db, person):
+    """Return actual household capacity and care commitments for a practitioner.
+
+    The cultivation system is allowed to see only a budget which names the
+    practitioner as its head.  It never manufactures a household account for
+    an unattached wanderer just to make a design look costly.
+    """
+    budget = db.execute("""SELECT id,savings,debt,solvency FROM household_budgets
+        WHERE head_person=?""", (person,)).fetchone()
+    dependents = db.execute("""SELECT count(*) FROM household_members hm
+        JOIN households h ON h.id=hm.household
+        WHERE h.steward=? AND hm.departed IS NULL AND hm.person<>?""", (person, person)).fetchone()[0]
+    if not budget:
+        return None, 0, 0, 'unattached', 0, dependents
+    bid, savings, debt, solvency = budget
+    pressure = min(8, debt // 5 + dependents * 2 + (3 if solvency == 'distressed' else 1 if solvency == 'tight' else 0)
+                   + (2 if savings < 6 else 0))
+    return bid, savings, debt, solvency, pressure, dependents
+
+
+def record_life_constraint(db, person, year, name, upkeep, left, *, paid=0, debt=0,
+                           budget=None, dependents=0, consequence='recorded'):
+    """Retain the real household side of a foundation decision or upkeep."""
+    db.execute("""INSERT OR REPLACE INTO foundation_life_constraints(
+        person,year,foundation,upkeep_due,household_budget,household_paid,
+        household_debt,dependents,years_remaining,consequence)
+        VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        (person, year, name, upkeep, budget, paid, debt, dependents, left, consequence))
 
 
 def available_support(db, person):
@@ -291,8 +359,9 @@ def establish(db, year, seed):
         control = min(100, 15 + mind // 2 + talent // 5 + insight // 8)
         support = available_support(db, person)
         evaluations = []
+        budget, savings, debt, solvency, pressure, dependents = household_context(db, person)
         design, reason = choose(realm, left, ambition, control, qi, bone or physique, insight, diversity,
-                                support, evaluations)
+                                support, evaluations, pressure)
         defects = rng_for(seed, 'structure', person, realm).randrange(1 + max(0, 24 - quality // 5))
         integrity = max(25, min(100, 55 + quality // 2 - strain // 3))
         db.execute("""
@@ -307,6 +376,11 @@ def establish(db, year, seed):
                         for name, eligible, benefit, burden, score, why in evaluations))
         bind_support(db, person, year, design.name, support)
         history(db, person, year, 'initial formation' if new else 'first observed structure')
+        # Choice evidence makes the trade-off historical: a short-lived or
+        # indebted caretaker may lawfully favour a modest design.
+        record_life_constraint(db, person, year, design.name, design.upkeep, left,
+                               budget=budget, debt=debt, dependents=dependents,
+                               consequence=f'choice under {solvency} household conditions')
 
 
 def gate(db, person, realm, *, work=None):
@@ -409,7 +483,18 @@ def maintain(db, year):
         before = phase
         supported = support_available(db, person, year)
         cost = max(0, design.upkeep - qi // 40)
-        paid = supported and pay_upkeep(db, person, cost, year)
+        budget, savings, household_debt, solvency, pressure, dependents = household_context(db, person)
+        # Qi upkeep represents the spiritual work; complex structures also
+        # consume recorded household purchasing capacity for lamps, reagents,
+        # rent, or care cover.  No implicit credit is created here.
+        money_due = design.upkeep + max(0, design.complexity - 100) // 18
+        household_paid = 0
+        financially_available = budget is None or money_due == 0
+        if budget is not None and money_due and savings >= money_due:
+            household_paid = db.execute("""UPDATE household_budgets SET savings=savings-?
+                WHERE id=? AND savings>=?""", (money_due, budget, money_due)).rowcount * money_due
+            financially_available = household_paid == money_due
+        paid = supported and financially_available and pay_upkeep(db, person, cost, year)
         if supported and not paid and not (shortage or away or ill):
             paid = bool(db.execute("""
                 UPDATE people SET progress=progress-? WHERE id=? AND progress>=?
@@ -438,6 +523,14 @@ def maintain(db, year):
             UPDATE foundation_structures SET phase=?,integrity=?,remaining=?,arrears=?,reviewed=?
             WHERE person=?
         """, (phase, integrity, remaining, debt, year, person))
+        years_left = db.execute('SELECT birth+lifespan-? FROM people WHERE id=?',
+                                (year, person)).fetchone()[0]
+        consequence = ('maintenance funded' if paid else
+                       ('household capacity unavailable' if not financially_available else
+                        'spiritual maintenance unavailable'))
+        record_life_constraint(db, person, year, name, money_due, years_left,
+                               paid=household_paid, debt=household_debt, budget=budget,
+                               dependents=dependents, consequence=consequence)
         if before != phase or debt == 1 and not paid:
             reason = f'{before} to {phase}' if before != phase else 'insufficient maintenance reserves'
             history(db, person, year, reason)
@@ -702,6 +795,18 @@ def resolve(db, order):
         raise ValueError('Unknown practice')
     history(db, person, year, result)
     return tasks.Outcome(result)
+
+
+def inspect_life_constraints(db, person, page=1):
+    """Expose dated household and lifespan constraints on one foundation."""
+    from mandate_sim.runtime.registry import page_rows
+
+    for year, name, due, paid, debt, dependents, left, consequence in page_rows(
+            db, """SELECT year,foundation,upkeep_due,household_paid,household_debt,
+                dependents,years_remaining,consequence FROM foundation_life_constraints
+                WHERE person=? ORDER BY year DESC,id DESC""", (person,), page):
+        print(f'{year}: {name} upkeep {paid}/{due}, household debt {debt}, '
+              f'{dependents} dependents, {left} years left — {consequence}')
 
 
 def inspect(db, person):

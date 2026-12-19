@@ -24,6 +24,37 @@ CREATE TABLE guided_practice(
 );
 """
 
+# A completed discipleship is not enough evidence to explain why a living
+# transmission ended.  Keep the availability fact separate from the result so
+# a pupil's already learned technique is never erased or recast as knowledge
+# they did not receive.
+OUTCOME_MIGRATION_SCHEMA = """
+CREATE TABLE IF NOT EXISTS discipleship_outcomes(
+    discipleship INTEGER PRIMARY KEY REFERENCES discipleships(id),
+    year INTEGER NOT NULL,
+    outcome TEXT NOT NULL CHECK(outcome IN ('graduated','interrupted','withdrawn')),
+    cause_code TEXT NOT NULL CHECK(cause_code IN (
+        'mastery_reached','review_due','mentor_death','student_death',
+        'mentor_relocated','student_relocated','mentor_unavailable',
+        'student_unavailable','mentor_retired','manual_withdrawal'
+    )),
+    mentor INTEGER NOT NULL REFERENCES people(id),
+    student INTEGER NOT NULL REFERENCES people(id),
+    technique INTEGER NOT NULL REFERENCES techniques(id),
+    prior_progress INTEGER NOT NULL CHECK(prior_progress BETWEEN 0 AND 100),
+    retained_mastery INTEGER NOT NULL CHECK(retained_mastery BETWEEN 0 AND 100),
+    detail TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS discipleship_outcome_history
+    ON discipleship_outcomes(mentor,year DESC,discipleship DESC);
+CREATE TABLE IF NOT EXISTS mentor_retirements(
+    mentor INTEGER PRIMARY KEY REFERENCES people(id),
+    retired_year INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    recorded_by TEXT NOT NULL DEFAULT 'local decision'
+);
+"""
+
 ACCESS_SCHEMA = """
 CREATE TABLE discipleship_access_evidence(
     discipleship INTEGER PRIMARY KEY REFERENCES discipleships(id),
@@ -90,6 +121,9 @@ def enroll(db, year, mentor, pupil, technique, home, mastery, access_type='priva
     """
     if access_type not in ('private', 'gift referral', 'sect sponsored'):
         raise ValueError('Unknown discipleship access path')
+    retired = db.execute('SELECT retired_year FROM mentor_retirements WHERE mentor=?', (mentor,)).fetchone()
+    if retired is not None and retired[0] <= year:
+        raise ValueError('A retired mentor cannot begin a new discipleship')
     learned = db.execute(
         'SELECT mastery FROM knowledge WHERE person=? AND technique=?', (pupil, technique)).fetchone()
     starting = learned[0] if learned else max(10, mastery // 5)
@@ -131,8 +165,10 @@ def begin(db, year):
           AND p.loyalty>=50 AND s.shortage=0 AND (p.id+?)%4=0
           AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM mentor_retirements r
+                          WHERE r.mentor=p.id AND r.retired_year<=?)
           AND (SELECT count(*) FROM discipleships d WHERE d.mentor=p.id AND d.ended IS NULL)<2
-        ORDER BY p.home,a.mastery DESC,p.id,a.technique''', (year, year)).fetchall()
+        ORDER BY p.home,a.mastery DESC,p.id,a.technique''', (year, year, year)).fetchall()
     used = set()
     available = {}
     for mentor, home, technique, affinity, difficulty, mastery in mentors:
@@ -148,16 +184,48 @@ def begin(db, year):
         enroll(db, year, mentor, pupil, technique, home, mastery)
 
 
-def finish(db, year, identity, student, mentor, outcome):
+def finish(db, year, identity, student, mentor, outcome, cause_code=None, detail=None):
     """Finish.
 
     Parameters: db, year, identity, student, mentor, outcome.
     """
-    db.execute('UPDATE discipleships SET ended=?,result=? WHERE id=?', (year, outcome, identity))
+    row = db.execute('SELECT technique,progress FROM discipleships WHERE id=?', (identity,)).fetchone()
+    if row is None:
+        return
+    technique, progress = row
+    retained = db.execute('SELECT coalesce(mastery,0) FROM knowledge WHERE person=? AND technique=?',
+                          (student, technique)).fetchone()[0]
+    if cause_code is None:
+        cause_code = 'mastery_reached' if outcome == 'graduated' else 'review_due'
+    if detail is None:
+        detail = f'Discipleship closed because {cause_code.replace("_", " ")}.'
+    db.execute('UPDATE discipleships SET ended=?,result=? WHERE id=? AND ended IS NULL',
+               (year, outcome, identity))
+    db.execute('''INSERT OR IGNORE INTO discipleship_outcomes
+                  (discipleship,year,outcome,cause_code,mentor,student,technique,
+                   prior_progress,retained_mastery,detail)
+                  VALUES(?,?,?,?,?,?,?,?,?,?)''',
+               (identity, year, outcome, cause_code, mentor, student, technique,
+                progress, retained, detail))
     record(db, year, 'discipleship_' + outcome, student,
            f'Discipleship #{identity} with person #{mentor} {outcome}')
     if outcome == 'graduated':
         db.execute('UPDATE npc_state SET reputation=min(100,reputation+4) WHERE person=?', (mentor,))
+
+
+def retire(db, year, mentor, reason, recorded_by='local decision'):
+    """Record an explicit retirement; the next guide pass closes only open lessons."""
+    person = db.execute('SELECT death FROM people WHERE id=?', (mentor,)).fetchone()
+    if person is None:
+        raise ValueError('Unknown mentor')
+    if person[0] is not None:
+        raise ValueError('A deceased mentor cannot retire')
+    if not reason or not reason.strip():
+        raise ValueError('Mentor retirement requires a recorded reason')
+    db.execute('''INSERT INTO mentor_retirements(mentor,retired_year,reason,recorded_by)
+                  VALUES(?,?,?,?)
+                  ON CONFLICT(mentor) DO NOTHING''',
+               (mentor, year, reason.strip(), recorded_by))
 
 
 def guide(world, year):
@@ -168,14 +236,29 @@ def guide(world, year):
     db = world.db
     seed = int(world.meta('seed'))
     candidates = db.execute('''SELECT d.id,d.mentor,d.student,d.technique,d.due,d.progress,a.death,b.death,a.home,
-        b.home,t.difficulty,b.comprehension,coalesce(m.mastery,0),s.shortage
+        b.home,t.difficulty,b.comprehension,coalesce(m.mastery,0),s.shortage,
+        r.retired_year
         FROM discipleships d JOIN people a ON a.id=d.mentor JOIN people b ON b.id=d.student
         JOIN settlements s ON s.id=b.home JOIN techniques t ON t.id=d.technique
         LEFT JOIN knowledge m ON m.person=a.id AND m.technique=d.technique
+        LEFT JOIN mentor_retirements r ON r.mentor=d.mentor
         WHERE d.ended IS NULL ORDER BY d.id''').fetchall()
-    for identity, mentor, student, technique, due, progress, mentor_dead, student_dead, mentor_home, home, difficulty, skill, mastery, shortage in candidates:
-        if mentor_dead is not None or student_dead is not None or mentor_home != home:
-            finish(db, year, identity, student, mentor, 'interrupted')
+    for identity, mentor, student, technique, due, progress, mentor_dead, student_dead, mentor_home, home, difficulty, skill, mastery, shortage, retired in candidates:
+        if mentor_dead is not None:
+            finish(db, year, identity, student, mentor, 'interrupted', 'mentor_death',
+                   'Teacher died; future lessons ended while learned mastery remained.')
+            continue
+        if student_dead is not None:
+            finish(db, year, identity, student, mentor, 'interrupted', 'student_death',
+                   'Student died before the scheduled transmission finished.')
+            continue
+        if retired is not None and retired <= year:
+            finish(db, year, identity, student, mentor, 'interrupted', 'mentor_retired',
+                   'Teacher retired from new guided lessons; prior instruction remains recorded.')
+            continue
+        if mentor_home != home:
+            finish(db, year, identity, student, mentor, 'interrupted', 'mentor_relocated',
+                   'Teacher no longer shares the student\'s local instruction site.')
             continue
         skip = db.execute('''SELECT 1 FROM away_residents WHERE person IN (?,?)
             UNION ALL SELECT 1 FROM illness_episodes WHERE resolved IS NULL AND person IN (?,?) LIMIT 1''',
@@ -191,9 +274,11 @@ def guide(world, year):
             db.execute('UPDATE discipleships SET progress=? WHERE id=?', (progress, identity))
         db.execute('INSERT INTO guided_practice VALUES(?,?,?,?)', (identity, year, gain, progress))
         if progress >= 72:
-            finish(db, year, identity, student, mentor, 'graduated')
+            finish(db, year, identity, student, mentor, 'graduated', 'mastery_reached',
+                   'Student reached the recorded mastery threshold through guided practice.')
         elif due <= year:
-            finish(db, year, identity, student, mentor, 'withdrawn')
+            finish(db, year, identity, student, mentor, 'withdrawn', 'review_due',
+                   'The scheduled instruction term elapsed before the mastery threshold was reached.')
 
 
 def step(world, year):
@@ -243,3 +328,14 @@ def inspect(db, pid):
                   f'| teacher mastery {teacher} | student mastery {prior} to {starting}')
         else:
             print('  Admission basis not retained for this older discipleship.')
+
+
+def inspect_outcomes(db, page=1):
+    """Show dated causal closures without claiming lost learned knowledge."""
+    from mandate_sim.runtime.registry import page_rows
+    for identity, year, outcome, cause, mentor, student, technique, progress, retained, detail in page_rows(
+        db, '''SELECT discipleship,year,outcome,cause_code,mentor,student,technique,
+                      prior_progress,retained_mastery,detail
+               FROM discipleship_outcomes ORDER BY year DESC,discipleship DESC''', (), page):
+        print(f'Discipleship #{identity} yr {year} | {outcome} ({cause}) | teacher #{mentor}, '
+              f'student #{student}, technique #{technique} | progress {progress}, retained {retained} | {detail}')

@@ -53,9 +53,11 @@ def teachers(db, year, sect, home):
           AND p.realm>=1 AND p.loyalty>=55 AND k.mastery>=60 AND t.lost_year IS NULL
           AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM mentor_retirements r
+                          WHERE r.mentor=p.id AND r.retired_year<=?)
           AND (SELECT count(*) FROM discipleships d WHERE d.mentor=p.id AND d.ended IS NULL)<2
         ORDER BY holders,p.birth,k.mastery DESC,p.id,k.technique LIMIT 18''',
-                      (sect, sect, home, year)).fetchall()
+                      (sect, sect, home, year, year)).fetchall()
 
 
 def pupils(db, year, sect, home):

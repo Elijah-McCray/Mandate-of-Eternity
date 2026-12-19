@@ -169,11 +169,11 @@ def _score_actions(db, person, site, realm, values):
         if trow:
             max_obl, max_riv = trow
             if max_obl and max_obl >= 20:
-                scores['serve_institution'] += min(8, max_obl // 10)
-                reasons['serve_institution'] += f', obligation {max_obl}'
+                scores['attend_council'] += min(8, max_obl // 10)
+                reasons['attend_council'] += f', obligation {max_obl}'
             if max_riv and max_riv >= 25:
-                scores['seclude'] += min(6, max_riv // 12)
-                reasons['seclude'] += f', rivalry {max_riv}'
+                scores['cultivate'] += min(6, max_riv // 12)
+                reasons['cultivate'] += f', rivalry {max_riv}'
 
     if _has_table(db, 'household_obligations'):
         strained = db.execute(
@@ -183,7 +183,6 @@ def _score_actions(db, person, site, realm, values):
         if strained:
             scores['care_household'] += min(12, strained * 6)
             scores['work_trade'] += min(8, strained * 4)
-            scores['seclude'] = max(0, scores['seclude'] - min(10, strained * 5))
             reasons['care_household'] += f', {strained} strained obligation(s)'
 
     if _has_table(db, 'migration_records'):
