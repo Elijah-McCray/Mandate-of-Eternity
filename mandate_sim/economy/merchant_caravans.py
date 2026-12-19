@@ -39,8 +39,15 @@ CARGOS = ('grain', 'ore', 'tools', 'cloth', 'herbs')
 def dispatch_and_settle(db, year, seed):
     """Dispatch new merchant caravans along friendly routes and settle arriving ones."""
     in_transit = db.execute(
-        '''SELECT id,origin,destination,merchant,cargo,units,capital
-           FROM merchant_caravans WHERE status IN ('in_transit','delayed') ORDER BY id'''
+        '''SELECT
+            id,
+            origin,
+            destination,
+            merchant,
+            cargo,
+            units,
+            capital
+        FROM merchant_caravans WHERE status IN ('in_transit','delayed') ORDER BY id'''
     ).fetchall()
     for cid, orig, dest, merch, cargo, units, cap in in_transit:
         rng = rng_for(seed, 'caravan-arrive', cid, year)
@@ -81,7 +88,10 @@ def dispatch_and_settle(db, year, seed):
             )
 
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=40 ORDER BY e.treasury DESC,s.id LIMIT 6'''
     ).fetchall()
     if len(sites) < 2:
@@ -120,10 +130,9 @@ def dispatch_and_settle(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'caravans-enabled'):
         return
@@ -131,10 +140,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,origin,destination,merchant,cargo,units,capital,profit,status,departed_year

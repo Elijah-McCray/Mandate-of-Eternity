@@ -46,7 +46,11 @@ def step_diagrams(db, year, seed):
         if rng.randrange(100) >= 22:
             continue
         author = db.execute(
-            '''SELECT id,comprehension,realm FROM people
+            '''SELECT
+                id,
+                comprehension,
+                realm
+            FROM people
                WHERE home=? AND death IS NULL AND realm>=1
                ORDER BY comprehension+realm*8 DESC,id LIMIT 1''',
             (site,),
@@ -55,8 +59,14 @@ def step_diagrams(db, year, seed):
             continue
         aid, comp, realm = author
         existing = db.execute(
-            '''SELECT id,title,model_type,revision,accuracy,strain_offset
-               FROM meridian_diagrams WHERE settlement=? AND status='active'
+            '''SELECT
+                id,
+                title,
+                model_type,
+                revision,
+                accuracy,
+                strain_offset
+            FROM meridian_diagrams WHERE settlement=? AND status='active'
                ORDER BY id DESC LIMIT 1''',
             (site,),
         ).fetchone()
@@ -87,10 +97,9 @@ def step_diagrams(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'meridian-diagrams-enabled'):
         return
@@ -98,10 +107,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,title,model_type,revision,accuracy,strain_offset,status,created_year

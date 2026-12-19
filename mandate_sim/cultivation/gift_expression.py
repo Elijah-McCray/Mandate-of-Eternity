@@ -20,13 +20,12 @@ CREATE TABLE gift_expression_years(
 """
 
 
-def step(db,year,preset):
+def step(db, year, preset):
+    """Step.
+
+    Parameters: db, year, preset.
     """
-     * Step.
-     *
-     * Parameters: db, year, preset.
-    """
-    rows=db.execute("""SELECT p.id,p.aptitude,p.bone,p.physique,p.root,s.qi,
+    rows = db.execute("""SELECT p.id,p.aptitude,p.bone,p.physique,p.root,s.qi,
         coalesce(g.expression,min(65,15+p.aptitude/4+p.physique*5)),
         coalesce(g.stability,min(85,35+p.bone*8)),coalesce(f.strain,0),
         EXISTS(SELECT 1 FROM technique_practice_years t WHERE t.person=p.id AND t.year=? AND t.applied=1)
@@ -37,36 +36,41 @@ def step(db,year,preset):
           AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
           AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
           AND NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
-        ORDER BY p.id""",(year,year,year)).fetchall()
-    for person,aptitude,bone,physique,root,qi,expression,stability,strain,practiced in rows:
-        if preset=='dawn' and not practiced:
+        ORDER BY p.id""", (year, year, year)).fetchall()
+    for person, aptitude, bone, physique, root, qi, expression, stability, strain, practiced in rows:
+        if preset == 'dawn' and not practiced:
             continue
-        gain=max(0,1+qi//30+bone+physique-strain//35)
-        after=min(100,expression+gain)
-        steady=max(0,min(100,stability+int(qi>=45)-int(strain>=60)))
-        bonus=min(3,max(0,(after-40)//20))*int(steady>=35)
+        gain = max(0, 1 + qi // 30 + bone + physique - strain // 35)
+        after = min(100, expression + gain)
+        steady = max(0, min(100, stability + int(qi >= 45) - int(strain >= 60)))
+        bonus = min(3, max(0, (after - 40) // 20)) * int(steady >= 35)
         db.execute("""INSERT INTO gift_expression VALUES(?,?,?,?) ON CONFLICT(person) DO UPDATE SET
             expression=excluded.expression,stability=excluded.stability,reviewed=excluded.reviewed""",
-            (person,after,steady,year))
+                   (person, after, steady, year))
         db.execute("INSERT INTO gift_expression_years VALUES(?,?,?,?,?,?,?,?)",
-                   (person,year,qi,expression,after,stability,steady,bonus))
+                   (person, year, qi, expression, after, stability, steady, bonus))
         if bonus:
-            db.execute("UPDATE people SET progress=progress+? WHERE id=?",(bonus,person))
+            db.execute("UPDATE people SET progress=progress+? WHERE id=?", (bonus, person))
 
 
-def inspect(db,person,page=1):
+def inspect(db, person, page=1):
+    """Inspect.
+
+    Parameters: db, person, page.
     """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
-    """
-    if not 1<=page<=1000000:
+    if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
-    rows=db.execute("""SELECT year,qi,expression_before,expression_after,stability_before,stability_after,progress
-        FROM gift_expression_years WHERE person=? ORDER BY year DESC LIMIT 16 OFFSET ?""",
-        (person,(page-1)*15)).fetchall()
-    for year,qi,before,after,old,new,progress in rows[:15]:
+    rows = db.execute("""SELECT
+        year,
+        qi,
+        expression_before,
+        expression_after,
+        stability_before,
+        stability_after,
+        progress
+    FROM gift_expression_years WHERE person=? ORDER BY year DESC LIMIT 16 OFFSET ?""",
+                      (person, (page - 1) * 15)).fetchall()
+    for year, qi, before, after, old, new, progress in rows[:15]:
         print(f'{year} | qi {qi} | expression {before}->{after} | stability {old}->{new} | progress +{progress}')
-    if len(rows)>15:
+    if len(rows) > 15:
         print(f'More records on page {page+1}.')
-

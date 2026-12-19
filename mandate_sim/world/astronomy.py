@@ -81,19 +81,19 @@ CYCLES = ((19, 'Jade Return'), (31, 'Twin Lanterns'), (47, 'Quiet Crossing'),
 def celestial(year, seed):
     """Return a deterministic fictional sky state derived only from world time and seed."""
     phase = (year + seed % 997) % 101
-    conjunction = max(0, 100 - min(100, min(phase, 101-phase)*4))
+    conjunction = max(0, 100 - min(100, min(phase, 101 - phase) * 4))
     meteor = (year * 37 + seed * 11 + (year // 13) * 17) % 101
     aurora = max(0, (year * 19 + seed * 7) % 101 - 42)
     eclipse = int((year + seed % 29) % 29 == 0)
-    cycle = next((name for period, name in CYCLES if year and year % period == 0), 'Ordinary Turning')
+    cycle = next((name for period, name in CYCLES if year and year %
+                 period == 0), 'Ordinary Turning')
     return conjunction, meteor, aurora, eclipse, cycle
 
 
 def install(db, year):
-    """
-     * Install.
-     *
-     * Parameters: db, year.
+    """Install.
+
+    Parameters: db, year.
     """
     establish(db, year)
 
@@ -127,55 +127,61 @@ def establish(db, year):
 
 
 def review(db, year, seed):
-    """
-     * Review.
-     *
-     * Parameters: db, year, seed.
+    """Review.
+
+    Parameters: db, year, seed.
     """
     from mandate_sim.economy import labor_capacity
 
     state = celestial(year, seed)
     db.execute('INSERT OR IGNORE INTO celestial_years VALUES(?,?,?,?,?,?)', (year, *state))
-    for site, condition, instrument, archive, scholar, moisture, temperature in db.execute('''
-        SELECT o.settlement,o.condition,o.instrument_quality,o.archive_quality,o.scholar,
-            c.moisture,c.temperature FROM observatories o
+    for site, condition, instrument, archive, scholar, moisture, temperature in db.execute('''SELECT
+        o.settlement,
+        o.condition,
+        o.instrument_quality,
+        o.archive_quality,
+        o.scholar,
+        c.moisture,
+        c.temperature
+    FROM observatories o
         JOIN town_climate c ON c.settlement=o.settlement
         WHERE o.last_review<? ORDER BY o.settlement''', (year,)).fetchall():
         conjunction, meteor, aurora, eclipse, _ = state
         _resolve_forecast(db, site, year)
-        slots=labor_capacity.service_slots(db,year,(() if scholar is None else (scholar,)),
-                                           'scholarly field service',6)
+        slots = labor_capacity.service_slots(db, year, (() if scholar is None else (scholar,)),
+                                             'scholarly field service', 6)
         if not slots:
             db.execute('''UPDATE observatories SET condition=max(0,condition-1),last_review=?
-                WHERE settlement=?''',(year,site))
+                WHERE settlement=?''', (year, site))
             continue
-        recorder=slots[0]
+        recorder = slots[0]
         terrain = db.execute('SELECT terrain FROM settlements WHERE id=?', (site,)).fetchone()[0]
         obstruction = 12 if terrain in ('forest', 'wetland') else 0
         clarity = max(0, min(100, condition + instrument // 2 - obstruction))
         if db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
         ).fetchone():
-            principles=db.execute(
+            principles = db.execute(
                 'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
                 (site,),
             ).fetchone()[0]
             if principles:
-                clarity=min(100,clarity+min(5,principles))
+                clarity = min(100, clarity + min(5, principles))
         db.execute('INSERT OR IGNORE INTO sky_observations VALUES(?,?,?,?,?,?,?,?)',
                    (site, year, conjunction, meteor, aurora, eclipse, clarity, recorder))
         if (conjunction >= 85 or eclipse) and clarity >= 70 and db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
         ).fetchone():
             from mandate_sim.society import news
-            label='eclipse' if eclipse else f'strong conjunction ({conjunction})'
+            label = 'eclipse' if eclipse else f'strong conjunction ({conjunction})'
             news.add_notice(db, year, site, 'discovery',
                             f'Observatory at settlement #{site} recorded {label} (clarity {clarity})',
                             witness=recorder, lifetime=5)
-        labor_capacity.record_service(db,year,recorder,'scholarly field service','sky observation',site)
+        labor_capacity.record_service(
+            db, year, recorder, 'scholarly field service', 'sky observation', site)
         maintained = condition < 95 and db.execute('''UPDATE settlement_economy
             SET treasury=treasury-2,tools=tools-1 WHERE settlement=? AND treasury>=2 AND tools>=1''',
-            (site,)).rowcount
+                                                   (site,)).rowcount
         repair = 5 if maintained else 0
         db.execute('''UPDATE observatories SET condition=min(100,max(0,condition-1)+?),last_review=?
             WHERE settlement=?''', (repair, year, site))
@@ -184,30 +190,36 @@ def review(db, year, seed):
 
 
 def _resolve_forecast(db, site, year):
+    """Resolve forecast.
+
+    Parameters: db, site, year.
     """
-     * Resolve forecast.
-     *
-     * Parameters: db, site, year.
-    """
-    row = db.execute('''SELECT f.expected_moisture,f.expected_temperature,c.moisture,c.temperature
-        FROM sky_forecasts f JOIN town_climate c ON c.settlement=f.settlement
+    row = db.execute('''SELECT
+        f.expected_moisture,
+        f.expected_temperature,
+        c.moisture,
+        c.temperature
+    FROM sky_forecasts f JOIN town_climate c ON c.settlement=f.settlement
         WHERE f.settlement=? AND f.target_year=? AND f.resolved IS NULL''', (site, year)).fetchone()
     if not row:
         return
     expected_moisture, expected_temperature, actual_moisture, actual_temperature = row
-    error = abs(expected_moisture-actual_moisture) + abs(expected_temperature-actual_temperature)
+    error = abs(expected_moisture - actual_moisture) + \
+        abs(expected_temperature - actual_temperature)
     db.execute('''UPDATE sky_forecasts SET resolved=?,actual_moisture=?,actual_temperature=?,error=?
         WHERE settlement=? AND target_year=?''',
-        (year, actual_moisture, actual_temperature, error, site, year))
+               (year, actual_moisture, actual_temperature, error, site, year))
 
 
 def _forecast(db, site, year, moisture, temperature, archive, conjunction):
+    """Forecast.
+
+    Parameters: db, site, year, moisture, temperature, archive, conjunction.
     """
-     * Forecast.
-     *
-     * Parameters: db, site, year, moisture, temperature, archive, conjunction.
-    """
-    history = db.execute('''SELECT moisture,temperature FROM climate_years
+    history = db.execute('''SELECT
+        moisture,
+        temperature
+    FROM climate_years
         WHERE settlement=? AND year<? ORDER BY year DESC LIMIT 5''', (site, year)).fetchall()
     observations = db.execute('''SELECT clarity FROM sky_observations
         WHERE settlement=? AND year<? ORDER BY year DESC LIMIT 5''', (site, year)).fetchall()
@@ -216,46 +228,58 @@ def _forecast(db, site, year, moisture, temperature, archive, conjunction):
         # A weighted local normal dampens one-year extremes while retaining recent change.
         weights = list(range(n, 0, -1))
         denominator = sum(weights)
-        predicted_moisture = round(sum(row[0]*weight for row, weight in zip(history, weights))/denominator)
-        predicted_temperature = round(sum(row[1]*weight for row, weight in zip(history, weights))/denominator)
-        prior = db.execute('''SELECT expected_moisture,expected_temperature,actual_moisture,actual_temperature
-            FROM sky_forecasts WHERE settlement=? AND resolved IS NOT NULL ORDER BY target_year DESC LIMIT 3''',
-            (site,)).fetchall()
+        predicted_moisture = round(
+            sum(row[0] * weight for row, weight in zip(history, weights)) / denominator)
+        predicted_temperature = round(
+            sum(row[1] * weight for row, weight in zip(history, weights)) / denominator)
+        prior = db.execute('''SELECT
+            expected_moisture,
+            expected_temperature,
+            actual_moisture,
+            actual_temperature
+        FROM sky_forecasts WHERE settlement=? AND resolved IS NOT NULL ORDER BY target_year DESC LIMIT 3''',
+                           (site,)).fetchall()
         if prior:
             # Local calibration corrects a persistent warm/cool or wet/dry bias.
-            moisture_bias = round(sum(actual-expected for expected, _, actual, _ in prior)/len(prior))
-            temperature_bias = round(sum(actual-expected for _, expected, _, actual in prior)/len(prior))
+            moisture_bias = round(sum(actual - expected for expected,
+                                  _, actual, _ in prior) / len(prior))
+            temperature_bias = round(sum(actual - expected for _, expected,
+                                     _, actual in prior) / len(prior))
             predicted_moisture = max(0, min(100, predicted_moisture + moisture_bias))
             predicted_temperature = max(0, min(100, predicted_temperature + temperature_bias))
-        confidence = min(82, 25 + n*7 + archive//5 + sum(row[0] for row in observations)//max(1, len(observations)*8))
+        confidence = min(82, 25 + n * 7 + archive // 5 +
+                         sum(row[0] for row in observations) // max(1, len(observations) * 8))
     else:
         predicted_moisture, predicted_temperature = moisture, temperature
-        confidence = max(10, min(35, archive//2))
+        confidence = max(10, min(35, archive // 2))
     # Conjunctions are useful for calendars, but carry no assumed weather influence.
     confidence = max(1, min(100, confidence))
     db.execute('''INSERT OR IGNORE INTO sky_forecasts(settlement,issued,target_year,
         expected_moisture,expected_temperature,confidence,basis_years,conjunction)
         VALUES(?,?,?,?,?,?,?,?)''',
-        (site, year, year+1, predicted_moisture, predicted_temperature, confidence, n, conjunction))
+               (site, year, year + 1, predicted_moisture, predicted_temperature, confidence, n, conjunction))
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     review(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site, page=1):
+    """Inspect.
+
+    Parameters: db, site, page.
     """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
-    """
-    observatory = db.execute('''SELECT founded,scholar,instrument_quality,archive_quality,condition
-        FROM observatories WHERE settlement=?''', (site,)).fetchone()
+    observatory = db.execute('''SELECT
+        founded,
+        scholar,
+        instrument_quality,
+        archive_quality,
+        condition
+    FROM observatories WHERE settlement=?''', (site,)).fetchone()
     if not observatory:
         print('No observatory is recorded at that settlement.')
         return
@@ -269,17 +293,29 @@ def inspect(db, site, page=1):
               f'{resolved[1]:.1f} points | mean confidence {resolved[2]:.1f}%')
     else:
         print('Calibration: no resolved forecasts yet')
-    rows = db.execute('''SELECT f.issued,f.target_year,f.expected_moisture,f.expected_temperature,
-            f.confidence,f.basis_years,f.resolved,f.actual_moisture,f.actual_temperature,f.error,
-            o.conjunction,o.meteor_activity,o.aurora,o.eclipse
-        FROM sky_forecasts f LEFT JOIN sky_observations o
+    rows = db.execute('''SELECT
+        f.issued,
+        f.target_year,
+        f.expected_moisture,
+        f.expected_temperature,
+        f.confidence,
+        f.basis_years,
+        f.resolved,
+        f.actual_moisture,
+        f.actual_temperature,
+        f.error,
+        o.conjunction,
+        o.meteor_activity,
+        o.aurora,
+        o.eclipse
+    FROM sky_forecasts f LEFT JOIN sky_observations o
             ON o.settlement=f.settlement AND o.year=f.issued
         WHERE f.settlement=? ORDER BY f.target_year DESC LIMIT 15 OFFSET ?''',
-        (site, (page-1)*15)).fetchall()
+                      (site, (page - 1) * 15)).fetchall()
     if not rows:
         print('No forecast records yet.')
-    for (issued,target,moist,temp,confidence,basis,resolved,actual_m,actual_t,error,
-         conjunction,meteor,aurora,eclipse) in rows:
+    for (issued, target, moist, temp, confidence, basis, resolved, actual_m, actual_t, error,
+         conjunction, meteor, aurora, eclipse) in rows:
         outcome = 'pending' if resolved is None else f'actual {actual_m}/{actual_t}, combined error {error}'
         sky = 'unrecorded' if conjunction is None else (
             f'conjunction {conjunction}, meteors {meteor}, aurora {aurora}, eclipse {eclipse}')

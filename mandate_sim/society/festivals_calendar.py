@@ -36,7 +36,12 @@ def hold_festivals(db, year, seed):
     """Run one seasonal civic festival per prosperous settlement each year."""
     season = SEASONS[year % len(SEASONS)]
     sites = db.execute(
-        '''SELECT s.id,s.population,s.food,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.population,
+            s.food,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=50 AND s.shortage=0 AND s.food>=20 AND e.treasury>=10
            ORDER BY s.id LIMIT 12'''
@@ -67,10 +72,9 @@ def hold_festivals(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'festival-calendar-enabled'):
         return
@@ -78,10 +82,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,settlement,year,season,attendance,food_spent,coin_spent,quality

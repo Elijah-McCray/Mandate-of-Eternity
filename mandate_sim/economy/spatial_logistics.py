@@ -43,10 +43,9 @@ CREATE INDEX spatial_transfers_by_year ON spatial_transfers(year DESC,id DESC);
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -56,7 +55,13 @@ def _table_exists(db, name):
 def build_nodes(db, year, seed):
     """Allow wealthy high-qi settlements to construct spatial relay nodes."""
     sites = db.execute(
-        '''SELECT s.id,s.qi,e.treasury,e.ore,e.tools FROM settlements s
+        '''SELECT
+            s.id,
+            s.qi,
+            e.treasury,
+            e.ore,
+            e.tools
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=180 AND s.qi>=55 AND e.treasury>=70 AND e.ore>=8 AND e.tools>=4
              AND NOT EXISTS (SELECT 1 FROM spatial_nodes n WHERE n.settlement=s.id)
@@ -68,7 +73,10 @@ def build_nodes(db, year, seed):
         if rng.randrange(100) >= 20:
             continue
         builder = db.execute(
-            '''SELECT id,realm FROM people WHERE home=? AND death IS NULL AND realm>=1
+            '''SELECT
+                id,
+                realm
+            FROM people WHERE home=? AND death IS NULL AND realm>=1
                ORDER BY realm DESC,comprehension DESC,id LIMIT 1''',
             (site,),
         ).fetchone()
@@ -94,7 +102,8 @@ def build_nodes(db, year, seed):
         ev = record(db, year, 'spatial_node_built', bid, detail)
         if _table_exists(db, 'news_notices'):
             from mandate_sim.society import news
-            news.add_notice(db, year, site, 'public works', detail, event=ev, witness=bid, lifetime=8)
+            news.add_notice(db, year, site, 'public works', detail,
+                            event=ev, witness=bid, lifetime=8)
         built += 1
     return built
 
@@ -102,9 +111,19 @@ def build_nodes(db, year, seed):
 def maintain_and_transfer(db, year, seed):
     """Settle annual node upkeep, stability drift, and priority inter-settlement transfers."""
     nodes = db.execute(
-        '''SELECT n.id,n.settlement,n.tier,n.capacity,n.stability,n.upkeep_cost,n.status,
-                  s.qi,s.food,s.shortage,e.treasury
-           FROM spatial_nodes n JOIN settlements s ON s.id=n.settlement
+        '''SELECT
+            n.id,
+            n.settlement,
+            n.tier,
+            n.capacity,
+            n.stability,
+            n.upkeep_cost,
+            n.status,
+            s.qi,
+            s.food,
+            s.shortage,
+            e.treasury
+        FROM spatial_nodes n JOIN settlements s ON s.id=n.settlement
            JOIN settlement_economy e ON e.settlement=n.settlement
            ORDER BY n.id'''
     ).fetchall()
@@ -171,10 +190,9 @@ def maintain_and_transfer(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'spatial-logistics-enabled'):
         return
@@ -184,10 +202,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for nid, site, tier, cap, stab, upkeep, status, yr in page_rows(
         db,
@@ -203,10 +220,9 @@ def inspect(db, page=1):
 
 
 def inspect_transfers(db, page=1):
-    """
-     * Inspect transfers.
-     *
-     * Parameters: db, page.
+    """Inspect transfers.
+
+    Parameters: db, page.
     """
     for tid, yr, orig, dest, cargo, units, loss, status in page_rows(
         db,

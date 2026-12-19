@@ -32,15 +32,19 @@ def step_censuses(db, year, seed):
     if year % 5 != 0:
         return
     sites = db.execute(
-        '''SELECT s.id,s.population,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.population,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            ORDER BY s.id'''
     ).fetchall()
     for site, pop, treas in sites:
         rng = rng_for(seed, 'civic-census', site, year)
         paid = bool(
-            treas >= 12
-            and db.execute(
+            treas >= 12 and
+            db.execute(
                 'UPDATE settlement_economy SET treasury=treasury-1 WHERE settlement=? AND treasury>=12',
                 (site,),
             ).rowcount
@@ -65,10 +69,9 @@ def step_censuses(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'civic-censuses-enabled'):
         return
@@ -76,10 +79,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for cid, site, yr, pop, cult, hh, acc in page_rows(
         db,

@@ -51,8 +51,12 @@ def step_songs(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,popularity,mnemonic_value,singings_total
-           FROM craft_songs WHERE status<>'lost' ORDER BY id'''
+        '''SELECT
+            id,
+            popularity,
+            mnemonic_value,
+            singings_total
+        FROM craft_songs WHERE status<>'lost' ORDER BY id'''
     ).fetchall()
     for sid, pop, mnem, sings in rows:
         rng = rng_for(seed, 'craft-song-step', sid, year)
@@ -79,10 +83,9 @@ def step_songs(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'craft-songs-enabled'):
         return
@@ -90,10 +93,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, site, trade, yr, pop, mnem, sings, status in page_rows(
         db,

@@ -23,20 +23,18 @@ CREATE INDEX god_interventions_by_year ON god_interventions(year DESC,id DESC);
 
 
 def _require_enabled(db):
-    """
-     * Require enabled.
-     *
-     * Parameters: db.
+    """Require enabled.
+
+    Parameters: db.
     """
     if not rules.get(db, 'god-mode'):
         raise ValueError('God mode is disabled. Enable it explicitly with: setting god-mode 1')
 
 
 def adjust_qi(world, site_id, delta, reason):
-    """
-     * Adjust qi.
-     *
-     * Parameters: world, site_id, delta, reason.
+    """Adjust qi.
+
+    Parameters: world, site_id, delta, reason.
     """
     db = world.db
     _require_enabled(db)
@@ -59,16 +57,16 @@ def adjust_qi(world, site_id, delta, reason):
             '''INSERT INTO god_interventions
             (year,tick,action,target_type,target_id,delta,before_value,after_value,reason,event)
             VALUES(?,?,?,?,?,?,?,?,?,?)''',
-            (world.year, world.day_tick, 'adjust_qi', 'settlement', site_id, delta, before, after, reason, ev),
+            (world.year, world.day_tick, 'adjust_qi', 'settlement',
+             site_id, delta, before, after, reason, ev),
         )
     print(f'Recorded god-mode intervention: settlement #{site_id} qi {before} -> {after}.')
 
 
 def adjust_lifespan(world, person_id, delta, reason):
-    """
-     * Adjust lifespan.
-     *
-     * Parameters: world, person_id, delta, reason.
+    """Adjust lifespan.
+
+    Parameters: world, person_id, delta, reason.
     """
     db = world.db
     _require_enabled(db)
@@ -83,7 +81,8 @@ def adjust_lifespan(world, person_id, delta, reason):
         if not row:
             raise ValueError(f'Unknown person #{person_id}.')
         if row[1] is not None:
-            raise ValueError('Cannot alter lifespan of a deceased person; historical deaths remain immutable.')
+            raise ValueError(
+                'Cannot alter lifespan of a deceased person; historical deaths remain immutable.')
         before = row[0]
         after = max(1, before + delta)
         db.execute('UPDATE people SET lifespan=? WHERE id=?', (after, person_id))
@@ -95,16 +94,16 @@ def adjust_lifespan(world, person_id, delta, reason):
             '''INSERT INTO god_interventions
             (year,tick,action,target_type,target_id,delta,before_value,after_value,reason,event)
             VALUES(?,?,?,?,?,?,?,?,?,?)''',
-            (world.year, world.day_tick, 'adjust_lifespan', 'person', person_id, delta, before, after, reason, ev),
+            (world.year, world.day_tick, 'adjust_lifespan',
+             'person', person_id, delta, before, after, reason, ev),
         )
     print(f'Recorded god-mode intervention: person #{person_id} lifespan {before} -> {after}.')
 
 
 def grant_coin(world, settlement_id, delta, reason):
-    """
-     * Grant coin.
-     *
-     * Parameters: world, settlement_id, delta, reason.
+    """Grant coin.
+
+    Parameters: world, settlement_id, delta, reason.
     """
     db = world.db
     _require_enabled(db)
@@ -115,28 +114,31 @@ def grant_coin(world, settlement_id, delta, reason):
         raise ValueError('Provide a short reason for the audited intervention.')
     with db:
         db.execute('BEGIN IMMEDIATE')
-        row = db.execute('SELECT treasury FROM settlement_economy WHERE settlement=?', (settlement_id,)).fetchone()
+        row = db.execute('SELECT treasury FROM settlement_economy WHERE settlement=?',
+                         (settlement_id,)).fetchone()
         if not row:
             raise ValueError(f'No treasury found for settlement #{settlement_id}.')
         before = row[0]
         after = max(0, before + delta)
-        db.execute('UPDATE settlement_economy SET treasury=? WHERE settlement=?', (after, settlement_id))
+        db.execute('UPDATE settlement_economy SET treasury=? WHERE settlement=?',
+                   (after, settlement_id))
         ev = record(db, world.year, 'god_intervention', None,
                     f'god-mode grant_coin on settlement #{settlement_id}: {before}->{after} ({reason})')
         db.execute(
             '''INSERT INTO god_interventions
             (year,tick,action,target_type,target_id,delta,before_value,after_value,reason,event)
             VALUES(?,?,?,?,?,?,?,?,?,?)''',
-            (world.year, world.day_tick, 'grant_coin', 'settlement', settlement_id, delta, before, after, reason, ev),
+            (world.year, world.day_tick, 'grant_coin', 'settlement',
+             settlement_id, delta, before, after, reason, ev),
         )
-    print(f'Recorded god-mode intervention: settlement #{settlement_id} treasury {before} -> {after}.')
+    print(
+        f'Recorded god-mode intervention: settlement #{settlement_id} treasury {before} -> {after}.')
 
 
 def command(world, args):
-    """
-     * Command.
-     *
-     * Parameters: world, args.
+    """Command.
+
+    Parameters: world, args.
     """
     if not args:
         print('Usage: god adjust-qi SITE DELTA REASON | god grant-coin SITE DELTA REASON | god adjust-lifespan PERSON DELTA REASON')
@@ -158,10 +160,9 @@ def command(world, args):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for iid, yr, tick, act, ttype, tid, before, after, reason in page_rows(
         db,

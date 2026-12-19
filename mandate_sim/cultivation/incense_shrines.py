@@ -50,8 +50,13 @@ def step_shrines(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,devotion,condition,offerings_total
-           FROM incense_shrines WHERE status<>'abandoned' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            devotion,
+            condition,
+            offerings_total
+        FROM incense_shrines WHERE status<>'abandoned' ORDER BY id'''
     ).fetchall()
     for sid, site, dev, cond, off in rows:
         rng = rng_for(seed, 'incense-shrine-step', sid, year)
@@ -79,10 +84,9 @@ def step_shrines(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'incense-shrines-enabled'):
         return
@@ -90,10 +94,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, site, yr, ded, dev, cond, off, status in page_rows(
         db,

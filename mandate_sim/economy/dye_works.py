@@ -30,7 +30,10 @@ PIGMENTS = ('indigo', 'madder', 'saffron', 'cinnabar', 'jade_green')
 def step_dyes(db, year, seed):
     """Open local dye works and process annual pigment batches."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=70 AND e.treasury>=22
              AND NOT EXISTS (SELECT 1 FROM dye_works d WHERE d.settlement=s.id)
@@ -49,8 +52,13 @@ def step_dyes(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,fastness,condition,vats_completed
-           FROM dye_works WHERE status<>'closed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            fastness,
+            condition,
+            vats_completed
+        FROM dye_works WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for did, site, fast, cond, vats in rows:
         rng = rng_for(seed, 'dye-work-step', did, year)
@@ -77,10 +85,9 @@ def step_dyes(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'dye-works-enabled'):
         return
@@ -88,10 +95,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for did, site, yr, pig, fast, cond, vats, status in page_rows(
         db,

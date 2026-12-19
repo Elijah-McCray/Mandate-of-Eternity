@@ -26,8 +26,14 @@ CREATE TABLE market_price_indexes(
 def record_indexes(db, year):
     """Snapshot annual regional price indexes from authoritative settlement stocks."""
     rows = db.execute(
-        '''SELECT s.id,s.population,s.food,s.shortage,e.ore,e.tools
-           FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
+        '''SELECT
+            s.id,
+            s.population,
+            s.food,
+            s.shortage,
+            e.ore,
+            e.tools
+        FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
            ORDER BY s.id'''
     ).fetchall()
     for site, pop, food, shortage, ore, tools in rows:
@@ -52,10 +58,9 @@ def record_indexes(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'price-indexes-enabled'):
         return
@@ -63,10 +68,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT settlement,year,grain_index,ore_index,tool_index,condition

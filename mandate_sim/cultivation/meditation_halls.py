@@ -30,7 +30,11 @@ CREATE INDEX med_halls_by_site ON meditation_halls(settlement,status,id DESC);
 def step_halls(db, year, seed):
     """Open meditation halls in qi-rich settlements and host annual group sessions."""
     sites = db.execute(
-        '''SELECT s.id,s.qi,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.qi,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=90 AND s.qi>=40 AND e.treasury>=30
              AND (SELECT count(*) FROM meditation_halls m
@@ -56,8 +60,15 @@ def step_halls(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT m.id,m.settlement,m.seats,m.resonance,m.condition,m.sessions_total,s.qi
-           FROM meditation_halls m JOIN settlements s ON s.id=m.settlement
+        '''SELECT
+            m.id,
+            m.settlement,
+            m.seats,
+            m.resonance,
+            m.condition,
+            m.sessions_total,
+            s.qi
+        FROM meditation_halls m JOIN settlements s ON s.id=m.settlement
            WHERE m.status IN ('open','worn') ORDER BY m.id'''
     ).fetchall()
     for hid, site, seats, res, cond, sess, qi in rows:
@@ -87,10 +98,9 @@ def step_halls(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'meditation-halls-enabled'):
         return
@@ -98,10 +108,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for hid, site, oid, seats, res, cond, sess, status, yr in page_rows(
         db,

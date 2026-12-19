@@ -46,9 +46,7 @@ CREATE INDEX tech_diag_by_manifest ON technique_compile_diagnostics(manifest,sev
 
 @dataclass(frozen=True)
 class Diagnostic:
-    """
-     * Diagnostic data and behavior.
-    """
+    """Diagnostic data and behavior."""
     severity: str
     code: str
     detail: str
@@ -56,9 +54,7 @@ class Diagnostic:
 
 @dataclass(frozen=True)
 class CompiledManifest:
-    """
-     * Compiled manifest data and behavior.
-    """
+    """Compiled manifest data and behavior."""
     digest: str
     qi_budget: int
     meridian_load: int
@@ -87,10 +83,9 @@ _SYNERGY_PAIRS = {
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -100,10 +95,9 @@ def _has_table(db, name):
 
 
 def _token_cost(label, fallback=12):
-    """
-     * Token cost.
-     *
-     * Parameters: label, fallback.
+    """Token cost.
+
+    Parameters: label, fallback.
     """
     text = (label or '').lower()
     for key, cost in _PHASE_COST.items():
@@ -113,10 +107,9 @@ def _token_cost(label, fallback=12):
 
 
 def _pair_bonus(first, second):
-    """
-     * Pair bonus.
-     *
-     * Parameters: first, second.
+    """Pair bonus.
+
+    Parameters: first, second.
     """
     a = (first or '').lower()
     b = (second or '').lower()
@@ -144,39 +137,48 @@ def compile_form(technique_id, breathing, circulation, concentration, coherence,
     diagnostics = []
     if syn_bc > 0:
         diagnostics.append(
-            Diagnostic('info', 'SYNERGY_BREATH_CIRC', f'Breathing and circulation align (+{syn_bc}).')
+            Diagnostic('info', 'SYNERGY_BREATH_CIRC',
+                       f'Breathing and circulation align (+{syn_bc}).')
         )
     elif syn_bc < 0:
         diagnostics.append(
-            Diagnostic('warning', 'CLASH_BREATH_CIRC', f'Breathing and circulation clash ({syn_bc}).')
+            Diagnostic('warning', 'CLASH_BREATH_CIRC',
+                       f'Breathing and circulation clash ({syn_bc}).')
         )
     if syn_cf > 0:
         diagnostics.append(
-            Diagnostic('info', 'SYNERGY_CIRC_FOCUS', f'Circulation and concentration align (+{syn_cf}).')
+            Diagnostic('info', 'SYNERGY_CIRC_FOCUS',
+                       f'Circulation and concentration align (+{syn_cf}).')
         )
     elif syn_cf < 0:
         diagnostics.append(
-            Diagnostic('warning', 'CLASH_CIRC_FOCUS', f'Circulation and concentration clash ({syn_cf}).')
+            Diagnostic('warning', 'CLASH_CIRC_FOCUS',
+                       f'Circulation and concentration clash ({syn_cf}).')
         )
     if strain >= 65:
         diagnostics.append(
-            Diagnostic('warning', 'HIGH_FORM_STRAIN', f'Base form strain is elevated ({strain}/100).')
+            Diagnostic('warning', 'HIGH_FORM_STRAIN',
+                       f'Base form strain is elevated ({strain}/100).')
         )
     if coherence < 40:
         diagnostics.append(
-            Diagnostic('error', 'LOW_COHERENCE', f'Coherence {coherence}/100 is below safe threshold.')
+            Diagnostic('error', 'LOW_COHERENCE',
+                       f'Coherence {coherence}/100 is below safe threshold.')
         )
     if meridian_load >= 80:
         diagnostics.append(
-            Diagnostic('error', 'OVERLOAD_RISK', f'Projected meridian load {meridian_load}/100 risks injury.')
+            Diagnostic('error', 'OVERLOAD_RISK',
+                       f'Projected meridian load {meridian_load}/100 risks injury.')
         )
     elif meridian_load >= 60:
         diagnostics.append(
-            Diagnostic('warning', 'MODERATE_LOAD', f'Projected meridian load {meridian_load}/100 requires pacing.')
+            Diagnostic('warning', 'MODERATE_LOAD',
+                       f'Projected meridian load {meridian_load}/100 requires pacing.')
         )
     if efficiency < 35:
         diagnostics.append(
-            Diagnostic('warning', 'LOW_EFFICIENCY', f'Efficiency {efficiency}/100 increases qi waste.')
+            Diagnostic('warning', 'LOW_EFFICIENCY',
+                       f'Efficiency {efficiency}/100 increases qi waste.')
         )
 
     if any(d.severity == 'error' for d in diagnostics) or meridian_load >= 80:
@@ -225,8 +227,15 @@ def step_compile(db, year):
     if not _has_table(db, 'technique_forms'):
         return
     rows = db.execute(
-        '''SELECT technique,breathing,circulation,concentration,coherence,efficiency,strain
-           FROM technique_forms ORDER BY technique LIMIT 40'''
+        '''SELECT
+            technique,
+            breathing,
+            circulation,
+            concentration,
+            coherence,
+            efficiency,
+            strain
+        FROM technique_forms ORDER BY technique LIMIT 40'''
     ).fetchall()
     for tid, breathing, circ, conc, coh, eff, strain in rows:
         compiled = compile_form(tid, breathing, circ, conc, coh, eff, strain)
@@ -263,10 +272,9 @@ def step_compile(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'technique-compiler-enabled'):
         return
@@ -274,10 +282,9 @@ def step(world, year):
 
 
 def inspect(db, technique=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, technique, page.
+    """Inspect.
+
+    Parameters: db, technique, page.
     """
     if technique is not None:
         sql = '''SELECT id,technique,compiled_year,digest,qi_budget,meridian_load,

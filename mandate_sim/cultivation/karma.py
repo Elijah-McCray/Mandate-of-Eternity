@@ -54,9 +54,7 @@ CREATE INDEX omens_by_site ON heavenly_omens(settlement,year DESC,id DESC);
 
 @dataclass(frozen=True)
 class KarmaRule:
-    """
-     * Karma rule data and behavior.
-    """
+    """Karma rule data and behavior."""
     event_kind: str
     karma_kind: str
     delta: int
@@ -78,10 +76,9 @@ EVENT_KARMA_RULES = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -144,8 +141,13 @@ def harvest_bonds(db, year):
     if not _table_exists(db, 'bond_history'):
         return 0
     rows = db.execute(
-        '''SELECT b.first,b.second,b.new_kind,b.reason,p.home
-           FROM bond_history b JOIN people p ON p.id=b.first
+        '''SELECT
+            b.first,
+            b.second,
+            b.new_kind,
+            b.reason,
+            p.home
+        FROM bond_history b JOIN people p ON p.id=b.first
            WHERE b.year=? AND b.new_kind IN ('sworn','estranged')
            ORDER BY b.id LIMIT 40''',
         (year,),
@@ -169,7 +171,13 @@ def harvest_bonds(db, year):
 def emit_omens(db, year, seed):
     """Emit vague, non-omniscient local heavenly-recognition omens for notable cultivators."""
     rows = db.execute(
-        '''SELECT b.person,b.net,b.burden,p.home,p.realm FROM karma_balances b
+        '''SELECT
+            b.person,
+            b.net,
+            b.burden,
+            p.home,
+            p.realm
+        FROM karma_balances b
            JOIN people p ON p.id=b.person
            WHERE p.death IS NULL AND p.home IS NOT NULL AND p.realm>=1
            AND (abs(b.net)>=8 OR b.burden>=6)
@@ -214,10 +222,9 @@ def tribulation_modifier(db, person):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'karma-law'):
         return
@@ -228,10 +235,9 @@ def step(world, year):
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     bal = db.execute(
         'SELECT merit,burden,net,last_updated FROM karma_balances WHERE person=?', (person,)
@@ -253,10 +259,9 @@ def inspect(db, person, page=1):
 
 
 def inspect_omens(db, site, page=1):
-    """
-     * Inspect omens.
-     *
-     * Parameters: db, site, page.
+    """Inspect omens.
+
+    Parameters: db, site, page.
     """
     for oid, yr, pid, tone, clarity, detail in page_rows(
         db,

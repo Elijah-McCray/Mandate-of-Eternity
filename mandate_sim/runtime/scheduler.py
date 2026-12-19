@@ -53,38 +53,35 @@ CREATE INDEX schedule_intervention_event ON schedule_interventions(event,id DESC
 
 
 def intervention(db, identity, action, prior):
+    """Intervention.
+
+    Parameters: db, identity, action, prior.
     """
-     * Intervention.
-     *
-     * Parameters: db, identity, action, prior.
-    """
-    changed=db.execute("""INSERT INTO schedule_interventions(tick,event,action,prior,current,attempt,due_tick)
+    changed = db.execute("""INSERT INTO schedule_interventions(tick,event,action,prior,current,attempt,due_tick)
         SELECT ?,id,?,?,state,attempts,due_tick FROM scheduled_events WHERE id=?""",
-        (frontier(db),action,prior,identity)).rowcount
+                         (frontier(db), action, prior, identity)).rowcount
     if not changed:
         raise ValueError('Schedule intervention target missing')
 
 
 def inspect_interventions(db, page=1):
-    """
-     * Inspect interventions.
-     *
-     * Parameters: db, page.
+    """Inspect interventions.
+
+    Parameters: db, page.
     """
     from mandate_sim.runtime.registry import page_rows
-    for identity,tick,event,kind,action,prior,current,attempt,due in page_rows(db,"""
+    for identity, tick, event, kind, action, prior, current, attempt, due in page_rows(db, """
         SELECT i.id,i.tick,i.event,e.kind,i.action,i.prior,i.current,i.attempt,i.due_tick
         FROM schedule_interventions i JOIN scheduled_events e ON e.id=i.event
-        ORDER BY i.id DESC""",(),page):
+        ORDER BY i.id DESC""", (), page):
         print(f'Change #{identity} at tick {tick} | {action} | event #{event} {kind} due {due}'
               f' | {prior} to {current} | attempts {attempt}')
 
 
 def checked_tick(value):
-    """
-     * Checked tick.
-     *
-     * Parameters: value.
+    """Checked tick.
+
+    Parameters: value.
     """
     if type(value) is not int or not 0 <= value <= MAX_TICK:
         raise ValueError('Time outside signed 64-bit world clock')
@@ -92,20 +89,18 @@ def checked_tick(value):
 
 
 def frontier(db):
-    """
-     * Frontier.
-     *
-     * Parameters: db.
+    """Frontier.
+
+    Parameters: db.
     """
     row = db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
     return int(row[0]) if row else 0
 
 
 def causal_time(db, due, created, phase):
-    """
-     * Causal time.
-     *
-     * Parameters: db, due, created, phase.
+    """Causal time.
+
+    Parameters: db, due, created, phase.
     """
     checked_tick(due)
     checked_tick(created)
@@ -121,24 +116,23 @@ def causal_time(db, due, created, phase):
         raise ValueError('Child event budget exhausted')
     if due < parent.due_tick:
         raise ValueError('Consequence cannot precede its cause')
-    _current.set((db, parent, depth, children+1))
+    _current.set((db, parent, depth, children + 1))
     reason = 'consequence'
     if due == parent.due_tick:
         if phase <= parent.phase:
-            due = checked_tick(due+1)
+            due = checked_tick(due + 1)
             reason = 'phase deferred'
         elif depth >= MAX_CHAIN:
-            due = checked_tick(due+1)
+            due = checked_tick(due + 1)
             reason = 'cascade deferred'
-    next_depth = depth+1 if due == parent.due_tick else 0
+    next_depth = depth + 1 if due == parent.due_tick else 0
     return due, max(created, parent.due_tick), (parent.id, next_depth, reason)
 
 
 def invoke(db, event, handler):
-    """
-     * Invoke.
-     *
-     * Parameters: db, event, handler.
+    """Invoke.
+
+    Parameters: db, event, handler.
     """
     row = db.execute('SELECT depth FROM event_causes WHERE event=?', (event.id,)).fetchone()
     token = _current.set((db, event, row[0] if row else 0, 0))
@@ -147,6 +141,7 @@ def invoke(db, event, handler):
         _complete_series(db, event)
     finally:
         _current.reset(token)
+
 
 SCHEMA = """
 CREATE TABLE scheduled_events(
@@ -203,9 +198,7 @@ CREATE INDEX event_series_state ON event_series(state,next_due_tick,id);
 
 @dataclass(frozen=True)
 class ScheduledEvent:
-    """
-     * Scheduled event data and behavior.
-    """
+    """Scheduled event data and behavior."""
     id: int
     due_tick: int
     phase: int
@@ -229,7 +222,7 @@ def year_tick(year: int, day: int = 0) -> int:
 
 def install_recurring(db: sqlite3.Connection) -> None:
     """Add recurring-event support to saves created by earlier scheduler builds."""
-    columns={row[1] for row in db.execute("PRAGMA table_info(scheduled_events)")}
+    columns = {row[1] for row in db.execute("PRAGMA table_info(scheduled_events)")}
     if "series_id" not in columns:
         db.execute("ALTER TABLE scheduled_events ADD COLUMN series_id INTEGER REFERENCES event_series(id)")
     db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS scheduled_series_occurrence
@@ -238,10 +231,9 @@ def install_recurring(db: sqlite3.Connection) -> None:
 
 
 def _payload(value: dict[str, Any] | None) -> str:
-    """
-     * Payload.
-     *
-     * Parameters: value.
+    """Payload.
+
+    Parameters: value.
     """
     return json.dumps(value or {}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -277,7 +269,8 @@ def schedule(
         """INSERT OR IGNORE INTO scheduled_events
         (due_tick,phase,kind,subject_type,subject_id,payload,dedupe_key,created_tick,series_id)
         VALUES(?,?,?,?,?,?,?,?,?)""",
-        (due_tick, phase, kind, subject_type, subject_id, _payload(payload), dedupe_key, created_tick, series_id),
+        (due_tick, phase, kind, subject_type, subject_id,
+         _payload(payload), dedupe_key, created_tick, series_id),
     )
     if cur.rowcount:
         if cause:
@@ -286,7 +279,8 @@ def schedule(
                        (cur.lastrowid, parent, requested, depth, reason))
         return int(cur.lastrowid)
     if dedupe_key is not None:
-        row=db.execute("SELECT id FROM scheduled_events WHERE dedupe_key=? AND state='pending'",(dedupe_key,)).fetchone()
+        row = db.execute(
+            "SELECT id FROM scheduled_events WHERE dedupe_key=? AND state='pending'", (dedupe_key,)).fetchone()
         if row:
             return int(row[0])
     raise sqlite3.IntegrityError('Could not persist scheduled event.')
@@ -314,25 +308,27 @@ def schedule_recurring(
     if not kind or not kind.strip():
         raise ValueError("Recurring events require a kind.")
     if dedupe_key is not None:
-        existing=db.execute("SELECT id FROM event_series WHERE dedupe_key=? AND state='active'",(dedupe_key,)).fetchone()
+        existing = db.execute(
+            "SELECT id FROM event_series WHERE dedupe_key=? AND state='active'", (dedupe_key,)).fetchone()
         if existing:
             return int(existing[0])
     checked_tick(interval_ticks)
     if occurrences is not None:
-        checked_tick(first_tick + (occurrences-1)*interval_ticks)
+        checked_tick(first_tick + (occurrences - 1) * interval_ticks)
     if first_tick < max(created_tick, frontier(db)):
         raise ValueError('Series starts in the past')
-    encoded=_payload(payload)
-    cur=db.execute(
+    encoded = _payload(payload)
+    cur = db.execute(
         """INSERT INTO event_series
         (kind,interval_ticks,next_due_tick,remaining_count,phase,subject_type,subject_id,payload,dedupe_key,created_tick)
         VALUES(?,?,?,?,?,?,?,?,?,?)""",
-        (kind,interval_ticks,first_tick,occurrences,phase,subject_type,subject_id,encoded,dedupe_key,created_tick),
+        (kind, interval_ticks, first_tick, occurrences, phase,
+         subject_type, subject_id, encoded, dedupe_key, created_tick),
     )
-    series_id=int(cur.lastrowid)
+    series_id = int(cur.lastrowid)
     schedule(
-        db,due_tick=first_tick,kind=kind,payload=payload,phase=phase,subject_type=subject_type,
-        subject_id=subject_id,dedupe_key=f"series:{series_id}:tick:{first_tick}",created_tick=created_tick,
+        db, due_tick=first_tick, kind=kind, payload=payload, phase=phase, subject_type=subject_type,
+        subject_id=subject_id, dedupe_key=f"series:{series_id}:tick:{first_tick}", created_tick=created_tick,
         series_id=series_id,
     )
     return series_id
@@ -340,44 +336,53 @@ def schedule_recurring(
 
 def cancel_series(db: sqlite3.Connection, series_id: int) -> bool:
     """Stop future occurrences while retaining the series and event audit rows."""
-    changed=db.execute("UPDATE event_series SET state='cancelled' WHERE id=? AND state='active'",(series_id,)).rowcount
-    db.execute("UPDATE scheduled_events SET state='cancelled' WHERE series_id=? AND state IN ('pending','failed')",(series_id,))
-    return changed==1
+    changed = db.execute(
+        "UPDATE event_series SET state='cancelled' WHERE id=? AND state='active'", (series_id,)).rowcount
+    db.execute("UPDATE scheduled_events SET state='cancelled' WHERE series_id=? AND state IN ('pending','failed')", (series_id,))
+    return changed == 1
 
 
 def _complete_series(db: sqlite3.Connection, event: ScheduledEvent) -> None:
-    """
-     * Complete series.
-     *
-     * Parameters: db, event.
+    """Complete series.
+
+    Parameters: db, event.
     """
     if event.series_id is None:
         return
-    series=db.execute(
-        """SELECT kind,interval_ticks,remaining_count,phase,subject_type,subject_id,payload,state
+    series = db.execute(
+        """SELECT
+            kind,
+            interval_ticks,
+            remaining_count,
+            phase,
+            subject_type,
+            subject_id,
+            payload,
+            state
         FROM event_series WHERE id=?""",
         (event.series_id,),
     ).fetchone()
-    if series is None or series[7]!='active':
+    if series is None or series[7] != 'active':
         return
-    kind,interval,remaining,phase,subject_type,subject_id,encoded,_=series
-    completed=db.execute("SELECT completed_occurrences FROM event_series WHERE id=?",(event.series_id,)).fetchone()[0]+1
-    if remaining is not None and remaining<=1:
+    kind, interval, remaining, phase, subject_type, subject_id, encoded, _ = series
+    completed = db.execute(
+        "SELECT completed_occurrences FROM event_series WHERE id=?", (event.series_id,)).fetchone()[0] + 1
+    if remaining is not None and remaining <= 1:
         db.execute(
             "UPDATE event_series SET state='completed',remaining_count=0,completed_occurrences=? WHERE id=?",
-            (completed,event.series_id),
+            (completed, event.series_id),
         )
         return
-    next_tick=checked_tick(event.due_tick+int(interval))
-    next_remaining=None if remaining is None else int(remaining)-1
+    next_tick = checked_tick(event.due_tick + int(interval))
+    next_remaining = None if remaining is None else int(remaining) - 1
     db.execute(
         "UPDATE event_series SET next_due_tick=?,remaining_count=?,completed_occurrences=? WHERE id=?",
-        (next_tick,next_remaining,completed,event.series_id),
+        (next_tick, next_remaining, completed, event.series_id),
     )
     schedule(
-        db,due_tick=next_tick,kind=kind,payload=json.loads(encoded),phase=phase,
-        subject_type=subject_type,subject_id=subject_id,
-        dedupe_key=f"series:{event.series_id}:tick:{next_tick}",created_tick=event.due_tick,series_id=event.series_id,
+        db, due_tick=next_tick, kind=kind, payload=json.loads(encoded), phase=phase,
+        subject_type=subject_type, subject_id=subject_id,
+        dedupe_key=f"series:{event.series_id}:tick:{next_tick}", created_tick=event.due_tick, series_id=event.series_id,
     )
 
 
@@ -391,37 +396,38 @@ def schedule_natural_deaths(
     """Bulk schedule lifespan deadlines without materializing a full census."""
     if batch_size < 1:
         raise ValueError("Scheduler batch size must be positive.")
-    source=iter(people)
-    inserted=0
-    sql="""INSERT OR IGNORE INTO scheduled_events
+    source = iter(people)
+    inserted = 0
+    sql = """INSERT OR IGNORE INTO scheduled_events
         (due_tick,phase,kind,subject_type,subject_id,payload,dedupe_key,created_tick)
         VALUES(?,?,?,?,?,?,?,?)"""
     while True:
-        batch=list(islice(source,batch_size))
+        batch = list(islice(source, batch_size))
         if not batch:
             break
-        rows=[]
-        for person_id,due_year in batch:
-            person_id=int(person_id)
-            deadline=int(due_year)*DAYS_PER_YEAR
+        rows = []
+        for person_id, due_year in batch:
+            person_id = int(person_id)
+            deadline = int(due_year) * DAYS_PER_YEAR
             rows.append((
-                max(created_tick,deadline),0,"natural_death","person",person_id,
-                _payload({"person_id":person_id,"lifespan_deadline":deadline}),
-                f"natural-death:{person_id}:{deadline}",created_tick,
+                max(created_tick, deadline), 0, "natural_death", "person", person_id,
+                _payload({"person_id": person_id, "lifespan_deadline": deadline}),
+                f"natural-death:{person_id}:{deadline}", created_tick,
             ))
-        before=db.total_changes
-        db.executemany(sql,rows)
-        inserted+=db.total_changes-before
+        before = db.total_changes
+        db.executemany(sql, rows)
+        inserted += db.total_changes - before
     return inserted
 
 
 def cancel(db: sqlite3.Connection, event_id: int) -> bool:
     """Cancel a pending event or its complete series without erasing history."""
-    row=db.execute("SELECT series_id FROM scheduled_events WHERE id=? AND state IN ('pending','failed')",(event_id,)).fetchone()
+    row = db.execute(
+        "SELECT series_id FROM scheduled_events WHERE id=? AND state IN ('pending','failed')", (event_id,)).fetchone()
     if row is None:
         return False
     if row[0] is not None:
-        return cancel_series(db,int(row[0]))
+        return cancel_series(db, int(row[0]))
     return db.execute(
         "UPDATE scheduled_events SET state='cancelled' WHERE id=? AND state IN ('pending','failed')",
         (event_id,),
@@ -431,23 +437,26 @@ def cancel(db: sqlite3.Connection, event_id: int) -> bool:
 def retry_failed(db: sqlite3.Connection, event_id: int | None = None) -> int:
     """Return failed events to the queue after an operator has reviewed them."""
     if event_id is None:
-        rows=db.execute("SELECT id,dedupe_key FROM scheduled_events WHERE state='failed' ORDER BY due_tick,phase,id").fetchall()
+        rows = db.execute(
+            "SELECT id,dedupe_key FROM scheduled_events WHERE state='failed' ORDER BY due_tick,phase,id").fetchall()
     else:
-        rows=db.execute("SELECT id,dedupe_key FROM scheduled_events WHERE id=? AND state='failed'",(event_id,)).fetchall()
-    retried=0
-    for current_id,key in rows:
-        attempts,kind=db.execute('SELECT attempts,kind FROM scheduled_events WHERE id=?',
-                                 (current_id,)).fetchone()
-        if attempts>=MAX_ATTEMPTS or kind=='work_due':
+        rows = db.execute(
+            "SELECT id,dedupe_key FROM scheduled_events WHERE id=? AND state='failed'", (event_id,)).fetchall()
+    retried = 0
+    for current_id, key in rows:
+        attempts, kind = db.execute('SELECT attempts,kind FROM scheduled_events WHERE id=?',
+                                    (current_id,)).fetchone()
+        if attempts >= MAX_ATTEMPTS or kind == 'work_due':
             continue
-        if key is not None and db.execute("SELECT 1 FROM scheduled_events WHERE dedupe_key=? AND state='pending'",(key,)).fetchone():
+        if key is not None and db.execute("SELECT 1 FROM scheduled_events WHERE dedupe_key=? AND state='pending'", (key,)).fetchone():
             continue
-        changed=db.execute(
-            "UPDATE scheduled_events SET state='pending',last_error=NULL WHERE id=? AND state='failed'",(current_id,)
+        changed = db.execute(
+            "UPDATE scheduled_events SET state='pending',last_error=NULL WHERE id=? AND state='failed'", (
+                current_id,)
         ).rowcount
         if changed:
-            intervention(db,current_id,'operator retry','failed')
-            retried+=1
+            intervention(db, current_id, 'operator retry', 'failed')
+            retried += 1
     return retried
 
 
@@ -460,13 +469,13 @@ def cancel_subject(
     if kind is not None:
         sql += " AND kind=?"
         values += (kind,)
-    cancelled=db.execute(sql, values).rowcount
-    series_sql="UPDATE event_series SET state='cancelled' WHERE state='active' AND subject_type=? AND subject_id=?"
-    series_values: tuple[Any,...]=(subject_type,subject_id)
+    cancelled = db.execute(sql, values).rowcount
+    series_sql = "UPDATE event_series SET state='cancelled' WHERE state='active' AND subject_type=? AND subject_id=?"
+    series_values: tuple[Any, ...] = (subject_type, subject_id)
     if kind is not None:
-        series_sql+=" AND kind=?"
-        series_values+=(kind,)
-    db.execute(series_sql,series_values)
+        series_sql += " AND kind=?"
+        series_values += (kind,)
+    db.execute(series_sql, series_values)
     return cancelled
 
 
@@ -525,16 +534,26 @@ def dispatch(
     processed = failed = 0
     while processed + failed < limit:
         row = db.execute(
-            """SELECT id,due_tick,phase,kind,subject_type,subject_id,payload,attempts,series_id
+            """SELECT
+                id,
+                due_tick,
+                phase,
+                kind,
+                subject_type,
+                subject_id,
+                payload,
+                attempts,
+                series_id
             FROM scheduled_events WHERE state='pending' AND due_tick<=?
             ORDER BY due_tick,phase,id LIMIT 1""",
             (through_tick,),
         ).fetchone()
         if row is None:
             break
-        event = ScheduledEvent(row[0], row[1], row[2], row[3], row[4], row[5], json.loads(row[6]), row[7], row[8])
+        event = ScheduledEvent(row[0], row[1], row[2], row[3], row[4],
+                               row[5], json.loads(row[6]), row[7], row[8])
         handler = handlers.get(event.kind)
-        savepoint=f"scheduled_event_{event.id}"
+        savepoint = f"scheduled_event_{event.id}"
         try:
             db.execute(f"SAVEPOINT {savepoint}")
             if handler is None:
@@ -554,17 +573,16 @@ def dispatch(
                 (f"{type(error).__name__}: {error}"[:1000], event.id),
             )
             db.execute('INSERT INTO event_failures VALUES(?,?,?,?)',
-                       (event.id,event.attempts+1,through_tick,f'{type(error).__name__}: {error}'[:1000]))
+                       (event.id, event.attempts + 1, through_tick, f'{type(error).__name__}: {error}'[:1000]))
             failed += 1
             # Failed events remain visible for review and explicit retry.
     return processed, failed
 
 
 def record_run(db: sqlite3.Connection, from_tick: int, through_tick: int, processed: int, failed: int = 0) -> int:
-    """
-     * Record run.
-     *
-     * Parameters: db, from_tick, through_tick, processed, failed.
+    """Record run.
+
+    Parameters: db, from_tick, through_tick, processed, failed.
     """
     cur = db.execute(
         "INSERT INTO scheduler_runs(from_tick,through_tick,processed,failed) VALUES(?,?,?,?)",
@@ -582,7 +600,7 @@ def summary(db: sqlite3.Connection) -> dict[str, int]:
     result["failed_attempts"] = int(db.execute(
         "SELECT coalesce(sum(attempts),0) FROM scheduled_events WHERE state='failed'"
     ).fetchone()[0])
-    result.update({f"series_{state}":int(count) for state,count in db.execute(
+    result.update({f"series_{state}": int(count) for state, count in db.execute(
         "SELECT state,count(*) FROM event_series GROUP BY state"
     )})
     return result
@@ -604,51 +622,56 @@ def reconcile_natural_deaths(db: sqlite3.Connection, current_tick: int) -> dict[
     single pending or failed event is retained for each living person when its
     deadline matches; missing and duplicate work is repaired deterministically.
     """
-    counts={"scheduled":0,"cancelled":0,"duplicates":0,"unchanged":0}
-    active: dict[int,list[tuple[int,int,str]]] = {}
-    for event_id,person_id,due_tick,state in db.execute(
-        """SELECT id,subject_id,due_tick,state FROM scheduled_events
+    counts = {"scheduled": 0, "cancelled": 0, "duplicates": 0, "unchanged": 0}
+    active: dict[int, list[tuple[int, int, str]]] = {}
+    for event_id, person_id, due_tick, state in db.execute(
+        """SELECT
+            id,
+            subject_id,
+            due_tick,
+            state
+        FROM scheduled_events
         WHERE kind='natural_death' AND subject_type='person' AND state IN ('pending','failed')
         ORDER BY due_tick,id"""
     ):
-        active.setdefault(int(person_id),[]).append((int(event_id),int(due_tick),state))
-    living={int(person_id):int(birth+lifespan)*DAYS_PER_YEAR for person_id,birth,lifespan in db.execute(
+        active.setdefault(int(person_id), []).append((int(event_id), int(due_tick), state))
+    living = {int(person_id): int(birth + lifespan) * DAYS_PER_YEAR for person_id, birth, lifespan in db.execute(
         "SELECT id,birth,lifespan FROM people WHERE death IS NULL ORDER BY id"
     )}
-    for person_id,events in active.items():
-        target=living.get(person_id)
-        expected=max(current_tick,target) if target is not None else None
-        kept=False
-        for event_id,due_tick,state in events:
-            if expected is not None and due_tick==expected and not kept:
-                kept=True
-                counts["unchanged"]+=1
+    for person_id, events in active.items():
+        target = living.get(person_id)
+        expected = max(current_tick, target) if target is not None else None
+        kept = False
+        for event_id, due_tick, state in events:
+            if expected is not None and due_tick == expected and not kept:
+                kept = True
+                counts["unchanged"] += 1
             else:
-                if cancel(db,event_id):
-                    intervention(db,event_id,'lifespan reconciliation',state)
-                    counts["cancelled"]+=1
+                if cancel(db, event_id):
+                    intervention(db, event_id, 'lifespan reconciliation', state)
+                    counts["cancelled"] += 1
                 if kept and target is not None:
-                    counts["duplicates"]+=1
+                    counts["duplicates"] += 1
         if target is not None and not kept:
-            due_tick=max(current_tick,target)
-            replacement=schedule(
-                db,due_tick=due_tick,kind="natural_death",subject_type="person",subject_id=person_id,
-                payload={"person_id":person_id,"lifespan_deadline":target},
-                dedupe_key=f"natural-death:{person_id}:{target}",created_tick=current_tick,
+            due_tick = max(current_tick, target)
+            replacement = schedule(
+                db, due_tick=due_tick, kind="natural_death", subject_type="person", subject_id=person_id,
+                payload={"person_id": person_id, "lifespan_deadline": target},
+                dedupe_key=f"natural-death:{person_id}:{target}", created_tick=current_tick,
             )
-            intervention(db,replacement,'lifespan replacement','absent')
-            counts["scheduled"]+=1
-    for person_id,target in living.items():
+            intervention(db, replacement, 'lifespan replacement', 'absent')
+            counts["scheduled"] += 1
+    for person_id, target in living.items():
         if person_id in active:
             continue
-        due_tick=max(current_tick,target)
-        replacement=schedule(
-            db,due_tick=due_tick,kind="natural_death",subject_type="person",subject_id=person_id,
-            payload={"person_id":person_id,"lifespan_deadline":target},
-            dedupe_key=f"natural-death:{person_id}:{target}",created_tick=current_tick,
+        due_tick = max(current_tick, target)
+        replacement = schedule(
+            db, due_tick=due_tick, kind="natural_death", subject_type="person", subject_id=person_id,
+            payload={"person_id": person_id, "lifespan_deadline": target},
+            dedupe_key=f"natural-death:{person_id}:{target}", created_tick=current_tick,
         )
-        intervention(db,replacement,'lifespan scheduling','absent')
-        counts["scheduled"]+=1
+        intervention(db, replacement, 'lifespan scheduling', 'absent')
+        counts["scheduled"] += 1
     return counts
 
 
@@ -662,15 +685,15 @@ def drain(db, *, through_tick, handlers, batch_size=100000):
     initial = db.execute("""
         SELECT count(*) FROM scheduled_events WHERE state='pending' AND due_tick<=?
     """, (through_tick,)).fetchone()[0]
-    remaining = initial + max(10000, initial*2)
+    remaining = initial + max(10000, initial * 2)
     processed = failed = 0
     while remaining > 0:
         limit = min(batch_size, remaining)
         done, errors = dispatch(db, through_tick=through_tick, handlers=handlers, limit=limit)
         processed += done
         failed += errors
-        remaining -= done+errors
-        if done+errors < limit:
+        remaining -= done + errors
+        if done + errors < limit:
             break
     if not remaining and db.execute("""
         SELECT 1 FROM scheduled_events WHERE state='pending' AND due_tick<=? LIMIT 1
@@ -680,10 +703,9 @@ def drain(db, *, through_tick, handlers, batch_size=100000):
 
 
 def trace(db, identity, depth=20):
-    """
-     * Trace.
-     *
-     * Parameters: db, identity, depth.
+    """Trace.
+
+    Parameters: db, identity, depth.
     """
     if not 1 <= depth <= 100:
         raise ValueError('Choose a trace depth from 1 to 100')
@@ -694,10 +716,19 @@ def trace(db, identity, depth=20):
             print(f'Invalid event cycle at #{current}')
             break
         seen.add(current)
-        row = db.execute("""
-            SELECT e.kind,e.state,e.created_tick,e.due_tick,e.phase,e.subject_type,
-                e.subject_id,e.series_id,c.parent,c.reason,c.requested_tick
-            FROM scheduled_events e LEFT JOIN event_causes c ON c.event=e.id
+        row = db.execute("""SELECT
+            e.kind,
+            e.state,
+            e.created_tick,
+            e.due_tick,
+            e.phase,
+            e.subject_type,
+            e.subject_id,
+            e.series_id,
+            c.parent,
+            c.reason,
+            c.requested_tick
+        FROM scheduled_events e LEFT JOIN event_causes c ON c.event=e.id
             WHERE e.id=?
         """, (current,)).fetchone()
         if not row:
@@ -710,19 +741,30 @@ def trace(db, identity, depth=20):
             print(f'  {subject} #{person}')
         if series is not None:
             print(f'  Series #{series}')
-        for tick,action,prior,after in db.execute("""SELECT tick,action,prior,current
-                FROM schedule_interventions WHERE event=? ORDER BY id DESC LIMIT 12""",(current,)):
+        for tick, action, prior, after in db.execute("""SELECT
+            tick,
+            action,
+            prior,
+            current
+        FROM schedule_interventions WHERE event=? ORDER BY id DESC LIMIT 12""", (current,)):
             print(f'  Tick {tick} | {action} | {prior} to {after}')
-        for attempt, tick, error in db.execute("""
-            SELECT attempt,tick,error FROM event_failures WHERE event=? ORDER BY attempt
+        for attempt, tick, error in db.execute("""SELECT
+            attempt,
+            tick,
+            error
+        FROM event_failures WHERE event=? ORDER BY attempt
         """, (current,)):
             print(f'  Attempt {attempt} at {tick}: {error}')
         if parent is None:
             break
         print(f'  {reason}, requested tick {requested}')
         current = parent
-    for child, kind, due, state in db.execute("""
-        SELECT e.id,e.kind,e.due_tick,e.state FROM event_causes c
+    for child, kind, due, state in db.execute("""SELECT
+        e.id,
+        e.kind,
+        e.due_tick,
+        e.state
+    FROM event_causes c
         JOIN scheduled_events e ON e.id=c.event WHERE c.parent=?
         ORDER BY e.due_tick,e.phase,e.id LIMIT 30
     """, (identity,)):
@@ -730,18 +772,21 @@ def trace(db, identity, depth=20):
 
 
 def failures(db, page=1):
-    """
-     * Failures.
-     *
-     * Parameters: db, page.
+    """Failures.
+
+    Parameters: db, page.
     """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
-    rows = db.execute("""
-        SELECT e.id,e.kind,e.due_tick,e.attempts,e.last_error
-        FROM scheduled_events e WHERE state='failed'
+    rows = db.execute("""SELECT
+        e.id,
+        e.kind,
+        e.due_tick,
+        e.attempts,
+        e.last_error
+    FROM scheduled_events e WHERE state='failed'
         ORDER BY e.due_tick,e.phase,e.id LIMIT 30 OFFSET ?
-    """, ((page-1)*30,)).fetchall()
+    """, ((page - 1) * 30,)).fetchall()
     if not rows:
         print('No failed events on this page.')
     for event, kind, due, attempts, error in rows:

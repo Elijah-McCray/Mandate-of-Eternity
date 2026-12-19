@@ -32,10 +32,9 @@ MATERIALS = ('bronze', 'iron', 'jade', 'clay', 'star_copper')
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -45,10 +44,9 @@ def _has_table(db, name):
 
 
 def _herb_bonus(db, settlement):
-    """
-     * Herb bonus.
-     *
-     * Parameters: db, settlement.
+    """Herb bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'herb_gardens'):
         return 0
@@ -63,7 +61,10 @@ def _herb_bonus(db, settlement):
 def step_furnaces(db, year, seed):
     """Commission alchemy pill furnaces and run annual firing batches."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=70 AND e.treasury>=26
              AND (SELECT count(*) FROM pill_furnaces f
@@ -91,8 +92,15 @@ def step_furnaces(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,heat_control,integrity,batches_succeeded,batches_failed,status
-           FROM pill_furnaces WHERE status<>'retired' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            heat_control,
+            integrity,
+            batches_succeeded,
+            batches_failed,
+            status
+        FROM pill_furnaces WHERE status<>'retired' ORDER BY id'''
     ).fetchall()
     for fid, site, heat, integ, ok, fail, status in rows:
         rng = rng_for(seed, 'pill-furnace-step', fid, year)
@@ -141,10 +149,9 @@ def step_furnaces(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'pill-furnaces-enabled'):
         return
@@ -152,10 +159,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for fid, site, oid, yr, mat, heat, integ, ok, fail, status in page_rows(
         db,

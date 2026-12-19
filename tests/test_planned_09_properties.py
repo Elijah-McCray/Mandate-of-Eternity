@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedParticularlyUsefulProperties(unittest.TestCase):
     "Strategy section 9 — Particularly useful properties"
+
     def test_resources_never_become_negative(self):
         "Resources never become negative."
         raise NotImplementedError("Implement scenario and assertions")
@@ -45,5 +48,3 @@ class PlannedParticularlyUsefulProperties(unittest.TestCase):
     def test_capacity_cannot_be_overbooked(self):
         "Capacity cannot be overbooked."
         raise NotImplementedError("Implement scenario and assertions")
-
-

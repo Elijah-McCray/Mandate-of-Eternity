@@ -46,10 +46,9 @@ CREATE TABLE seclusion_digests(
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -59,8 +58,14 @@ def _table_exists(db, name):
 def enter_retreats(db, year, seed):
     """Allow seasoned, unencumbered cultivators to begin long secluded retreats."""
     candidates = db.execute(
-        '''SELECT p.id,p.home,p.realm,p.loyalty,s.population,s.qi
-           FROM people p JOIN settlements s ON s.id=p.home
+        '''SELECT
+            p.id,
+            p.home,
+            p.realm,
+            p.loyalty,
+            s.population,
+            s.qi
+        FROM people p JOIN settlements s ON s.id=p.home
            WHERE p.death IS NULL AND p.realm>=2 AND p.realm<4 AND s.shortage=0
              AND NOT EXISTS (SELECT 1 FROM deep_seclusions d WHERE d.person=p.id AND d.status='active')
              AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
@@ -92,10 +97,22 @@ def enter_retreats(db, year, seed):
 def advance_retreats(db, year):
     """Advance active retreats, track identity drift, and emit exit world-drift digests."""
     rows = db.execute(
-        '''SELECT d.id,d.person,d.settlement,d.entered_year,d.planned_exit,d.identity_score,
-                  d.progress_gained,d.entry_population,d.entry_qi,
-                  p.death,p.realm,s.population,s.qi,s.shortage
-           FROM deep_seclusions d
+        '''SELECT
+            d.id,
+            d.person,
+            d.settlement,
+            d.entered_year,
+            d.planned_exit,
+            d.identity_score,
+            d.progress_gained,
+            d.entry_population,
+            d.entry_qi,
+            p.death,
+            p.realm,
+            s.population,
+            s.qi,
+            s.shortage
+        FROM deep_seclusions d
            JOIN people p ON p.id=d.person
            JOIN settlements s ON s.id=d.settlement
            WHERE d.status='active' ORDER BY d.id'''
@@ -153,14 +170,14 @@ def advance_retreats(db, year):
         ev = record(db, year, 'deep_seclusion_ended', pid, detail)
         if outcome == 'completed' and elapsed >= 15 and _table_exists(db, 'news_notices'):
             from mandate_sim.society import news
-            news.add_notice(db, year, site, 'cultivation', detail, event=ev, witness=pid, lifetime=6)
+            news.add_notice(db, year, site, 'cultivation', detail,
+                            event=ev, witness=pid, lifetime=6)
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'deep-seclusion-enabled'):
         return
@@ -170,10 +187,9 @@ def step(world, year):
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     for did, site, entered, planned, exited, ident, prog_g, outcome, status in page_rows(
         db,

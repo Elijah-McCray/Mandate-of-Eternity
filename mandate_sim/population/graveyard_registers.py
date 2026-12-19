@@ -43,8 +43,13 @@ def step_registers(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,plots_total,interred_count,upkeep
-           FROM graveyard_registers ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            plots_total,
+            interred_count,
+            upkeep
+        FROM graveyard_registers ORDER BY id'''
     ).fetchall()
     for gid, site, cap, interred, upkeep in rows:
         rng = rng_for(seed, 'graveyard-step', gid, year)
@@ -52,7 +57,8 @@ def step_registers(db, year, seed):
             'SELECT count(*) FROM people WHERE home=? AND death=?',
             (site, year),
         ).fetchone()[0]
-        new_interred = min(cap, interred + deaths + (1 if (deaths == 0 and rng.randrange(100) < 35) else 0))
+        new_interred = min(cap, interred + deaths +
+                           (1 if (deaths == 0 and rng.randrange(100) < 35) else 0))
         paid = bool(
             db.execute(
                 'UPDATE settlement_economy SET treasury=treasury-1 WHERE settlement=? AND treasury>=12',
@@ -77,10 +83,9 @@ def step_registers(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'graveyard-registers-enabled'):
         return
@@ -88,10 +93,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for gid, site, yr, cap, interred, upkeep, status in page_rows(
         db,

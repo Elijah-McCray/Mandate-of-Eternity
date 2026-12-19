@@ -43,10 +43,9 @@ LOT_KINDS = (
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     db = world.db
     if not rules.get(db, 'auctions-enabled'):
@@ -56,7 +55,12 @@ def step(world, year):
 
     rng = rng_for(world.meta('seed'), 'auctions', year)
     hosts = db.execute(
-        '''SELECT s.id, s.name, s.qi, e.treasury, e.ore
+        '''SELECT
+            s.id,
+            s.name,
+            s.qi,
+            e.treasury,
+            e.ore
         FROM settlements s
         JOIN settlement_economy e ON e.settlement = s.id
         WHERE s.population >= 180 AND e.treasury >= 25
@@ -66,7 +70,11 @@ def step(world, year):
         return 0
 
     bidders = db.execute(
-        '''SELECT s.id, s.name, s.qi, e.treasury
+        '''SELECT
+            s.id,
+            s.name,
+            s.qi,
+            e.treasury
         FROM settlements s
         JOIN settlement_economy e ON e.settlement = s.id
         WHERE s.population >= 80 AND e.treasury >= 35
@@ -90,7 +98,8 @@ def step(world, year):
         host_org = org_row[0] if org_row else None
         lot_title = f'{host_name} {lot_base_title}'
 
-        eligible = [(bid, bname, bqi, btreas) for bid, bname, bqi, btreas in bidders if bid != host_id and btreas >= reserve]
+        eligible = [(bid, bname, bqi, btreas)
+                    for bid, bname, bqi, btreas in bidders if bid != host_id and btreas >= reserve]
         if not eligible:
             ev = record(db, year, 'auction_unsold', None,
                         f'auction in {host_name} for {lot_title} closed unsold (reserve {reserve})')
@@ -143,16 +152,20 @@ def step(world, year):
             continue
 
         # Escrow verification & atomic treasury transfer (house fee 10% retained by host)
-        buyer_row = db.execute('SELECT treasury FROM settlement_economy WHERE settlement=?', (high_bidder,)).fetchone()
+        buyer_row = db.execute(
+            'SELECT treasury FROM settlement_economy WHERE settlement=?', (high_bidder,)).fetchone()
         if not buyer_row or buyer_row[0] < high_bid:
             continue
         fee = max(1, high_bid // 10)
-        db.execute('UPDATE settlement_economy SET treasury = treasury - ? WHERE settlement=?', (high_bid, high_bidder))
-        db.execute('UPDATE settlement_economy SET treasury = treasury + ? WHERE settlement=?', (high_bid, host_id))
+        db.execute('UPDATE settlement_economy SET treasury = treasury - ? WHERE settlement=?',
+                   (high_bid, high_bidder))
+        db.execute(
+            'UPDATE settlement_economy SET treasury = treasury + ? WHERE settlement=?', (high_bid, host_id))
         if lot_kind == 'rare_ore':
             db.execute('UPDATE settlement_economy SET ore = MAX(0, ore - 2) WHERE settlement=?', (host_id,))
             db.execute('UPDATE settlement_economy SET ore = ore + 2 WHERE settlement=?', (high_bidder,))
-        buyer_name = db.execute('SELECT name FROM settlements WHERE id=?', (high_bidder,)).fetchone()[0]
+        buyer_name = db.execute('SELECT name FROM settlements WHERE id=?',
+                                (high_bidder,)).fetchone()[0]
         ev = record(db, year, 'auction_settled', None,
                     f'{buyer_name} won {lot_title} at auction for {high_bid} coin (fee {fee})')
         cur = db.execute(
@@ -160,7 +173,8 @@ def step(world, year):
             (year,settlement,host_org,lot_kind,lot_title,reserve_price,winning_bid,
              winner_settlement,escrow_held,house_fee,status,event)
             VALUES(?,?,?,?,?,?,?,?,?,?,'settled',?)''',
-            (year, host_id, host_org, lot_kind, lot_title, reserve, high_bid, high_bidder, high_bid, fee, ev),
+            (year, host_id, host_org, lot_kind, lot_title,
+             reserve, high_bid, high_bidder, high_bid, fee, ev),
         )
         aid = cur.lastrowid
         for bid_id, rno, amt, acc in bid_log:
@@ -173,10 +187,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for aid, yr, host, kind, title, res, win, wname, fee, status in page_rows(
         db,
@@ -196,10 +209,9 @@ def inspect(db, page=1):
 
 
 def inspect_site(db, site_id, page=1):
-    """
-     * Inspect site.
-     *
-     * Parameters: db, site_id, page.
+    """Inspect site.
+
+    Parameters: db, site_id, page.
     """
     for aid, yr, kind, title, res, win, wname, status in page_rows(
         db,

@@ -28,7 +28,10 @@ CREATE TABLE ice_houses(
 def step_houses(db, year, seed):
     """Construct settlement ice houses and run annual freeze/melt cycles."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=85 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM ice_houses h WHERE h.settlement=s.id)
@@ -45,8 +48,14 @@ def step_houses(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,capacity,ice_stock,insulation,seasons_served
-           FROM ice_houses WHERE status<>'ruined' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            capacity,
+            ice_stock,
+            insulation,
+            seasons_served
+        FROM ice_houses WHERE status<>'ruined' ORDER BY id'''
     ).fetchall()
     for hid, site, cap, stock, ins, seasons in rows:
         rng = rng_for(seed, 'ice-house-step', hid, year)
@@ -83,10 +92,9 @@ def step_houses(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'ice-houses-enabled'):
         return
@@ -94,10 +102,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for hid, site, yr, cap, stock, ins, seasons, status in page_rows(
         db,

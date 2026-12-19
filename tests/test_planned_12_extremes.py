@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedPopulationExtremes(unittest.TestCase):
     "Strategy section 12 — Population extremes"
+
     def test_one_person(self):
         "One person."
         raise NotImplementedError("Implement scenario and assertions")
@@ -48,6 +51,7 @@ class PlannedPopulationExtremes(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedResourceExtremes(unittest.TestCase):
     "Strategy section 12 — Resource extremes"
+
     def test_zero_food(self):
         "Zero food."
         raise NotImplementedError("Implement scenario and assertions")
@@ -90,6 +94,7 @@ class PlannedResourceExtremes(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedInstitutionalExtremes(unittest.TestCase):
     "Strategy section 12 — Institutional extremes"
+
     def test_sect_without_a_leader(self):
         "Sect without a leader."
         raise NotImplementedError("Implement scenario and assertions")
@@ -128,6 +133,7 @@ class PlannedInstitutionalExtremes(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedTimeExtremes(unittest.TestCase):
     "Strategy section 12 — Time extremes"
+
     def test_multiple_events_on_the_same_day(self):
         "Multiple events on the same day."
         raise NotImplementedError("Implement scenario and assertions")
@@ -151,5 +157,3 @@ class PlannedTimeExtremes(unittest.TestCase):
     def test_very_long_reservations(self):
         "Very long reservations."
         raise NotImplementedError("Implement scenario and assertions")
-
-

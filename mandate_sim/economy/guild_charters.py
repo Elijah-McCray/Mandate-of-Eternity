@@ -42,10 +42,9 @@ CREATE INDEX charter_claims_by_id ON charter_claims(charter,year DESC,id DESC);
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -57,7 +56,11 @@ def issue_charters(db, year):
     if not _table_exists(db, 'guilds'):
         return 0
     rows = db.execute(
-        '''SELECT id,settlement,profession FROM guilds
+        '''SELECT
+            id,
+            settlement,
+            profession
+        FROM guilds
            WHERE closed IS NULL
              AND NOT EXISTS (SELECT 1 FROM guild_charters c WHERE c.guild=guilds.id)
            ORDER BY id LIMIT 10'''
@@ -79,9 +82,17 @@ def issue_charters(db, year):
 def settle_charters(db, year, seed):
     """Collect dues, settle occasional defect claims, and update charter trust/status."""
     rows = db.execute(
-        '''SELECT c.id,c.guild,c.settlement,c.profession,c.expires_year,
-                  c.dues_rate,c.guarantee_reserve,c.trust_rating,g.closed
-           FROM guild_charters c JOIN guilds g ON g.id=c.guild
+        '''SELECT
+            c.id,
+            c.guild,
+            c.settlement,
+            c.profession,
+            c.expires_year,
+            c.dues_rate,
+            c.guarantee_reserve,
+            c.trust_rating,
+            g.closed
+        FROM guild_charters c JOIN guilds g ON g.id=c.guild
            WHERE c.status IN ('active','suspended') ORDER BY c.id'''
     ).fetchall()
     for cid, gid, site, prof, exp_yr, dues, reserve, trust, g_closed in rows:
@@ -129,10 +140,9 @@ def settle_charters(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'guild-charters-enabled'):
         return
@@ -142,10 +152,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,guild,settlement,profession,guarantee_reserve,trust_rating,status,expires_year

@@ -36,10 +36,9 @@ CREATE INDEX granary_entries_by_store ON granary_entries(granary,year DESC,id DE
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -49,10 +48,9 @@ def _has_table(db, name):
 
 
 def _surplus_bonus(db, settlement):
-    """
-     * Surplus bonus.
-     *
-     * Parameters: db, settlement.
+    """Surplus bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'irrigation_networks'):
         return 0
@@ -67,7 +65,11 @@ def _surplus_bonus(db, settlement):
 def step_granaries(db, year, seed):
     """Build public granaries and record annual grain deposits, spoilage, and releases."""
     sites = db.execute(
-        '''SELECT s.id,s.population,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.population,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=65 AND e.treasury>=20
              AND NOT EXISTS (SELECT 1 FROM granary_ledgers g WHERE g.settlement=s.id)
@@ -86,8 +88,15 @@ def step_granaries(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,capacity,grain_stock,spoilage_rate,releases_total,audits_total
-           FROM granary_ledgers WHERE status<>'condemned' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            capacity,
+            grain_stock,
+            spoilage_rate,
+            releases_total,
+            audits_total
+        FROM granary_ledgers WHERE status<>'condemned' ORDER BY id'''
     ).fetchall()
     for gid, site, cap, stock, spoil_rate, releases, audits in rows:
         rng = rng_for(seed, 'granary-step', gid, year)
@@ -117,7 +126,8 @@ def step_granaries(db, year, seed):
 
         if rng.randrange(100) < 18:
             audits += 1
-            spoil_rate = max(2, spoil_rate - 1) if rng.randrange(100) < 60 else min(15, spoil_rate + 1)
+            spoil_rate = max(
+                2, spoil_rate - 1) if rng.randrange(100) < 60 else min(15, spoil_rate + 1)
             db.execute(
                 "INSERT INTO granary_entries(granary,year,kind,amount) VALUES(?,?,'audit',0)",
                 (gid, year),
@@ -134,10 +144,9 @@ def step_granaries(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'granary-ledgers-enabled'):
         return
@@ -145,10 +154,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for gid, site, yr, cap, stock, spoil, rel, aud, status in page_rows(
         db,

@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSchemaTests(unittest.TestCase):
     "Strategy section 7 — Schema tests"
+
     def test_every_required_table_exists(self):
         "Every required table exists."
         raise NotImplementedError("Implement scenario and assertions")
@@ -52,6 +55,7 @@ class PlannedSchemaTests(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSaveCompatibility(unittest.TestCase):
     "Strategy section 7 — Save compatibility"
+
     def test_open_an_old_save(self):
         "Open an old save."
         raise NotImplementedError("Implement scenario and assertions")
@@ -111,5 +115,3 @@ class PlannedSaveCompatibility(unittest.TestCase):
     def test_saves_with_old_historical_records(self):
         "Saves with old historical records."
         raise NotImplementedError("Implement scenario and assertions")
-
-

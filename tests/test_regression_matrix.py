@@ -38,8 +38,10 @@ class RegressionMatrix(unittest.TestCase):
                 self.assertTrue(callable(query.display))
 
     def test_scheduler_deduplication(self):
-        first = scheduler.schedule(self.db, due_tick=50, kind='regression', dedupe_key='regression:1')
-        second = scheduler.schedule(self.db, due_tick=70, kind='regression', dedupe_key='regression:1')
+        first = scheduler.schedule(self.db, due_tick=50, kind='regression',
+                                   dedupe_key='regression:1')
+        second = scheduler.schedule(
+            self.db, due_tick=70, kind='regression', dedupe_key='regression:1')
         self.assertEqual(first, second)
         self.assertEqual(self.db.execute('SELECT due_tick FROM scheduled_events WHERE id=?',
                                          (first,)).fetchone()[0], 50)
@@ -133,7 +135,8 @@ def capacity_boundary(numerator):
 def scheduler_tick(tick):
     def test(self):
         event = scheduler.schedule(self.db, due_tick=tick, kind='regression-boundary')
-        row = self.db.execute('SELECT due_tick,state FROM scheduled_events WHERE id=?', (event,)).fetchone()
+        row = self.db.execute(
+            'SELECT due_tick,state FROM scheduled_events WHERE id=?', (event,)).fetchone()
         self.assertEqual(row, (tick, 'pending'))
     return test
 
@@ -162,7 +165,8 @@ class WorldRegression(unittest.TestCase):
         with closing(World(':memory:')) as world:
             world.initialize(80, 7, 'dawn')
             world.step()
-            self.assertEqual(world.db.execute('SELECT count(*) FROM people WHERE realm>0').fetchone()[0], 0)
+            self.assertEqual(world.db.execute(
+                'SELECT count(*) FROM people WHERE realm>0').fetchone()[0], 0)
 
 
 if __name__ == '__main__':

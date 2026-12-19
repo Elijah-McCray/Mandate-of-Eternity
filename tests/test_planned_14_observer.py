@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedObserverAndCommandTesting(unittest.TestCase):
     "Strategy section 14 — Observer and command testing"
+
     def test_people(self):
         "`people`"
         raise NotImplementedError("Implement scenario and assertions")
@@ -81,5 +84,3 @@ class PlannedObserverAndCommandTesting(unittest.TestCase):
     def test_correct_historical_attribution(self):
         "Correct historical attribution."
         raise NotImplementedError("Implement scenario and assertions")
-
-

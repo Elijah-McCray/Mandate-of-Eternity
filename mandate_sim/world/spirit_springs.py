@@ -32,7 +32,10 @@ KINDS = ('clear_spring', 'thermal_well', 'jade_pool', 'iron_well', 'mist_fount')
 def step_springs(db, year, seed):
     """Discover new spirit springs and update flow, purity, and local usage."""
     sites = db.execute(
-        '''SELECT id,qi FROM settlements WHERE qi>=30
+        '''SELECT
+            id,
+            qi
+        FROM settlements WHERE qi>=30
              AND (SELECT count(*) FROM spirit_springs s
                   WHERE s.settlement=settlements.id AND s.status<>'dry')<2
            ORDER BY qi DESC,id LIMIT 8'''
@@ -49,8 +52,14 @@ def step_springs(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,flow_rate,purity,uses_total,status
-           FROM spirit_springs WHERE status<>'dry' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            flow_rate,
+            purity,
+            uses_total,
+            status
+        FROM spirit_springs WHERE status<>'dry' ORDER BY id'''
     ).fetchall()
     for sid, site, flow, purity, uses, status in rows:
         rng = rng_for(seed, 'spring-step', sid, year)
@@ -95,10 +104,9 @@ def step_springs(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'spirit-springs-enabled'):
         return
@@ -106,10 +114,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, site, yr, kind, flow, pur, uses, status in page_rows(
         db,

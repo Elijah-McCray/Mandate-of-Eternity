@@ -50,10 +50,9 @@ STANDARD_TEMPLATES = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -63,7 +62,10 @@ def _table_exists(db, name):
 def publish_standards(db, year, seed):
     """Allow thriving guilds/settlements with skilled scholars to publish new technical standards."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=140 AND s.shortage=0 AND e.treasury>=35
            ORDER BY s.population DESC,s.id LIMIT 6'''
@@ -74,7 +76,10 @@ def publish_standards(db, year, seed):
         if rng.randrange(100) >= 22:
             continue
         author = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND f.profession IN ('scribe','artisan','healer')
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site,),
@@ -119,8 +124,13 @@ def diffuse_standards(db, year, seed):
     if not _table_exists(db, 'regional_relations'):
         return 0
     rows = db.execute(
-        '''SELECT a.standard,a.settlement,r.first,r.second,t.name
-           FROM standard_adoptions a
+        '''SELECT
+            a.standard,
+            a.settlement,
+            r.first,
+            r.second,
+            t.name
+        FROM standard_adoptions a
            JOIN technical_standards t ON t.id=a.standard
            JOIN regional_relations r ON r.first=a.settlement OR r.second=a.settlement
            WHERE r.trust>=55
@@ -163,10 +173,9 @@ def domain_bonus(db, site, domain):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'standards-enabled'):
         return
@@ -176,10 +185,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, name, dom, rev, origin, yr, bonus, adopters in page_rows(
         db,
@@ -196,10 +204,9 @@ def inspect(db, page=1):
 
 
 def inspect_site(db, site, page=1):
-    """
-     * Inspect site.
-     *
-     * Parameters: db, site, page.
+    """Inspect site.
+
+    Parameters: db, site, page.
     """
     for sid, name, dom, rev, adopted_yr, via, bonus in page_rows(
         db,

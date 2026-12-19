@@ -17,205 +17,204 @@ CREATE INDEX setting_history ON setting_changes(key,year,id);
 
 @dataclass(frozen=True)
 class Setting:
-    """
-     * Setting data and behavior.
-    """
+    """Setting data and behavior."""
     default: int
     minimum: int
     maximum: int
     description: str
 
 
-SETTINGS={
-    'decision-broker':Setting(0,0,2,'0 local scoring, 1 replay recorded advice, 2 allow registered bounded advice'),
-    'dao-assimilation':Setting(0,0,1,'enable identity drift from sustained Dao integration'),
-    'karma-law':Setting(0,0,1,'enable temporary metaphysical ties from personal commitments'),
-    'heavenly-signals':Setting(0,0,1,'enable local resonance after high-realm stabilization'),
-    'public-commissions':Setting(3,0,12,'public production slots per settlement'),
-    'research-season-cost':Setting(2,0,40,'public coins spent per funded mentor-apprentice research season'),
-    'field-recovery':Setting(2,0,10,'annual dissipation of field pollution'),
-    'ambient-renewal':Setting(100,0,500,'percent of the local ambient qi renewal rate'),
-    'practice-days':Setting(45,0,150,'target days per year for ordinary personal cultivation'),
-    'seclusion-places':Setting(3,0,100,'seclusion places at a fully maintained site'),
-    'group-practice-seats':Setting(5,0,24,'learner places in each guided sect practice session'),
-    'long-retreat-years':Setting(12,4,500,'planned years for exceptional long contemplation'),
-    'imprint-chance':Setting(35,0,100,'percent chance of a trace at a compatible high-realm trial'),
-    'qi-support-limit':Setting(12,0,35,'largest local qi transfer, zero disables new support'),
-    'qi-repayment-years':Setting(3,1,20,'years before the first reserve repayment attempt'),
-    'birth-rate':Setting(100,0,180,'percentage of the local household birth quota'),
-    'realm-lifespan':Setting(35,0,150,'lifespan years added per realm level at breakthrough'),
-    'trial-perfection':Setting(82,65,100,'minimum quality for a perfect high-realm transformation'),
-    'trial-severity':Setting(100,25,200,'percentage scale for the consequences of high-realm setbacks'),
-    'visitor-rate':Setting(100,0,400,'percentage of the base upper-realm visitor frequency'),
-    'expedition-rate':Setting(100,0,200,'percentage of normal sect expedition participation'),
-    'frontier-enabled':Setting(1,0,1,'whether surveyed sites may become settlements'),
-    'social-cohort-years':Setting(20,5,120,'interval between routine adult social evaluations'),
-    'planning-slots':Setting(20,0,120,'number of concurrent personal plans selected per settlement'),
-    'foundation-research':Setting(1,0,1,'allow new foundation studies, lessons and adoptions'),
-    'documentary-colloquia':Setting(1,0,1,'allow new funded curriculum discussions'),
-    'municipal-credit':Setting(1,0,1,'allow new municipal household advances'),
-    'household-civic-supply':Setting(1,0,1,'allow new civic purchases from household joineries'),
-    'craft-mentoring':Setting(1,0,1,'allow new lessons from documented ordinary craft work'),
-    'school-tutoring':Setting(1,0,1,'allow new short scheduled school tutoring sessions'),
-    'scheduled-civic-repairs':Setting(1,0,1,'allow scheduled preventive civic building repairs'),
-    'advisor-year-budget':Setting(20,0,500,'maximum new local advisor requests per world year'),
-    'household-repairs':Setting(1,0,1,'allow new paid household object repairs'),
-    'god-mode':Setting(0,0,1,'enable optional audited god-mode interventions'),
-    'ascension-enabled':Setting(1,0,1,'allow lawful high-realm ascension departures'),
-    'encounters-enabled':Setting(1,0,1,'enable abstract spiritual encounters and duels'),
-    'auctions-enabled':Setting(1,0,1,'enable periodic settlement and sect auctions'),
-    'puppets-enabled':Setting(1,0,1,'enable spiritual puppets, constructs, and maintenance'),
-    'spiritual-arts-enabled':Setting(1,0,1,'enable spiritual cuisine, beverages, textiles, and music'),
-    'everyday-rituals-enabled':Setting(1,0,1,'enable everyday social rituals and small opportunities'),
-    'symbiosis-enabled':Setting(1,0,1,'enable spirit-beast bonding and symbiotic cultivation'),
-    'standards-enabled':Setting(1,0,1,'enable cross-profession technical standards and adoption'),
-    'byproducts-enabled':Setting(1,0,1,'enable tribulation byproducts and elemental remnants'),
-    'secret-domains-enabled':Setting(1,0,1,'enable hidden secret domains and periodic openings'),
-    'oral-history-enabled':Setting(1,0,1,'enable generational oral history and preservation'),
-    'unorthodox-enabled':Setting(1,0,1,'enable unorthodox cultivation traditions and taint recovery'),
-    'spatial-logistics-enabled':Setting(1,0,1,'enable spatial relay nodes and emergency transfers'),
-    'translation-enabled':Setting(1,0,1,'enable ancient scripture fragment translation'),
-    'deep-seclusion-enabled':Setting(1,0,1,'enable multi-decade deep seclusion retreats'),
-    'ancestral-legacies-enabled':Setting(1,0,1,'enable ancestral legacies and descendant expressions'),
-    'spirit-agriculture-enabled':Setting(1,0,1,'enable spirit-crop terraces and fallow rotation'),
-    'residual-wills-enabled':Setting(1,0,1,'enable lingering residual wills and communions'),
-    'sect-alliances-enabled':Setting(1,0,1,'enable inter-sect alliance charters and renewals'),
-    'guild-charters-enabled':Setting(1,0,1,'enable guild quality charters and guarantee pools'),
-    'alchemy-lineages-enabled':Setting(1,0,1,'enable versioned alchemy recipe lineages'),
-    'talisman-schools-enabled':Setting(1,0,1,'enable talisman inscription schools and mastery'),
-    'formation-blueprints-enabled':Setting(1,0,1,'enable reusable civic formation blueprints'),
-    'artifact-lineages-enabled':Setting(1,0,1,'enable artifact forging lineages and masterworks'),
-    'medicine-research-enabled':Setting(1,0,1,'enable clinical protocols and efficacy trials'),
-    'divination-enabled':Setting(1,0,1,'enable divination instruments and verified readings'),
-    'martial-curricula-enabled':Setting(1,0,1,'enable martial arts curricula and graduating cohorts'),
-    'rare-phenomena-enabled':Setting(1,0,1,'enable rare multi-settlement spiritual phenomena'),
-    'caravans-enabled':Setting(1,0,1,'enable organized merchant caravans and tolls'),
-    'special-gifts-enabled':Setting(1,0,1,'enable innate supernatural gifts and maturation'),
-    'public-works-enabled':Setting(1,0,1,'enable municipal public works construction and upkeep'),
-    'academies-enabled':Setting(1,0,1,'enable independent scholarly academies and publications'),
-    'dao-debates-enabled':Setting(1,0,1,'enable formal Dao debates and collective insight'),
-    'depletion-tracking-enabled':Setting(1,0,1,'enable ecological depletion and recovery ledgers'),
-    'festival-calendar-enabled':Setting(1,0,1,'enable annual seasonal civic festival calendar'),
-    'family-chronicles-enabled':Setting(1,0,1,'enable household family chronicles and prestige'),
-    'law-codices-enabled':Setting(1,0,1,'enable codified municipal legal statutes'),
-    'courier-relays-enabled':Setting(1,0,1,'enable regional courier relay stations'),
-    'scriptoria-enabled':Setting(1,0,1,'enable sect manuscript copying scriptoria'),
-    'climate-anomalies-enabled':Setting(1,0,1,'enable regional climate anomaly tracking'),
-    'price-indexes-enabled':Setting(1,0,1,'enable annual market price index snapshots'),
-    'meridian-diagrams-enabled':Setting(1,0,1,'enable anatomical meridian diagrams and revisions'),
-    'irrigation-enabled':Setting(1,0,1,'enable settlement irrigation networks and dredging'),
-    'dialects-enabled':Setting(1,0,1,'enable regional dialect drift and loanwords'),
-    'vessel-refining-enabled':Setting(1,0,1,'enable anatomical vessel tempering regimens'),
-    'commodity-works-enabled':Setting(1,0,1,'enable strategic salt, iron, lime, and clay works'),
-    'charity-halls-enabled':Setting(1,0,1,'enable civic charity halls and relief funds'),
-    'dao-texts-enabled':Setting(1,0,1,'enable authored Dao treatises and commentary chains'),
-    'river-barges-enabled':Setting(1,0,1,'enable river barge fleets and freight runs'),
-    'seasonal-fairs-enabled':Setting(1,0,1,'enable itinerant troupe visits and seasonal fairs'),
-    'sect-relics-enabled':Setting(1,0,1,'enable sect founder relics and veneration cycles'),
-    'teahouses-enabled':Setting(1,0,1,'enable local teahouses and rumor circulation hubs'),
-    'mineral-veins-enabled':Setting(1,0,1,'enable surveyed mineral and spirit-stone veins'),
-    'meditation-halls-enabled':Setting(1,0,1,'enable shared meditation halls and group practice sessions'),
-    'paper-mills-enabled':Setting(1,0,1,'enable paper mills and ink workshops'),
-    'boundary-markers-enabled':Setting(1,0,1,'enable surveyed territorial boundary markers'),
-    'sect-infirmaries-enabled':Setting(1,0,1,'enable sect infirmaries and cultivation injury care'),
-    'herb-gardens-enabled':Setting(1,0,1,'enable medicinal herb gardens and terraced plots'),
-    'watch-garrisons-enabled':Setting(1,0,1,'enable local watch garrisons and patrol rosters'),
-    'body-tempering-enabled':Setting(1,0,1,'enable physical body-tempering regimens and baths'),
-    'timber-yards-enabled':Setting(1,0,1,'enable managed timber yards and forestry reserves'),
-    'river-floods-enabled':Setting(1,0,1,'enable seasonal river flood and levee tracking'),
-    'dao-pavilions-enabled':Setting(1,0,1,'enable Dao comprehension pavilions and carved steles'),
-    'kiln-works-enabled':Setting(1,0,1,'enable brick, tile, lime, and ceramic kiln works'),
-    'tribunal-records-enabled':Setting(1,0,1,'enable local tribunal dockets and rulings'),
-    'granary-ledgers-enabled':Setting(1,0,1,'enable public granary ledgers and spoilage audits'),
-    'toll-bridges-enabled':Setting(1,0,1,'enable toll bridges and crossing maintenance'),
-    'artisan-apprentices-enabled':Setting(1,0,1,'enable craft apprenticeship indentures'),
-    'civic-censuses-enabled':Setting(1,0,1,'enable periodic civic census rolls'),
-    'archive-catalogs-enabled':Setting(1,0,1,'enable indexed archive catalogs and recataloging audits'),
-    'local-legends-enabled':Setting(1,0,1,'enable local legends and folklore drift'),
-    'lineage-rites-enabled':Setting(1,0,1,'enable recurring household and lineage rites'),
-    'craft-songs-enabled':Setting(1,0,1,'enable trade work songs and mnemonic verses'),
-    'land-surveys-enabled':Setting(1,0,1,'enable periodic cadastral land surveys'),
-    'spirit-springs-enabled':Setting(1,0,1,'enable natural spirit springs and mineral wells'),
-    'midwife-records-enabled':Setting(1,0,1,'enable local midwife posts and natal care logs'),
-    'elder-councils-enabled':Setting(1,0,1,'enable neighborhood elder councils and mediation'),
-    'orphan-wards-enabled':Setting(1,0,1,'enable civic orphan wards and foster placements'),
-    'pill-furnaces-enabled':Setting(1,0,1,'enable alchemy pill furnaces and firing logs'),
-    'sword-graves-enabled':Setting(1,0,1,'enable sword graves and blade-intent pilgrimages'),
-    'beast-pens-enabled':Setting(1,0,1,'enable spirit-beast pens and breeding logs'),
-    'incense-shrines-enabled':Setting(1,0,1,'enable incense shrines and offering cycles'),
-    'jade-slips-enabled':Setting(1,0,1,'enable inscribed jade slips and copy tracking'),
-    'dye-works-enabled':Setting(1,0,1,'enable dye works and pigment vat workshops'),
-    'silk-looms-enabled':Setting(1,0,1,'enable silk looms and brocade workshops'),
-    'quarry-sites-enabled':Setting(1,0,1,'enable stone quarry sites and reserve tracking'),
-    'fish-ponds-enabled':Setting(1,0,1,'enable managed fish ponds and aquaculture stocks'),
-    'ice-houses-enabled':Setting(1,0,1,'enable winter ice houses and cold-storage cellars'),
-    'signal-beacons-enabled':Setting(1,0,1,'enable signal beacon towers and warning relays'),
-    'post-houses-enabled':Setting(1,0,1,'enable official post houses and relay mounts'),
-    'night-watches-enabled':Setting(1,0,1,'enable night-watch lantern patrols and fire checks'),
-    'water-courts-enabled':Setting(1,0,1,'enable water-rights courts and sluice rulings'),
-    'drought-logs-enabled':Setting(1,0,1,'enable seasonal drought and dry-spell records'),
-    'chess-circles-enabled':Setting(1,0,1,'enable weiqi and xiangqi strategy circles'),
-    'lantern-guilds-enabled':Setting(1,0,1,'enable lantern-making guilds and festival supplies'),
-    'book-clubs-enabled':Setting(1,0,1,'enable reading circles and folio-copying societies'),
-    'earthquake-records-enabled':Setting(1,0,1,'enable seismic tremor and damage records'),
-    'star-showers-enabled':Setting(1,0,1,'enable meteor showers and celestial omen records'),
-    'graveyard-registers-enabled':Setting(1,0,1,'enable ancestral graveyard registers and plots'),
-    'forest-fires-enabled':Setting(1,0,1,'enable seasonal forest-fire logs and containment'),
-    'shrine-fairs-enabled':Setting(1,0,1,'enable seasonal shrine fairs and lantern commerce'),
-    'kin-migrations-enabled':Setting(1,0,1,'enable household and kin-group migration ledgers'),
-    'technique-compiler-enabled':Setting(1,0,1,'enable executable technique blueprint compilation'),
-    'causality-log-enabled':Setting(1,0,1,'enable deterministic causal edge and replay-digest logging'),
-    'integrity-ledger-enabled':Setting(1,0,1,'enable transactional integrity contract ledger sweeps'),
+SETTINGS = {
+    'decision-broker': Setting(0, 0, 2, '0 local scoring, 1 replay recorded advice, 2 allow registered bounded advice'),
+    'dao-assimilation': Setting(0, 0, 1, 'enable identity drift from sustained Dao integration'),
+    'karma-law': Setting(0, 0, 1, 'enable temporary metaphysical ties from personal commitments'),
+    'heavenly-signals': Setting(0, 0, 1, 'enable local resonance after high-realm stabilization'),
+    'public-commissions': Setting(3, 0, 12, 'public production slots per settlement'),
+    'research-season-cost': Setting(2, 0, 40, 'public coins spent per funded mentor-apprentice research season'),
+    'field-recovery': Setting(2, 0, 10, 'annual dissipation of field pollution'),
+    'ambient-renewal': Setting(100, 0, 500, 'percent of the local ambient qi renewal rate'),
+    'practice-days': Setting(45, 0, 150, 'target days per year for ordinary personal cultivation'),
+    'seclusion-places': Setting(3, 0, 100, 'seclusion places at a fully maintained site'),
+    'group-practice-seats': Setting(5, 0, 24, 'learner places in each guided sect practice session'),
+    'long-retreat-years': Setting(12, 4, 500, 'planned years for exceptional long contemplation'),
+    'imprint-chance': Setting(35, 0, 100, 'percent chance of a trace at a compatible high-realm trial'),
+    'qi-support-limit': Setting(12, 0, 35, 'largest local qi transfer, zero disables new support'),
+    'qi-repayment-years': Setting(3, 1, 20, 'years before the first reserve repayment attempt'),
+    'birth-rate': Setting(100, 0, 180, 'percentage of the local household birth quota'),
+    'realm-lifespan': Setting(35, 0, 150, 'lifespan years added per realm level at breakthrough'),
+    'trial-perfection': Setting(82, 65, 100, 'minimum quality for a perfect high-realm transformation'),
+    'trial-severity': Setting(100, 25, 200, 'percentage scale for the consequences of high-realm setbacks'),
+    'visitor-rate': Setting(100, 0, 400, 'percentage of the base upper-realm visitor frequency'),
+    'expedition-rate': Setting(100, 0, 200, 'percentage of normal sect expedition participation'),
+    'frontier-enabled': Setting(1, 0, 1, 'whether surveyed sites may become settlements'),
+    'social-cohort-years': Setting(20, 5, 120, 'interval between routine adult social evaluations'),
+    'planning-slots': Setting(20, 0, 120, 'number of concurrent personal plans selected per settlement'),
+    'foundation-research': Setting(1, 0, 1, 'allow new foundation studies, lessons and adoptions'),
+    'documentary-colloquia': Setting(1, 0, 1, 'allow new funded curriculum discussions'),
+    'municipal-credit': Setting(1, 0, 1, 'allow new municipal household advances'),
+    'household-civic-supply': Setting(1, 0, 1, 'allow new civic purchases from household joineries'),
+    'craft-mentoring': Setting(1, 0, 1, 'allow new lessons from documented ordinary craft work'),
+    'school-tutoring': Setting(1, 0, 1, 'allow new short scheduled school tutoring sessions'),
+    'scheduled-civic-repairs': Setting(1, 0, 1, 'allow scheduled preventive civic building repairs'),
+    'advisor-year-budget': Setting(20, 0, 500, 'maximum new local advisor requests per world year'),
+    'household-repairs': Setting(1, 0, 1, 'allow new paid household object repairs'),
+    'god-mode': Setting(0, 0, 1, 'enable optional audited god-mode interventions'),
+    'ascension-enabled': Setting(1, 0, 1, 'allow lawful high-realm ascension departures'),
+    'encounters-enabled': Setting(1, 0, 1, 'enable abstract spiritual encounters and duels'),
+    'auctions-enabled': Setting(1, 0, 1, 'enable periodic settlement and sect auctions'),
+    'puppets-enabled': Setting(1, 0, 1, 'enable spiritual puppets, constructs, and maintenance'),
+    'spiritual-arts-enabled': Setting(1, 0, 1, 'enable spiritual cuisine, beverages, textiles, and music'),
+    'everyday-rituals-enabled': Setting(1, 0, 1, 'enable everyday social rituals and small opportunities'),
+    'symbiosis-enabled': Setting(1, 0, 1, 'enable spirit-beast bonding and symbiotic cultivation'),
+    'standards-enabled': Setting(1, 0, 1, 'enable cross-profession technical standards and adoption'),
+    'byproducts-enabled': Setting(1, 0, 1, 'enable tribulation byproducts and elemental remnants'),
+    'secret-domains-enabled': Setting(1, 0, 1, 'enable hidden secret domains and periodic openings'),
+    'oral-history-enabled': Setting(1, 0, 1, 'enable generational oral history and preservation'),
+    'unorthodox-enabled': Setting(1, 0, 1, 'enable unorthodox cultivation traditions and taint recovery'),
+    'spatial-logistics-enabled': Setting(1, 0, 1, 'enable spatial relay nodes and emergency transfers'),
+    'translation-enabled': Setting(1, 0, 1, 'enable ancient scripture fragment translation'),
+    'deep-seclusion-enabled': Setting(1, 0, 1, 'enable multi-decade deep seclusion retreats'),
+    'ancestral-legacies-enabled': Setting(1, 0, 1, 'enable ancestral legacies and descendant expressions'),
+    'spirit-agriculture-enabled': Setting(1, 0, 1, 'enable spirit-crop terraces and fallow rotation'),
+    'residual-wills-enabled': Setting(1, 0, 1, 'enable lingering residual wills and communions'),
+    'sect-alliances-enabled': Setting(1, 0, 1, 'enable inter-sect alliance charters and renewals'),
+    'guild-charters-enabled': Setting(1, 0, 1, 'enable guild quality charters and guarantee pools'),
+    'alchemy-lineages-enabled': Setting(1, 0, 1, 'enable versioned alchemy recipe lineages'),
+    'talisman-schools-enabled': Setting(1, 0, 1, 'enable talisman inscription schools and mastery'),
+    'formation-blueprints-enabled': Setting(1, 0, 1, 'enable reusable civic formation blueprints'),
+    'artifact-lineages-enabled': Setting(1, 0, 1, 'enable artifact forging lineages and masterworks'),
+    'medicine-research-enabled': Setting(1, 0, 1, 'enable clinical protocols and efficacy trials'),
+    'divination-enabled': Setting(1, 0, 1, 'enable divination instruments and verified readings'),
+    'martial-curricula-enabled': Setting(1, 0, 1, 'enable martial arts curricula and graduating cohorts'),
+    'rare-phenomena-enabled': Setting(1, 0, 1, 'enable rare multi-settlement spiritual phenomena'),
+    'caravans-enabled': Setting(1, 0, 1, 'enable organized merchant caravans and tolls'),
+    'special-gifts-enabled': Setting(1, 0, 1, 'enable innate supernatural gifts and maturation'),
+    'public-works-enabled': Setting(1, 0, 1, 'enable municipal public works construction and upkeep'),
+    'academies-enabled': Setting(1, 0, 1, 'enable independent scholarly academies and publications'),
+    'dao-debates-enabled': Setting(1, 0, 1, 'enable formal Dao debates and collective insight'),
+    'depletion-tracking-enabled': Setting(1, 0, 1, 'enable ecological depletion and recovery ledgers'),
+    'festival-calendar-enabled': Setting(1, 0, 1, 'enable annual seasonal civic festival calendar'),
+    'family-chronicles-enabled': Setting(1, 0, 1, 'enable household family chronicles and prestige'),
+    'law-codices-enabled': Setting(1, 0, 1, 'enable codified municipal legal statutes'),
+    'courier-relays-enabled': Setting(1, 0, 1, 'enable regional courier relay stations'),
+    'scriptoria-enabled': Setting(1, 0, 1, 'enable sect manuscript copying scriptoria'),
+    'climate-anomalies-enabled': Setting(1, 0, 1, 'enable regional climate anomaly tracking'),
+    'price-indexes-enabled': Setting(1, 0, 1, 'enable annual market price index snapshots'),
+    'meridian-diagrams-enabled': Setting(1, 0, 1, 'enable anatomical meridian diagrams and revisions'),
+    'irrigation-enabled': Setting(1, 0, 1, 'enable settlement irrigation networks and dredging'),
+    'dialects-enabled': Setting(1, 0, 1, 'enable regional dialect drift and loanwords'),
+    'vessel-refining-enabled': Setting(1, 0, 1, 'enable anatomical vessel tempering regimens'),
+    'commodity-works-enabled': Setting(1, 0, 1, 'enable strategic salt, iron, lime, and clay works'),
+    'charity-halls-enabled': Setting(1, 0, 1, 'enable civic charity halls and relief funds'),
+    'dao-texts-enabled': Setting(1, 0, 1, 'enable authored Dao treatises and commentary chains'),
+    'river-barges-enabled': Setting(1, 0, 1, 'enable river barge fleets and freight runs'),
+    'seasonal-fairs-enabled': Setting(1, 0, 1, 'enable itinerant troupe visits and seasonal fairs'),
+    'sect-relics-enabled': Setting(1, 0, 1, 'enable sect founder relics and veneration cycles'),
+    'teahouses-enabled': Setting(1, 0, 1, 'enable local teahouses and rumor circulation hubs'),
+    'mineral-veins-enabled': Setting(1, 0, 1, 'enable surveyed mineral and spirit-stone veins'),
+    'meditation-halls-enabled': Setting(1, 0, 1, 'enable shared meditation halls and group practice sessions'),
+    'paper-mills-enabled': Setting(1, 0, 1, 'enable paper mills and ink workshops'),
+    'boundary-markers-enabled': Setting(1, 0, 1, 'enable surveyed territorial boundary markers'),
+    'sect-infirmaries-enabled': Setting(1, 0, 1, 'enable sect infirmaries and cultivation injury care'),
+    'herb-gardens-enabled': Setting(1, 0, 1, 'enable medicinal herb gardens and terraced plots'),
+    'watch-garrisons-enabled': Setting(1, 0, 1, 'enable local watch garrisons and patrol rosters'),
+    'body-tempering-enabled': Setting(1, 0, 1, 'enable physical body-tempering regimens and baths'),
+    'timber-yards-enabled': Setting(1, 0, 1, 'enable managed timber yards and forestry reserves'),
+    'river-floods-enabled': Setting(1, 0, 1, 'enable seasonal river flood and levee tracking'),
+    'dao-pavilions-enabled': Setting(1, 0, 1, 'enable Dao comprehension pavilions and carved steles'),
+    'kiln-works-enabled': Setting(1, 0, 1, 'enable brick, tile, lime, and ceramic kiln works'),
+    'tribunal-records-enabled': Setting(1, 0, 1, 'enable local tribunal dockets and rulings'),
+    'granary-ledgers-enabled': Setting(1, 0, 1, 'enable public granary ledgers and spoilage audits'),
+    'toll-bridges-enabled': Setting(1, 0, 1, 'enable toll bridges and crossing maintenance'),
+    'artisan-apprentices-enabled': Setting(1, 0, 1, 'enable craft apprenticeship indentures'),
+    'civic-censuses-enabled': Setting(1, 0, 1, 'enable periodic civic census rolls'),
+    'archive-catalogs-enabled': Setting(1, 0, 1, 'enable indexed archive catalogs and recataloging audits'),
+    'local-legends-enabled': Setting(1, 0, 1, 'enable local legends and folklore drift'),
+    'lineage-rites-enabled': Setting(1, 0, 1, 'enable recurring household and lineage rites'),
+    'craft-songs-enabled': Setting(1, 0, 1, 'enable trade work songs and mnemonic verses'),
+    'land-surveys-enabled': Setting(1, 0, 1, 'enable periodic cadastral land surveys'),
+    'spirit-springs-enabled': Setting(1, 0, 1, 'enable natural spirit springs and mineral wells'),
+    'midwife-records-enabled': Setting(1, 0, 1, 'enable local midwife posts and natal care logs'),
+    'elder-councils-enabled': Setting(1, 0, 1, 'enable neighborhood elder councils and mediation'),
+    'orphan-wards-enabled': Setting(1, 0, 1, 'enable civic orphan wards and foster placements'),
+    'pill-furnaces-enabled': Setting(1, 0, 1, 'enable alchemy pill furnaces and firing logs'),
+    'sword-graves-enabled': Setting(1, 0, 1, 'enable sword graves and blade-intent pilgrimages'),
+    'beast-pens-enabled': Setting(1, 0, 1, 'enable spirit-beast pens and breeding logs'),
+    'incense-shrines-enabled': Setting(1, 0, 1, 'enable incense shrines and offering cycles'),
+    'jade-slips-enabled': Setting(1, 0, 1, 'enable inscribed jade slips and copy tracking'),
+    'dye-works-enabled': Setting(1, 0, 1, 'enable dye works and pigment vat workshops'),
+    'silk-looms-enabled': Setting(1, 0, 1, 'enable silk looms and brocade workshops'),
+    'quarry-sites-enabled': Setting(1, 0, 1, 'enable stone quarry sites and reserve tracking'),
+    'fish-ponds-enabled': Setting(1, 0, 1, 'enable managed fish ponds and aquaculture stocks'),
+    'ice-houses-enabled': Setting(1, 0, 1, 'enable winter ice houses and cold-storage cellars'),
+    'signal-beacons-enabled': Setting(1, 0, 1, 'enable signal beacon towers and warning relays'),
+    'post-houses-enabled': Setting(1, 0, 1, 'enable official post houses and relay mounts'),
+    'night-watches-enabled': Setting(1, 0, 1, 'enable night-watch lantern patrols and fire checks'),
+    'water-courts-enabled': Setting(1, 0, 1, 'enable water-rights courts and sluice rulings'),
+    'drought-logs-enabled': Setting(1, 0, 1, 'enable seasonal drought and dry-spell records'),
+    'chess-circles-enabled': Setting(1, 0, 1, 'enable weiqi and xiangqi strategy circles'),
+    'lantern-guilds-enabled': Setting(1, 0, 1, 'enable lantern-making guilds and festival supplies'),
+    'book-clubs-enabled': Setting(1, 0, 1, 'enable reading circles and folio-copying societies'),
+    'earthquake-records-enabled': Setting(1, 0, 1, 'enable seismic tremor and damage records'),
+    'star-showers-enabled': Setting(1, 0, 1, 'enable meteor showers and celestial omen records'),
+    'graveyard-registers-enabled': Setting(1, 0, 1, 'enable ancestral graveyard registers and plots'),
+    'forest-fires-enabled': Setting(1, 0, 1, 'enable seasonal forest-fire logs and containment'),
+    'shrine-fairs-enabled': Setting(1, 0, 1, 'enable seasonal shrine fairs and lantern commerce'),
+    'kin-migrations-enabled': Setting(1, 0, 1, 'enable household and kin-group migration ledgers'),
+    'technique-compiler-enabled': Setting(1, 0, 1, 'enable executable technique blueprint compilation'),
+    'causality-log-enabled': Setting(1, 0, 1, 'enable deterministic causal edge and replay-digest logging'),
+    'integrity-ledger-enabled': Setting(1, 0, 1, 'enable transactional integrity contract ledger sweeps'),
 }
 
 
 def get(db, key):
+    """Get.
+
+    Parameters: db, key.
     """
-     * Get.
-     *
-     * Parameters: db, key.
-    """
-    row=db.execute('SELECT value FROM world_settings WHERE key=?',(key,)).fetchone()
+    row = db.execute('SELECT value FROM world_settings WHERE key=?', (key,)).fetchone()
     return row[0] if row else SETTINGS[key].default
 
 
 def set_value(world, key, value):
+    """Set value.
+
+    Parameters: world, key, value.
     """
-     * Set value.
-     *
-     * Parameters: world, key, value.
-    """
-    descriptor=SETTINGS.get(key)
+    descriptor = SETTINGS.get(key)
     if descriptor is None:
         raise ValueError('Unknown world setting. Use settings to list supported values.')
-    if not descriptor.minimum<=value<=descriptor.maximum:
+    if not descriptor.minimum <= value <= descriptor.maximum:
         raise ValueError(f'{key} accepts {descriptor.minimum} to {descriptor.maximum}.')
     with world.db:
         world.db.execute('BEGIN IMMEDIATE')
-        previous=get(world.db,key)
-        if previous==value:
+        previous = get(world.db, key)
+        if previous == value:
             print(f'{key} is already {value}.')
             return
-        year=world.year
+        year = world.year
         world.db.execute('''INSERT INTO world_settings VALUES(?,?,?)
-            ON CONFLICT(key) DO UPDATE SET value=excluded.value,changed=excluded.changed''',(key,value,year))
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value,changed=excluded.changed''', (key, value, year))
         world.db.execute('''INSERT INTO setting_changes(key,year,before_value,after_value)
-            VALUES(?,?,?,?)''',(key,year,previous,value))
+            VALUES(?,?,?,?)''', (key, year, previous, value))
         print(f'{key} changed from {previous} to {value}. Effective next annual step.')
 
 
 def inspect(db, key=None):
-    """
-     * Inspect.
-     *
-     * Parameters: db, key.
+    """Inspect.
+
+    Parameters: db, key.
     """
     if key is not None and key not in SETTINGS:
         raise ValueError('Unknown world setting.')
-    for name,rule in SETTINGS.items():
-        if key is None or key==name:
+    for name, rule in SETTINGS.items():
+        if key is None or key == name:
             print(f'{name}: {get(db,name)} ({rule.minimum}–{rule.maximum}) | {rule.description}')
     if key is not None:
-        for year,before,after in db.execute('''SELECT year,before_value,after_value FROM setting_changes
-            WHERE key=? ORDER BY id DESC LIMIT 15''',(key,)):
+        for year, before, after in db.execute('''SELECT
+            year,
+            before_value,
+            after_value
+        FROM setting_changes
+            WHERE key=? ORDER BY id DESC LIMIT 15''', (key,)):
             print(f'  Year {year} | {before} -> {after}')

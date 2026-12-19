@@ -55,10 +55,9 @@ def step_earthquakes(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'earthquake-records-enabled'):
         return
@@ -66,10 +65,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for eid, site, yr, mag, aft, dmg in page_rows(
         db,

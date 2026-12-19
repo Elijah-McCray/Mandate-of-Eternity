@@ -30,10 +30,9 @@ PRODUCTS = ('roof_tiles', 'bricks', 'celadon', 'quicklime', 'stoneware')
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -43,10 +42,9 @@ def _has_table(db, name):
 
 
 def _fuel_bonus(db, settlement):
-    """
-     * Fuel bonus.
-     *
-     * Parameters: db, settlement.
+    """Fuel bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'timber_yards'):
         return 0
@@ -61,7 +59,10 @@ def _fuel_bonus(db, settlement):
 def step_kilns(db, year, seed):
     """Open local kiln works and execute annual firing and repair cycles."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=70 AND e.treasury>=22
              AND NOT EXISTS (SELECT 1 FROM kiln_works k WHERE k.settlement=s.id)
@@ -80,8 +81,15 @@ def step_kilns(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,quality,integrity,firings_total,spoiled_total,status
-           FROM kiln_works WHERE status<>'closed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            quality,
+            integrity,
+            firings_total,
+            spoiled_total,
+            status
+        FROM kiln_works WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for kid, site, qual, integ, firings, spoiled, status in rows:
         rng = rng_for(seed, 'kiln-step', kid, year)
@@ -132,10 +140,9 @@ def step_kilns(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'kiln-works-enabled'):
         return
@@ -143,10 +150,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for kid, site, yr, prod, qual, integ, firings, spoiled, status in page_rows(
         db,

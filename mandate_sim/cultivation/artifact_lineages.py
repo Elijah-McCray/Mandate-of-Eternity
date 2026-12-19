@@ -49,9 +49,7 @@ CREATE INDEX masterworks_by_lineage ON forged_masterworks(lineage,year DESC,id D
 
 @dataclass(frozen=True)
 class LineageTemplate:
-    """
-     * Lineage template data and behavior.
-    """
+    """Lineage template data and behavior."""
     prefix: str
     form: str
     treatment: str
@@ -71,7 +69,11 @@ TEMPLATES = (
 def found_and_forge(db, year, seed):
     """Establish forging lineages and occasionally produce named masterwork artifacts."""
     sites = db.execute(
-        '''SELECT s.id,e.ore,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.ore,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=100 AND e.ore>=4 AND e.treasury>=30
            ORDER BY e.ore DESC,s.id LIMIT 6'''
@@ -82,7 +84,10 @@ def found_and_forge(db, year, seed):
         if rng.randrange(100) >= 24:
             continue
         smith = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND f.profession='artisan'
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site,),
@@ -91,7 +96,13 @@ def found_and_forge(db, year, seed):
             continue
         sid, comp = smith
         lin = db.execute(
-            '''SELECT id,name,craft_bonus,awakening_rate,works_forged FROM forging_lineages
+            '''SELECT
+                id,
+                name,
+                craft_bonus,
+                awakening_rate,
+                works_forged
+            FROM forging_lineages
                WHERE settlement=? AND status='active' ORDER BY id DESC LIMIT 1''',
             (site,),
         ).fetchone()
@@ -132,10 +143,9 @@ def found_and_forge(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'artifact-lineages-enabled'):
         return
@@ -143,10 +153,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,name,form,treatment,craft_bonus,awakening_rate,works_forged,status

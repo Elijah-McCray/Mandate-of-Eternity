@@ -90,10 +90,9 @@ def sweep_invariants(db, year, expire_after=8):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'integrity-ledger-enabled'):
         return
@@ -101,10 +100,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for yr, pending, exp, neg, viol in page_rows(
         db,

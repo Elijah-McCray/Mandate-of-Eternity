@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsAnnals(unittest.TestCase):
     """Contracts for mandate_sim.tools.annals."""
+
     def test_install(self):
         """Specify expected behavior of mandate_sim.tools.annals.install."""
         raise NotImplementedError
@@ -44,6 +47,7 @@ class TestMandate_simToolsAnnals(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsAudit(unittest.TestCase):
     """Contracts for mandate_sim.tools.audit."""
+
     def test_run(self):
         """Specify expected behavior of mandate_sim.tools.audit.run."""
         raise NotImplementedError
@@ -58,6 +62,7 @@ class TestMandate_simToolsAudit(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsBenchmark(unittest.TestCase):
     """Contracts for mandate_sim.tools.benchmark."""
+
     def test_stagemeter_start(self):
         """Specify expected behavior of mandate_sim.tools.benchmark.StageMeter.start."""
         raise NotImplementedError
@@ -96,6 +101,7 @@ class TestMandate_simToolsBenchmark(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsCheckpoints(unittest.TestCase):
     """Contracts for mandate_sim.tools.checkpoints."""
+
     def test_open_readonly(self):
         """Specify expected behavior of mandate_sim.tools.checkpoints.open_readonly."""
         raise NotImplementedError
@@ -138,6 +144,7 @@ class TestMandate_simToolsCheckpoints(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsContent_packs(unittest.TestCase):
     """Contracts for mandate_sim.tools.content_packs."""
+
     def test_validate_manifest(self):
         """Specify expected behavior of mandate_sim.tools.content_packs.validate_manifest."""
         raise NotImplementedError
@@ -160,6 +167,7 @@ class TestMandate_simToolsContent_packs(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsDirectory(unittest.TestCase):
     """Contracts for mandate_sim.tools.directory."""
+
     def test_arguments(self):
         """Specify expected behavior of mandate_sim.tools.directory.arguments."""
         raise NotImplementedError
@@ -182,6 +190,7 @@ class TestMandate_simToolsDirectory(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsGod_mode(unittest.TestCase):
     """Contracts for mandate_sim.tools.god_mode."""
+
     def test_adjust_qi(self):
         """Specify expected behavior of mandate_sim.tools.god_mode.adjust_qi."""
         raise NotImplementedError
@@ -208,6 +217,7 @@ class TestMandate_simToolsGod_mode(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsHistory_archive(unittest.TestCase):
     """Contracts for mandate_sim.tools.history_archive."""
+
     def test_encode(self):
         """Specify expected behavior of mandate_sim.tools.history_archive.encode."""
         raise NotImplementedError
@@ -246,6 +256,7 @@ class TestMandate_simToolsHistory_archive(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simToolsReports(unittest.TestCase):
     """Contracts for mandate_sim.tools.reports."""
+
     def test_query_specification(self):
         """Specify expected behavior of mandate_sim.tools.reports.query_specification."""
         raise NotImplementedError
@@ -269,5 +280,3 @@ class TestMandate_simToolsReports(unittest.TestCase):
     def test_command(self):
         """Specify expected behavior of mandate_sim.tools.reports.command."""
         raise NotImplementedError
-
-

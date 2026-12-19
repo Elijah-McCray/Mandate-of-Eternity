@@ -48,8 +48,14 @@ def step_works(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,kind,reserve,output_total,revenue_total
-           FROM commodity_works WHERE status IN ('active','low') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            kind,
+            reserve,
+            output_total,
+            revenue_total
+        FROM commodity_works WHERE status IN ('active','low') ORDER BY id'''
     ).fetchall()
     for wid, site, kind, reserve, out_tot, rev_tot in rows:
         rng = rng_for(seed, 'comm-step', wid, year)
@@ -58,7 +64,8 @@ def step_works(db, year, seed):
         new_res = max(0, reserve - depl)
         rev = units * 2
         if kind == 'iron_smelter':
-            db.execute('UPDATE settlement_economy SET ore=ore+1,treasury=treasury+? WHERE settlement=?', (rev, site))
+            db.execute(
+                'UPDATE settlement_economy SET ore=ore+1,treasury=treasury+? WHERE settlement=?', (rev, site))
         else:
             db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (rev, site))
         status = 'exhausted' if new_res == 0 else ('low' if new_res < 25 else 'active')
@@ -70,10 +77,9 @@ def step_works(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'commodity-works-enabled'):
         return
@@ -81,10 +87,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,settlement,kind,opened_year,reserve,output_total,revenue_total,status

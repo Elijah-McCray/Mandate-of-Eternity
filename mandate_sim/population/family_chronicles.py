@@ -46,7 +46,11 @@ TRACKED_EVENTS = (
 def update_chronicles(db, year):
     """Initialize family chronicles and record tracked current-year milestones."""
     hh_rows = db.execute(
-        '''SELECT id,home,founded FROM households
+        '''SELECT
+            id,
+            home,
+            founded
+        FROM households
            WHERE dissolved IS NULL
              AND NOT EXISTS (SELECT 1 FROM family_chronicles c WHERE c.household=households.id)
            ORDER BY id LIMIT 20'''
@@ -79,7 +83,8 @@ def update_chronicles(db, year):
                VALUES(?,?,?,?,?)''',
             (cid, year, pid, ekind, detail),
         )
-        gain = 4 if ekind == 'breakthrough' else (3 if ekind in ('council_election', 'artifact_forged') else 2)
+        gain = 4 if ekind == 'breakthrough' else (
+            3 if ekind in ('council_election', 'artifact_forged') else 2)
         db.execute(
             'UPDATE family_chronicles SET prestige=?,entries_count=?,last_year=? WHERE id=?',
             (min(100, prest + gain), cnt + 1, year, cid),
@@ -87,10 +92,9 @@ def update_chronicles(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'family-chronicles-enabled'):
         return
@@ -98,10 +102,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,household,settlement,founded_year,prestige,entries_count,last_year

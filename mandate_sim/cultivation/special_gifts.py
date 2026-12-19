@@ -44,7 +44,12 @@ GIFTS = ('spirit_sight', 'calm_heart', 'herb_sense', 'keen_ear', 'iron_bone', 'f
 def discover_and_grow(db, year, seed):
     """Discover rare dormant gifts in youths and mature active gifts through life and practice."""
     youths = db.execute(
-        '''SELECT id,home,comprehension,realm FROM people
+        '''SELECT
+            id,
+            home,
+            comprehension,
+            realm
+        FROM people
            WHERE death IS NULL AND ?-birth BETWEEN 10 AND 24
              AND NOT EXISTS (SELECT 1 FROM innate_gifts g WHERE g.person=people.id)
            ORDER BY id LIMIT 20''',
@@ -64,8 +69,16 @@ def discover_and_grow(db, year, seed):
         )
 
     existing = db.execute(
-        '''SELECT g.id,g.person,g.gift,g.stage,g.expression,p.death,p.realm,p.birth
-           FROM innate_gifts g JOIN people p ON p.id=g.person
+        '''SELECT
+            g.id,
+            g.person,
+            g.gift,
+            g.stage,
+            g.expression,
+            p.death,
+            p.realm,
+            p.birth
+        FROM innate_gifts g JOIN people p ON p.id=g.person
            WHERE g.stage<>'mature' ORDER BY g.id LIMIT 30'''
     ).fetchall()
     for gid, pid, gift, stage, expr, death, realm, birth in existing:
@@ -98,10 +111,9 @@ def discover_and_grow(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'special-gifts-enabled'):
         return
@@ -109,10 +121,9 @@ def step(world, year):
 
 
 def inspect(db, stage=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, stage, page.
+    """Inspect.
+
+    Parameters: db, stage, page.
     """
     if stage:
         sql = '''SELECT id,person,gift,stage,expression,discovered_year,matured_year

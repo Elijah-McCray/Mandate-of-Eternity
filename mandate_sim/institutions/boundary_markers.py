@@ -65,10 +65,9 @@ def step_markers(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'boundary-markers-enabled'):
         return
@@ -76,10 +75,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for mid, a, b, yr, cond, disp, lyr in page_rows(
         db,

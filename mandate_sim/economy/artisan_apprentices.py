@@ -33,7 +33,10 @@ TRADES = ('smithing', 'carpentry', 'pottery', 'weaving', 'masonry', 'apothecary'
 def step_apprenticeships(db, year, seed):
     """Enroll young residents in trade apprenticeships and advance training."""
     youths = db.execute(
-        '''SELECT id,home FROM people
+        '''SELECT
+            id,
+            home
+        FROM people
            WHERE death IS NULL AND (?-birth) BETWEEN 14 AND 26
              AND NOT EXISTS (
                  SELECT 1 FROM artisan_apprenticeships a
@@ -59,8 +62,15 @@ def step_apprenticeships(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT a.id,a.apprentice,a.master,a.settlement,a.skill,a.years_served,p.death
-           FROM artisan_apprenticeships a JOIN people p ON p.id=a.apprentice
+        '''SELECT
+            a.id,
+            a.apprentice,
+            a.master,
+            a.settlement,
+            a.skill,
+            a.years_served,
+            p.death
+        FROM artisan_apprenticeships a JOIN people p ON p.id=a.apprentice
            WHERE a.status='active' ORDER BY a.id'''
     ).fetchall()
     for aid, pid, mid, site, skill, years, death in rows:
@@ -101,10 +111,9 @@ def step_apprenticeships(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'artisan-apprentices-enabled'):
         return
@@ -112,10 +121,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for aid, pid, mid, site, trade, yr, skill, yrs, status in page_rows(
         db,

@@ -3,6 +3,8 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned: implement fixtures and assertions")
 class TestEnergy(unittest.TestCase):
     def test_conservation(self):
@@ -16,4 +18,3 @@ class TestEnergy(unittest.TestCase):
     def test_partial_spend(self):
         """Implement partial spend scenario."""
         raise NotImplementedError
-

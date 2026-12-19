@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedTimeAndScheduling(unittest.TestCase):
     "Strategy section 2 — Time and scheduling"
+
     def test_events_execute_on_their_intended_day(self):
         "Events execute on their intended day."
         raise NotImplementedError("Implement scenario and assertions")
@@ -60,6 +63,7 @@ class PlannedTimeAndScheduling(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedPopulation(unittest.TestCase):
     "Strategy section 2 — Population"
+
     def test_births_increase_population_correctly(self):
         "Births increase population correctly."
         raise NotImplementedError("Implement scenario and assertions")
@@ -99,5 +103,3 @@ class PlannedPopulation(unittest.TestCase):
     def test_extreme_population_density_creates_resource_pressure(self):
         "Extreme population density creates resource pressure."
         raise NotImplementedError("Implement scenario and assertions")
-
-

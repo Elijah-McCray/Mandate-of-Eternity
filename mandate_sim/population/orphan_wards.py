@@ -27,10 +27,9 @@ CREATE TABLE orphan_wards(
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -40,10 +39,9 @@ def _has_table(db, name):
 
 
 def _charity_support(db, settlement):
-    """
-     * Charity support.
-     *
-     * Parameters: db, settlement.
+    """Charity support.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'charity_halls'):
         return 0
@@ -57,7 +55,10 @@ def _charity_support(db, settlement):
 def step_wards(db, year, seed):
     """Open settlement orphan wards and track annual care and foster placements."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=22
              AND NOT EXISTS (SELECT 1 FROM orphan_wards w WHERE w.settlement=s.id)
@@ -74,8 +75,14 @@ def step_wards(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,capacity,residents,care_quality,placements_total
-           FROM orphan_wards WHERE status<>'closed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            capacity,
+            residents,
+            care_quality,
+            placements_total
+        FROM orphan_wards WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for wid, site, cap, res, care, placed in rows:
         rng = rng_for(seed, 'orphan-ward-step', wid, year)
@@ -110,10 +117,9 @@ def step_wards(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'orphan-wards-enabled'):
         return
@@ -121,10 +127,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for wid, site, yr, cap, res, care, placed, status in page_rows(
         db,

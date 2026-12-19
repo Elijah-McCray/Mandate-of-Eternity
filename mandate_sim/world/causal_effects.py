@@ -11,14 +11,14 @@ CREATE TABLE entity_event_heads(
 
 
 def emit(db, domain, entity, year, kind, person, detail, relation):
+    """Emit.
+
+    Parameters: db, domain, entity, year, kind, person, detail, relation.
     """
-     * Emit.
-     *
-     * Parameters: db, domain, entity, year, kind, person, detail, relation.
-    """
-    prior=db.execute('SELECT event FROM entity_event_heads WHERE domain=? AND entity=?',
-                     (domain,entity)).fetchone()
-    event=provenance.record_after(db,year,kind,person,detail,((prior[0],relation),) if prior else ())
+    prior = db.execute('SELECT event FROM entity_event_heads WHERE domain=? AND entity=?',
+                       (domain, entity)).fetchone()
+    event = provenance.record_after(db, year, kind, person, detail,
+                                    ((prior[0], relation),) if prior else ())
     db.execute('''INSERT INTO entity_event_heads VALUES(?,?,?) ON CONFLICT(domain,entity)
-        DO UPDATE SET event=excluded.event''',(domain,entity,event))
+        DO UPDATE SET event=excluded.event''', (domain, entity, event))
     return event

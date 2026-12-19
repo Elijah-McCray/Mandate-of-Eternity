@@ -29,10 +29,9 @@ WEAVES = ('plain_silk', 'gauze', 'damask', 'brocade', 'spirit_silk')
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -42,10 +41,9 @@ def _has_table(db, name):
 
 
 def _dye_bonus(db, settlement):
-    """
-     * Dye bonus.
-     *
-     * Parameters: db, settlement.
+    """Dye bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'dye_works'):
         return 0
@@ -59,7 +57,10 @@ def _dye_bonus(db, settlement):
 def step_looms(db, year, seed):
     """Open settlement silk looms and weave annual bolts of cloth."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM silk_looms l WHERE l.settlement=s.id)
@@ -78,8 +79,13 @@ def step_looms(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,fineness,condition,bolts_woven
-           FROM silk_looms WHERE status<>'closed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            fineness,
+            condition,
+            bolts_woven
+        FROM silk_looms WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for lid, site, fine, cond, bolts in rows:
         rng = rng_for(seed, 'silk-loom-step', lid, year)
@@ -107,10 +113,9 @@ def step_looms(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'silk-looms-enabled'):
         return
@@ -118,10 +123,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for lid, site, yr, weave, fine, cond, bolts, status in page_rows(
         db,

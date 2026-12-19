@@ -47,10 +47,9 @@ FOCUSES = ('cultivation', 'technique', 'craft', 'stewardship', 'warning')
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -60,7 +59,12 @@ def _table_exists(db, name):
 def form_wills(db, year, seed):
     """Form residual wills from recently deceased high-realm cultivators."""
     rows = db.execute(
-        '''SELECT id,home,realm,comprehension FROM people
+        '''SELECT
+            id,
+            home,
+            realm,
+            comprehension
+        FROM people
            WHERE death=? AND realm>=2 AND home IS NOT NULL
              AND NOT EXISTS (SELECT 1 FROM residual_wills w WHERE w.origin_person=people.id)
            ORDER BY realm DESC,id LIMIT 10''',
@@ -91,8 +95,16 @@ def form_wills(db, year, seed):
 def commune_and_decay(db, year, seed):
     """Allow compatible living cultivators to commune with lingering wills as cohesion decays."""
     wills = db.execute(
-        '''SELECT id,origin_person,settlement,realm_at_death,focus,cohesion,potency,communions
-           FROM residual_wills WHERE status IN ('lingering','fading') ORDER BY id'''
+        '''SELECT
+            id,
+            origin_person,
+            settlement,
+            realm_at_death,
+            focus,
+            cohesion,
+            potency,
+            communions
+        FROM residual_wills WHERE status IN ('lingering','fading') ORDER BY id'''
     ).fetchall()
     for wid, origin_p, site, realm_d, focus, coh, pot, comms in wills:
         if coh <= 5:
@@ -105,7 +117,11 @@ def commune_and_decay(db, year, seed):
             continue
         rng = rng_for(seed, 'will-step', wid, year)
         visitor = db.execute(
-            '''SELECT id,realm,comprehension FROM people
+            '''SELECT
+                id,
+                realm,
+                comprehension
+            FROM people
                WHERE home=? AND death IS NULL AND realm>=1 AND id<>?
                ORDER BY comprehension DESC,id LIMIT 1''',
             (site, origin_p),
@@ -136,10 +152,9 @@ def commune_and_decay(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'residual-wills-enabled'):
         return
@@ -149,10 +164,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for wid, origin, realm_d, focus, coh, pot, comms, status, formed in page_rows(
         db,

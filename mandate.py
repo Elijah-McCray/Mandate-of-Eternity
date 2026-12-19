@@ -287,7 +287,8 @@ DOMAINS.register(
         Query('standards', '', trade_standards.inspect, global_query=True),
         Query('site-standards', 'SITE', trade_standards.inspect_site),
         Query('byproducts', 'SITE', tribulation_byproducts.inspect),
-        Query('secret-domains', '', lambda db, page=1: secret_domains.inspect(db, None, page), global_query=True),
+        Query('secret-domains', '', lambda db,
+              page=1: secret_domains.inspect(db, None, page), global_query=True),
         Query('site-domains', 'SITE', secret_domains.inspect),
         Query('domain-expeditions', 'DOMAIN', secret_domains.inspect_expeditions),
         Query('oral-history', 'SITE', oral_history.inspect),
@@ -297,50 +298,74 @@ DOMAINS.register(
         Query('scripture-fragments', 'SITE', scripture_translation.inspect),
         Query('fragment-translations', 'FRAGMENT', scripture_translation.inspect_translations),
         Query('deep-seclusions', 'PERSON', long_seclusion.inspect),
-        Query('ancestral-legacies', '', lambda db, page=1: ancestral_legacies.inspect(db, None, page), global_query=True),
+        Query('ancestral-legacies', '', lambda db,
+              page=1: ancestral_legacies.inspect(db, None, page), global_query=True),
         Query('site-legacies', 'SITE', ancestral_legacies.inspect),
         Query('spirit-terraces', 'SITE', spirit_agriculture.inspect),
         Query('residual-wills', 'SITE', residual_wills.inspect),
         Query('sect-alliances', '', sect_alliances.inspect, global_query=True),
-        Query('guild-charters', '', lambda db, page=1: guild_charters.inspect(db, None, page), global_query=True),
+        Query('guild-charters', '', lambda db,
+              page=1: guild_charters.inspect(db, None, page), global_query=True),
         Query('site-charters', 'SITE', guild_charters.inspect),
-        Query('alchemy-lineages', '', lambda db, page=1: alchemy_lineages.inspect(db, None, page), global_query=True),
+        Query('alchemy-lineages', '', lambda db,
+              page=1: alchemy_lineages.inspect(db, None, page), global_query=True),
         Query('site-alchemy-lineages', 'SITE', alchemy_lineages.inspect),
-        Query('talisman-schools', '', lambda db, page=1: talisman_schools.inspect(db, None, page), global_query=True),
-        Query('formation-blueprints', '', lambda db, page=1: formation_blueprints.inspect(db, None, page), global_query=True),
+        Query('talisman-schools', '', lambda db,
+              page=1: talisman_schools.inspect(db, None, page), global_query=True),
+        Query('formation-blueprints', '', lambda db,
+              page=1: formation_blueprints.inspect(db, None, page), global_query=True),
         Query('site-blueprints', 'SITE', formation_blueprints.inspect),
-        Query('forging-lineages', '', lambda db, page=1: artifact_lineages.inspect(db, None, page), global_query=True),
-        Query('clinical-protocols', '', lambda db, page=1: medicine_research.inspect(db, None, page), global_query=True),
-        Query('divination', '', lambda db, page=1: divination_records.inspect(db, None, page), global_query=True),
-        Query('martial-curricula', '', lambda db, page=1: martial_curricula.inspect(db, None, page), global_query=True),
+        Query('forging-lineages', '', lambda db,
+              page=1: artifact_lineages.inspect(db, None, page), global_query=True),
+        Query('clinical-protocols', '', lambda db,
+              page=1: medicine_research.inspect(db, None, page), global_query=True),
+        Query('divination', '', lambda db, page=1: divination_records.inspect(
+            db, None, page), global_query=True),
+        Query('martial-curricula', '', lambda db,
+              page=1: martial_curricula.inspect(db, None, page), global_query=True),
         Query('rare-phenomena', '', rare_phenomena.inspect, global_query=True),
-        Query('caravans', '', lambda db, page=1: merchant_caravans.inspect(db, None, page), global_query=True),
+        Query('caravans', '', lambda db, page=1: merchant_caravans.inspect(
+            db, None, page), global_query=True),
         Query('site-caravans', 'SITE', merchant_caravans.inspect),
-        Query('innate-gifts', '', lambda db, page=1: special_gifts.inspect(db, None, page), global_query=True),
-        Query('public-works', '', lambda db, page=1: public_works.inspect(db, None, page), global_query=True),
+        Query('innate-gifts', '', lambda db,
+              page=1: special_gifts.inspect(db, None, page), global_query=True),
+        Query('public-works', '', lambda db,
+              page=1: public_works.inspect(db, None, page), global_query=True),
         Query('site-public-works', 'SITE', public_works.inspect),
         Query('academies', '', academies.inspect, global_query=True),
-        Query('dao-debates', '', lambda db, page=1: dao_debates.inspect(db, None, page), global_query=True),
-        Query('ecology', '', lambda db, page=1: depletion_recovery.inspect(db, None, page), global_query=True),
-        Query('festival-calendar', '', lambda db, page=1: festivals_calendar.inspect(db, None, page), global_query=True),
-        Query('family-chronicles', '', lambda db, page=1: family_chronicles.inspect(db, None, page), global_query=True),
-        Query('law-codices', '', lambda db, page=1: law_codices.inspect(db, None, page), global_query=True),
+        Query('dao-debates', '', lambda db,
+              page=1: dao_debates.inspect(db, None, page), global_query=True),
+        Query('ecology', '', lambda db, page=1: depletion_recovery.inspect(
+            db, None, page), global_query=True),
+        Query('festival-calendar', '', lambda db,
+              page=1: festivals_calendar.inspect(db, None, page), global_query=True),
+        Query('family-chronicles', '', lambda db,
+              page=1: family_chronicles.inspect(db, None, page), global_query=True),
+        Query('law-codices', '', lambda db,
+              page=1: law_codices.inspect(db, None, page), global_query=True),
         Query('courier-relays', '', courier_guilds.inspect, global_query=True),
         Query('scriptoria', '', sect_scriptoria.inspect, global_query=True),
-        Query('climate-anomalies', '', lambda db, page=1: climate_anomalies.inspect(db, None, page), global_query=True),
-        Query('price-indexes', '', lambda db, page=1: guild_markets.inspect(db, None, page), global_query=True),
-        Query('meridian-diagrams', '', lambda db, page=1: meridian_diagrams.inspect(db, None, page), global_query=True),
+        Query('climate-anomalies', '', lambda db,
+              page=1: climate_anomalies.inspect(db, None, page), global_query=True),
+        Query('price-indexes', '', lambda db,
+              page=1: guild_markets.inspect(db, None, page), global_query=True),
+        Query('meridian-diagrams', '', lambda db,
+              page=1: meridian_diagrams.inspect(db, None, page), global_query=True),
         Query('irrigation', '', irrigation_networks.inspect, global_query=True),
         Query('dialects', '', dialect_shifts.inspect, global_query=True),
-        Query('tempered-vessels', '', lambda db, page=1: vessel_refining.inspect(db, None, page), global_query=True),
-        Query('commodity-works', '', lambda db, page=1: salt_and_iron.inspect(db, None, page), global_query=True),
+        Query('tempered-vessels', '', lambda db,
+              page=1: vessel_refining.inspect(db, None, page), global_query=True),
+        Query('commodity-works', '', lambda db,
+              page=1: salt_and_iron.inspect(db, None, page), global_query=True),
         Query('charity-halls', '', charity_halls.inspect, global_query=True),
         Query('dao-texts', '', lambda db, page=1: dao_texts.inspect(db, None, page), global_query=True),
         Query('river-barges', '', river_barges.inspect, global_query=True),
-        Query('troupe-visits', '', lambda db, page=1: seasonal_fairs.inspect(db, None, page), global_query=True),
+        Query('troupe-visits', '', lambda db,
+              page=1: seasonal_fairs.inspect(db, None, page), global_query=True),
         Query('sect-relics', '', sect_relics.inspect, global_query=True),
         Query('teahouses', '', tea_houses.inspect, global_query=True),
-        Query('mineral-veins', '', lambda db, page=1: mineral_veins.inspect(db, None, page), global_query=True),
+        Query('mineral-veins', '', lambda db,
+              page=1: mineral_veins.inspect(db, None, page), global_query=True),
         Query('meditation-halls', '', meditation_halls.inspect, global_query=True),
         Query('paper-mills', '', paper_mills.inspect, global_query=True),
         Query('boundary-markers', '', boundary_markers.inspect, global_query=True),
@@ -391,7 +416,8 @@ DOMAINS.register(
         Query('shrine-fairs', '', shrine_fairs.inspect, global_query=True),
         Query('kin-migrations', '', kin_migrations.inspect, global_query=True),
         Query('civic-summary', '', civic_summary.inspect, global_query=True),
-        Query('technique-manifests', '', lambda db, page=1: technique_compiler.inspect(db, None, page), global_query=True),
+        Query('technique-manifests', '', lambda db,
+              page=1: technique_compiler.inspect(db, None, page), global_query=True),
         Query('replay-digests', '', causality_log.inspect, global_query=True),
         Query('integrity-snapshots', '', integrity_ledger.inspect, global_query=True),
         Query('packs', '', pack_registry.inspect, global_query=True),
@@ -401,7 +427,7 @@ DOMAINS.register(
 DOMAINS.register(
     actions={'produce service': production.resolve, 'give lecture': lectures.resolve,
              'renew anchor': continuity.renew},
-    events={'field_change': fields.notify,'dependency_changed': dependencies.notify,
+    events={'field_change': fields.notify, 'dependency_changed': dependencies.notify,
             'work_object_unavailable': object_dependencies.notify,
             'facility_closed': facility_history.notify,
             'facility_policy_changed': facility_access.notify,
@@ -487,10 +513,14 @@ DOMAINS.register(
         Query('institution-work-notices', 'ORGANIZATION', institution_work.inspect),
         Query('facility-history', 'SETTLEMENT', facility_history.inspect),
         Query('depot-capacity', 'SETTLEMENT', depot_capacity.inspect),
-        Query('person-metrics', 'PERSON', lambda db, identity: metrics.inspect(db,'person',identity), False),
-        Query('organization-metrics', 'ORGANIZATION', lambda db, identity: metrics.inspect(db,'organization',identity), False),
-        Query('technique-metrics', 'TECHNIQUE', lambda db, identity: metrics.inspect(db,'technique',identity), False),
-        Query('settlement-metrics', 'SETTLEMENT', lambda db, identity: metrics.inspect(db,'settlement',identity), False),
+        Query('person-metrics', 'PERSON', lambda db,
+              identity: metrics.inspect(db, 'person', identity), False),
+        Query('organization-metrics', 'ORGANIZATION', lambda db,
+              identity: metrics.inspect(db, 'organization', identity), False),
+        Query('technique-metrics', 'TECHNIQUE', lambda db,
+              identity: metrics.inspect(db, 'technique', identity), False),
+        Query('settlement-metrics', 'SETTLEMENT', lambda db,
+              identity: metrics.inspect(db, 'settlement', identity), False),
         Query('world-identity', '', world_identity.inspect, False, True),
         Query('advisor-budget', '', advisor_budget.inspect, False, True),
         Query('advisor-queue', '', advisor_queue.inspect, False, True),
@@ -572,48 +602,50 @@ WORK_ACTIONS.update({'research foundation': architecture_research.resolve,
                      'seal path': capability.resolve,
                      'unseal path': capability.resolve,
                      'provide spiritual care': spiritual_care.resolve})
-work_contracts.register('guided practice','inner practice',sect=int,method=int)
-for activity in ('seal path','unseal path'):
-    work_contracts.register(activity,'inner practice',realm=int,seal=int)
-work_contracts.register('provide spiritual care','instruction',**{'case':int,'patient':int,'facility':int})
-work_contracts.register('attempt breakthrough','inner practice',target=int,design=str,revision=int)
+work_contracts.register('guided practice', 'inner practice', sect=int, method=int)
+for activity in ('seal path', 'unseal path'):
+    work_contracts.register(activity, 'inner practice', realm=int, seal=int)
+work_contracts.register('provide spiritual care', 'instruction', **
+                        {'case': int, 'patient': int, 'facility': int})
+work_contracts.register('attempt breakthrough', 'inner practice',
+                        target=int, design=str, revision=int)
 for activity in foundations.PRACTICES:
-    work_contracts.register(activity,'inner practice',realm=int,design=str,progress=int)
-work_contracts.register('combine arts','inner practice',signature=str,benefit=int)
-work_contracts.register('codify art','inner practice',signature=str)
-work_contracts.register('renew anchor','inner practice',anchor=int)
-work_contracts.register('study imprint','inner practice',attempt=int)
-for activity in ('reflection','desperate cultivation'):
-    work_contracts.register(activity,'inner practice',episode=int,realm=int)
-work_contracts.register('produce service','public workshop',design=int,revision=int)
-work_contracts.register('give lecture','instruction',course=int,method=int)
-work_contracts.register('research foundation','inner practice',parent=str)
-work_contracts.register('adopt architecture','inner practice',previous=str,target=str)
-work_contracts.register('teach architecture','instruction',name=str,student=int)
-work_contracts.register('discuss curriculum','instruction',project=int,peer=int)
-work_contracts.register('demonstrate craft','instruction',student=int,source=int,target=str)
-work_contracts.register('reconstruct craft','instruction',parent=int,first=int,second=int)
-work_contracts.register('tutor pupil','instruction',school=int,pupil=int,enrollment=int)
-work_contracts.register('teach local technique','instruction',pupil=int,technique=int)
-work_contracts.register('study manuscript','instruction',manuscript=int,technique=int)
-work_contracts.register('write manuscript','instruction',organization=int,technique=int)
-work_contracts.register('design technique','inner practice',parent=int)
-work_contracts.register('replicate technique','inner practice',project=int,technique=int)
-work_contracts.register('repair civic building','public workshop',facility=int)
-work_contracts.register('repair household object','public workshop',object=int,household=int)
-work_contracts.register('record household will','household',household=int,beneficiary=int)
-work_contracts.register('maintain formation','public workshop',formation=int)
-work_contracts.register('construct formation','public workshop',sect=int,pattern=str)
-work_contracts.register('inscribe talismans','public workshop',sect=int,inscription=str)
-work_contracts.register('refine artifact','public workshop',sect=int,artifact=int)
-work_contracts.register('brew alchemy batch','public workshop',sect=int,formula=str)
-work_contracts.register('copy archive folio','instruction',library=int,manuscript=int)
-work_contracts.register('restore habitat','public workshop',site=int)
+    work_contracts.register(activity, 'inner practice', realm=int, design=str, progress=int)
+work_contracts.register('combine arts', 'inner practice', signature=str, benefit=int)
+work_contracts.register('codify art', 'inner practice', signature=str)
+work_contracts.register('renew anchor', 'inner practice', anchor=int)
+work_contracts.register('study imprint', 'inner practice', attempt=int)
+for activity in ('reflection', 'desperate cultivation'):
+    work_contracts.register(activity, 'inner practice', episode=int, realm=int)
+work_contracts.register('produce service', 'public workshop', design=int, revision=int)
+work_contracts.register('give lecture', 'instruction', course=int, method=int)
+work_contracts.register('research foundation', 'inner practice', parent=str)
+work_contracts.register('adopt architecture', 'inner practice', previous=str, target=str)
+work_contracts.register('teach architecture', 'instruction', name=str, student=int)
+work_contracts.register('discuss curriculum', 'instruction', project=int, peer=int)
+work_contracts.register('demonstrate craft', 'instruction', student=int, source=int, target=str)
+work_contracts.register('reconstruct craft', 'instruction', parent=int, first=int, second=int)
+work_contracts.register('tutor pupil', 'instruction', school=int, pupil=int, enrollment=int)
+work_contracts.register('teach local technique', 'instruction', pupil=int, technique=int)
+work_contracts.register('study manuscript', 'instruction', manuscript=int, technique=int)
+work_contracts.register('write manuscript', 'instruction', organization=int, technique=int)
+work_contracts.register('design technique', 'inner practice', parent=int)
+work_contracts.register('replicate technique', 'inner practice', project=int, technique=int)
+work_contracts.register('repair civic building', 'public workshop', facility=int)
+work_contracts.register('repair household object', 'public workshop', object=int, household=int)
+work_contracts.register('record household will', 'household', household=int, beneficiary=int)
+work_contracts.register('maintain formation', 'public workshop', formation=int)
+work_contracts.register('construct formation', 'public workshop', sect=int, pattern=str)
+work_contracts.register('inscribe talismans', 'public workshop', sect=int, inscription=str)
+work_contracts.register('refine artifact', 'public workshop', sect=int, artifact=int)
+work_contracts.register('brew alchemy batch', 'public workshop', sect=int, formula=str)
+work_contracts.register('copy archive folio', 'instruction', library=int, manuscript=int)
+work_contracts.register('restore habitat', 'public workshop', site=int)
 
 REALMS = ('Mortal', 'Qi Refining', 'Foundation Establishment', 'Golden Core', 'Nascent Soul')
-SURNAMES = ('Lin','Shen','Zhao','Li','Chen','Wang','Luo','Xiao','Gu','Ye','Su','Bai')
-GIVEN = ('Tian','Feng','Yuan','Mei','Xue','Ming','Yue','Hao','Qing','Lan','Jing','An')
-ROOTS = ('None','Metal','Wood','Water','Fire','Earth','Lightning','Ice','Wind','Space')
+SURNAMES = ('Lin', 'Shen', 'Zhao', 'Li', 'Chen', 'Wang', 'Luo', 'Xiao', 'Gu', 'Ye', 'Su', 'Bai')
+GIVEN = ('Tian', 'Feng', 'Yuan', 'Mei', 'Xue', 'Ming', 'Yue', 'Hao', 'Qing', 'Lan', 'Jing', 'An')
+ROOTS = ('None', 'Metal', 'Wood', 'Water', 'Fire', 'Earth', 'Lightning', 'Ice', 'Wind', 'Space')
 SCHEMA = '''
 CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT NOT NULL, sex INTEGER NOT NULL,
@@ -724,34 +756,34 @@ FEATURE_SCHEMAS = {
     'municipal_household_credit': (household_credit.SCHEMA,),
     'world_event_provenance': (provenance.SCHEMA,),
     'authored_cultural_works': (creative_works.SCHEMA,),
-    'regional_systems': (governance.SCHEMA,frontier.SCHEMA,herbalism.SCHEMA,alchemy.SCHEMA,
-                         expeditions.SCHEMA,community.SCHEMA,caravans.SCHEMA,observer.SCHEMA,climate.SCHEMA),
-    'institutional_systems': (sects.SCHEMA,clans.SCHEMA,bloodlines.SCHEMA,paths.SCHEMA,
-                              tribulations.SCHEMA,formations.SCHEMA,talismans.SCHEMA,rules.SCHEMA,visitors.SCHEMA,
-                              fauna.SCHEMA,projects.SCHEMA,bonds.SCHEMA,news.SCHEMA),
-    'land_systems': (watersheds.SCHEMA,agriculture.SCHEMA,finance.SCHEMA,workshops.SCHEMA,festivals.SCHEMA,
-                     schools.SCHEMA,guardianship.SCHEMA,appeals.SCHEMA,federations.SCHEMA,elections.SCHEMA),
-    'transport_systems': (roads.SCHEMA,guilds.SCHEMA,markets.SCHEMA,pilgrimages.SCHEMA,annals.SCHEMA,
-                          pensions.SCHEMA,rituals.SCHEMA,aspirations.SCHEMA,philosophies.SCHEMA,dao.SCHEMA),
+    'regional_systems': (governance.SCHEMA, frontier.SCHEMA, herbalism.SCHEMA, alchemy.SCHEMA,
+                         expeditions.SCHEMA, community.SCHEMA, caravans.SCHEMA, observer.SCHEMA, climate.SCHEMA),
+    'institutional_systems': (sects.SCHEMA, clans.SCHEMA, bloodlines.SCHEMA, paths.SCHEMA,
+                              tribulations.SCHEMA, formations.SCHEMA, talismans.SCHEMA, rules.SCHEMA, visitors.SCHEMA,
+                              fauna.SCHEMA, projects.SCHEMA, bonds.SCHEMA, news.SCHEMA),
+    'land_systems': (watersheds.SCHEMA, agriculture.SCHEMA, finance.SCHEMA, workshops.SCHEMA, festivals.SCHEMA,
+                     schools.SCHEMA, guardianship.SCHEMA, appeals.SCHEMA, federations.SCHEMA, elections.SCHEMA),
+    'transport_systems': (roads.SCHEMA, guilds.SCHEMA, markets.SCHEMA, pilgrimages.SCHEMA, annals.SCHEMA,
+                          pensions.SCHEMA, rituals.SCHEMA, aspirations.SCHEMA, philosophies.SCHEMA, dao.SCHEMA),
     'population_indexes': ('''
         CREATE INDEX scheduled_natural_deaths ON people(birth + lifespan,id) WHERE death IS NULL;
         CREATE INDEX archived_by_death ON people(death,id) WHERE death IS NOT NULL;
         CREATE INDEX rooted_residents ON people(id) WHERE death IS NULL AND (root>0 OR physique>0);
         CREATE INDEX living_by_realm ON people(realm,id) WHERE death IS NULL;
     ''',),
-    'chronicle_eras': (eras.SCHEMA,ruins.SCHEMA,oaths.SCHEMA,relief.SCHEMA,libraries.SCHEMA,
-                       envoys.SCHEMA,tournaments.SCHEMA,household_transitions.SCHEMA,mentorship.SCHEMA,
-                       biographies.SCHEMA,mobility.SCHEMA,demography.SCHEMA,expertise.SCHEMA),
-    'political_systems': (blocs.SCHEMA,rivalries.SCHEMA,sect_councils.SCHEMA,league_accords.SCHEMA,
+    'chronicle_eras': (eras.SCHEMA, ruins.SCHEMA, oaths.SCHEMA, relief.SCHEMA, libraries.SCHEMA,
+                       envoys.SCHEMA, tournaments.SCHEMA, household_transitions.SCHEMA, mentorship.SCHEMA,
+                       biographies.SCHEMA, mobility.SCHEMA, demography.SCHEMA, expertise.SCHEMA),
+    'political_systems': (blocs.SCHEMA, rivalries.SCHEMA, sect_councils.SCHEMA, league_accords.SCHEMA,
                           sect_finance.SCHEMA),
-    'household_enterprise': (household_trades.SCHEMA,household_markets.SCHEMA,working_capital.SCHEMA,trade_fairs.SCHEMA),
-    'cultivation_depth': (meridians.SCHEMA,spirit_senses.SCHEMA,cultivation_disciplines.SCHEMA,spirit_wells.SCHEMA,
+    'household_enterprise': (household_trades.SCHEMA, household_markets.SCHEMA, working_capital.SCHEMA, trade_fairs.SCHEMA),
+    'cultivation_depth': (meridians.SCHEMA, spirit_senses.SCHEMA, cultivation_disciplines.SCHEMA, spirit_wells.SCHEMA,
                           technique_forms.SCHEMA),
     'technique_practice_history': (technique_forms.PRACTICE_SCHEMA,),
-    'lineage_systems': (legacies.SCHEMA,dynasties.SCHEMA,soul_echoes.SCHEMA,secret_legacies.SCHEMA,
+    'lineage_systems': (legacies.SCHEMA, dynasties.SCHEMA, soul_echoes.SCHEMA, secret_legacies.SCHEMA,
                         clan_education.SCHEMA),
-    'regional_logistics': (river_trade.SCHEMA,grain_banks.SCHEMA,warehouses.SCHEMA,ferries.SCHEMA),
-    'civil_resilience': (civil_protection.SCHEMA,reconstruction.SCHEMA),
+    'regional_logistics': (river_trade.SCHEMA, grain_banks.SCHEMA, warehouses.SCHEMA, ferries.SCHEMA),
+    'civil_resilience': (civil_protection.SCHEMA, reconstruction.SCHEMA),
     'household_evacuation': (evacuation.SCHEMA,),
     'reconstruction_aid': (recovery_aid.SCHEMA,),
     'hazard_planning': (hazard_planning.SCHEMA,),
@@ -1006,24 +1038,24 @@ FEATURE_SCHEMAS = {
 
 # Install incremental schemas after the domain tables they reference.
 for feature in (
-    'world_event_provenance','entity_causal_heads','resident_petitions','local_case_law',
-    'public_housing_leases','crop_loss_mutuals','manufactured_goods_freight','civic_project_payroll',
-    'archive_folio_loans','archive_service_bookings','school_access_records','school_curriculum_versions',
-    'ordinary_craft_objects','civic_room_services','craft_standard_certification','civic_construction_phases',
-    'household_hospitality','guild_design_licenses','ordinary_object_custody','independent_craft_comparisons',
-    'municipal_household_credit','civic_facility_operations','waystation_lodging','dependency_notifications',
-    'foundation_support_links','foundation_design_research','documentary_colloquia','civic_appropriations',
-    'ordinary_goods_warranties','authored_cultural_works','registered_personal_names','civic_hall_queue',
-    'production_license_snapshots','household_civic_supply','ordinary_craft_lessons','civic_facility_history',
-    'ordinary_craft_rediscovery','scheduled_school_tutoring','scheduled_civic_repairs',
-    'ordinary_object_work_notices','commissioned_lot_holds','tutoring_venue_bindings','commission_supply_shortages',
+    'world_event_provenance', 'entity_causal_heads', 'resident_petitions', 'local_case_law',
+    'public_housing_leases', 'crop_loss_mutuals', 'manufactured_goods_freight', 'civic_project_payroll',
+    'archive_folio_loans', 'archive_service_bookings', 'school_access_records', 'school_curriculum_versions',
+    'ordinary_craft_objects', 'civic_room_services', 'craft_standard_certification', 'civic_construction_phases',
+    'household_hospitality', 'guild_design_licenses', 'ordinary_object_custody', 'independent_craft_comparisons',
+    'municipal_household_credit', 'civic_facility_operations', 'waystation_lodging', 'dependency_notifications',
+    'foundation_support_links', 'foundation_design_research', 'documentary_colloquia', 'civic_appropriations',
+    'ordinary_goods_warranties', 'authored_cultural_works', 'registered_personal_names', 'civic_hall_queue',
+    'production_license_snapshots', 'household_civic_supply', 'ordinary_craft_lessons', 'civic_facility_history',
+    'ordinary_craft_rediscovery', 'scheduled_school_tutoring', 'scheduled_civic_repairs',
+    'ordinary_object_work_notices', 'commissioned_lot_holds', 'tutoring_venue_bindings', 'commission_supply_shortages',
 ):
     FEATURE_SCHEMAS[feature] = FEATURE_SCHEMAS.pop(feature)
 
+
 class World:
-    """
-     * World data and behavior.
-    """
+    """World data and behavior."""
+
     def __init__(self, filename):
         self.db = sqlite3.connect(filename)
         self.db.execute('PRAGMA foreign_keys=ON')
@@ -1031,28 +1063,28 @@ class World:
         self.db.execute('PRAGMA synchronous=NORMAL')
         if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone():
             self.migrate()
+
     def migrate(self):
-        """
-         * Migrate.
-        """
+        """Migrate."""
         research.upgrade_experiment_disciplines(self.db)
-        version=int(self.meta('version'))
-        if version==4 and not self.pending_features():
+        version = int(self.meta('version'))
+        if version == 4 and not self.pending_features():
             return
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
-            version=int(self.meta('version'))
-            features=self.pending_features()
-            if version==4 and not features:
+            version = int(self.meta('version'))
+            features = self.pending_features()
+            if version == 4 and not features:
                 return
-            if version not in (1,2,3,4):
+            if version not in (1, 2, 3, 4):
                 raise ValueError('Unsupported save version.')
-            schemas = [civilization.SCHEMA,cultivation.SCHEMA] if version<3 else []
-            if version==1:
-                schemas.insert(0,society.SCHEMA)
+            schemas = [civilization.SCHEMA, cultivation.SCHEMA] if version < 3 else []
+            if version == 1:
+                schemas.insert(0, society.SCHEMA)
                 self.db.execute("INSERT OR IGNORE INTO meta VALUES('full_logging','0')")
-            if version<4:
-                schemas.extend((households.SCHEMA,education.SCHEMA,economy.SCHEMA,health.SCHEMA,artifacts.SCHEMA))
+            if version < 4:
+                schemas.extend((households.SCHEMA, education.SCHEMA,
+                               economy.SCHEMA, health.SCHEMA, artifacts.SCHEMA))
             for feature in features:
                 schemas.extend(FEATURE_SCHEMAS[feature])
             for schema in schemas:
@@ -1064,11 +1096,11 @@ class World:
                     DEFAULT 1 CHECK(equipment>=0)''')
                 for recipe in production.CATALOG.values():
                     self.db.execute('UPDATE process_designs SET equipment=? WHERE process=?',
-                                    (recipe.equipment,recipe.product))
+                                    (recipe.equipment, recipe.product))
             if 'expanded_craft_catalog' in features:
-                production.install(self.db,self.year)
+                production.install(self.db, self.year)
             if 'ordinary_craft_objects' in features:
-                production.install(self.db,self.year)
+                production.install(self.db, self.year)
             if 'habitat_pollution_history' in features:
                 self.db.execute('''ALTER TABLE habitat_conditions ADD COLUMN pollution INTEGER NOT NULL
                     DEFAULT 0 CHECK(pollution BETWEEN 0 AND 100)''')
@@ -1104,7 +1136,7 @@ class World:
                     (settlement,material,baseline_year,stock,certainty)
                     SELECT settlement,material,?,stock,
                         CASE WHEN stock>0 THEN 'reconstructed' ELSE 'observed' END
-                    FROM beast_materials''',(self.year,))
+                    FROM beast_materials''', (self.year,))
                 self.db.execute('''INSERT INTO beast_material_movements
                     (settlement,material,year,action,units,artifact)
                     SELECT settlement,material,year,'legacy_infusion',1,artifact FROM artifact_materials''')
@@ -1116,40 +1148,40 @@ class World:
                 self.db.execute('''INSERT OR IGNORE INTO spirit_beast_training
                     (beast,stage,qi_progress,last_year,certainty)
                     SELECT id,0,0,awakened,'reconstructed' FROM spirit_beasts''')
-            if version<3:
+            if version < 3:
                 civilization.install(self)
-            if version<4:
+            if version < 4:
                 self.db.execute('''CREATE INDEX remembered_encounters ON decisions(actor,target,year DESC,id DESC)
                     WHERE event IS NOT NULL''')
                 economy.install(self.db)
             if 'regional_systems' in features:
-                governance.install(self.db,self.year)
+                governance.install(self.db, self.year)
                 herbalism.install(self.db)
-                climate.install(self.db,self.year)
+                climate.install(self.db, self.year)
             if 'institutional_systems' in features:
-                sects.register(self.db,self.year)
-                clans.register(self.db,self.year)
+                sects.register(self.db, self.year)
+                clans.register(self.db, self.year)
                 bloodlines.install(self)
                 fauna.install(self)
             if 'land_systems' in features:
                 watersheds.install(self)
-                agriculture.register(self,self.year)
-                finance.register(self.db,self.year)
+                agriculture.register(self, self.year)
+                finance.register(self.db, self.year)
                 workshops.register(self.db)
-                festivals.register(self.db,self.year)
+                festivals.register(self.db, self.year)
             if 'transport_systems' in features:
-                roads.register(self.db,self.year)
+                roads.register(self.db, self.year)
                 annals.install(self.db)
                 annals.index(self.db)
             if 'chronicle_eras' in features:
-                eras.baseline(self.db,self.year)
-                demography.census(self.db,self.year)
+                eras.baseline(self.db, self.year)
+                demography.census(self.db, self.year)
             if 'cultivation_depth' in features:
-                technique_forms.register(self,self.year)
+                technique_forms.register(self, self.year)
             if 'field_accounting' in features:
-                fields.register(self.db,self.year)
+                fields.register(self.db, self.year)
             if 'observatory_records' in features:
-                astronomy.install(self.db,self.year)
+                astronomy.install(self.db, self.year)
             if 'knowledge_source_history' in features:
                 knowledge_provenance.install(self.db)
             if 'technique_invention_provenance' in features:
@@ -1161,8 +1193,8 @@ class World:
                 reservations.upgrade_owner_types(self.db)
             if 'dependency_scope_expansion' in features:
                 dependencies.upgrade_scopes(self.db)
-            if ('shared_practice_reservations' in features or 'reservation_owner_expansion' in features
-                    or 'reservation_research_owner_expansion' in features):
+            if ('shared_practice_reservations' in features or 'reservation_owner_expansion' in features or
+                    'reservation_research_owner_expansion' in features):
                 reservations.install(self.db)
             if 'observer_query_indexes' in features:
                 self.db.execute('''CREATE INDEX IF NOT EXISTS active_reservation_person
@@ -1170,25 +1202,26 @@ class World:
             if 'alchemy_input_history' in features:
                 alchemy.install_input_history(self.db)
             if 'trial_residue_custody' in features:
-                imprints.install_residue_custody(self.db,self.year)
+                imprints.install_residue_custody(self.db, self.year)
             if 'ruin_discovery_evidence' in features:
                 ruins.install_discovery_evidence(self.db)
             if 'alchemy_expiry_history' in features:
-                alchemy.install_expiry_history(self.db,self.year)
+                alchemy.install_expiry_history(self.db, self.year)
             if 'talisman_input_history' in features:
                 talismans.install_input_history(self.db)
             if 'talisman_expiry_history' in features:
-                talismans.install_expiry_history(self.db,self.year)
+                talismans.install_expiry_history(self.db, self.year)
             if 'workshop_input_history' in features:
                 workshops.install_input_history(self.db)
             if 'workshop_operator_history' in features:
                 workshops.install_operator_history(self.db)
             if 'production_networks' in features:
-                production.install(self.db,self.year)
+                production.install(self.db, self.year)
             if 'event_scheduler' in features:
                 if self.db.execute("SELECT 1 FROM meta WHERE key='day_tick'").fetchone() is None:
-                    self.db.execute("INSERT INTO meta(key,value) VALUES('day_tick',?)",(str(self.year*scheduler.DAYS_PER_YEAR),))
-                scheduler.backfill_natural_deaths(self.db,int(self.meta('day_tick')))
+                    self.db.execute("INSERT INTO meta(key,value) VALUES('day_tick',?)",
+                                    (str(self.year * scheduler.DAYS_PER_YEAR),))
+                scheduler.backfill_natural_deaths(self.db, int(self.meta('day_tick')))
             if 'recurring_event_scheduler' in features:
                 scheduler.install_recurring(self.db)
             if 'world_namespace' in features:
@@ -1196,254 +1229,265 @@ class World:
             if 'world_fork_history' in features:
                 world_identity.install_forks(self.db)
             if 'hidden_spiritual_laws' in features:
-                spiritual_laws.install(self.db,self.year,int(self.meta('seed')))
+                spiritual_laws.install(self.db, self.year, int(self.meta('seed')))
             if 'cultivation_frontier_realms' in features:
-                frontier_realms.install(self.db,self.year,self.meta('preset'))
-            self.db.executemany('INSERT INTO meta VALUES(?,\'1\')',((key,) for key in features))
+                frontier_realms.install(self.db, self.year, self.meta('preset'))
+            self.db.executemany('INSERT INTO meta VALUES(?,\'1\')', ((key,) for key in features))
             self.db.execute("UPDATE meta SET value='4' WHERE key='version'")
+
     def pending_features(self):
-        """
-         * Pending features.
-        """
-        installed={key for key,value in self.db.execute('SELECT key,value FROM meta') if value=='1'}
+        """Pending features."""
+        installed = {key for key, value in self.db.execute(
+            'SELECT key,value FROM meta') if value == '1'}
         return [key for key in FEATURE_SCHEMAS if key not in installed]
+
     def close(self):
-        """
-         * Close.
-        """
+        """Close."""
         self.db.close()
+
     def meta(self, key):
+        """Meta.
+
+        Parameters: key.
         """
-         * Meta.
-         *
-         * Parameters: key.
-        """
-        return self.db.execute('SELECT value FROM meta WHERE key=?',(key,)).fetchone()[0]
+        return self.db.execute('SELECT value FROM meta WHERE key=?', (key,)).fetchone()[0]
+
     @property
     def year(self): return int(self.meta('year'))
+
     @property
     def day_tick(self):
-        """
-         * Day tick.
-        """
-        row=self.db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
-        return int(row[0]) if row else self.year*scheduler.DAYS_PER_YEAR
+        """Day tick."""
+        row = self.db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
+        return int(row[0]) if row else self.year * scheduler.DAYS_PER_YEAR
+
     def initialize(self, population=10_000, seed=42, preset='mortals', root_frequency=3):
+        """Initialize.
+
+        Parameters: population, seed, preset, root_frequency.
         """
-         * Initialize.
-         *
-         * Parameters: population, seed, preset, root_frequency.
-        """
-        if population < 1: raise ValueError('Population must be positive.')
-        if preset not in ('dawn','mortals','cultivation'): raise ValueError('Unknown preset.')
-        if not 0<=root_frequency<=100: raise ValueError('Root frequency must be from 0 through 100 percent.')
-        rng=random.Random(seed)
+        if population < 1:
+            raise ValueError('Population must be positive.')
+        if preset not in ('dawn', 'mortals', 'cultivation'):
+            raise ValueError('Unknown preset.')
+        if not 0 <= root_frequency <= 100:
+            raise ValueError('Root frequency must be from 0 through 100 percent.')
+        rng = random.Random(seed)
+
         def rows():
-            """
-             * Rows.
-            """
-            for i in range(1,population+1):
-                age=rng.randrange(1,71); sex=rng.randrange(2)
-                root=rng.randrange(1,6) if rng.random()<root_frequency/100 else 0
-                if root and rng.random()<.015: root=rng.randrange(6,len(ROOTS))
-                realm=1 if preset=='cultivation' and root and age>=16 and rng.random()<.35 else 0
-                yield (i,rng.choice(SURNAMES)+' '+rng.choice(GIVEN),sex,-age,None,rng.randrange(72,101)+realm*35,None,None,root,rng.randrange(101),rng.randrange(101),rng.randrange(101),rng.randrange(101),rng.randrange(101),int(rng.random()<.0001),int(rng.random()<.001),realm,0)
+            """Rows."""
+            for i in range(1, population + 1):
+                age = rng.randrange(1, 71)
+                sex = rng.randrange(2)
+                root = rng.randrange(1, 6) if rng.random() < root_frequency / 100 else 0
+                if root and rng.random() < .015:
+                    root = rng.randrange(6, len(ROOTS))
+                realm = 1 if preset == 'cultivation' and root and age >= 16 and rng.random() < .35 else 0
+                yield (i, rng.choice(SURNAMES) + ' ' + rng.choice(GIVEN), sex, -age, None, rng.randrange(72, 101) + realm * 35, None, None, root, rng.randrange(101), rng.randrange(101), rng.randrange(101), rng.randrange(101), rng.randrange(101), int(rng.random() < .0001), int(rng.random() < .001), realm, 0)
         self.db.executescript(SCHEMA)
         with self.db:
-            self.db.executemany('INSERT INTO meta VALUES(?,?)',[('year','0'),('day_tick','0'),('seed',str(seed)),('preset',preset),('root_frequency',str(root_frequency)),('version','1')])
-            self.db.executemany('INSERT INTO people VALUES('+','.join('?'*18)+')',rows())
-            self.db.execute("INSERT INTO events(year,kind,detail) VALUES(0,'world_created',?)",(f'{population} founders; earlier ancestry unknown',))
-            self.snapshot(0,0,0,0)
+            self.db.executemany('INSERT INTO meta VALUES(?,?)', [('year', '0'), ('day_tick', '0'), ('seed', str(
+                seed)), ('preset', preset), ('root_frequency', str(root_frequency)), ('version', '1')])
+            self.db.executemany('INSERT INTO people VALUES(' + ','.join('?' * 18) + ')', rows())
+            self.db.execute("INSERT INTO events(year,kind,detail) VALUES(0,'world_created',?)",
+                            (f'{population} founders; earlier ancestry unknown',))
+            self.snapshot(0, 0, 0, 0)
         self.migrate()
+
     @staticmethod
-    def _natural_death(db,event):
+    def _natural_death(db, event):
+        """Natural death.
+
+        Parameters: db, event.
         """
-         * Natural death.
-         *
-         * Parameters: db, event.
-        """
-        person_id=int(event.payload.get('person_id') or event.subject_id or 0)
-        if person_id<1:
+        person_id = int(event.payload.get('person_id') or event.subject_id or 0)
+        if person_id < 1:
             raise ValueError('Natural-death event has no valid person id.')
-        person=db.execute('SELECT birth,lifespan,death FROM people WHERE id=?',(person_id,)).fetchone()
+        person = db.execute('SELECT birth,lifespan,death FROM people WHERE id=?',
+                            (person_id,)).fetchone()
         if person is None or person[2] is not None:
             return
-        deadline_year=int(person[0])+int(person[1])
-        deadline_tick=deadline_year*scheduler.DAYS_PER_YEAR
-        if deadline_tick>event.due_tick:
+        deadline_year = int(person[0]) + int(person[1])
+        deadline_tick = deadline_year * scheduler.DAYS_PER_YEAR
+        if deadline_tick > event.due_tick:
             scheduler.schedule(
-                db,due_tick=deadline_tick,kind='natural_death',subject_type='person',subject_id=person_id,
-                payload={'person_id':person_id,'lifespan_deadline':deadline_tick},
-                dedupe_key=f'natural-death:{person_id}:{deadline_tick}',created_tick=event.due_tick,
+                db, due_tick=deadline_tick, kind='natural_death', subject_type='person', subject_id=person_id,
+                payload={'person_id': person_id, 'lifespan_deadline': deadline_tick},
+                dedupe_key=f'natural-death:{person_id}:{deadline_tick}', created_tick=event.due_tick,
             )
             return
-        if db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL',(deadline_year,person_id)).rowcount:
-            db.execute("INSERT INTO events(year,kind,person,detail) VALUES(?,'death',?,'natural lifespan')",(deadline_year,person_id))
-            dependencies.publish(db,'person',person_id,event.due_tick,'worker died')
+        if db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL', (deadline_year, person_id)).rowcount:
+            db.execute("INSERT INTO events(year,kind,person,detail) VALUES(?,'death',?,'natural lifespan')",
+                       (deadline_year, person_id))
+            dependencies.publish(db, 'person', person_id, event.due_tick, 'worker died')
+
     def scheduler_stats(self):
-        """
-         * Scheduler stats.
-        """
-        counts=scheduler.summary(self.db)
+        """Scheduler stats."""
+        counts = scheduler.summary(self.db)
         print(f'World clock: year {self.year:,} | absolute day tick {self.day_tick:,}')
-        print('Scheduled events: '+', '.join(f'{key} {value:,}' for key,value in counts.items()))
-        for event in scheduler.pending(self.db,limit=10):
+        print('Scheduled events: ' + ', '.join(f'{key} {value:,}' for key, value in counts.items()))
+        for event in scheduler.pending(self.db, limit=10):
             print(f'  #{event.id} tick {event.due_tick:,} phase {event.phase} {event.kind} {event.subject_type or "-"}#{event.subject_id or "-"}')
-    def snapshot(self,year,births,deaths,breakthroughs):
+
+    def snapshot(self, year, births, deaths, breakthroughs):
+        """Snapshot.
+
+        Parameters: year, births, deaths, breakthroughs.
         """
-         * Snapshot.
-         *
-         * Parameters: year, births, deaths, breakthroughs.
-        """
-        population,cultivators=self.db.execute('SELECT count(*),coalesce(sum(realm>0),0) FROM people WHERE death IS NULL').fetchone()
-        self.db.execute('INSERT INTO yearly VALUES(?,?,?,?,?,?)',(year,population,births,deaths,breakthroughs,cultivators))
+        population, cultivators = self.db.execute(
+            'SELECT count(*),coalesce(sum(realm>0),0) FROM people WHERE death IS NULL').fetchone()
+        self.db.execute('INSERT INTO yearly VALUES(?,?,?,?,?,?)',
+                        (year, population, births, deaths, breakthroughs, cultivators))
+
     def advance_days(self, days):
+        """Advance days.
+
+        Parameters: days.
         """
-         * Advance days.
-         *
-         * Parameters: days.
-        """
-        if type(days) is not int or days<1:
+        if type(days) is not int or days < 1:
             raise ValueError('Advance at least one world day.')
-        current=self.day_tick
-        boundary=scheduler.year_tick(self.year+1)
-        remaining=boundary-current-1
-        if days>remaining:
-            raise ValueError(f'Use 1-{remaining} days; advance to the annual boundary with advance 1.')
-        target=current+days
+        current = self.day_tick
+        boundary = scheduler.year_tick(self.year + 1)
+        remaining = boundary - current - 1
+        if days > remaining:
+            raise ValueError(
+                f'Use 1-{remaining} days; advance to the annual boundary with advance 1.')
+        target = current + days
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
-            if self.day_tick!=current:
+            if self.day_tick != current:
                 raise ValueError('Another process advanced this world. Retry from the current day.')
-            handlers={'natural_death':self._natural_death,**DOMAINS.events}
-            processed,failed=scheduler.drain(self.db,through_tick=target,handlers=handlers)
-            tasks.reconcile(self.db,target)
-            extra,errors=scheduler.drain(self.db,through_tick=target,handlers=handlers)
-            processed+=extra
-            failed+=errors
-            scheduler.record_run(self.db,current,target,processed,failed)
-            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'",(str(target),))
+            handlers = {'natural_death': self._natural_death, **DOMAINS.events}
+            processed, failed = scheduler.drain(self.db, through_tick=target, handlers=handlers)
+            tasks.reconcile(self.db, target)
+            extra, errors = scheduler.drain(self.db, through_tick=target, handlers=handlers)
+            processed += extra
+            failed += errors
+            scheduler.record_run(self.db, current, target, processed, failed)
+            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'", (str(target),))
         print(f'Advanced {days:,} days to tick {target:,} in year {self.year:,} | '
               f'{processed:,} events processed | {failed:,} failed')
 
-    def step(self,meter=None):
+    def step(self, meter=None):
+        """Step.
+
+        Parameters: meter.
         """
-         * Step.
-         *
-         * Parameters: meter.
-        """
-        if not self.db.in_transaction and rules.get(self.db,'decision-broker')==2:
-            advisor_queue.process(self.db,decision_broker.provider(),limit=1)
-        y=self.year+1
+        if not self.db.in_transaction and rules.get(self.db, 'decision-broker') == 2:
+            advisor_queue.process(self.db, decision_broker.provider(), limit=1)
+        y = self.year + 1
         # Integer pseudo-random hashes are stable by entity, seed, and year.
-        salt=(int(self.meta('seed'))%1000003+y*7919)%1000003
+        salt = (int(self.meta('seed')) % 1000003 + y * 7919) % 1000003
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
-            if self.year != y-1:
-                raise ValueError('Another process advanced this world. Retry from the current year.')
+            if self.year != y - 1:
+                raise ValueError(
+                    'Another process advanced this world. Retry from the current year.')
             # Close elapsed scheduled work before any immutable annual capacity
             # snapshot. Annual planners must create work at this boundary,
             # never inside the interval whose labor is about to be settled.
-            current_tick=self.day_tick
-            through_tick=scheduler.year_tick(y)
-            handlers={'natural_death':self._natural_death, **DOMAINS.events}
-            processed,failed=scheduler.drain(self.db,through_tick=through_tick,handlers=handlers)
-            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'",(str(through_tick),))
-            tasks.reconcile(self.db,through_tick)
-            extra_processed,extra_failed=scheduler.drain(
-                self.db,through_tick=through_tick,handlers=handlers)
-            scheduler.record_run(self.db,current_tick,through_tick,
-                                 processed+extra_processed,failed+extra_failed)
+            current_tick = self.day_tick
+            through_tick = scheduler.year_tick(y)
+            handlers = {'natural_death': self._natural_death, **DOMAINS.events}
+            processed, failed = scheduler.drain(
+                self.db, through_tick=through_tick, handlers=handlers)
+            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'", (str(through_tick),))
+            tasks.reconcile(self.db, through_tick)
+            extra_processed, extra_failed = scheduler.drain(
+                self.db, through_tick=through_tick, handlers=handlers)
+            scheduler.record_run(self.db, current_tick, through_tick,
+                                 processed + extra_processed, failed + extra_failed)
             from mandate_sim.economy import labor_capacity
-            labor_capacity.capture(self.db,y)
-            dead=self.db.execute("SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'",(y,)).fetchone()[0]
-            news.receive(self.db,y)
-            retreats.file_notices(self.db,y)
-            beliefs.delivered(self.db,y)
-            beliefs.share(self,y)
-            governance.elect(self.db,y,int(self.meta('seed')))
-            benchmark.mark(meter,'civic seats and news')
-            civil_protection.service(self.db,y)
-            dryland_farming.prepare(self.db,y)
-            climate.step(self,y)
-            astronomy.step(self,y)
-            geomancy.step(self,y)
-            imprints.erode(self.db,y)
-            housing.sustain(self.db,y)
-            housing.complete(self.db,y)
-            roads.step(self,y)
-            watersheds.step(self.db,y)
-            ferries.step(self.db,y)
-            river_trade.maintain(self.db,y)
-            river_trade.arrive(self,y)
-            caravans.advance(self,y)
-            envoys.step(self,y)
-            agriculture.step(self,y)
-            restoration.step(self.db,y)
-            fauna.grow(self,y)
-            fauna.migrate_habitats(self,y)
-            fauna.wander(self,y)
-            husbandry.step(self,y)
-            benchmark.mark(meter,'weather, transport and land')
-            conditions.decay(self.db,y)
-            ambient.open_cycle(self.db,y)
-            retreats.supply(self.db,y)
-            daily_practice.allocate(self.db,y,self.meta('preset'))
-            economy.prepare_harvest(self.db,y)
-            workshop_procurement.settle(self.db,y)
-            workshops.step(self.db,y)
-            markets.step(self.db,y)
-            workshop_procurement.request(self.db,y)
-            formations.wear_and_maintain(self.db,y)
-            grain_contracts.advance(self.db,y)
-            appropriations.allocate(self.db,y)
-            facility_operations.operate(self.db,y)
-            clinic_operations.operate(self.db,y)
-            civilization.food_cycle(self.db,y,salt)
-            grain_banks.step(self.db,y)
-            grain_contracts.commission(self.db,y)
-            relief.step(self.db,y)
-            river_trade.build(self.db,y)
-            river_trade.dispatch(self.db,y)
-            warehouses.step(self.db,y)
-            benchmark.mark(meter,'industry and supplies')
-            dead += civilization.famine(self.db,y,salt)
-            herbalism.gather(self.db,y,salt)
-            herbalism.prepare(self.db,y)
-            herbalism.treat(self.db,y)
-            dead += health.step(self.db,y,salt)
-            clinical_followups.step(self.db,y)
-            spiritual_care.step(self,y)
-            households.update_membership(self.db,y)
-            legacies.step(self.db,y)
-            guardianship.step(self.db,y)
-            benchmark.mark(meter,'health and mortality')
-            foundations.begin(self,y)
-            bloodlines.awaken(self.db,y)
-            cultivation.train(self.db,y,self.meta('preset'))
-            gift_expression.step(self.db,y,self.meta('preset'))
-            artifacts.train(self.db,y,self.meta('preset'))
-            alchemy.distribute(self.db,y,self.meta('preset'))
-            bloodlines.train(self.db,y,self.meta('preset'))
-            formations.train(self.db,y,self.meta('preset'))
-            visitors.apply_gifts(self.db,y,self.meta('preset'))
-            rituals.cultivate(self.db,y,self.meta('preset'))
-            meridians.step(self,y)
-            spirit_senses.step(self,y)
-            cultivation_disciplines.step(self,y)
-            spirit_wells.step(self,y)
+            labor_capacity.capture(self.db, y)
+            dead = self.db.execute(
+                "SELECT count(*) FROM events WHERE year=? AND kind='death' AND detail='natural lifespan'", (y,)).fetchone()[0]
+            news.receive(self.db, y)
+            retreats.file_notices(self.db, y)
+            beliefs.delivered(self.db, y)
+            beliefs.share(self, y)
+            governance.elect(self.db, y, int(self.meta('seed')))
+            benchmark.mark(meter, 'civic seats and news')
+            civil_protection.service(self.db, y)
+            dryland_farming.prepare(self.db, y)
+            climate.step(self, y)
+            astronomy.step(self, y)
+            geomancy.step(self, y)
+            imprints.erode(self.db, y)
+            housing.sustain(self.db, y)
+            housing.complete(self.db, y)
+            roads.step(self, y)
+            watersheds.step(self.db, y)
+            ferries.step(self.db, y)
+            river_trade.maintain(self.db, y)
+            river_trade.arrive(self, y)
+            caravans.advance(self, y)
+            envoys.step(self, y)
+            agriculture.step(self, y)
+            restoration.step(self.db, y)
+            fauna.grow(self, y)
+            fauna.migrate_habitats(self, y)
+            fauna.wander(self, y)
+            husbandry.step(self, y)
+            benchmark.mark(meter, 'weather, transport and land')
+            conditions.decay(self.db, y)
+            ambient.open_cycle(self.db, y)
+            retreats.supply(self.db, y)
+            daily_practice.allocate(self.db, y, self.meta('preset'))
+            economy.prepare_harvest(self.db, y)
+            workshop_procurement.settle(self.db, y)
+            workshops.step(self.db, y)
+            markets.step(self.db, y)
+            workshop_procurement.request(self.db, y)
+            formations.wear_and_maintain(self.db, y)
+            grain_contracts.advance(self.db, y)
+            appropriations.allocate(self.db, y)
+            facility_operations.operate(self.db, y)
+            clinic_operations.operate(self.db, y)
+            civilization.food_cycle(self.db, y, salt)
+            grain_banks.step(self.db, y)
+            grain_contracts.commission(self.db, y)
+            relief.step(self.db, y)
+            river_trade.build(self.db, y)
+            river_trade.dispatch(self.db, y)
+            warehouses.step(self.db, y)
+            benchmark.mark(meter, 'industry and supplies')
+            dead += civilization.famine(self.db, y, salt)
+            herbalism.gather(self.db, y, salt)
+            herbalism.prepare(self.db, y)
+            herbalism.treat(self.db, y)
+            dead += health.step(self.db, y, salt)
+            clinical_followups.step(self.db, y)
+            spiritual_care.step(self, y)
+            households.update_membership(self.db, y)
+            legacies.step(self.db, y)
+            guardianship.step(self.db, y)
+            benchmark.mark(meter, 'health and mortality')
+            foundations.begin(self, y)
+            bloodlines.awaken(self.db, y)
+            cultivation.train(self.db, y, self.meta('preset'))
+            gift_expression.step(self.db, y, self.meta('preset'))
+            artifacts.train(self.db, y, self.meta('preset'))
+            alchemy.distribute(self.db, y, self.meta('preset'))
+            bloodlines.train(self.db, y, self.meta('preset'))
+            formations.train(self.db, y, self.meta('preset'))
+            visitors.apply_gifts(self.db, y, self.meta('preset'))
+            rituals.cultivate(self.db, y, self.meta('preset'))
+            meridians.step(self, y)
+            spirit_senses.step(self, y)
+            cultivation_disciplines.step(self, y)
+            spirit_wells.step(self, y)
             foundations.apply_output(self.db)
-            breaks=tribulations.step(self,y)
-            foundations.after_trials(self,y)
-            bloodlines.deepen(self.db,y)
-            paths.step(self,y)
-            benchmark.mark(meter,'cultivation advancement')
-            household_transitions.step(self.db,y)
-            households.form_partnerships(self.db,y,salt)
-            households.pair_parents(self.db,y,salt)
-            last=self.db.execute('SELECT coalesce(max(id),0) FROM people').fetchone()[0]
+            breaks = tribulations.step(self, y)
+            foundations.after_trials(self, y)
+            bloodlines.deepen(self.db, y)
+            paths.step(self, y)
+            benchmark.mark(meter, 'cultivation advancement')
+            household_transitions.step(self.db, y)
+            households.form_partnerships(self.db, y, salt)
+            households.pair_parents(self.db, y, salt)
+            last = self.db.execute('SELECT coalesce(max(id),0) FROM people').fetchone()[0]
             # Inherited aptitude and root, with bounded variation and a rare mutation.
-            births=self.db.execute('''INSERT INTO people(name,sex,birth,death,lifespan,mother,father,root,aptitude,strength,comprehension,ambition,loyalty,bone,physique,realm,progress,home)
+            births = self.db.execute('''INSERT INTO people(name,sex,birth,death,lifespan,mother,father,root,aptitude,strength,comprehension,ambition,loyalty,bone,physique,realm,progress,home)
             SELECT substr(m.name,1,instr(m.name,' ')-1)||' Child-'||p.mother||'-'||?, ((p.mother*31+p.father*17+?)%2),?,NULL,
             72+((p.mother*37+p.father*19+?)%29),m.id,f.id,
             CASE WHEN ((p.mother*101+p.father*59+?)%1000)<8 THEN 1+((p.mother+?)%9) WHEN ((p.mother*73+?)%2)=0 THEN m.root ELSE f.root END,
@@ -1452,322 +1496,330 @@ class World:
             ((p.mother*61+p.father*17+?)%101),((p.mother*41+p.father*23+?)%101),
             CASE WHEN ((p.mother*137+p.father*97+?)%10000)<1 OR ((m.bone+f.bone)>0 AND (p.mother+?)%4=0) THEN 1 ELSE 0 END,
             CASE WHEN ((p.mother*113+p.father*43+?)%1000)<1 OR ((m.physique+f.physique)>0 AND (p.father+?)%4=0) THEN 1 ELSE 0 END,0,0,m.home
-            FROM parents p JOIN people m ON m.id=p.mother JOIN people f ON f.id=p.father ORDER BY p.mother''',(y,salt,y,salt,salt,salt,salt,salt,salt,salt,salt,salt,salt,salt)).rowcount
-            self.db.execute("INSERT INTO events(year,kind,person,detail) SELECT ?,'birth',id,'recorded parents' FROM people WHERE id>?",(y,last))
+            FROM parents p JOIN people m ON m.id=p.mother JOIN people f ON f.id=p.father ORDER BY p.mother''', (y, salt, y, salt, salt, salt, salt, salt, salt, salt, salt, salt, salt, salt)).rowcount
+            self.db.execute(
+                "INSERT INTO events(year,kind,person,detail) SELECT ?,'birth',id,'recorded parents' FROM people WHERE id>?", (y, last))
             scheduler.schedule_natural_deaths(
                 self.db,
-                ((person_id,due_year) for person_id,due_year in self.db.execute(
-                    'SELECT id,birth+lifespan FROM people WHERE id>? ORDER BY id',(last,)
+                ((person_id, due_year) for person_id, due_year in self.db.execute(
+                    'SELECT id,birth+lifespan FROM people WHERE id>? ORDER BY id', (last,)
                 )),
                 through_tick,
             )
-            households.register_births(self.db,last,y)
-            bloodlines.inherit(self,y,last)
-            households.migrate(self.db,y,salt)
-            civilization.migrate_residents(self.db,y,salt)
-            frontier.step(self,y)
-            fields.register(self.db,y)
-            mobility.settle(self.db,y)
-            evacuation.step(self.db,y)
-            resettlement.step(self.db,y)
-            relocation.step(self.db,y)
+            households.register_births(self.db, last, y)
+            bloodlines.inherit(self, y, last)
+            households.migrate(self.db, y, salt)
+            civilization.migrate_residents(self.db, y, salt)
+            frontier.step(self, y)
+            fields.register(self.db, y)
+            mobility.settle(self.db, y)
+            evacuation.step(self.db, y)
+            resettlement.step(self.db, y)
+            relocation.step(self.db, y)
             watersheds.install(self)
-            benchmark.mark(meter,'births and migration')
-            governance.relations(self.db,y)
-            household_markets.use(self.db,y)
-            education.progress(self.db,y)
-            schools.step(self,y)
-            school_tutoring.plan(self.db,y)
-            benchmark.mark(meter,'schools')
-            education.recruit(self.db,y,salt)
-            training_grants.step(self.db,y)
-            benchmark.mark(meter,'apprenticeship matching')
+            benchmark.mark(meter, 'births and migration')
+            governance.relations(self.db, y)
+            household_markets.use(self.db, y)
+            education.progress(self.db, y)
+            schools.step(self, y)
+            school_tutoring.plan(self.db, y)
+            benchmark.mark(meter, 'schools')
+            education.recruit(self.db, y, salt)
+            training_grants.step(self.db, y)
+            benchmark.mark(meter, 'apprenticeship matching')
             # Household proprietors must claim elapsed-year production time
             # before ordinary payroll closes, so their separately compensated
             # business labor cannot also receive a full household wage.
-            household_trades.maintain(self.db,y)
-            household_trades.produce(self.db,y)
-            project_labor.pay(self.db,y)
-            economy.wages_and_tax(self.db,y)
-            aspirations.step(self,y)
-            intentions.step(self.db,y)
-            libraries.step(self.db,y)
-            mentorship.step(self,y)
-            gift_guidance.step(self.db,y)
-            sect_instruction.step(self.db,y)
-            benchmark.mark(meter,'household wages and taxes')
-            sect_vaults.step(self.db,y)
-            cultivation.step(self,y,last)
-            spiritual_laws.step(self,y)
-            personal_styles.step(self,y)
-            frontier_realms.step(self,y)
-            sect_research.step(self,y)
-            technique_forms.register(self,y)
-            technique_forms.reviews(self,y)
-            artifacts.settle_ownership(self.db,y)
-            artifacts.commission(self,y)
-            alchemy.brew(self,y)
-            ruins.locate(self,y)
-            expeditions.step(self,y)
-            pilgrimages.step(self,y)
-            sects.step(self,y)
-            rivalries.step(self,y)
-            sect_finance.step(self.db,y)
-            sect_councils.step(self,y)
-            clans.step(self.db,y)
-            dynasties.step(self.db,y)
-            clan_education.step(self,y)
-            formations.commission(self.db,y)
-            formation_work.plan(self.db,y)
-            talismans.write(self,y)
-            visitors.step(self,y)
-            reconstruction.step(self.db,y)
-            housing.commission(self.db,y)
-            tenancies.step(self.db,y)
-            crop_mutuals.step(self.db,y)
-            projects.step(self.db,y)
-            civic_maintenance_work.plan(self.db,y)
-            ordinary_goods.step(self.db,y)
-            household_repairs.plan(self.db,y)
-            household_wills.plan(self.db,y)
-            hazard_planning.step(self.db,y)
-            civil_protection.build(self.db,y)
-            finance.step(self.db,y)
-            festivals.step(self,y)
-            creative_works.compose(self.db,y)
-            federations.step(self.db,y)
-            league_accords.step(self,y)
-            blocs.step(self,y)
-            guilds.step(self.db,y)
-            workshop_sponsorship.step(self.db,y)
-            guild_tools.stock(self.db,y)
-            workshop_upgrades.step(self.db,y)
-            household_trades.step(self.db,y)
-            household_civic_orders.step(self.db,y)
-            household_markets.step(self.db,y)
-            heirlooms.step(self.db,y)
-            trade_fairs.step(self.db,y)
-            auctions.step(self,y)
-            puppets.step(self,y)
-            spiritual_arts.step(self,y)
-            everyday_rituals.step(self,y)
-            karma.step(self,y)
-            beast_bonds.step(self,y)
-            trade_standards.step(self,y)
-            tribulation_byproducts.step(self,y)
-            secret_domains.step(self,y)
-            oral_history.step(self,y)
-            unorthodox_arts.step(self,y)
-            spatial_logistics.step(self,y)
-            scripture_translation.step(self,y)
-            long_seclusion.step(self,y)
-            ancestral_legacies.step(self,y)
-            spirit_agriculture.step(self,y)
-            residual_wills.step(self,y)
-            sect_alliances.step(self,y)
-            guild_charters.step(self,y)
-            alchemy_lineages.step(self,y)
-            talisman_schools.step(self,y)
-            formation_blueprints.step(self,y)
-            artifact_lineages.step(self,y)
-            medicine_research.step(self,y)
-            divination_records.step(self,y)
-            martial_curricula.step(self,y)
-            rare_phenomena.step(self,y)
-            merchant_caravans.step(self,y)
-            special_gifts.step(self,y)
-            public_works.step(self,y)
-            academies.step(self,y)
-            dao_debates.step(self,y)
-            depletion_recovery.step(self,y)
-            festivals_calendar.step(self,y)
-            family_chronicles.step(self,y)
-            law_codices.step(self,y)
-            courier_guilds.step(self,y)
-            sect_scriptoria.step(self,y)
-            climate_anomalies.step(self,y)
-            guild_markets.step(self,y)
-            meridian_diagrams.step(self,y)
-            irrigation_networks.step(self,y)
-            dialect_shifts.step(self,y)
-            vessel_refining.step(self,y)
-            salt_and_iron.step(self,y)
-            charity_halls.step(self,y)
-            dao_texts.step(self,y)
-            river_barges.step(self,y)
-            seasonal_fairs.step(self,y)
-            sect_relics.step(self,y)
-            tea_houses.step(self,y)
-            mineral_veins.step(self,y)
-            meditation_halls.step(self,y)
-            paper_mills.step(self,y)
-            boundary_markers.step(self,y)
-            sect_infirmaries.step(self,y)
-            herb_gardens.step(self,y)
-            watch_garrisons.step(self,y)
-            body_tempering.step(self,y)
-            timber_yards.step(self,y)
-            river_floods.step(self,y)
-            dao_pavilions.step(self,y)
-            kiln_works.step(self,y)
-            tribunal_records.step(self,y)
-            granary_ledgers.step(self,y)
-            toll_bridges.step(self,y)
-            artisan_apprentices.step(self,y)
-            civic_censuses.step(self,y)
-            archive_catalogs.step(self,y)
-            local_legends.step(self,y)
-            lineage_rites.step(self,y)
-            craft_songs.step(self,y)
-            land_surveys.step(self,y)
-            spirit_springs.step(self,y)
-            midwife_records.step(self,y)
-            elder_councils.step(self,y)
-            orphan_wards.step(self,y)
-            pill_furnaces.step(self,y)
-            sword_graves.step(self,y)
-            beast_pens.step(self,y)
-            incense_shrines.step(self,y)
-            jade_slips.step(self,y)
-            dye_works.step(self,y)
-            silk_looms.step(self,y)
-            quarry_sites.step(self,y)
-            fish_ponds.step(self,y)
-            ice_houses.step(self,y)
-            signal_beacons.step(self,y)
-            post_houses.step(self,y)
-            night_watches.step(self,y)
-            water_courts.step(self,y)
-            drought_logs.step(self,y)
-            chess_circles.step(self,y)
-            lantern_guilds.step(self,y)
-            book_clubs.step(self,y)
-            earthquake_records.step(self,y)
-            star_showers.step(self,y)
-            graveyard_registers.step(self,y)
-            forest_fires.step(self,y)
-            shrine_fairs.step(self,y)
-            kin_migrations.step(self,y)
-            technique_compiler.step(self,y)
-            causality_log.step(self,y)
-            integrity_ledger.step(self,y)
-            working_capital.step(self.db,y)
-            pensions.step(self.db,y)
-            mobility.post(self.db,y)
-            rituals.step(self,y)
-            philosophies.step(self,y)
-            dao.step(self,y)
-            inner_worlds.step(self.db,y,self.meta('preset'))
-            tournaments.step(self,y)
-            encounters.step(self,y)
-            roads.commission(self.db,y)
-            ferries.commission(self.db,y)
-            benchmark.mark(meter,'institutions and plans')
-            society.step(self,y)
-            hospitality.step(self.db,y)
-            family_gatherings.step(self.db,y)
-            oaths.step(self.db,y)
-            community.step(self.db,y)
-            petitions.step(self.db,y)
-            caravans.launch(self.db,y)
-            beliefs.publish_deaths(self.db,y)
-            news.step(self,y)
-            biographies.step(self.db,y)
-            personal_names.step(self.db,y,int(self.meta('seed')))
-            local_chronicles.step(self.db,y)
-            archaeology.step(self.db,y)
-            soul_echoes.step(self,y)
-            mortal_anchors.step(self.db,y)
-            continuity.step(self.db,y)
-            life_chapters.step(self.db,y)
-            secret_legacies.step(self,y)
-            expertise.step(self.db,y)
-            benchmark.mark(meter,'social behavior and trade')
-            tasks.reconcile(self.db,through_tick)
-            obligations.reconcile(self.db,y)
-            obligations.plan(self.db,y)
-            lectures.reconcile(self.db,y)
-            research.review(self.db,y)
-            field_studies.conclude(self.db,y)
-            replication_reports.publish(self.db,y)
-            research.found_projects(self.db,y)
-            craft_comparisons.step(self.db,y)
-            research.found_learning_projects(self.db,y)
-            research.found_craft_experiments(self.db,y)
-            research.found_clinical_studies(self.db,y)
-            spiritual_care.study(self.db,y)
-            group_practice.questions(self.db,y)
-            research.found_herb_ecology_studies(self.db,y)
-            research.found_formation_siting_studies(self.db,y)
-            research.found_forecast_research(self.db,y)
-            research.found_fauna_ecology_studies(self.db,y)
-            replications.plan(self.db,y)
-            research_partnerships.step(self.db,y)
-            colloquia.plan(self.db,y)
-            production.reconcile(self.db,y)
-            standards.step(self.db,y,int(self.meta('seed')))
-            services.allocate(self,y)
-            production.research(self.db,y)
-            production.teach(self.db,y)
-            craft_lessons.plan(self.db,y)
-            craft_rediscovery.plan(self.db,y)
-            design_licenses.step(self.db,y)
-            cosmic_cycles.step(self.db,y,int(self.meta('seed')))
-            ambient.settle(self.db,y)
-            fields.settle(self.db,y)
-            inner_life.plan(self,y)
-            continuity.plan(self.db,y)
-            capability.plan(self.db,y)
-            architecture_research.plan(self.db,y)
-            architecture_research.plan_adoptions(self.db,y)
-            foundations.plan(self,y)
-            imprints.plan(self,y)
-            composites.plan(self,y)
-            lectures.plan(self.db,y)
-            group_practice.plan(self.db,y)
-            production.plan(self.db,y)
+            household_trades.maintain(self.db, y)
+            household_trades.produce(self.db, y)
+            project_labor.pay(self.db, y)
+            economy.wages_and_tax(self.db, y)
+            aspirations.step(self, y)
+            intentions.step(self.db, y)
+            libraries.step(self.db, y)
+            mentorship.step(self, y)
+            gift_guidance.step(self.db, y)
+            sect_instruction.step(self.db, y)
+            benchmark.mark(meter, 'household wages and taxes')
+            sect_vaults.step(self.db, y)
+            cultivation.step(self, y, last)
+            spiritual_laws.step(self, y)
+            personal_styles.step(self, y)
+            frontier_realms.step(self, y)
+            sect_research.step(self, y)
+            technique_forms.register(self, y)
+            technique_forms.reviews(self, y)
+            artifacts.settle_ownership(self.db, y)
+            artifacts.commission(self, y)
+            alchemy.brew(self, y)
+            ruins.locate(self, y)
+            expeditions.step(self, y)
+            pilgrimages.step(self, y)
+            sects.step(self, y)
+            rivalries.step(self, y)
+            sect_finance.step(self.db, y)
+            sect_councils.step(self, y)
+            clans.step(self.db, y)
+            dynasties.step(self.db, y)
+            clan_education.step(self, y)
+            formations.commission(self.db, y)
+            formation_work.plan(self.db, y)
+            talismans.write(self, y)
+            visitors.step(self, y)
+            reconstruction.step(self.db, y)
+            housing.commission(self.db, y)
+            tenancies.step(self.db, y)
+            crop_mutuals.step(self.db, y)
+            projects.step(self.db, y)
+            civic_maintenance_work.plan(self.db, y)
+            ordinary_goods.step(self.db, y)
+            household_repairs.plan(self.db, y)
+            household_wills.plan(self.db, y)
+            hazard_planning.step(self.db, y)
+            civil_protection.build(self.db, y)
+            finance.step(self.db, y)
+            festivals.step(self, y)
+            creative_works.compose(self.db, y)
+            federations.step(self.db, y)
+            league_accords.step(self, y)
+            blocs.step(self, y)
+            guilds.step(self.db, y)
+            workshop_sponsorship.step(self.db, y)
+            guild_tools.stock(self.db, y)
+            workshop_upgrades.step(self.db, y)
+            household_trades.step(self.db, y)
+            household_civic_orders.step(self.db, y)
+            household_markets.step(self.db, y)
+            heirlooms.step(self.db, y)
+            trade_fairs.step(self.db, y)
+            auctions.step(self, y)
+            puppets.step(self, y)
+            spiritual_arts.step(self, y)
+            everyday_rituals.step(self, y)
+            karma.step(self, y)
+            beast_bonds.step(self, y)
+            trade_standards.step(self, y)
+            tribulation_byproducts.step(self, y)
+            secret_domains.step(self, y)
+            oral_history.step(self, y)
+            unorthodox_arts.step(self, y)
+            spatial_logistics.step(self, y)
+            scripture_translation.step(self, y)
+            long_seclusion.step(self, y)
+            ancestral_legacies.step(self, y)
+            spirit_agriculture.step(self, y)
+            residual_wills.step(self, y)
+            sect_alliances.step(self, y)
+            guild_charters.step(self, y)
+            alchemy_lineages.step(self, y)
+            talisman_schools.step(self, y)
+            formation_blueprints.step(self, y)
+            artifact_lineages.step(self, y)
+            medicine_research.step(self, y)
+            divination_records.step(self, y)
+            martial_curricula.step(self, y)
+            rare_phenomena.step(self, y)
+            merchant_caravans.step(self, y)
+            special_gifts.step(self, y)
+            public_works.step(self, y)
+            academies.step(self, y)
+            dao_debates.step(self, y)
+            depletion_recovery.step(self, y)
+            festivals_calendar.step(self, y)
+            family_chronicles.step(self, y)
+            law_codices.step(self, y)
+            courier_guilds.step(self, y)
+            sect_scriptoria.step(self, y)
+            climate_anomalies.step(self, y)
+            guild_markets.step(self, y)
+            meridian_diagrams.step(self, y)
+            irrigation_networks.step(self, y)
+            dialect_shifts.step(self, y)
+            vessel_refining.step(self, y)
+            salt_and_iron.step(self, y)
+            charity_halls.step(self, y)
+            dao_texts.step(self, y)
+            river_barges.step(self, y)
+            seasonal_fairs.step(self, y)
+            sect_relics.step(self, y)
+            tea_houses.step(self, y)
+            mineral_veins.step(self, y)
+            meditation_halls.step(self, y)
+            paper_mills.step(self, y)
+            boundary_markers.step(self, y)
+            sect_infirmaries.step(self, y)
+            herb_gardens.step(self, y)
+            watch_garrisons.step(self, y)
+            body_tempering.step(self, y)
+            timber_yards.step(self, y)
+            river_floods.step(self, y)
+            dao_pavilions.step(self, y)
+            kiln_works.step(self, y)
+            tribunal_records.step(self, y)
+            granary_ledgers.step(self, y)
+            toll_bridges.step(self, y)
+            artisan_apprentices.step(self, y)
+            civic_censuses.step(self, y)
+            archive_catalogs.step(self, y)
+            local_legends.step(self, y)
+            lineage_rites.step(self, y)
+            craft_songs.step(self, y)
+            land_surveys.step(self, y)
+            spirit_springs.step(self, y)
+            midwife_records.step(self, y)
+            elder_councils.step(self, y)
+            orphan_wards.step(self, y)
+            pill_furnaces.step(self, y)
+            sword_graves.step(self, y)
+            beast_pens.step(self, y)
+            incense_shrines.step(self, y)
+            jade_slips.step(self, y)
+            dye_works.step(self, y)
+            silk_looms.step(self, y)
+            quarry_sites.step(self, y)
+            fish_ponds.step(self, y)
+            ice_houses.step(self, y)
+            signal_beacons.step(self, y)
+            post_houses.step(self, y)
+            night_watches.step(self, y)
+            water_courts.step(self, y)
+            drought_logs.step(self, y)
+            chess_circles.step(self, y)
+            lantern_guilds.step(self, y)
+            book_clubs.step(self, y)
+            earthquake_records.step(self, y)
+            star_showers.step(self, y)
+            graveyard_registers.step(self, y)
+            forest_fires.step(self, y)
+            shrine_fairs.step(self, y)
+            kin_migrations.step(self, y)
+            technique_compiler.step(self, y)
+            causality_log.step(self, y)
+            integrity_ledger.step(self, y)
+            working_capital.step(self.db, y)
+            pensions.step(self.db, y)
+            mobility.post(self.db, y)
+            rituals.step(self, y)
+            philosophies.step(self, y)
+            dao.step(self, y)
+            inner_worlds.step(self.db, y, self.meta('preset'))
+            tournaments.step(self, y)
+            encounters.step(self, y)
+            roads.commission(self.db, y)
+            ferries.commission(self.db, y)
+            benchmark.mark(meter, 'institutions and plans')
+            society.step(self, y)
+            hospitality.step(self.db, y)
+            family_gatherings.step(self.db, y)
+            oaths.step(self.db, y)
+            community.step(self.db, y)
+            petitions.step(self.db, y)
+            caravans.launch(self.db, y)
+            beliefs.publish_deaths(self.db, y)
+            news.step(self, y)
+            biographies.step(self.db, y)
+            personal_names.step(self.db, y, int(self.meta('seed')))
+            local_chronicles.step(self.db, y)
+            archaeology.step(self.db, y)
+            soul_echoes.step(self, y)
+            mortal_anchors.step(self.db, y)
+            continuity.step(self.db, y)
+            life_chapters.step(self.db, y)
+            secret_legacies.step(self, y)
+            expertise.step(self.db, y)
+            benchmark.mark(meter, 'social behavior and trade')
+            tasks.reconcile(self.db, through_tick)
+            obligations.reconcile(self.db, y)
+            obligations.plan(self.db, y)
+            lectures.reconcile(self.db, y)
+            research.review(self.db, y)
+            field_studies.conclude(self.db, y)
+            replication_reports.publish(self.db, y)
+            research.found_projects(self.db, y)
+            craft_comparisons.step(self.db, y)
+            research.found_learning_projects(self.db, y)
+            research.found_craft_experiments(self.db, y)
+            research.found_clinical_studies(self.db, y)
+            spiritual_care.study(self.db, y)
+            group_practice.questions(self.db, y)
+            research.found_herb_ecology_studies(self.db, y)
+            research.found_formation_siting_studies(self.db, y)
+            research.found_forecast_research(self.db, y)
+            research.found_fauna_ecology_studies(self.db, y)
+            replications.plan(self.db, y)
+            research_partnerships.step(self.db, y)
+            colloquia.plan(self.db, y)
+            production.reconcile(self.db, y)
+            standards.step(self.db, y, int(self.meta('seed')))
+            services.allocate(self, y)
+            production.research(self.db, y)
+            production.teach(self.db, y)
+            craft_lessons.plan(self.db, y)
+            craft_rediscovery.plan(self.db, y)
+            design_licenses.step(self.db, y)
+            cosmic_cycles.step(self.db, y, int(self.meta('seed')))
+            ambient.settle(self.db, y)
+            fields.settle(self.db, y)
+            inner_life.plan(self, y)
+            continuity.plan(self.db, y)
+            capability.plan(self.db, y)
+            architecture_research.plan(self.db, y)
+            architecture_research.plan_adoptions(self.db, y)
+            foundations.plan(self, y)
+            imprints.plan(self, y)
+            composites.plan(self, y)
+            lectures.plan(self.db, y)
+            group_practice.plan(self.db, y)
+            production.plan(self.db, y)
             # Annual phases can publish notifications at the current boundary.
             # Settle those before taking balance snapshots and evaluating watches.
-            late_processed,late_failed=scheduler.drain(self.db,through_tick=through_tick,handlers=handlers)
+            late_processed, late_failed = scheduler.drain(
+                self.db, through_tick=through_tick, handlers=handlers)
             if late_processed or late_failed:
-                scheduler.record_run(self.db,through_tick,through_tick,late_processed,late_failed)
-            economy.snapshot_balances(self.db,y)
-            workshops.snapshot_balances(self.db,y)
-            civilization.snapshot(self.db,y)
-            self.db.execute("UPDATE meta SET value=? WHERE key='year'",(str(y),))
-            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'",(str(through_tick),))
-            self.snapshot(y,births,dead,breaks)
-            eras.step(self.db,y)
-            demography.step(self.db,y)
-            observer.evaluate(self.db,y)
-            benchmark.mark(meter,'records and watches')
+                scheduler.record_run(self.db, through_tick, through_tick,
+                                     late_processed, late_failed)
+            economy.snapshot_balances(self.db, y)
+            workshops.snapshot_balances(self.db, y)
+            civilization.snapshot(self.db, y)
+            self.db.execute("UPDATE meta SET value=? WHERE key='year'", (str(y),))
+            self.db.execute("UPDATE meta SET value=? WHERE key='day_tick'", (str(through_tick),))
+            self.snapshot(y, births, dead, breaks)
+            eras.step(self.db, y)
+            demography.step(self.db, y)
+            observer.evaluate(self.db, y)
+            benchmark.mark(meter, 'records and watches')
             annals.index(self.db)
-            benchmark.mark(meter,'public history index')
-        benchmark.mark(meter,'commit')
-        return births,dead,breaks
+            benchmark.mark(meter, 'public history index')
+        benchmark.mark(meter, 'commit')
+        return births, dead, breaks
+
     def stats(self):
-        """
-         * Stats.
-        """
-        row=self.db.execute('SELECT * FROM yearly ORDER BY year DESC LIMIT 1').fetchone()
-        total=self.db.execute('SELECT count(*) FROM people').fetchone()[0]
-        day=self.day_tick%scheduler.DAYS_PER_YEAR+1
+        """Stats."""
+        row = self.db.execute('SELECT * FROM yearly ORDER BY year DESC LIMIT 1').fetchone()
+        total = self.db.execute('SELECT count(*) FROM people').fetchone()[0]
+        day = self.day_tick % scheduler.DAYS_PER_YEAR + 1
         print(f'Year {row[0]:,} day {day}/{scheduler.DAYS_PER_YEAR} | Living: {row[1]:,} | Cultivators: {row[5]:,} | Archived deceased: {total-row[1]:,}')
         print(f'Last year: {row[2]:,} births | {row[3]:,} deaths | {row[4]:,} breakthroughs')
-        lifetime=self.db.execute('SELECT sum(births),sum(deaths),sum(breakthroughs) FROM yearly').fetchone()
-        print(f'Lifetime: {lifetime[0]:,} births | {lifetime[1]:,} deaths | {lifetime[2]:,} breakthroughs')
-        social=self.db.execute('SELECT coalesce(sum(decisions),0),coalesce(sum(agreements),0),coalesce(sum(cooperation),0),coalesce(sum(betrayals),0),coalesce(sum(reconciliations),0) FROM social_yearly').fetchone()
-        print(f'Social lifetime: {social[0]:,} decisions | {social[1]:,} agreements | {social[2]:,} cooperative actions | {social[3]:,} betrayals | {social[4]:,} reconciliations')
-        for realm,n in self.db.execute('SELECT realm,count(*) FROM people WHERE death IS NULL GROUP BY realm'):
+        lifetime = self.db.execute(
+            'SELECT sum(births),sum(deaths),sum(breakthroughs) FROM yearly').fetchone()
+        print(
+            f'Lifetime: {lifetime[0]:,} births | {lifetime[1]:,} deaths | {lifetime[2]:,} breakthroughs')
+        social = self.db.execute(
+            'SELECT coalesce(sum(decisions),0),coalesce(sum(agreements),0),coalesce(sum(cooperation),0),coalesce(sum(betrayals),0),coalesce(sum(reconciliations),0) FROM social_yearly').fetchone()
+        print(
+            f'Social lifetime: {social[0]:,} decisions | {social[1]:,} agreements | {social[2]:,} cooperative actions | {social[3]:,} betrayals | {social[4]:,} reconciliations')
+        for realm, n in self.db.execute('SELECT realm,count(*) FROM people WHERE death IS NULL GROUP BY realm'):
             print(f'  {REALMS[realm]}: {n:,}')
         towns, capacity, shortage = self.db.execute('''SELECT count(*),sum(capacity),
             sum(shortage>0) FROM settlements''').fetchone()
-        print(f'Settlements: {towns:,} | carrying capacity: {capacity:,} | with food shortages: {shortage:,}')
-        print(f'Active households: {self.db.execute("SELECT count(*) FROM households WHERE dissolved IS NULL").fetchone()[0]:,}')
-        care=self.db.execute('''SELECT count(*) FROM care_placements
+        print(
+            f'Settlements: {towns:,} | carrying capacity: {capacity:,} | with food shortages: {shortage:,}')
+        print(
+            f'Active households: {self.db.execute("SELECT count(*) FROM households WHERE dissolved IS NULL").fetchone()[0]:,}')
+        care = self.db.execute('''SELECT count(*) FROM care_placements
             WHERE guardian IS NULL AND ended IS NULL''').fetchone()[0]
         print(f'Children in public care: {care:,}')
-        projects,teams,reserved,expeditions,journeys=self.db.execute('''SELECT
+        projects, teams, reserved, expeditions, journeys = self.db.execute('''SELECT
             (SELECT count(*) FROM research_projects WHERE state='open'),
             (SELECT count(*) FROM research_partnerships WHERE ended IS NULL),
             (SELECT count(*) FROM practice_reservations WHERE released IS NULL),
@@ -1775,94 +1827,96 @@ class World:
             (SELECT count(*) FROM study_journeys WHERE ended IS NULL)''').fetchone()
         print(f'Active systems: {projects:,} research projects | {teams:,} research teams | '
               f'{reserved:,} time commitments | {expeditions:,} expeditions | {journeys:,} study journeys')
-        research_coins,unfunded_seasons=self.db.execute('''SELECT
+        research_coins, unfunded_seasons = self.db.execute('''SELECT
             coalesce(sum(amount),0),sum(outcome='unfunded') FROM research_season_costs''').fetchone()
         print(f'Institution-backed research funding: {research_coins:,} coins spent | '
               f'{unfunded_seasons or 0:,} unfunded seasons')
-        practiced,practice_strain=self.db.execute('''SELECT count(*),coalesce(sum(foundation_strain),0)
-            FROM technique_practice_years WHERE year=?''',(self.year,)).fetchone()
+        practiced, practice_strain = self.db.execute('''SELECT count(*),coalesce(sum(foundation_strain),0)
+            FROM technique_practice_years WHERE year=?''', (self.year,)).fetchone()
         print(f'Technique practice this year: {practiced:,} cultivators recorded | '
               f'{practice_strain:,} foundation strain added')
-        experiments,evidence=self.db.execute('''SELECT
+        experiments, evidence = self.db.execute('''SELECT
             (SELECT count(*) FROM research_experiments),
             (SELECT count(*) FROM research_experiment_sources)''').fetchone()
         print(f'Craft research: {experiments:,} alchemy/talisman experiments | '
               f'{evidence:,} linked batch/use observations')
-        clinical_studies,clinical_cases=self.db.execute('''SELECT
+        clinical_studies, clinical_cases = self.db.execute('''SELECT
             (SELECT count(*) FROM clinical_studies),
             (SELECT count(*) FROM clinical_study_cases)''').fetchone()
         print(f'Clinical research: {clinical_studies:,} descriptive studies | '
               f'{clinical_cases:,} treated case outcomes')
-        ecology_studies,ecology_observations=self.db.execute('''SELECT
+        ecology_studies, ecology_observations = self.db.execute('''SELECT
             (SELECT count(*) FROM herb_ecology_studies),
             (SELECT count(*) FROM herb_ecology_observations)''').fetchone()
         print(f'Herb ecology research: {ecology_studies:,} observational studies | '
               f'{ecology_observations:,} annual field records')
-        siting_studies,siting_observations=self.db.execute('''SELECT
+        siting_studies, siting_observations = self.db.execute('''SELECT
             (SELECT count(*) FROM formation_research_studies),
             (SELECT count(*) FROM formation_study_observations)''').fetchone()
         print(f'Geomancy research: {siting_studies:,} site-fit studies | '
               f'{siting_observations:,} formation operation records')
-        forecast_studies,forecast_observations=self.db.execute('''SELECT
+        forecast_studies, forecast_observations = self.db.execute('''SELECT
             (SELECT count(*) FROM forecast_research_studies),
             (SELECT count(*) FROM forecast_study_observations)''').fetchone()
         print(f'Forecast calibration research: {forecast_studies:,} studies | '
               f'{forecast_observations:,} resolved forecast comparisons')
-        fauna_studies,fauna_observations=self.db.execute('''SELECT
+        fauna_studies, fauna_observations = self.db.execute('''SELECT
             (SELECT count(*) FROM fauna_ecology_studies),
             (SELECT count(*) FROM fauna_ecology_observations)''').fetchone()
         print(f'Spirit-beast ecology research: {fauna_studies:,} studies | '
               f'{fauna_observations:,} annual observations')
-        wild_beasts,beast_material_stock=self.db.execute('''SELECT
+        wild_beasts, beast_material_stock = self.db.execute('''SELECT
             (SELECT coalesce(sum(population),0) FROM spirit_habitats),
             (SELECT coalesce(sum(stock),0) FROM beast_materials)''').fetchone()
         print(f'Wild spirit-beast habitats: {wild_beasts:,} recorded population | '
               f'{beast_material_stock:,} shed-material units in stock')
-        habitat_migrations,relocated_beasts=self.db.execute('''SELECT count(*),coalesce(sum(units),0)
-            FROM habitat_migrations WHERE year=?''',(self.year,)).fetchone()
+        habitat_migrations, relocated_beasts = self.db.execute('''SELECT count(*),coalesce(sum(units),0)
+            FROM habitat_migrations WHERE year=?''', (self.year,)).fetchone()
         print(f'Wildlife transfers this year: {habitat_migrations:,} routes | '
               f'{relocated_beasts:,} animals moved between adjacent habitats')
-        species_interactions=self.db.execute('''SELECT count(*),coalesce(sum(pressure),0)
-            FROM habitat_interactions WHERE year=?''',(self.year,)).fetchone()
-        living_treasures,artifact_records=self.db.execute('''SELECT
+        species_interactions = self.db.execute('''SELECT count(*),coalesce(sum(pressure),0)
+            FROM habitat_interactions WHERE year=?''', (self.year,)).fetchone()
+        living_treasures, artifact_records = self.db.execute('''SELECT
             (SELECT count(*) FROM artifact_growth WHERE stage=3),
             (SELECT count(*) FROM artifact_growth_history)''').fetchone()
         print(f'Wildlife interactions this year: {species_interactions[0]:,} records | '
               f'{species_interactions[1]:,} combined pressure | '
               f'{living_treasures:,} living treasures across {artifact_records:,} artifact cultivation records')
-        beast_stages,beast_advances=self.db.execute('''SELECT
+        beast_stages, beast_advances = self.db.execute('''SELECT
             (SELECT count(*) FROM spirit_beast_training g JOIN spirit_beasts b ON b.id=g.beast
                 WHERE g.stage>0 AND b.passed IS NULL),
             (SELECT count(*) FROM beast_training_years WHERE stage_after>stage_before)''').fetchone()
         print(f'Awakened beast cultivation: {beast_stages:,} beasts past awakening | '
               f'{beast_advances:,} lifetime stage advances')
-        compile_ready,compile_rejected=self.db.execute('''SELECT
+        compile_ready, compile_rejected = self.db.execute('''SELECT
             (SELECT count(*) FROM process_compile_checks c WHERE c.year=? AND c.status='ready'),
             (SELECT count(*) FROM process_compile_checks c WHERE c.year=? AND c.status='rejected')''',
-            (self.year,self.year)).fetchone()
+                                                          (self.year, self.year)).fetchone()
         print(f'Craft designs compiled this year: {compile_ready:,} ready | '
               f'{compile_rejected:,} rejected')
-        held_tools=self.db.execute('''SELECT coalesce(sum(units),0) FROM process_equipment_holds
+        held_tools = self.db.execute('''SELECT coalesce(sum(units),0) FROM process_equipment_holds
             WHERE released_year IS NULL''').fetchone()[0]
-        print(f'Public production equipment: {held_tools:,} reusable tool units held by active orders')
-        access_history=self.db.execute('''SELECT (SELECT count(*) FROM lecture_access_evidence)+
+        print(
+            f'Public production equipment: {held_tools:,} reusable tool units held by active orders')
+        access_history = self.db.execute('''SELECT (SELECT count(*) FROM lecture_access_evidence)+
             (SELECT count(*) FROM archive_access_evidence)+
             (SELECT count(*) FROM sect_vault_access_evidence)+
             (SELECT count(*) FROM discipleship_access_evidence)''').fetchone()[0]
         print(f'Learning access history: {access_history:,} dated admissions and reads')
-        tonic_left,tonic_lost=self.db.execute('''SELECT
+        tonic_left, tonic_lost = self.db.execute('''SELECT
             (SELECT coalesce(sum(remaining),0) FROM alchemy_batches),
             (SELECT coalesce(sum(quantity),0) FROM alchemy_batch_losses)''').fetchone()
-        talismans_left,talismans_lost=self.db.execute('''SELECT
+        talismans_left, talismans_lost = self.db.execute('''SELECT
             (SELECT coalesce(sum(remaining),0) FROM talisman_batches),
             (SELECT coalesce(sum(quantity),0) FROM talisman_batch_losses)''').fetchone()
         print(f'Crafted stock: {tonic_left:,} tonics ({tonic_lost:,} expired) | '
               f'{talismans_left:,} talismans ({talismans_lost:,} expired)')
-        held_residue,held_records=self.db.execute('''SELECT coalesce(sum(CASE WHEN released IS NULL
+        held_residue, held_records = self.db.execute('''SELECT coalesce(sum(CASE WHEN released IS NULL
             THEN remaining ELSE 0 END),0),
             sum(released IS NULL) FROM trial_residue_custody''').fetchone()
-        print(f'Institution-held trial residue: {held_residue:,} units across {held_records or 0} active holdings')
-        ruins,sites,notices,couriers,all_couriers=self.db.execute('''SELECT
+        print(
+            f'Institution-held trial residue: {held_residue:,} units across {held_records or 0} active holdings')
+        ruins, sites, notices, couriers, all_couriers = self.db.execute('''SELECT
             (SELECT count(*) FROM ruins WHERE exhausted IS NULL),
             (SELECT count(*) FROM spirit_sites s WHERE s.cooldown_until<=?
                 AND NOT EXISTS(SELECT 1 FROM expeditions e WHERE e.site=s.id AND e.ended IS NULL)),
@@ -1870,143 +1924,162 @@ class World:
             (SELECT count(*) FROM news_couriers c JOIN news_notices n ON n.id=c.notice
                 WHERE n.subject='discovery' AND c.arrived IS NULL),
             (SELECT count(*) FROM news_couriers WHERE arrived IS NULL)''',
-            (self.year,self.year)).fetchone()
+                                                                        (self.year, self.year)).fetchone()
         print(f'Exploration leads: {ruins:,} unexhausted ruins | {sites:,} available spirit sites | '
               f'{notices:,} active notices | '
               f'{couriers:,} discovery couriers in transit | {all_couriers:,} total public-news couriers in transit')
-        lost_notices=self.db.execute('''SELECT count(*) FROM news_notices
-            WHERE subject='lost knowledge' AND expires>=?''',(self.year,)).fetchone()[0]
+        lost_notices = self.db.execute('''SELECT count(*) FROM news_notices
+            WHERE subject='lost knowledge' AND expires>=?''', (self.year,)).fetchone()[0]
         print(f'Lost-knowledge leads: {lost_notices:,} local recovery notices')
-        infrastructure_notices=self.db.execute('''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
+        infrastructure_notices = self.db.execute('''SELECT count(*) FROM news_notices n JOIN events e ON e.id=n.event
             WHERE e.kind IN ('formation_failed','civil_defense_failed') AND n.expires>=?''',
-            (self.year,)).fetchone()[0]
+                                                 (self.year,)).fetchone()[0]
         print(f'Local infrastructure-loss notices: {infrastructure_notices:,} active reports')
-    def person(self,pid):
+
+    def person(self, pid):
+        """Person.
+
+        Parameters: pid.
         """
-         * Person.
-         *
-         * Parameters: pid.
-        """
-        cur=self.db.execute('SELECT * FROM people WHERE id=?',(pid,)); r=cur.fetchone()
-        if not r: print('No such person.'); return
-        for col,v in zip(cur.description,r):
-            if col[0]=='realm': v=REALMS[v]
-            elif col[0]=='root': v=ROOTS[v]
-            elif col[0]=='sex': v=('female','male')[v]
-            elif col[0]=='home' and v is not None:
-                v=f'#{v} '+self.db.execute('SELECT name FROM settlements WHERE id=?',(v,)).fetchone()[0]
+        cur = self.db.execute('SELECT * FROM people WHERE id=?', (pid,))
+        r = cur.fetchone()
+        if not r:
+            print('No such person.')
+            return
+        for col, v in zip(cur.description, r):
+            if col[0] == 'realm':
+                v = REALMS[v]
+            elif col[0] == 'root':
+                v = ROOTS[v]
+            elif col[0] == 'sex':
+                v = ('female', 'male')[v]
+            elif col[0] == 'home' and v is not None:
+                v = f'#{v} ' + \
+                    self.db.execute('SELECT name FROM settlements WHERE id=?', (v,)).fetchone()[0]
             print(f'{col[0]:15} {v if v is not None else "unknown / none"}')
-        age=(r[4] if r[4] is not None else self.year)-r[3]
-        print('Age:',age)
-        personal_names.inspect(self.db,pid)
-        economy.inspect_person(self.db,pid,age)
-        households.inspect_person(self.db,pid)
-        health.inspect_person(self.db,pid)
-        artifacts.inspect_person(self.db,pid)
-        education.inspect_person(self.db,pid)
-        bloodlines.inspect_person(self.db,pid)
-        paths.inspect_person(self.db,pid)
-        schools.inspect_person(self.db,pid)
-        guardianship.inspect(self.db,pid)
-        pensions.person(self.db,pid)
-        philosophies.person(self.db,pid)
-        cultivation.inspect_person(self.db,pid)
-        expertise.inspect(self.db,pid)
-        alchemy.inspect_person(self.db,pid)
-        talismans.inspect_person(self.db,pid)
-        workshops.inspect_operator(self.db,pid)
-        reservations.inspect(self.db,pid)
-    def descendants(self,pid,depth=3):
+        age = (r[4] if r[4] is not None else self.year) - r[3]
+        print('Age:', age)
+        personal_names.inspect(self.db, pid)
+        economy.inspect_person(self.db, pid, age)
+        households.inspect_person(self.db, pid)
+        health.inspect_person(self.db, pid)
+        artifacts.inspect_person(self.db, pid)
+        education.inspect_person(self.db, pid)
+        bloodlines.inspect_person(self.db, pid)
+        paths.inspect_person(self.db, pid)
+        schools.inspect_person(self.db, pid)
+        guardianship.inspect(self.db, pid)
+        pensions.person(self.db, pid)
+        philosophies.person(self.db, pid)
+        cultivation.inspect_person(self.db, pid)
+        expertise.inspect(self.db, pid)
+        alchemy.inspect_person(self.db, pid)
+        talismans.inspect_person(self.db, pid)
+        workshops.inspect_operator(self.db, pid)
+        reservations.inspect(self.db, pid)
+
+    def descendants(self, pid, depth=3):
+        """Descendants.
+
+        Parameters: pid, depth.
         """
-         * Descendants.
-         *
-         * Parameters: pid, depth.
+        genealogy.render(self.db, pid, 'descendants', depth)
+
+    def ancestors(self, pid, depth=3):
+        """Ancestors.
+
+        Parameters: pid, depth.
         """
-        genealogy.render(self.db,pid,'descendants',depth)
-    def ancestors(self,pid,depth=3):
+        genealogy.render(self.db, pid, 'ancestors', depth)
+
+    def history(self, pid, limit=100, page=1):
+        """History.
+
+        Parameters: pid, limit, page.
         """
-         * Ancestors.
-         *
-         * Parameters: pid, depth.
-        """
-        genealogy.render(self.db,pid,'ancestors',depth)
-    def history(self,pid,limit=100,page=1):
-        """
-         * History.
-         *
-         * Parameters: pid, limit, page.
-        """
-        if not 1<=limit<=500 or not 1<=page<=1000000:
+        if not 1 <= limit <= 500 or not 1 <= page <= 1000000:
             raise ValueError('History limit must be 1-500 and page 1-1000000')
-        rows=self.db.execute('''SELECT e.id,e.year,e.kind,e.detail FROM events e WHERE e.person=? OR e.id IN
+        rows = self.db.execute('''SELECT
+            e.id,
+            e.year,
+            e.kind,
+            e.detail
+        FROM events e WHERE e.person=? OR e.id IN
             (SELECT event FROM decisions WHERE (actor=? OR target=?) AND event IS NOT NULL)
             ORDER BY e.year DESC,e.id DESC LIMIT ? OFFSET ?''',
-            (pid,pid,pid,limit+1,(page-1)*limit)).fetchall()
+                               (pid, pid, pid, limit + 1, (page - 1) * limit)).fetchall()
         if not rows:
             print('No events on this history page.')
         for r in rows[:limit]:
             print(*r)
-        if len(rows)>limit:
+        if len(rows) > limit:
             print(f'More history on page {page+1}.')
-    def event(self,eid):
+
+    def event(self, eid):
+        """Event.
+
+        Parameters: eid.
         """
-         * Event.
-         *
-         * Parameters: eid.
-        """
-        item,archive=history_archive.resolve(self.db,eid)
-        if item is None: print('No such event.'); return
-        row=tuple(item[key] for key in ('id','year','kind','person','detail'))
+        item, archive = history_archive.resolve(self.db, eid)
+        if item is None:
+            print('No such event.')
+            return
+        row = tuple(item[key] for key in ('id', 'year', 'kind', 'person', 'detail'))
         print(f'Event #{row[0]} | Year {row[1]} | {row[2]} | Person #{row[3]} | {row[4]}')
         if archive is not None:
             print(f'Verified archive #{archive}')
-            for cause,relation in item.get('causes',()):
+            for cause, relation in item.get('causes', ()):
                 print(f'Cause #{cause} | {relation}')
             return
-        decision=self.db.execute('SELECT id,actor,target,goal,action,scores,factors FROM decisions WHERE event=?',(eid,)).fetchone()
+        decision = self.db.execute(
+            'SELECT id,actor,target,goal,action,scores,factors FROM decisions WHERE event=?', (eid,)).fetchone()
         if decision:
-            print(f'Decision #{decision[0]}: #{decision[1]} -> #{decision[2]} | {decision[3]} | {decision[4]}')
-            print('Scores:',decision[5]); print('Factors:',decision[6])
-    def search(self,term,limit=30,offset=0):
-        """
-         * Search.
-         *
-         * Parameters: term, limit, offset.
-        """
-        for row in self.db.execute('SELECT id,name,birth,death,realm FROM people WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?',(f'%{term}%',limit,offset)):
-            print(f'#{row[0]} {row[1]} | born {row[2]} | {"alive" if row[3] is None else "died "+str(row[3])} | {REALMS[row[4]]}')
-    def social_stats(self):
-        """
-         * Social stats.
-        """
-        for r in self.db.execute('SELECT * FROM social_yearly ORDER BY year DESC LIMIT 20'):
-            print(f'Year {r[0]}: {r[1]:,} decisions, {r[2]:,} agreements, {r[3]:,} cooperative actions, {r[4]:,} betrayals, {r[5]:,} reconciliations')
-    def social_events(self,kind,limit=30):
-        """
-         * Social events.
-         *
-         * Parameters: kind, limit.
-        """
-        for r in self.db.execute('SELECT id,year,person,detail FROM events WHERE kind=? ORDER BY year DESC,id DESC LIMIT ?',(kind,limit)): print(*r)
+            print(
+                f'Decision #{decision[0]}: #{decision[1]} -> #{decision[2]} | {decision[3]} | {decision[4]}')
+            print('Scores:', decision[5])
+            print('Factors:', decision[6])
 
-    def chronicle(self,args):
+    def search(self, term, limit=30, offset=0):
+        """Search.
+
+        Parameters: term, limit, offset.
         """
-         * Chronicle.
-         *
-         * Parameters: args.
+        for row in self.db.execute('SELECT id,name,birth,death,realm FROM people WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?', (f'%{term}%', limit, offset)):
+            print(
+                f'#{row[0]} {row[1]} | born {row[2]} | {"alive" if row[3] is None else "died "+str(row[3])} | {REALMS[row[4]]}')
+
+    def social_stats(self):
+        """Social stats."""
+        for r in self.db.execute('SELECT * FROM social_yearly ORDER BY year DESC LIMIT 20'):
+            print(
+                f'Year {r[0]}: {r[1]:,} decisions, {r[2]:,} agreements, {r[3]:,} cooperative actions, {r[4]:,} betrayals, {r[5]:,} reconciliations')
+
+    def social_events(self, kind, limit=30):
+        """Social events.
+
+        Parameters: kind, limit.
         """
-        parser=argparse.ArgumentParser(prog='chronicle',add_help=False,exit_on_error=False)
-        parser.add_argument('text',nargs='?',default='')
+        for r in self.db.execute('SELECT id,year,person,detail FROM events WHERE kind=? ORDER BY year DESC,id DESC LIMIT ?', (kind, limit)):
+            print(*r)
+
+    def chronicle(self, args):
+        """Chronicle.
+
+        Parameters: args.
+        """
+        parser = argparse.ArgumentParser(prog='chronicle', add_help=False, exit_on_error=False)
+        parser.add_argument('text', nargs='?', default='')
         parser.add_argument('--kind')
-        parser.add_argument('--from',dest='start',type=int,default=0)
-        parser.add_argument('--to',dest='end',type=int,default=self.year)
-        parser.add_argument('--person',type=int)
-        parser.add_argument('--page',type=int,default=1)
-        filters, extra=parser.parse_known_args(args)
-        if extra or filters.page<1 or filters.start>filters.end:
-            raise ValueError('Use chronicle [TEXT] [--kind KIND] [--from YEAR] [--to YEAR] [--person ID] [--page N]')
-        clauses=['e.year BETWEEN ? AND ?']
-        values=[filters.start,filters.end]
+        parser.add_argument('--from', dest='start', type=int, default=0)
+        parser.add_argument('--to', dest='end', type=int, default=self.year)
+        parser.add_argument('--person', type=int)
+        parser.add_argument('--page', type=int, default=1)
+        filters, extra = parser.parse_known_args(args)
+        if extra or filters.page < 1 or filters.start > filters.end:
+            raise ValueError(
+                'Use chronicle [TEXT] [--kind KIND] [--from YEAR] [--to YEAR] [--person ID] [--page N]')
+        clauses = ['e.year BETWEEN ? AND ?']
+        values = [filters.start, filters.end]
         if filters.kind:
             clauses.append('e.kind=?')
             values.append(filters.kind)
@@ -2016,11 +2089,12 @@ class World:
         if filters.person is not None:
             clauses.append('''(e.person=? OR e.id IN
                 (SELECT event FROM decisions WHERE target=? AND event IS NOT NULL))''')
-            values.extend((filters.person,filters.person))
-        values.append((filters.page-1)*30)
-        query='SELECT e.id,e.year,e.kind,e.person,e.detail FROM events e WHERE '
-        for row in self.db.execute(query+' AND '.join(clauses)+' ORDER BY e.year DESC,e.id DESC LIMIT 30 OFFSET ?',values):
+            values.extend((filters.person, filters.person))
+        values.append((filters.page - 1) * 30)
+        query = 'SELECT e.id,e.year,e.kind,e.person,e.detail FROM events e WHERE '
+        for row in self.db.execute(query + ' AND '.join(clauses) + ' ORDER BY e.year DESC,e.id DESC LIMIT 30 OFFSET ?', values):
             print(f'#{row[0]} | year {row[1]} | {row[2]} | person {row[3] or "-"} | {row[4]}')
+
 
 EXPLORATION_COMMANDS = (
     'map | settlement ID | economy SETTLEMENT_ID | health SETTLEMENT_ID | household ID\n'
@@ -2120,375 +2194,606 @@ EXPLORATION_COMMANDS = (
     '  god ACTION TARGET DELTA REASON      — audited god-mode intervention (off by default)\n'
 )
 
+
 def interactive(w):
-    """
-     * Interactive.
-     *
-     * Parameters: w.
+    """Interactive.
+
+    Parameters: w.
     """
     print('MANDATE OF ETERNITY — v0.0.4 | world automatically saved')
-    menu='1 Stats | 2 Advance years | 3 Person | 4 Descendants | 5 Ancestors | 6 History | 7 Personality | 8 Relationships | 9 Decisions | 10 Social stats | 11 Search | 0 Quit'
+    menu = '1 Stats | 2 Advance years | 3 Person | 4 Descendants | 5 Ancestors | 6 History | 7 Personality | 8 Relationships | 9 Decisions | 10 Social stats | 11 Search | 0 Quit'
     print(menu)
     print('Direct commands: stats | advance-days DAYS | advance YEARS | person ID | descendants ID [DEPTH] | ancestors ID [DEPTH] | history ID [LIMIT] [PAGE] | personality ID | relationships ID | decisions ID | social | events betrayal | event ID | search NAME [--page N] | queries | imprints SITE [PAGE] | residue-custody ORGANIZATION [PAGE] | support ID [PAGE] | composites ID [PAGE] | foundation ID | heart ID [PAGE] | work ID [PAGE] | scheduler | causes EVENT_ID [DEPTH] | failures [PAGE] | schedule [PAGE] | series [PAGE] | reconcile-schedule | retry-event ID | retry-failed | cancel-event ID | logging on/off | quit')
     print(EXPLORATION_COMMANDS)
     w.stats()
     while True:
         try:
-            parts=shlex.split(input('> '))
-            if not parts: continue
-            cmd=parts[0].lower()
-            if cmd=='help': print(menu); print(EXPLORATION_COMMANDS); DOMAINS.help(); continue
-            if cmd in ('0','1','2','3','4','5','6','7','8','9','10','11'):
-                cmd={'0':'quit','1':'stats','2':'advance','3':'person','4':'descendants','5':'ancestors','6':'history','7':'personality','8':'relationships','9':'decisions','10':'social','11':'search'}[cmd]
-                parts=[cmd]+([input('Name: ')] if cmd=='search' else input('Years: ' if cmd=='advance' else 'Person ID: ').split() if cmd not in ('quit','stats','social') else [])
-            if cmd in ('quit','exit'): break
-            if cmd=='stats': w.stats()
-            elif cmd=='advance-days':
+            parts = shlex.split(input('> '))
+            if not parts:
+                continue
+            cmd = parts[0].lower()
+            if cmd == 'help':
+                print(menu)
+                print(EXPLORATION_COMMANDS)
+                DOMAINS.help()
+                continue
+            if cmd in ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'):
+                cmd = {'0': 'quit', '1': 'stats', '2': 'advance', '3': 'person', '4': 'descendants', '5': 'ancestors',
+                       '6': 'history', '7': 'personality', '8': 'relationships', '9': 'decisions', '10': 'social', '11': 'search'}[cmd]
+                parts = [cmd] + ([input('Name: ')] if cmd == 'search' else input('Years: ' if cmd ==
+                                 'advance' else 'Person ID: ').split() if cmd not in ('quit', 'stats', 'social') else [])
+            if cmd in ('quit', 'exit'):
+                break
+            if cmd == 'stats':
+                w.stats()
+            elif cmd == 'advance-days':
                 w.advance_days(int(parts[1]))
-            elif cmd=='advance':
-                years=int(parts[1])
-                if not 0<years<=100000: raise ValueError('Use 1–100000 years.')
+            elif cmd == 'advance':
+                years = int(parts[1])
+                if not 0 < years <= 100000:
+                    raise ValueError('Use 1–100000 years.')
                 for i in range(years):
                     w.step()
-                    if i%10==0 or i==years-1: print(f'Year {w.year:,}',flush=True)
+                    if i % 10 == 0 or i == years - 1:
+                        print(f'Year {w.year:,}', flush=True)
                 w.stats()
-            elif cmd=='person': w.person(int(parts[1]))
-            elif cmd in ('descendants','ancestors'):
-                genealogy.render(w.db,int(parts[1]),cmd,int(parts[2]) if len(parts)>2 else 3,
-                                 int(parts[3]) if len(parts)>3 else None,int(parts[4]) if len(parts)>4 else 1)
-            elif cmd=='history':
-                if len(parts)>4: raise ValueError('Use history PERSON_ID [LIMIT] [PAGE]')
-                w.history(int(parts[1]),int(parts[2]) if len(parts)>2 else 100,
-                          int(parts[3]) if len(parts)>3 else 1)
-            elif cmd=='personality': society.profile(w,int(parts[1]))
-            elif cmd=='relationships': society.relationships(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 30)
-            elif cmd=='decisions': society.decisions(w,int(parts[1]),int(parts[2]) if len(parts)>2 else 20)
-            elif cmd=='memories': society.memories(w,int(parts[1]),int(parts[2]))
-            elif cmd=='social': w.social_stats()
-            elif DOMAINS.dispatch(w.db,cmd,parts[1:]): continue
-            elif cmd=='causes': scheduler.trace(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 20)
-            elif cmd=='failures': scheduler.failures(w.db,int(parts[1]) if len(parts)>1 else 1)
-            elif cmd=='scheduler': w.scheduler_stats()
-            elif cmd=='reconcile-schedule':
+            elif cmd == 'person':
+                w.person(int(parts[1]))
+            elif cmd in ('descendants', 'ancestors'):
+                genealogy.render(w.db, int(parts[1]), cmd, int(parts[2]) if len(parts) > 2 else 3,
+                                 int(parts[3]) if len(parts) > 3 else None, int(parts[4]) if len(parts) > 4 else 1)
+            elif cmd == 'history':
+                if len(parts) > 4:
+                    raise ValueError('Use history PERSON_ID [LIMIT] [PAGE]')
+                w.history(int(parts[1]), int(parts[2]) if len(parts) > 2 else 100,
+                          int(parts[3]) if len(parts) > 3 else 1)
+            elif cmd == 'personality':
+                society.profile(w, int(parts[1]))
+            elif cmd == 'relationships':
+                society.relationships(w, int(parts[1]), int(parts[2]) if len(parts) > 2 else 30)
+            elif cmd == 'decisions':
+                society.decisions(w, int(parts[1]), int(parts[2]) if len(parts) > 2 else 20)
+            elif cmd == 'memories':
+                society.memories(w, int(parts[1]), int(parts[2]))
+            elif cmd == 'social':
+                w.social_stats()
+            elif DOMAINS.dispatch(w.db, cmd, parts[1:]):
+                continue
+            elif cmd == 'causes':
+                scheduler.trace(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 20)
+            elif cmd == 'failures':
+                scheduler.failures(w.db, int(parts[1]) if len(parts) > 1 else 1)
+            elif cmd == 'scheduler':
+                w.scheduler_stats()
+            elif cmd == 'reconcile-schedule':
                 with w.db:
                     w.db.execute('BEGIN IMMEDIATE')
-                    repaired=scheduler.reconcile_natural_deaths(w.db,w.day_tick)
-                print('Lifespan queue: '+', '.join(f'{key} {value:,}' for key,value in repaired.items()))
-            elif cmd=='schedule':
-                page=int(parts[1]) if len(parts)>1 else 1
-                if page<1: raise ValueError('Page must be positive.')
-                offset=(page-1)*30
-                for row in w.db.execute("SELECT id,due_tick,phase,kind,subject_type,subject_id,attempts,last_error FROM scheduled_events WHERE state IN ('pending','failed') ORDER BY due_tick,phase,id LIMIT 30 OFFSET ?",(offset,)):
-                    print(f'#{row[0]} tick {row[1]:,} phase {row[2]} {row[3]} {row[4] or "-"}#{row[5] or "-"} attempts={row[6]} {row[7] or ""}')
-            elif cmd=='series':
-                page=int(parts[1]) if len(parts)>1 else 1
-                if page<1: raise ValueError('Page must be positive.')
-                offset=(page-1)*30
-                for row in w.db.execute("SELECT id,kind,interval_ticks,next_due_tick,remaining_count,phase,subject_type,subject_id,state,completed_occurrences FROM event_series ORDER BY state,next_due_tick,id LIMIT 30 OFFSET ?",(offset,)):
-                    remaining='forever' if row[4] is None else f'{row[4]:,}'
+                    repaired = scheduler.reconcile_natural_deaths(w.db, w.day_tick)
+                print('Lifespan queue: ' +
+                      ', '.join(f'{key} {value:,}' for key, value in repaired.items()))
+            elif cmd == 'schedule':
+                page = int(parts[1]) if len(parts) > 1 else 1
+                if page < 1:
+                    raise ValueError('Page must be positive.')
+                offset = (page - 1) * 30
+                for row in w.db.execute("SELECT id,due_tick,phase,kind,subject_type,subject_id,attempts,last_error FROM scheduled_events WHERE state IN ('pending','failed') ORDER BY due_tick,phase,id LIMIT 30 OFFSET ?", (offset,)):
+                    print(
+                        f'#{row[0]} tick {row[1]:,} phase {row[2]} {row[3]} {row[4] or "-"}#{row[5] or "-"} attempts={row[6]} {row[7] or ""}')
+            elif cmd == 'series':
+                page = int(parts[1]) if len(parts) > 1 else 1
+                if page < 1:
+                    raise ValueError('Page must be positive.')
+                offset = (page - 1) * 30
+                for row in w.db.execute("SELECT id,kind,interval_ticks,next_due_tick,remaining_count,phase,subject_type,subject_id,state,completed_occurrences FROM event_series ORDER BY state,next_due_tick,id LIMIT 30 OFFSET ?", (offset,)):
+                    remaining = 'forever' if row[4] is None else f'{row[4]:,}'
                     print(f'#{row[0]} {row[1]} every {row[2]:,} ticks; next {row[3]:,}; remaining {remaining}; phase {row[5]}; {row[6] or "-"}#{row[7] or "-"}; {row[8]}; completed {row[9]:,}')
-            elif cmd=='retry-event':
+            elif cmd == 'retry-event':
                 with w.db:
                     w.db.execute('BEGIN IMMEDIATE')
-                    retried=scheduler.retry_failed(w.db,int(parts[1]))
-                if retried: print('Failed event returned to the pending queue.')
-                else: print('No retryable failed event found.')
-            elif cmd=='retry-failed':
-                with w.db:
-                    w.db.execute('BEGIN IMMEDIATE')
-                    retried=scheduler.retry_failed(w.db)
-                print(f'Returned {retried:,} failed events to the pending queue.')
-            elif cmd=='cancel-event':
-                with w.db:
-                    w.db.execute('BEGIN IMMEDIATE')
-                    event_id=int(parts[1])
-                    prior=w.db.execute('SELECT state FROM scheduled_events WHERE id=?',(event_id,)).fetchone()
-                    row=w.db.execute("SELECT id FROM work_orders WHERE wake=? AND status='active'",(event_id,)).fetchone()
-                    if row:
-                        cancelled=tasks.interrupt(w.db,tasks.lookup(w.db,row[0]),w.day_tick,'cancelled by operator')
-                    else:
-                        cancelled=scheduler.cancel(w.db,event_id)
-                    if cancelled:
-                        scheduler.intervention(w.db,event_id,'operator cancellation',prior[0])
-                if cancelled: print('Scheduled event cancelled.')
-                else: print('No pending event found with that id.')
-            elif cmd=='events': w.social_events(parts[1],int(parts[2]) if len(parts)>2 else 30)
-            elif cmd=='event': w.event(int(parts[1]))
-            elif cmd=='map': civilization.show_map(w.db)
-            elif cmd=='settlement': civilization.overview(w.db,int(parts[1]))
-            elif cmd=='economy': economy.inspect(w.db,int(parts[1]))
-            elif cmd=='health': health.inspect(w.db,int(parts[1]))
-            elif cmd=='household': households.inspect(w.db,int(parts[1]))
-            elif cmd=='council': governance.inspect(w.db,int(parts[1]))
-            elif cmd=='frontier': frontier.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='herbs': herbalism.inspect(w.db,int(parts[1]))
-            elif cmd=='alchemy': alchemy.inspect(w.db,None if len(parts)<2 or parts[1]=='all' else int(parts[1]),
-                                                  int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='sites': expeditions.show_sites(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='expeditions': expeditions.inspect(w.db)
-            elif cmd=='expedition': expeditions.inspect(w.db,int(parts[1]))
-            elif cmd=='cases': community.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='caravans': caravans.inspect(w.db)
-            elif cmd=='caravan': caravans.inspect(w.db,int(parts[1]))
-            elif cmd=='watch': observer.command(w,parts[1:])
-            elif cmd=='advance-until': observer.advance_until(w,int(parts[1]),int(parts[2]))
-            elif cmd=='climate': climate.inspect(w.db,int(parts[1]))
-            elif cmd=='defenses': civil_protection.inspect(w.db,int(parts[1]))
-            elif cmd=='hazards': hazard_planning.inspect(w.db,int(parts[1]))
-            elif cmd=='dryland': dryland_farming.inspect(w.db,int(parts[1]))
-            elif cmd=='reconstruction': reconstruction.inspect(w.db,int(parts[1]))
-            elif cmd=='recoveryaid': recovery_aid.inspect(w.db,int(parts[1]))
-            elif cmd=='evacuations': evacuation.inspect(w.db,int(parts[1]))
-            elif cmd=='sect': sects.inspect(w.db,int(parts[1]))
-            elif cmd=='clan': clans.inspect(w.db,int(parts[1]))
-            elif cmd=='bloodlines': bloodlines.catalog(w.db)
-            elif cmd=='lineage': bloodlines.trace(w.db,int(parts[1]),' '.join(parts[2:]))
-            elif cmd=='paths': paths.inspect(w.db,' '.join(parts[1:]) or None)
-            elif cmd=='tribulation': tribulations.inspect(w.db,int(parts[1]))
-            elif cmd=='formations': formations.inspect(w.db,int(parts[1]))
-            elif cmd=='talismans': talismans.inspect(w.db,None if len(parts)<2 or parts[1]=='all' else int(parts[1]),
-                                                     int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='visitors': visitors.inspect(w.db)
-            elif cmd=='fauna': fauna.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='husbandry': husbandry.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='symbiosis': symbiosis.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='beast-discipline': beast_disciplines.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='buildings': projects.inspect(w.db,int(parts[1]))
-            elif cmd=='bonds': bonds.inspect(w.db,int(parts[1]))
-            elif cmd=='water': watersheds.inspect(w.db,int(parts[1]))
-            elif cmd=='farms': agriculture.inspect(w.db,int(parts[1]))
-            elif cmd=='finance': finance.inspect(w.db,int(parts[1]))
-            elif cmd=='workshops': workshops.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='festivals': festivals.inspect(w.db,int(parts[1]))
-            elif cmd=='schools': schools.inspect(w.db,int(parts[1]))
-            elif cmd=='care': guardianship.inspect(w.db,int(parts[1]))
-            elif cmd=='appeals': appeals.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='leagues': federations.inspect(w.db)
-            elif cmd=='league': federations.inspect(w.db,int(parts[1]))
-            elif cmd=='elections': elections.inspect(w.db,int(parts[1]))
-            elif cmd=='roads': roads.inspect(w.db,int(parts[1]))
-            elif cmd=='guilds': guilds.inspect(w.db,int(parts[1]))
-            elif cmd=='market': markets.inspect(w.db,int(parts[1]),w.year)
-            elif cmd=='audit': audit.inspect(w,parts[1:])
-            elif cmd=='export': reports.command(w,parts[1:])
-            elif cmd=='backup': checkpoints.backup(w,parts[1])
-            elif cmd=='festival-packs': festival_packs.inspect(w.db)
-            elif cmd=='hospitality-pack':
-                if len(parts)!=2: raise ValueError('Use hospitality-pack PATH.')
-                hospitality_packs.load(w,parts[1])
-            elif cmd=='hospitality-enable':
-                if len(parts)!=3: raise ValueError('Use hospitality-enable KEY 0|1.')
-                hospitality_packs.set_enabled(w,parts[1],int(parts[2]))
-            elif cmd=='festival-pack':
-                if len(parts)!=2: raise ValueError('Use festival-pack PATH.')
-                festival_packs.load(w,parts[1])
-            elif cmd=='festival-enable':
-                if len(parts)!=3: raise ValueError('Use festival-enable KEY 0|1.')
-                festival_packs.toggle(w,parts[1],int(parts[2]))
-            elif cmd=='archive-export':
-                if len(parts)!=4: raise ValueError('Use archive-export PATH FIRST_YEAR LAST_YEAR.')
-                history_archive.export(w,parts[1],int(parts[2]),int(parts[3]))
-            elif cmd=='archive-read':
-                if len(parts) not in (2,3): raise ValueError('Use archive-read PATH [EVENT].')
-                history_archive.inspect_file(parts[1],int(parts[2]) if len(parts)==3 else None)
-            elif cmd in ('archive-search','timeline'):
-                if not 3<=len(parts)<=5: raise ValueError(f'Use {cmd} FIRST_YEAR LAST_YEAR [TEXT] [PAGE].')
-                history_archive.search(w.db,int(parts[1]),int(parts[2]),
-                                       parts[3] if len(parts)>3 else '',int(parts[4]) if len(parts)>4 else 1,
-                                       include_live=cmd=='timeline')
-            elif cmd=='facility-policy':
-                if len(parts)!=4: raise ValueError('Use facility-policy FACILITY SERVICE MODE.')
-                with w.db:
-                    w.db.execute('BEGIN IMMEDIATE')
-                    facility_access.set_policy(w.db,int(parts[1]),parts[2],parts[3],w.year,tick=w.day_tick)
-                print('Facility policy recorded.')
-            elif cmd=='advisor-work':
-                if len(parts)>2: raise ValueError('Use advisor-work [LIMIT].')
-                if rules.get(w.db,'decision-broker')!=2 or decision_broker.provider() is None:
-                    raise ValueError('Enable advisor mode 2 and configure a local provider first.')
-                count=advisor_queue.process(w.db,decision_broker.provider(),int(parts[1]) if len(parts)>1 else 10)
-                print(f'Processed {count} advisor requests.')
-            elif cmd=='compare': checkpoints.compare(w,parts[1])
-            elif cmd=='journeys': pilgrimages.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='annals': annals.command(w,parts[1:])
-            elif cmd=='annals-index': annals.backfill(w,int(parts[1]) if len(parts)>1 else 1)
-            elif cmd=='benchmark': benchmark.command(w,parts[1:])
-            elif cmd=='profile':
-                if len(parts)>1 and parts[1].lower() in ('save','apply','show','import','export','list','delete'):
-                    setting_profiles.command(w,parts[1:])
+                    retried = scheduler.retry_failed(w.db, int(parts[1]))
+                if retried:
+                    print('Failed event returned to the pending queue.')
                 else:
-                    benchmark.command(w,parts[1:])
-            elif cmd=='welfare': pensions.inspect(w.db,int(parts[1]))
-            elif cmd=='rites': rituals.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='aspirations': aspirations.inspect(w.db,int(parts[1]))
-            elif cmd=='philosophies': philosophies.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='dao': dao.inspect(w.db,int(parts[1]))
-            elif cmd=='eras': eras.inspect(w.db)
-            elif cmd=='era': eras.inspect(w.db,int(parts[1]))
-            elif cmd=='kinship':
-                genealogy.kinship(w.db,int(parts[1]),int(parts[2]),int(parts[3]) if len(parts)>3 else 5)
-            elif cmd=='household-history': genealogy.household_history(w.db,int(parts[1]))
-            elif cmd=='ruins': ruins.inspect(w.db)
-            elif cmd=='ruin': ruins.inspect(w.db,int(parts[1]))
-            elif cmd=='oaths': oaths.inspect(w.db,int(parts[1]))
-            elif cmd=='people': directory.people(w.db,w.year,parts[1:])
-            elif cmd=='towns': directory.towns(w.db,parts[1:])
-            elif cmd=='emergencies': relief.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='library': libraries.inspect(w.db,int(parts[1]))
-            elif cmd=='envoys': envoys.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='showcases': tournaments.inspect(w.db)
-            elif cmd=='showcase': tournaments.inspect(w.db,int(parts[1]))
-            elif cmd=='partnerships': household_transitions.inspect(w.db,int(parts[1]))
-            elif cmd=='disciples': mentorship.inspect(w.db,int(parts[1]))
-            elif cmd=='life': biographies.inspect(w.db,int(parts[1]))
-            elif cmd=='memorials': biographies.list_command(w.db,parts[1:])
-            elif cmd=='moves': mobility.history(w.db,int(parts[1]))
-            elif cmd=='migration': mobility.town(w.db,int(parts[1]),w.year)
-            elif cmd=='demographics': demography.command(w,parts[1:])
-            elif cmd=='expertise': expertise.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='skilled': expertise.leaders(w.db,int(parts[1]),
-                parts[2] if len(parts)>2 and parts[2]!='all' else None,
-                int(parts[3]) if len(parts)>3 else 1)
-            elif cmd=='atlas': atlas.show(w.db,parts[1:])
-            elif cmd=='blocs': blocs.inspect(w.db,int(parts[1]))
-            elif cmd=='rivalries': rivalries.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='sect-council': sect_councils.inspect(w.db,int(parts[1]))
-            elif cmd=='accords': league_accords.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='sect-treasury': sect_finance.inspect(w.db,int(parts[1]))
-            elif cmd=='sect-vault': sect_vaults.inspect(w.db,int(parts[1]))
-            elif cmd=='sect-instruction': sect_instruction.inspect(w.db,int(parts[1]))
-            elif cmd=='sect-research': sect_research.inspect(w.db,int(parts[1]))
-            elif cmd=='home-trades': household_trades.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else None)
-            elif cmd=='household-goods': household_markets.inspect(w.db,int(parts[1]))
-            elif cmd=='working-loans': working_capital.inspect(w.db,int(parts[1]))
-            elif cmd=='trade-fairs': trade_fairs.inspect(w.db,int(parts[1]))
-            elif cmd=='meridians': meridians.inspect(w.db,int(parts[1]))
-            elif cmd=='senses': spirit_senses.inspect(w.db,int(parts[1]))
-            elif cmd=='gift-guidance': gift_guidance.inspect(w.db,int(parts[1]))
-            elif cmd=='housing': housing.inspect(w.db,int(parts[1]))
-            elif cmd=='relocation': relocation.inspect(w.db,int(parts[1]))
-            elif cmd=='resettlement': resettlement.inspect(w.db,int(parts[1]))
-            elif cmd=='school-transfers': school_transfers.inspect(w.db,int(parts[1]))
-            elif cmd=='teaching-offers': teacher_recruitment.inspect(w.db,int(parts[1]))
-            elif cmd=='training-grants': training_grants.inspect(w.db,int(parts[1]))
-            elif cmd=='credential-reviews': credential_recognition.inspect(w.db,int(parts[1]))
-            elif cmd=='guild-workshops': workshop_sponsorship.inspect(w.db,int(parts[1]))
-            elif cmd=='workshop-orders': workshop_procurement.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='workshop-custody': workshop_succession.inspect(w.db,int(parts[1]))
-            elif cmd=='workshop-upgrades': workshop_upgrades.inspect(w.db,int(parts[1]))
-            elif cmd=='guild-tools': guild_tools.inspect(w.db,int(parts[1]))
-            elif cmd=='regimen': cultivation_disciplines.inspect(w.db,int(parts[1]))
-            elif cmd=='spirit-well': spirit_wells.inspect(w.db,int(parts[1]))
-            elif cmd=='technique-form': technique_forms.inspect(w.db,int(parts[1]))
-            elif cmd=='spirit-companion': beast_bonds.inspect(w.db,int(parts[1]))
-            elif cmd=='estate': legacies.inspect(w.db,int(parts[1]))
-            elif cmd=='dynasty': dynasties.inspect(w.db,int(parts[1]))
-            elif cmd=='past-life': soul_echoes.inspect(w.db,int(parts[1]))
-            elif cmd=='caches': secret_legacies.inspect(w.db,int(parts[1]) if len(parts)>1 else None)
-            elif cmd=='hall-study': clan_education.inspect(w.db,int(parts[1]))
-            elif cmd=='river-trade': river_trade.inspect(w.db,int(parts[1]))
-            elif cmd=='grain-bank': grain_banks.inspect(w.db,int(parts[1]))
-            elif cmd=='grain-contracts': grain_contracts.inspect(w.db,int(parts[1]))
-            elif cmd=='warehouse': warehouses.inspect(w.db,int(parts[1]))
-            elif cmd=='ferries': ferries.inspect(w.db,int(parts[1]))
-            elif cmd=='news':
-                page=int(parts[2]) if len(parts)>2 else 1
-                if page<1: raise ValueError('Page must be positive.')
-                news.inspect(w.db,int(parts[1]),w.year,page)
-            elif cmd=='visitor': visitors.inspect(w.db,int(parts[1]))
-            elif cmd=='settings': rules.inspect(w.db)
-            elif cmd=='setting':
-                if len(parts)>2: rules.set_value(w,parts[1],int(parts[2]))
-                else: rules.inspect(w.db,parts[1])
-            elif cmd=='pack-load':
-                if len(parts)<2: raise ValueError('Use pack-load PATH')
-                pack_registry.load(w.db,parts[1],w.year)
-            elif cmd=='pack-enable':
-                if len(parts)<3: raise ValueError('Use pack-enable PACK_ID 0|1')
-                pack_registry.set_enabled(w.db,parts[1],int(parts[2]),w.year)
-            elif cmd=='god':
-                god_mode.command(w,parts[1:])
-            elif cmd=='apprenticeships':
-                page=int(parts[2]) if len(parts)>2 else 1
-                if page<1: raise ValueError('Page must be positive.')
-                education.inspect(w.db,int(parts[1]),page)
-            elif cmd=='knowledge': cultivation.inspect_knowledge(w.db,int(parts[1]))
-            elif cmd=='plan': cultivation.inspect_person(w.db,int(parts[1]))
-            elif cmd=='technique': cultivation.print_techniques(w.db,int(parts[1]))
-            elif cmd=='technique-search': technique_history.print_search(w.db,parts[1:])
-            elif cmd=='technique-history': technique_history.inspect(w.db,int(parts[1]),w.year,int(parts[2]) if len(parts)>2 else 1)
-            elif cmd=='organization': cultivation.print_organizations(w.db,int(parts[1]))
-            elif cmd=='artifact': artifacts.inspect(w.db,int(parts[1]),int(parts[2]) if len(parts)>2 else 1)
-            elif cmd in ('techniques','organizations','artifacts'):
-                page=int(parts[1]) if len(parts)>1 else 1
-                if page<1: raise ValueError('Page must be positive.')
-                if cmd=='techniques': cultivation.print_techniques(w.db,page=page)
-                elif cmd=='organizations': cultivation.print_organizations(w.db,page=page)
-                else: artifacts.inspect(w.db,page=page)
-            elif cmd=='chronicle': w.chronicle(parts[1:])
-            elif cmd=='search':
-                page=1
+                    print('No retryable failed event found.')
+            elif cmd == 'retry-failed':
+                with w.db:
+                    w.db.execute('BEGIN IMMEDIATE')
+                    retried = scheduler.retry_failed(w.db)
+                print(f'Returned {retried:,} failed events to the pending queue.')
+            elif cmd == 'cancel-event':
+                with w.db:
+                    w.db.execute('BEGIN IMMEDIATE')
+                    event_id = int(parts[1])
+                    prior = w.db.execute(
+                        'SELECT state FROM scheduled_events WHERE id=?', (event_id,)).fetchone()
+                    row = w.db.execute(
+                        "SELECT id FROM work_orders WHERE wake=? AND status='active'", (event_id,)).fetchone()
+                    if row:
+                        cancelled = tasks.interrupt(w.db, tasks.lookup(
+                            w.db, row[0]), w.day_tick, 'cancelled by operator')
+                    else:
+                        cancelled = scheduler.cancel(w.db, event_id)
+                    if cancelled:
+                        scheduler.intervention(w.db, event_id, 'operator cancellation', prior[0])
+                if cancelled:
+                    print('Scheduled event cancelled.')
+                else:
+                    print('No pending event found with that id.')
+            elif cmd == 'events':
+                w.social_events(parts[1], int(parts[2]) if len(parts) > 2 else 30)
+            elif cmd == 'event':
+                w.event(int(parts[1]))
+            elif cmd == 'map':
+                civilization.show_map(w.db)
+            elif cmd == 'settlement':
+                civilization.overview(w.db, int(parts[1]))
+            elif cmd == 'economy':
+                economy.inspect(w.db, int(parts[1]))
+            elif cmd == 'health':
+                health.inspect(w.db, int(parts[1]))
+            elif cmd == 'household':
+                households.inspect(w.db, int(parts[1]))
+            elif cmd == 'council':
+                governance.inspect(w.db, int(parts[1]))
+            elif cmd == 'frontier':
+                frontier.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'herbs':
+                herbalism.inspect(w.db, int(parts[1]))
+            elif cmd == 'alchemy':
+                alchemy.inspect(w.db, None if len(parts) < 2 or parts[1] == 'all' else int(parts[1]),
+                                int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'sites':
+                expeditions.show_sites(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'expeditions':
+                expeditions.inspect(w.db)
+            elif cmd == 'expedition':
+                expeditions.inspect(w.db, int(parts[1]))
+            elif cmd == 'cases':
+                community.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'caravans':
+                caravans.inspect(w.db)
+            elif cmd == 'caravan':
+                caravans.inspect(w.db, int(parts[1]))
+            elif cmd == 'watch':
+                observer.command(w, parts[1:])
+            elif cmd == 'advance-until':
+                observer.advance_until(w, int(parts[1]), int(parts[2]))
+            elif cmd == 'climate':
+                climate.inspect(w.db, int(parts[1]))
+            elif cmd == 'defenses':
+                civil_protection.inspect(w.db, int(parts[1]))
+            elif cmd == 'hazards':
+                hazard_planning.inspect(w.db, int(parts[1]))
+            elif cmd == 'dryland':
+                dryland_farming.inspect(w.db, int(parts[1]))
+            elif cmd == 'reconstruction':
+                reconstruction.inspect(w.db, int(parts[1]))
+            elif cmd == 'recoveryaid':
+                recovery_aid.inspect(w.db, int(parts[1]))
+            elif cmd == 'evacuations':
+                evacuation.inspect(w.db, int(parts[1]))
+            elif cmd == 'sect':
+                sects.inspect(w.db, int(parts[1]))
+            elif cmd == 'clan':
+                clans.inspect(w.db, int(parts[1]))
+            elif cmd == 'bloodlines':
+                bloodlines.catalog(w.db)
+            elif cmd == 'lineage':
+                bloodlines.trace(w.db, int(parts[1]), ' '.join(parts[2:]))
+            elif cmd == 'paths':
+                paths.inspect(w.db, ' '.join(parts[1:]) or None)
+            elif cmd == 'tribulation':
+                tribulations.inspect(w.db, int(parts[1]))
+            elif cmd == 'formations':
+                formations.inspect(w.db, int(parts[1]))
+            elif cmd == 'talismans':
+                talismans.inspect(w.db, None if len(parts) < 2 or parts[1] == 'all' else int(parts[1]),
+                                  int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'visitors':
+                visitors.inspect(w.db)
+            elif cmd == 'fauna':
+                fauna.inspect(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'husbandry':
+                husbandry.inspect(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'symbiosis':
+                symbiosis.inspect(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'beast-discipline':
+                beast_disciplines.inspect(w.db, int(parts[1]), int(
+                    parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'buildings':
+                projects.inspect(w.db, int(parts[1]))
+            elif cmd == 'bonds':
+                bonds.inspect(w.db, int(parts[1]))
+            elif cmd == 'water':
+                watersheds.inspect(w.db, int(parts[1]))
+            elif cmd == 'farms':
+                agriculture.inspect(w.db, int(parts[1]))
+            elif cmd == 'finance':
+                finance.inspect(w.db, int(parts[1]))
+            elif cmd == 'workshops':
+                workshops.inspect(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'festivals':
+                festivals.inspect(w.db, int(parts[1]))
+            elif cmd == 'schools':
+                schools.inspect(w.db, int(parts[1]))
+            elif cmd == 'care':
+                guardianship.inspect(w.db, int(parts[1]))
+            elif cmd == 'appeals':
+                appeals.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'leagues':
+                federations.inspect(w.db)
+            elif cmd == 'league':
+                federations.inspect(w.db, int(parts[1]))
+            elif cmd == 'elections':
+                elections.inspect(w.db, int(parts[1]))
+            elif cmd == 'roads':
+                roads.inspect(w.db, int(parts[1]))
+            elif cmd == 'guilds':
+                guilds.inspect(w.db, int(parts[1]))
+            elif cmd == 'market':
+                markets.inspect(w.db, int(parts[1]), w.year)
+            elif cmd == 'audit':
+                audit.inspect(w, parts[1:])
+            elif cmd == 'export':
+                reports.command(w, parts[1:])
+            elif cmd == 'backup':
+                checkpoints.backup(w, parts[1])
+            elif cmd == 'festival-packs':
+                festival_packs.inspect(w.db)
+            elif cmd == 'hospitality-pack':
+                if len(parts) != 2:
+                    raise ValueError('Use hospitality-pack PATH.')
+                hospitality_packs.load(w, parts[1])
+            elif cmd == 'hospitality-enable':
+                if len(parts) != 3:
+                    raise ValueError('Use hospitality-enable KEY 0|1.')
+                hospitality_packs.set_enabled(w, parts[1], int(parts[2]))
+            elif cmd == 'festival-pack':
+                if len(parts) != 2:
+                    raise ValueError('Use festival-pack PATH.')
+                festival_packs.load(w, parts[1])
+            elif cmd == 'festival-enable':
+                if len(parts) != 3:
+                    raise ValueError('Use festival-enable KEY 0|1.')
+                festival_packs.toggle(w, parts[1], int(parts[2]))
+            elif cmd == 'archive-export':
+                if len(parts) != 4:
+                    raise ValueError('Use archive-export PATH FIRST_YEAR LAST_YEAR.')
+                history_archive.export(w, parts[1], int(parts[2]), int(parts[3]))
+            elif cmd == 'archive-read':
+                if len(parts) not in (2, 3):
+                    raise ValueError('Use archive-read PATH [EVENT].')
+                history_archive.inspect_file(parts[1], int(parts[2]) if len(parts) == 3 else None)
+            elif cmd in ('archive-search', 'timeline'):
+                if not 3 <= len(parts) <= 5:
+                    raise ValueError(f'Use {cmd} FIRST_YEAR LAST_YEAR [TEXT] [PAGE].')
+                history_archive.search(w.db, int(parts[1]), int(parts[2]),
+                                       parts[3] if len(parts) > 3 else '', int(
+                                           parts[4]) if len(parts) > 4 else 1,
+                                       include_live=cmd == 'timeline')
+            elif cmd == 'facility-policy':
+                if len(parts) != 4:
+                    raise ValueError('Use facility-policy FACILITY SERVICE MODE.')
+                with w.db:
+                    w.db.execute('BEGIN IMMEDIATE')
+                    facility_access.set_policy(
+                        w.db, int(parts[1]), parts[2], parts[3], w.year, tick=w.day_tick)
+                print('Facility policy recorded.')
+            elif cmd == 'advisor-work':
+                if len(parts) > 2:
+                    raise ValueError('Use advisor-work [LIMIT].')
+                if rules.get(w.db, 'decision-broker') != 2 or decision_broker.provider() is None:
+                    raise ValueError('Enable advisor mode 2 and configure a local provider first.')
+                count = advisor_queue.process(
+                    w.db, decision_broker.provider(), int(parts[1]) if len(parts) > 1 else 10)
+                print(f'Processed {count} advisor requests.')
+            elif cmd == 'compare':
+                checkpoints.compare(w, parts[1])
+            elif cmd == 'journeys':
+                pilgrimages.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'annals':
+                annals.command(w, parts[1:])
+            elif cmd == 'annals-index':
+                annals.backfill(w, int(parts[1]) if len(parts) > 1 else 1)
+            elif cmd == 'benchmark':
+                benchmark.command(w, parts[1:])
+            elif cmd == 'profile':
+                if len(parts) > 1 and parts[1].lower() in ('save', 'apply', 'show', 'import', 'export', 'list', 'delete'):
+                    setting_profiles.command(w, parts[1:])
+                else:
+                    benchmark.command(w, parts[1:])
+            elif cmd == 'welfare':
+                pensions.inspect(w.db, int(parts[1]))
+            elif cmd == 'rites':
+                rituals.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'aspirations':
+                aspirations.inspect(w.db, int(parts[1]))
+            elif cmd == 'philosophies':
+                philosophies.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'dao':
+                dao.inspect(w.db, int(parts[1]))
+            elif cmd == 'eras':
+                eras.inspect(w.db)
+            elif cmd == 'era':
+                eras.inspect(w.db, int(parts[1]))
+            elif cmd == 'kinship':
+                genealogy.kinship(w.db, int(parts[1]), int(
+                    parts[2]), int(parts[3]) if len(parts) > 3 else 5)
+            elif cmd == 'household-history':
+                genealogy.household_history(w.db, int(parts[1]))
+            elif cmd == 'ruins':
+                ruins.inspect(w.db)
+            elif cmd == 'ruin':
+                ruins.inspect(w.db, int(parts[1]))
+            elif cmd == 'oaths':
+                oaths.inspect(w.db, int(parts[1]))
+            elif cmd == 'people':
+                directory.people(w.db, w.year, parts[1:])
+            elif cmd == 'towns':
+                directory.towns(w.db, parts[1:])
+            elif cmd == 'emergencies':
+                relief.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'library':
+                libraries.inspect(w.db, int(parts[1]))
+            elif cmd == 'envoys':
+                envoys.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'showcases':
+                tournaments.inspect(w.db)
+            elif cmd == 'showcase':
+                tournaments.inspect(w.db, int(parts[1]))
+            elif cmd == 'partnerships':
+                household_transitions.inspect(w.db, int(parts[1]))
+            elif cmd == 'disciples':
+                mentorship.inspect(w.db, int(parts[1]))
+            elif cmd == 'life':
+                biographies.inspect(w.db, int(parts[1]))
+            elif cmd == 'memorials':
+                biographies.list_command(w.db, parts[1:])
+            elif cmd == 'moves':
+                mobility.history(w.db, int(parts[1]))
+            elif cmd == 'migration':
+                mobility.town(w.db, int(parts[1]), w.year)
+            elif cmd == 'demographics':
+                demography.command(w, parts[1:])
+            elif cmd == 'expertise':
+                expertise.inspect(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'skilled':
+                expertise.leaders(w.db, int(parts[1]),
+                                  parts[2] if len(parts) > 2 and parts[2] != 'all' else None,
+                                  int(parts[3]) if len(parts) > 3 else 1)
+            elif cmd == 'atlas':
+                atlas.show(w.db, parts[1:])
+            elif cmd == 'blocs':
+                blocs.inspect(w.db, int(parts[1]))
+            elif cmd == 'rivalries':
+                rivalries.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'sect-council':
+                sect_councils.inspect(w.db, int(parts[1]))
+            elif cmd == 'accords':
+                league_accords.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'sect-treasury':
+                sect_finance.inspect(w.db, int(parts[1]))
+            elif cmd == 'sect-vault':
+                sect_vaults.inspect(w.db, int(parts[1]))
+            elif cmd == 'sect-instruction':
+                sect_instruction.inspect(w.db, int(parts[1]))
+            elif cmd == 'sect-research':
+                sect_research.inspect(w.db, int(parts[1]))
+            elif cmd == 'home-trades':
+                household_trades.inspect(w.db, int(parts[1]), int(
+                    parts[2]) if len(parts) > 2 else None)
+            elif cmd == 'household-goods':
+                household_markets.inspect(w.db, int(parts[1]))
+            elif cmd == 'working-loans':
+                working_capital.inspect(w.db, int(parts[1]))
+            elif cmd == 'trade-fairs':
+                trade_fairs.inspect(w.db, int(parts[1]))
+            elif cmd == 'meridians':
+                meridians.inspect(w.db, int(parts[1]))
+            elif cmd == 'senses':
+                spirit_senses.inspect(w.db, int(parts[1]))
+            elif cmd == 'gift-guidance':
+                gift_guidance.inspect(w.db, int(parts[1]))
+            elif cmd == 'housing':
+                housing.inspect(w.db, int(parts[1]))
+            elif cmd == 'relocation':
+                relocation.inspect(w.db, int(parts[1]))
+            elif cmd == 'resettlement':
+                resettlement.inspect(w.db, int(parts[1]))
+            elif cmd == 'school-transfers':
+                school_transfers.inspect(w.db, int(parts[1]))
+            elif cmd == 'teaching-offers':
+                teacher_recruitment.inspect(w.db, int(parts[1]))
+            elif cmd == 'training-grants':
+                training_grants.inspect(w.db, int(parts[1]))
+            elif cmd == 'credential-reviews':
+                credential_recognition.inspect(w.db, int(parts[1]))
+            elif cmd == 'guild-workshops':
+                workshop_sponsorship.inspect(w.db, int(parts[1]))
+            elif cmd == 'workshop-orders':
+                workshop_procurement.inspect(
+                    w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'workshop-custody':
+                workshop_succession.inspect(w.db, int(parts[1]))
+            elif cmd == 'workshop-upgrades':
+                workshop_upgrades.inspect(w.db, int(parts[1]))
+            elif cmd == 'guild-tools':
+                guild_tools.inspect(w.db, int(parts[1]))
+            elif cmd == 'regimen':
+                cultivation_disciplines.inspect(w.db, int(parts[1]))
+            elif cmd == 'spirit-well':
+                spirit_wells.inspect(w.db, int(parts[1]))
+            elif cmd == 'technique-form':
+                technique_forms.inspect(w.db, int(parts[1]))
+            elif cmd == 'spirit-companion':
+                beast_bonds.inspect(w.db, int(parts[1]))
+            elif cmd == 'estate':
+                legacies.inspect(w.db, int(parts[1]))
+            elif cmd == 'dynasty':
+                dynasties.inspect(w.db, int(parts[1]))
+            elif cmd == 'past-life':
+                soul_echoes.inspect(w.db, int(parts[1]))
+            elif cmd == 'caches':
+                secret_legacies.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
+            elif cmd == 'hall-study':
+                clan_education.inspect(w.db, int(parts[1]))
+            elif cmd == 'river-trade':
+                river_trade.inspect(w.db, int(parts[1]))
+            elif cmd == 'grain-bank':
+                grain_banks.inspect(w.db, int(parts[1]))
+            elif cmd == 'grain-contracts':
+                grain_contracts.inspect(w.db, int(parts[1]))
+            elif cmd == 'warehouse':
+                warehouses.inspect(w.db, int(parts[1]))
+            elif cmd == 'ferries':
+                ferries.inspect(w.db, int(parts[1]))
+            elif cmd == 'news':
+                page = int(parts[2]) if len(parts) > 2 else 1
+                if page < 1:
+                    raise ValueError('Page must be positive.')
+                news.inspect(w.db, int(parts[1]), w.year, page)
+            elif cmd == 'visitor':
+                visitors.inspect(w.db, int(parts[1]))
+            elif cmd == 'settings':
+                rules.inspect(w.db)
+            elif cmd == 'setting':
+                if len(parts) > 2:
+                    rules.set_value(w, parts[1], int(parts[2]))
+                else:
+                    rules.inspect(w.db, parts[1])
+            elif cmd == 'pack-load':
+                if len(parts) < 2:
+                    raise ValueError('Use pack-load PATH')
+                pack_registry.load(w.db, parts[1], w.year)
+            elif cmd == 'pack-enable':
+                if len(parts) < 3:
+                    raise ValueError('Use pack-enable PACK_ID 0|1')
+                pack_registry.set_enabled(w.db, parts[1], int(parts[2]), w.year)
+            elif cmd == 'god':
+                god_mode.command(w, parts[1:])
+            elif cmd == 'apprenticeships':
+                page = int(parts[2]) if len(parts) > 2 else 1
+                if page < 1:
+                    raise ValueError('Page must be positive.')
+                education.inspect(w.db, int(parts[1]), page)
+            elif cmd == 'knowledge':
+                cultivation.inspect_knowledge(w.db, int(parts[1]))
+            elif cmd == 'plan':
+                cultivation.inspect_person(w.db, int(parts[1]))
+            elif cmd == 'technique':
+                cultivation.print_techniques(w.db, int(parts[1]))
+            elif cmd == 'technique-search':
+                technique_history.print_search(w.db, parts[1:])
+            elif cmd == 'technique-history':
+                technique_history.inspect(w.db, int(parts[1]), w.year, int(
+                    parts[2]) if len(parts) > 2 else 1)
+            elif cmd == 'organization':
+                cultivation.print_organizations(w.db, int(parts[1]))
+            elif cmd == 'artifact':
+                artifacts.inspect(w.db, int(parts[1]), int(parts[2]) if len(parts) > 2 else 1)
+            elif cmd in ('techniques', 'organizations', 'artifacts'):
+                page = int(parts[1]) if len(parts) > 1 else 1
+                if page < 1:
+                    raise ValueError('Page must be positive.')
+                if cmd == 'techniques':
+                    cultivation.print_techniques(w.db, page=page)
+                elif cmd == 'organizations':
+                    cultivation.print_organizations(w.db, page=page)
+                else:
+                    artifacts.inspect(w.db, page=page)
+            elif cmd == 'chronicle':
+                w.chronicle(parts[1:])
+            elif cmd == 'search':
+                page = 1
                 if '--page' in parts:
-                    j=parts.index('--page'); page=int(parts[j+1]); parts=parts[:j]
-                if page<1 or len(parts)<2: raise ValueError('Use search NAME [--page N]')
-                w.search(' '.join(parts[1:]),offset=(page-1)*30)
-            elif cmd=='logging':
-                if parts[1] not in ('on','off'): raise ValueError('Use logging on or logging off')
-                with w.db: w.db.execute("UPDATE meta SET value=? WHERE key='full_logging'",('1' if parts[1]=='on' else '0',))
-                print('Full decision logging:',parts[1])
-            else: print('Unknown command. Use help.')
-        except KeyboardInterrupt: print('\nInterrupted. Last committed year:',w.year)
-        except EOFError: break
-        except (ValueError,IndexError,AssertionError,argparse.ArgumentError) as e: print('Invalid command:',e)
-        except (OSError,EOFError) as e: print('File operation failed:',e)
-        except sqlite3.DatabaseError as e: print('Database operation failed:',e)
+                    j = parts.index('--page')
+                    page = int(parts[j + 1])
+                    parts = parts[:j]
+                if page < 1 or len(parts) < 2:
+                    raise ValueError('Use search NAME [--page N]')
+                w.search(' '.join(parts[1:]), offset=(page - 1) * 30)
+            elif cmd == 'logging':
+                if parts[1] not in ('on', 'off'):
+                    raise ValueError('Use logging on or logging off')
+                with w.db:
+                    w.db.execute("UPDATE meta SET value=? WHERE key='full_logging'",
+                                 ('1' if parts[1] == 'on' else '0',))
+                print('Full decision logging:', parts[1])
+            else:
+                print('Unknown command. Use help.')
+        except KeyboardInterrupt:
+            print('\nInterrupted. Last committed year:', w.year)
+        except EOFError:
+            break
+        except (ValueError, IndexError, AssertionError, argparse.ArgumentError) as e:
+            print('Invalid command:', e)
+        except (OSError, EOFError) as e:
+            print('File operation failed:', e)
+        except sqlite3.DatabaseError as e:
+            print('Database operation failed:', e)
+
 
 def main():
-    """
-     * Main.
-    """
-    p=argparse.ArgumentParser(description=__doc__)
+    """Main."""
+    p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('file')
-    start=p.add_mutually_exclusive_group()
-    start.add_argument('--new',action='store_true')
-    start.add_argument('--from-save',type=Path,help='Copy an existing save into FILE before opening it')
-    p.add_argument('--population',type=int,default=10_000)
-    p.add_argument('--seed',type=int,default=42)
-    p.add_argument('--root-frequency',type=int,default=3,help='percentage of founders born with a common spiritual root')
-    p.add_argument('--preset',choices=['dawn','mortals','cultivation'],default='mortals')
-    p.add_argument('--advance',type=int,default=0)
-    p.add_argument('--batch',action='store_true')
-    p.add_argument('--profile',action='store_true',help='Report per-phase timing for batch advancement')
-    a=p.parse_args()
+    start = p.add_mutually_exclusive_group()
+    start.add_argument('--new', action='store_true')
+    start.add_argument('--from-save', type=Path,
+                       help='Copy an existing save into FILE before opening it')
+    p.add_argument('--population', type=int, default=10_000)
+    p.add_argument('--seed', type=int, default=42)
+    p.add_argument('--root-frequency', type=int, default=3,
+                   help='percentage of founders born with a common spiritual root')
+    p.add_argument('--preset', choices=['dawn', 'mortals', 'cultivation'], default='mortals')
+    p.add_argument('--advance', type=int, default=0)
+    p.add_argument('--batch', action='store_true')
+    p.add_argument('--profile', action='store_true',
+                   help='Report per-phase timing for batch advancement')
+    a = p.parse_args()
     try:
         local_advisor.configure()
     except ValueError as error:
         p.error(str(error))
-    creating=a.new or a.from_save is not None
-    if not creating and not Path(a.file).is_file(): p.error('World not found. Use --new or --from-save.')
-    if a.advance<0: p.error('Advance must be nonnegative.')
-    if a.new and a.population<1: p.error('Population must be positive.')
-    if a.new and not 0<=a.root_frequency<=100: p.error('Root frequency must be from 0 through 100 percent.')
-    if a.from_save is not None and not a.from_save.is_file(): p.error('Source save not found.')
+    creating = a.new or a.from_save is not None
+    if not creating and not Path(a.file).is_file():
+        p.error('World not found. Use --new or --from-save.')
+    if a.advance < 0:
+        p.error('Advance must be nonnegative.')
+    if a.new and a.population < 1:
+        p.error('Population must be positive.')
+    if a.new and not 0 <= a.root_frequency <= 100:
+        p.error('Root frequency must be from 0 through 100 percent.')
+    if a.from_save is not None and not a.from_save.is_file():
+        p.error('Source save not found.')
     try:
         if a.new:
             checkpoints.reserve(a.file)
         elif a.from_save is not None:
-            checkpoints.branch(a.from_save,a.file)
-    except (ValueError,sqlite3.DatabaseError) as error:
+            checkpoints.branch(a.from_save, a.file)
+    except (ValueError, sqlite3.DatabaseError) as error:
         p.error(str(error))
-    w=World(a.file)
+    w = World(a.file)
     try:
         if a.new:
-            t=time.perf_counter(); w.initialize(a.population,a.seed,a.preset,a.root_frequency); print(f'Created world in {time.perf_counter()-t:.2f}s')
+            t = time.perf_counter()
+            w.initialize(a.population, a.seed, a.preset, a.root_frequency)
+            print(f'Created world in {time.perf_counter()-t:.2f}s')
         for _ in range(a.advance):
-            t=time.perf_counter()
-            meter=benchmark.StageMeter.start() if a.profile else None
-            b,d,r=w.step(meter)
-            print(f'Year {w.year}: {b:,} births, {d:,} deaths, {r:,} breakthroughs ({time.perf_counter()-t:.2f}s)',flush=True)
+            t = time.perf_counter()
+            meter = benchmark.StageMeter.start() if a.profile else None
+            b, d, r = w.step(meter)
+            print(
+                f'Year {w.year}: {b:,} births, {d:,} deaths, {r:,} breakthroughs ({time.perf_counter()-t:.2f}s)', flush=True)
             if meter:
-                benchmark.print_year(w.year,meter)
-        if a.batch: w.stats()
-        else: interactive(w)
-    finally: w.close()
-if __name__=='__main__': main()
+                benchmark.print_year(w.year, meter)
+        if a.batch:
+            w.stats()
+        else:
+            interactive(w)
+    finally:
+        w.close()
+
+
+if __name__ == '__main__':
+    main()

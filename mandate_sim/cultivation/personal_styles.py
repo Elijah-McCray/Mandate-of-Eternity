@@ -46,7 +46,7 @@ CREATE TABLE style_adaptations(
 CREATE INDEX adaptations_by_style ON style_adaptations(style,year DESC,id DESC);
 """
 
-SPECIALIZATIONS = ('precision','conservation','resilience','teaching','comprehension','flow')
+SPECIALIZATIONS = ('precision', 'conservation', 'resilience', 'teaching', 'comprehension', 'flow')
 STYLE_EPITHETS = {
     'precision': 'Measured',
     'conservation': 'Sparing',
@@ -58,10 +58,9 @@ STYLE_EPITHETS = {
 
 
 def _choose_specialization(strength, comp, loyalty, ambition):
-    """
-     * Choose specialization.
-     *
-     * Parameters: strength, comp, loyalty, ambition.
+    """Choose specialization.
+
+    Parameters: strength, comp, loyalty, ambition.
     """
     scores = {
         'precision': comp + strength // 2,
@@ -75,16 +74,24 @@ def _choose_specialization(strength, comp, loyalty, ambition):
 
 
 def step(w, year):
-    """
-     * Step.
-     *
-     * Parameters: w, year.
+    """Step.
+
+    Parameters: w, year.
     """
     db = w.db
     seed = int(w.meta('seed'))
     # 1. Emerging personal styles from high-mastery living practitioners
     candidates = db.execute(
-        '''SELECT k.person,k.technique,k.mastery,t.name,p.name,p.strength,p.comprehension,p.loyalty,p.ambition
+        '''SELECT
+            k.person,
+            k.technique,
+            k.mastery,
+            t.name,
+            p.name,
+            p.strength,
+            p.comprehension,
+            p.loyalty,
+            p.ambition
         FROM knowledge k
         JOIN people p ON p.id=k.person
         JOIN techniques t ON t.id=k.technique
@@ -107,8 +114,9 @@ def step(w, year):
             ORDER BY sp.proficiency DESC,sp.style LIMIT 1''',
             (pid, tid, year),
         ).fetchone()
-        eff_shift = 4 if spec in ('conservation','flow','precision') else 2
-        strain_shift = -3 if spec in ('conservation','resilience') else (-1 if spec == 'flow' else 0)
+        eff_shift = 4 if spec in ('conservation', 'flow', 'precision') else 2
+        strain_shift = -3 if spec in ('conservation',
+                                      'resilience') else (-1 if spec == 'flow' else 0)
         coherence = min(90, 35 + mastery // 2)
         sid = db.execute(
             '''INSERT INTO personal_styles
@@ -125,13 +133,21 @@ def step(w, year):
         db.execute(
             '''INSERT INTO style_adaptations(style,person,year,trigger_kind,delta_coherence,note)
             VALUES(?,?,?,?,?,?)''',
-            (sid, pid, year, 'practice', coherence, f'emerged from {mastery} mastery in technique #{tid}'),
+            (sid, pid, year, 'practice', coherence,
+             f'emerged from {mastery} mastery in technique #{tid}'),
         )
         record(db, year, 'personal_style_formed', pid, f'developed {style_name} ({spec})')
 
     # 2. Advance established/formalized status & transmit to active disciples who know the base technique
     active = db.execute(
-        '''SELECT sp.style,sp.person,sp.proficiency,ps.base_technique,ps.coherence,ps.status,ps.style_name
+        '''SELECT
+            sp.style,
+            sp.person,
+            sp.proficiency,
+            ps.base_technique,
+            ps.coherence,
+            ps.status,
+            ps.style_name
         FROM style_practitioners sp
         JOIN personal_styles ps ON ps.id=sp.style
         JOIN people p ON p.id=sp.person
@@ -208,7 +224,10 @@ def style_bonus(db, person, technique):
     ).fetchone():
         return 0, 0
     row = db.execute(
-        '''SELECT ps.efficiency_shift, ps.strain_shift, sp.proficiency
+        '''SELECT
+            ps.efficiency_shift,
+            ps.strain_shift,
+            sp.proficiency
         FROM style_practitioners sp
         JOIN personal_styles ps ON ps.id=sp.style
         WHERE sp.person=? AND ps.base_technique=? AND ps.status<>'dormant'
@@ -223,10 +242,9 @@ def style_bonus(db, person, technique):
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     for sid, name, spec, st, coh, eff, strn, prof, yr, src, parent in page_rows(
         db,
@@ -245,14 +263,23 @@ def inspect(db, person, page=1):
 
 
 def inspect_lineage(db, style_id, page=1):
-    """
-     * Inspect lineage.
-     *
-     * Parameters: db, style_id, page.
+    """Inspect lineage.
+
+    Parameters: db, style_id, page.
     """
     row = db.execute(
-        '''SELECT id,style_name,founder,base_technique,specialization,formed_year,
-        formalized_year,status,coherence,parent_style FROM personal_styles WHERE id=?''',
+        '''SELECT
+            id,
+            style_name,
+            founder,
+            base_technique,
+            specialization,
+            formed_year,
+            formalized_year,
+            status,
+            coherence,
+            parent_style
+        FROM personal_styles WHERE id=?''',
         (style_id,),
     ).fetchone()
     if not row:
@@ -268,7 +295,8 @@ def inspect_lineage(db, style_id, page=1):
         (style_id,),
     ).fetchall()
     if children:
-        print('  Derived styles: ' + ', '.join(f'#{c[0]} {c[1]} (by #{c[2]}, yr {c[3]})' for c in children[:10]))
+        print('  Derived styles: ' +
+              ', '.join(f'#{c[0]} {c[1]} (by #{c[2]}, yr {c[3]})' for c in children[:10]))
     for yr, pid, kind, dc, note in page_rows(
         db,
         '''SELECT year,person,trigger_kind,delta_coherence,note

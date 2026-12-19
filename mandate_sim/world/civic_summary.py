@@ -44,10 +44,9 @@ CHECKS = (
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -74,10 +73,9 @@ def summarize(db, settlement=None):
 
 
 def inspect(db, settlement=None):
-    """
-     * Inspect.
-     *
-     * Parameters: db, settlement.
+    """Inspect.
+
+    Parameters: db, settlement.
     """
     scope = f'settlement #{settlement}' if settlement is not None else 'worldwide'
     rows = summarize(db, settlement)

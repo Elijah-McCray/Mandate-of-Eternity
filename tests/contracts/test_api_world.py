@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldAstronomy(unittest.TestCase):
     """Contracts for mandate_sim.world.astronomy."""
+
     def test_celestial(self):
         """Specify expected behavior of mandate_sim.world.astronomy.celestial."""
         raise NotImplementedError
@@ -36,6 +39,7 @@ class TestMandate_simWorldAstronomy(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldAtlas(unittest.TestCase):
     """Contracts for mandate_sim.world.atlas."""
+
     def test_geography(self):
         """Specify expected behavior of mandate_sim.world.atlas.geography."""
         raise NotImplementedError
@@ -58,6 +62,7 @@ class TestMandate_simWorldAtlas(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldCausal_effects(unittest.TestCase):
     """Contracts for mandate_sim.world.causal_effects."""
+
     def test_emit(self):
         """Specify expected behavior of mandate_sim.world.causal_effects.emit."""
         raise NotImplementedError
@@ -68,6 +73,7 @@ class TestMandate_simWorldCausal_effects(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldCivic_summary(unittest.TestCase):
     """Contracts for mandate_sim.world.civic_summary."""
+
     def test_summarize(self):
         """Specify expected behavior of mandate_sim.world.civic_summary.summarize."""
         raise NotImplementedError
@@ -82,6 +88,7 @@ class TestMandate_simWorldCivic_summary(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldCivilization(unittest.TestCase):
     """Contracts for mandate_sim.world.civilization."""
+
     def test_install(self):
         """Specify expected behavior of mandate_sim.world.civilization.install."""
         raise NotImplementedError
@@ -128,6 +135,7 @@ class TestMandate_simWorldCivilization(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldClimate(unittest.TestCase):
     """Contracts for mandate_sim.world.climate."""
+
     def test_register(self):
         """Specify expected behavior of mandate_sim.world.climate.register."""
         raise NotImplementedError
@@ -170,6 +178,7 @@ class TestMandate_simWorldClimate(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldClimate_anomalies(unittest.TestCase):
     """Contracts for mandate_sim.world.climate_anomalies."""
+
     def test_step_anomalies(self):
         """Specify expected behavior of mandate_sim.world.climate_anomalies.step_anomalies."""
         raise NotImplementedError
@@ -188,6 +197,7 @@ class TestMandate_simWorldClimate_anomalies(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldContent_packs(unittest.TestCase):
     """Contracts for mandate_sim.world.content_packs."""
+
     def test_unique_object(self):
         """Specify expected behavior of mandate_sim.world.content_packs.unique_object."""
         raise NotImplementedError
@@ -202,6 +212,7 @@ class TestMandate_simWorldContent_packs(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldCosmic_cycles(unittest.TestCase):
     """Contracts for mandate_sim.world.cosmic_cycles."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.world.cosmic_cycles.step."""
         raise NotImplementedError
@@ -216,6 +227,7 @@ class TestMandate_simWorldCosmic_cycles(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldDepletion_recovery(unittest.TestCase):
     """Contracts for mandate_sim.world.depletion_recovery."""
+
     def test_ensure_rows(self):
         """Specify expected behavior of mandate_sim.world.depletion_recovery.ensure_rows."""
         raise NotImplementedError
@@ -238,6 +250,7 @@ class TestMandate_simWorldDepletion_recovery(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldDivination_records(unittest.TestCase):
     """Contracts for mandate_sim.world.divination_records."""
+
     def test_craft_and_read(self):
         """Specify expected behavior of mandate_sim.world.divination_records.craft_and_read."""
         raise NotImplementedError
@@ -260,6 +273,7 @@ class TestMandate_simWorldDivination_records(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldDrought_logs(unittest.TestCase):
     """Contracts for mandate_sim.world.drought_logs."""
+
     def test_step_droughts(self):
         """Specify expected behavior of mandate_sim.world.drought_logs.step_droughts."""
         raise NotImplementedError
@@ -278,6 +292,7 @@ class TestMandate_simWorldDrought_logs(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldEarthquake_records(unittest.TestCase):
     """Contracts for mandate_sim.world.earthquake_records."""
+
     def test_step_earthquakes(self):
         """Specify expected behavior of mandate_sim.world.earthquake_records.step_earthquakes."""
         raise NotImplementedError
@@ -296,6 +311,7 @@ class TestMandate_simWorldEarthquake_records(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldEras(unittest.TestCase):
     """Contracts for mandate_sim.world.eras."""
+
     def test_baseline(self):
         """Specify expected behavior of mandate_sim.world.eras.baseline."""
         raise NotImplementedError
@@ -330,6 +346,7 @@ class TestMandate_simWorldEras(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldFields(unittest.TestCase):
     """Contracts for mandate_sim.world.fields."""
+
     def test_register(self):
         """Specify expected behavior of mandate_sim.world.fields.register."""
         raise NotImplementedError
@@ -376,6 +393,7 @@ class TestMandate_simWorldFields(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldForest_fires(unittest.TestCase):
     """Contracts for mandate_sim.world.forest_fires."""
+
     def test_step_fires(self):
         """Specify expected behavior of mandate_sim.world.forest_fires.step_fires."""
         raise NotImplementedError
@@ -394,6 +412,7 @@ class TestMandate_simWorldForest_fires(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldFrontier(unittest.TestCase):
     """Contracts for mandate_sim.world.frontier."""
+
     def test_survey(self):
         """Specify expected behavior of mandate_sim.world.frontier.survey."""
         raise NotImplementedError
@@ -420,6 +439,7 @@ class TestMandate_simWorldFrontier(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldGeomancy(unittest.TestCase):
     """Contracts for mandate_sim.world.geomancy."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.world.geomancy.step."""
         raise NotImplementedError
@@ -446,6 +466,7 @@ class TestMandate_simWorldGeomancy(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldLand_surveys(unittest.TestCase):
     """Contracts for mandate_sim.world.land_surveys."""
+
     def test_step_surveys(self):
         """Specify expected behavior of mandate_sim.world.land_surveys.step_surveys."""
         raise NotImplementedError
@@ -464,6 +485,7 @@ class TestMandate_simWorldLand_surveys(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldMineral_veins(unittest.TestCase):
     """Contracts for mandate_sim.world.mineral_veins."""
+
     def test_step_veins(self):
         """Specify expected behavior of mandate_sim.world.mineral_veins.step_veins."""
         raise NotImplementedError
@@ -482,6 +504,7 @@ class TestMandate_simWorldMineral_veins(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldObserver(unittest.TestCase):
     """Contracts for mandate_sim.world.observer."""
+
     def test_metric_value(self):
         """Specify expected behavior of mandate_sim.world.observer.metric_value."""
         raise NotImplementedError
@@ -516,6 +539,7 @@ class TestMandate_simWorldObserver(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldProvenance(unittest.TestCase):
     """Contracts for mandate_sim.world.provenance."""
+
     def test_link(self):
         """Specify expected behavior of mandate_sim.world.provenance.link."""
         raise NotImplementedError
@@ -534,6 +558,7 @@ class TestMandate_simWorldProvenance(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldRare_phenomena(unittest.TestCase):
     """Contracts for mandate_sim.world.rare_phenomena."""
+
     def test_step_phenomena(self):
         """Specify expected behavior of mandate_sim.world.rare_phenomena.step_phenomena."""
         raise NotImplementedError
@@ -552,6 +577,7 @@ class TestMandate_simWorldRare_phenomena(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldRecords_view(unittest.TestCase):
     """Contracts for mandate_sim.world.records_view."""
+
     def test_window(self):
         """Specify expected behavior of mandate_sim.world.records_view.window."""
         raise NotImplementedError
@@ -574,6 +600,7 @@ class TestMandate_simWorldRecords_view(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldRestoration(unittest.TestCase):
     """Contracts for mandate_sim.world.restoration."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.world.restoration.step."""
         raise NotImplementedError
@@ -600,6 +627,7 @@ class TestMandate_simWorldRestoration(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldRiver_floods(unittest.TestCase):
     """Contracts for mandate_sim.world.river_floods."""
+
     def test_step_floods(self):
         """Specify expected behavior of mandate_sim.world.river_floods.step_floods."""
         raise NotImplementedError
@@ -618,6 +646,7 @@ class TestMandate_simWorldRiver_floods(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldRules(unittest.TestCase):
     """Contracts for mandate_sim.world.rules."""
+
     def test_get(self):
         """Specify expected behavior of mandate_sim.world.rules.get."""
         raise NotImplementedError
@@ -636,6 +665,7 @@ class TestMandate_simWorldRules(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldSetting_profiles(unittest.TestCase):
     """Contracts for mandate_sim.world.setting_profiles."""
+
     def test_validate(self):
         """Specify expected behavior of mandate_sim.world.setting_profiles.validate."""
         raise NotImplementedError
@@ -662,6 +692,7 @@ class TestMandate_simWorldSetting_profiles(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldSpirit_springs(unittest.TestCase):
     """Contracts for mandate_sim.world.spirit_springs."""
+
     def test_step_springs(self):
         """Specify expected behavior of mandate_sim.world.spirit_springs.step_springs."""
         raise NotImplementedError
@@ -680,6 +711,7 @@ class TestMandate_simWorldSpirit_springs(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldSpiritual_laws(unittest.TestCase):
     """Contracts for mandate_sim.world.spiritual_laws."""
+
     def test_install(self):
         """Specify expected behavior of mandate_sim.world.spiritual_laws.install."""
         raise NotImplementedError
@@ -706,6 +738,7 @@ class TestMandate_simWorldSpiritual_laws(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldStar_showers(unittest.TestCase):
     """Contracts for mandate_sim.world.star_showers."""
+
     def test_step_showers(self):
         """Specify expected behavior of mandate_sim.world.star_showers.step_showers."""
         raise NotImplementedError
@@ -724,6 +757,7 @@ class TestMandate_simWorldStar_showers(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simWorldWatersheds(unittest.TestCase):
     """Contracts for mandate_sim.world.watersheds."""
+
     def test_position_seed(self):
         """Specify expected behavior of mandate_sim.world.watersheds.position_seed."""
         raise NotImplementedError
@@ -755,5 +789,3 @@ class TestMandate_simWorldWatersheds(unittest.TestCase):
     def test_inspect(self):
         """Specify expected behavior of mandate_sim.world.watersheds.inspect."""
         raise NotImplementedError
-
-

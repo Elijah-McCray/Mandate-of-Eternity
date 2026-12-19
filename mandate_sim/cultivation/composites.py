@@ -62,9 +62,7 @@ CREATE INDEX composite_children ON composite_lineage(precursor,technique);
 
 @dataclass(frozen=True)
 class Form:
-    """
-     * Form data and behavior.
-    """
+    """Form data and behavior."""
     technique: int
     affinity: int
     power: int
@@ -78,17 +76,13 @@ class Form:
     recorded: int
 
     def snapshot(self):
-        """
-         * Snapshot.
-        """
+        """Snapshot."""
         return json.dumps(asdict(self), sort_keys=True, separators=(',', ':'))
 
 
 @dataclass(frozen=True)
 class Access:
-    """
-     * Access data and behavior.
-    """
+    """Access data and behavior."""
     form: Form
     learned: int
     mastery: int
@@ -97,9 +91,7 @@ class Access:
 
 @dataclass(frozen=True)
 class Proposal:
-    """
-     * Proposal data and behavior.
-    """
+    """Proposal data and behavior."""
     mode: str
     parts: tuple
     purpose: str
@@ -111,24 +103,34 @@ class Proposal:
 
     @property
     def signature(self):
-        """
-         * Signature.
-        """
+        """Signature."""
         contents = [self.mode, self.purpose, *(part.form.snapshot() for part in self.parts)]
         return sha256(json.dumps(contents).encode()).hexdigest()
 
 
 def library(db, person, limit=6):
+    """Library.
+
+    Parameters: db, person, limit.
     """
-     * Library.
-     *
-     * Parameters: db, person, limit.
-    """
-    rows = db.execute("""
-        SELECT t.id,t.affinity,t.power,t.difficulty,f.breathing,f.circulation,
-            f.concentration,f.coherence,f.efficiency,f.strain,f.recorded,
-            k.learned,k.mastery,k.source,p.root,p.physique
-        FROM knowledge k JOIN people p ON p.id=k.person
+    rows = db.execute("""SELECT
+        t.id,
+        t.affinity,
+        t.power,
+        t.difficulty,
+        f.breathing,
+        f.circulation,
+        f.concentration,
+        f.coherence,
+        f.efficiency,
+        f.strain,
+        f.recorded,
+        k.learned,
+        k.mastery,
+        k.source,
+        p.root,
+        p.physique
+    FROM knowledge k JOIN people p ON p.id=k.person
         JOIN techniques t ON t.id=k.technique JOIN technique_forms f ON f.technique=t.id
         WHERE k.person=? AND k.mastery>=35 AND t.lost_year IS NULL
         ORDER BY k.mastery DESC,t.id LIMIT ?
@@ -137,16 +139,15 @@ def library(db, person, limit=6):
         form = Form(*row[:11])
         if not compatible(row[14], row[15], form.affinity):
             continue
-        if row[12] < form.difficulty//2+15:
+        if row[12] < form.difficulty // 2 + 15:
             continue
         yield Access(form, *row[11:14])
 
 
 def linked(first, second):
-    """
-     * Linked.
-     *
-     * Parameters: first, second.
+    """Linked.
+
+    Parameters: first, second.
     """
     outlet = technique_forms.PARTS[first.circulation]
     inlet = technique_forms.PARTS[second.breathing]
@@ -154,17 +155,16 @@ def linked(first, second):
 
 
 def compile_design(parts, mode, control, realm, strain):
-    """
-     * Compile design.
-     *
-     * Parameters: parts, mode, control, realm, strain.
+    """Compile design.
+
+    Parameters: parts, mode, control, realm, strain.
     """
     if mode not in ('sequence', 'parallel') or not 2 <= len(parts) <= 4:
         return None
     forms = [item.form for item in parts]
     if len({f.technique for f in forms}) != len(forms):
         return None
-    if min(item.mastery for item in parts) < 35 or len(parts) > realm+1:
+    if min(item.mastery for item in parts) < 35 or len(parts) > realm + 1:
         return None
     if mode == 'parallel':
         if control < 55 or len({f.circulation for f in forms}) != len(forms):
@@ -177,12 +177,12 @@ def compile_design(parts, mode, control, realm, strain):
     if not all(linked(a, b) for a, b in links):
         return None
     unique_focus = len({f.concentration for f in forms})
-    cost = sum(2+(100-f.efficiency)//18 for f in forms)
-    load = max(f.strain for f in forms)//6 + 2*len(forms)
+    cost = sum(2 + (100 - f.efficiency) // 18 for f in forms)
+    load = max(f.strain for f in forms) // 6 + 2 * len(forms)
     if mode == 'parallel':
-        load += 4*(len(forms)-1)
+        load += 4 * (len(forms) - 1)
         cost += 2
-    if strain+load > 80 or cost > 35:
+    if strain + load > 80 or cost > 35:
         return None
     if any(f.affinity == 3 for f in forms) and unique_focus > 1:
         purpose = 'restore channels'
@@ -192,19 +192,18 @@ def compile_design(parts, mode, control, realm, strain):
         purpose = 'refine control'
     coherence = min(f.coherence for f in forms)
     mastery = min(part.mastery for part in parts)
-    reliability = max(8, min(96, 30+mastery//3+control//4+coherence//4-load))
-    benefit = min(18, 3+coherence//18+mastery//20+unique_focus)
+    reliability = max(8, min(96, 30 + mastery // 3 + control // 4 + coherence // 4 - load))
+    benefit = min(18, 3 + coherence // 18 + mastery // 20 + unique_focus)
     return Proposal(mode, tuple(parts), purpose, cost, load,
                     1 if mode == 'parallel' else len(forms), reliability, benefit)
 
 
 def proposals(known, control, realm, strain):
+    """Proposals.
+
+    Parameters: known, control, realm, strain.
     """
-     * Proposals.
-     *
-     * Parameters: known, control, realm, strain.
-    """
-    for count in range(2, min(4, realm+1, len(known))+1):
+    for count in range(2, min(4, realm + 1, len(known)) + 1):
         for group in combinations(known, count):
             for ordered, mode in ((group, 'sequence'), (group[::-1], 'sequence'), (group, 'parallel')):
                 proposal = compile_design(ordered, mode, control, realm, strain)
@@ -213,31 +212,29 @@ def proposals(known, control, realm, strain):
 
 
 def rank(proposal, injury, strain, control, ambition, familiar):
-    """
-     * Rank.
-     *
-     * Parameters: proposal, injury, strain, control, ambition, familiar.
+    """Rank.
+
+    Parameters: proposal, injury, strain, control, ambition, familiar.
     """
     if proposal.purpose == 'restore channels':
         useful = min(injury, proposal.benefit)
     elif proposal.purpose == 'settle strain':
-        useful = min(strain, proposal.benefit*2)
+        useful = min(strain, proposal.benefit * 2)
     else:
-        useful = min(100-control, proposal.benefit//3)
+        useful = min(100 - control, proposal.benefit // 3)
     continuity = 45 if proposal.signature in familiar else 0
-    return (useful*3+proposal.reliability+continuity+ambition//10
-            -proposal.cost-proposal.strain-proposal.years*3)
+    return (useful * 3 + proposal.reliability + continuity + ambition // 10 -
+            proposal.cost - proposal.strain - proposal.years * 3)
 
 
 def begin_trial(db, year, person, home, proposal):
-    """
-     * Begin trial.
-     *
-     * Parameters: db, year, person, home, proposal.
+    """Begin trial.
+
+    Parameters: db, year, person, home, proposal.
     """
     work = tasks.start(
         db, actor=person, site=home, slot='inner practice', activity='combine arts',
-        now=scheduler.year_tick(year), duration=proposal.years*scheduler.DAYS_PER_YEAR,
+        now=scheduler.year_tick(year), duration=proposal.years * scheduler.DAYS_PER_YEAR,
         context={'signature': proposal.signature, 'benefit': proposal.benefit},
         qi=proposal.cost, capacity=6, motive=f'{proposal.mode} to {proposal.purpose}',
     )
@@ -255,10 +252,9 @@ def begin_trial(db, year, person, home, proposal):
 
 
 def components(db, work):
-    """
-     * Components.
-     *
-     * Parameters: db, work.
+    """Components.
+
+    Parameters: db, work.
     """
     return [Form(**json.loads(snapshot)) for snapshot, in db.execute("""
         SELECT snapshot FROM trial_components WHERE work=? ORDER BY ordinal
@@ -266,31 +262,34 @@ def components(db, work):
 
 
 def still_known(db, person, forms):
-    """
-     * Still known.
-     *
-     * Parameters: db, person, forms.
+    """Still known.
+
+    Parameters: db, person, forms.
     """
     for form in forms:
-        row = db.execute("""
-            SELECT p.root,p.physique,k.mastery FROM knowledge k JOIN people p ON p.id=k.person
+        row = db.execute("""SELECT
+            p.root,
+            p.physique,
+            k.mastery
+        FROM knowledge k JOIN people p ON p.id=k.person
             JOIN techniques t ON t.id=k.technique
             WHERE k.person=? AND k.technique=? AND t.lost_year IS NULL
         """, (person, form.technique)).fetchone()
-        if not row or row[2] < max(35, form.difficulty//2+15) or not compatible(*row[:2], form.affinity):
+        if not row or row[2] < max(35, form.difficulty // 2 + 15) or not compatible(*row[:2], form.affinity):
             return False
     return len(forms) >= 2
 
 
 def effect(db, person, purpose, benefit):
-    """
-     * Effect.
-     *
-     * Parameters: db, person, purpose, benefit.
+    """Effect.
+
+    Parameters: db, person, purpose, benefit.
     """
     if purpose == 'restore channels':
-        row = db.execute("""
-            SELECT channel,injury FROM qi_channels WHERE person=? AND injury>0
+        row = db.execute("""SELECT
+            channel,
+            injury
+        FROM qi_channels WHERE person=? AND injury>0
             ORDER BY injury DESC,channel LIMIT 1
         """, (person,)).fetchone()
         if not row:
@@ -303,50 +302,53 @@ def effect(db, person, purpose, benefit):
     if purpose == 'settle strain':
         strain = db.execute('SELECT strain FROM cultivation_foundations WHERE person=?',
                             (person,)).fetchone()[0]
-        gain = min(strain, 2*benefit)
+        gain = min(strain, 2 * benefit)
         db.execute('UPDATE cultivation_foundations SET strain=strain-? WHERE person=?',
                    (gain, person))
         return gain
     control = db.execute('SELECT control FROM foundation_structures WHERE person=?',
                          (person,)).fetchone()[0]
-    gain = min(100-control, benefit//3)
+    gain = min(100 - control, benefit // 3)
     db.execute('UPDATE foundation_structures SET control=control+? WHERE person=?', (gain, person))
     return gain
 
 
 def resolve(db, order):
-    """
-     * Resolve.
-     *
-     * Parameters: db, order.
+    """Resolve.
+
+    Parameters: db, order.
     """
     person = order.actor
     year = order.due // scheduler.DAYS_PER_YEAR
-    row = db.execute("""
-        SELECT t.signature,t.purpose,t.strain,t.reliability,c.strain
-        FROM composite_trials t JOIN cultivation_foundations c ON c.person=t.researcher
+    row = db.execute("""SELECT
+        t.signature,
+        t.purpose,
+        t.strain,
+        t.reliability,
+        c.strain
+    FROM composite_trials t JOIN cultivation_foundations c ON c.person=t.researcher
         WHERE t.work=? AND t.researcher=? AND t.resolved IS NULL
     """, (order.id, person)).fetchone()
     if not row or row[0] != order.context['signature']:
         raise ValueError('Mismatched composite trial')
     signature, purpose, load, chance, current = row
-    if not still_known(db, person, components(db, order.id)) or current+load > 90:
+    if not still_known(db, person, components(db, order.id)) or current + load > 90:
         return tasks.Outcome('lost access or insufficient strain margin', 'interrupted', 25)
     if db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
     ).fetchone():
-        principles=db.execute(
+        principles = db.execute(
             'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
             (order.site,),
         ).fetchone()[0]
         if principles:
-            chance=min(95,chance+min(8,principles*2))
+            chance = min(95, chance + min(8, principles * 2))
     seed = int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
     roll = rng_for(seed, 'composite', person, order.started, signature).randrange(100)
     success = roll < chance
     db.execute("""
         UPDATE cultivation_foundations SET strain=min(100,strain+?) WHERE person=?
-    """, (load//3 if success else load, person))
+    """, (load // 3 if success else load, person))
     gain = effect(db, person, purpose, order.context['benefit']) if success else 0
     db.execute("""
         UPDATE composite_trials SET roll=?,effect=?,resolved=? WHERE work=?
@@ -363,16 +365,18 @@ def resolve(db, order):
 
 
 def codify(db, order):
-    """
-     * Codify.
-     *
-     * Parameters: db, order.
+    """Codify.
+
+    Parameters: db, order.
     """
     person = order.actor
     year = order.due // scheduler.DAYS_PER_YEAR
     signature = order.context['signature']
-    row = db.execute("""
-        SELECT r.prototype,t.mode,t.purpose FROM composite_research r
+    row = db.execute("""SELECT
+        r.prototype,
+        t.mode,
+        t.purpose
+    FROM composite_research r
         JOIN composite_trials t ON t.work=r.prototype
         WHERE r.researcher=? AND r.signature=? AND r.successes>=2 AND r.codified IS NULL
     """, (person, signature)).fetchone()
@@ -383,9 +387,9 @@ def codify(db, order):
     if not still_known(db, person, forms):
         return tasks.Outcome('lost constituent knowledge', 'interrupted', 25)
     affinities = {f.affinity for f in forms if f.affinity}
-    affinity = forms[0].affinity if len(affinities)>1 else next(iter(affinities), 0)
-    power = min(55, sum(f.power for f in forms)//len(forms)+len(forms))
-    difficulty = min(68, max(f.difficulty for f in forms)+3*len(forms))
+    affinity = forms[0].affinity if len(affinities) > 1 else next(iter(affinities), 0)
+    power = min(55, sum(f.power for f in forms) // len(forms) + len(forms))
+    difficulty = min(68, max(f.difficulty for f in forms) + 3 * len(forms))
     name = {'restore channels': 'Returning Stream', 'settle strain': 'Quiet Pavilion',
             'refine control': 'Measured Breath'}[purpose]
     name += ' Weave' if mode == 'parallel' else ' Cycle'
@@ -411,10 +415,9 @@ def codify(db, order):
 
 
 def plan(world, year):
-    """
-     * Plan.
-     *
-     * Parameters: world, year.
+    """Plan.
+
+    Parameters: world, year.
     """
     db = world.db
     people = db.execute("""
@@ -436,8 +439,12 @@ def plan(world, year):
         known = list(library(db, person))
         if len(known) < 2:
             continue
-        research = db.execute("""
-            SELECT signature,successes,codified,prototype FROM composite_research
+        research = db.execute("""SELECT
+            signature,
+            successes,
+            codified,
+            prototype
+        FROM composite_research
             WHERE researcher=? ORDER BY successes DESC,last_success DESC,signature
         """, (person,)).fetchall()
         finished = {r[0] for r in research if r[2] is not None}
@@ -446,7 +453,7 @@ def plan(world, year):
                       if n >= 2 and not written and still_known(db, person, components(db, work))), None)
         if ready and stock >= 4:
             tasks.start(db, actor=person, site=home, slot='inner practice', activity='codify art',
-                        now=scheduler.year_tick(year), duration=2*scheduler.DAYS_PER_YEAR,
+                        now=scheduler.year_tick(year), duration=2 * scheduler.DAYS_PER_YEAR,
                         context={'signature': ready}, qi=4, capacity=6,
                         motive='preserve a reproducible composite as an independent method')
             continue
@@ -459,20 +466,28 @@ def plan(world, year):
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
-    rows = db.execute("""
-        SELECT t.work,t.mode,t.purpose,t.cost,t.strain,t.reliability,t.roll,t.effect,
-            w.status,r.successes,r.codified
-        FROM composite_trials t JOIN work_orders w ON w.id=t.work
+    rows = db.execute("""SELECT
+        t.work,
+        t.mode,
+        t.purpose,
+        t.cost,
+        t.strain,
+        t.reliability,
+        t.roll,
+        t.effect,
+        w.status,
+        r.successes,
+        r.codified
+    FROM composite_trials t JOIN work_orders w ON w.id=t.work
         LEFT JOIN composite_research r ON r.researcher=t.researcher AND r.signature=t.signature
         WHERE t.researcher=? ORDER BY t.work DESC LIMIT 12 OFFSET ?
-    """, (person, (page-1)*12)).fetchall()
+    """, (person, (page - 1) * 12)).fetchall()
     if not rows:
         print('No composite trials on this page.')
     for work, mode, purpose, cost, load, chance, roll, gain, state, count, art in rows:
@@ -481,9 +496,14 @@ def inspect(db, person, page=1):
             print(f'  Roll {roll}/{chance} | effect {gain} | demonstrated {count or 0} times')
         if art:
             print(f'  Codified as technique #{art}')
-        for i, method, learned, mastery, source in db.execute("""
-            SELECT ordinal,technique,learned,mastery,source FROM trial_components
+        for i, method, learned, mastery, source in db.execute("""SELECT
+            ordinal,
+            technique,
+            learned,
+            mastery,
+            source
+        FROM trial_components
             WHERE work=? ORDER BY ordinal
         """, (work,)):
-            print(f'  {i}. #{method} learned {learned}, mastery {mastery}'
-                  + (f' from #{source}' if source else ''))
+            print(f'  {i}. #{method} learned {learned}, mastery {mastery}' +
+                  (f' from #{source}' if source else ''))

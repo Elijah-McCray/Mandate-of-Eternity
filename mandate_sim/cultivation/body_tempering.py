@@ -32,10 +32,9 @@ METHODS = ('iron_skin', 'stone_sinew', 'bronze_bone', 'jade_marrow', 'furnace_or
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -45,10 +44,9 @@ def _has_table(db, name):
 
 
 def _herb_bath_bonus(db, settlement):
-    """
-     * Herb bath bonus.
-     *
-     * Parameters: db, settlement.
+    """Herb bath bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'herb_gardens'):
         return 0
@@ -64,7 +62,11 @@ def _herb_bath_bonus(db, settlement):
 def step_regimens(db, year, seed):
     """Enroll practitioners in body-tempering regimens and advance annual cycles."""
     candidates = db.execute(
-        '''SELECT id,home,realm FROM people
+        '''SELECT
+            id,
+            home,
+            realm
+        FROM people
            WHERE death IS NULL AND realm>=1 AND realm<5
              AND NOT EXISTS (SELECT 1 FROM body_tempering_regimens b WHERE b.person=people.id)
            ORDER BY realm DESC,id LIMIT 12'''
@@ -82,9 +84,17 @@ def step_regimens(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT b.id,b.person,b.settlement,b.stage,b.conditioning,b.strain,
-                  b.cycles_total,b.status,p.death
-           FROM body_tempering_regimens b JOIN people p ON p.id=b.person
+        '''SELECT
+            b.id,
+            b.person,
+            b.settlement,
+            b.stage,
+            b.conditioning,
+            b.strain,
+            b.cycles_total,
+            b.status,
+            p.death
+        FROM body_tempering_regimens b JOIN people p ON p.id=b.person
            WHERE b.status IN ('active','resting') ORDER BY b.id'''
     ).fetchall()
     for rid, pid, site, stage, cond, strain, cycles, status, death in rows:
@@ -132,10 +142,9 @@ def step_regimens(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'body-tempering-enabled'):
         return
@@ -143,10 +152,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for rid, pid, site, method, stage, cond, strain, cycles, status, yr in page_rows(
         db,

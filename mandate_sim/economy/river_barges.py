@@ -32,7 +32,10 @@ NAMES = ('Reed Runner', 'Calm Oar', 'Shallow Draft', 'Silver Wake', 'Low Bridge'
 def step_barges(db, year, seed):
     """Build river barges at waterside towns and run annual freight voyages."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.terrain IN ('river valley','wetland') AND s.population>=70 AND e.treasury>=25
              AND (SELECT count(*) FROM river_barges b
@@ -55,8 +58,14 @@ def step_barges(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,capacity,hull,voyages,revenue_total
-           FROM river_barges WHERE status IN ('active','docked') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            capacity,
+            hull,
+            voyages,
+            revenue_total
+        FROM river_barges WHERE status IN ('active','docked') ORDER BY id'''
     ).fetchall()
     for bid, site, cap, hull, voy, rev in rows:
         rng = rng_for(seed, 'barge-step', bid, year)
@@ -65,7 +74,8 @@ def step_barges(db, year, seed):
                 'UPDATE settlement_economy SET treasury=treasury-4 WHERE settlement=? AND treasury>=15',
                 (site,),
             ).rowcount:
-                db.execute("UPDATE river_barges SET hull=?,status='active' WHERE id=?", (min(100, hull + 30), bid))
+                db.execute("UPDATE river_barges SET hull=?,status='active' WHERE id=?",
+                           (min(100, hull + 30), bid))
             else:
                 new_hull = max(0, hull - 5)
                 st = 'retired' if new_hull == 0 else 'docked'
@@ -85,10 +95,9 @@ def step_barges(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'river-barges-enabled'):
         return
@@ -96,10 +105,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for bid, site, name, cap, hull, voy, rev, status, yr in page_rows(
         db,

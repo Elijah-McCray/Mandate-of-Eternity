@@ -37,7 +37,12 @@ THEMES = ('stillness', 'flow', 'balance', 'impermanence', 'vessel', 'harmony')
 def step_texts(db, year, seed):
     """Author new Dao treatises or write commentaries building on existing works."""
     scholars = db.execute(
-        '''SELECT id,home,comprehension,realm FROM people
+        '''SELECT
+            id,
+            home,
+            comprehension,
+            realm
+        FROM people
            WHERE death IS NULL AND home IS NOT NULL AND ?-birth>=24 AND comprehension>=55
            ORDER BY realm DESC,comprehension DESC,id LIMIT 10''',
         (year,),
@@ -77,10 +82,9 @@ def step_texts(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'dao-texts-enabled'):
         return
@@ -88,10 +92,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,title,theme,author,parent_text,written_year,clarity,commentaries,readers

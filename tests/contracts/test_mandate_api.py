@@ -3,6 +3,8 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned: implement fixtures and assertions")
 class TestMandateWorld(unittest.TestCase):
     def test_init(self):
@@ -92,5 +94,3 @@ class TestMandateWorld(unittest.TestCase):
     def test_chronicle(self):
         """Specify mandate.World.chronicle behavior."""
         raise NotImplementedError
-
-

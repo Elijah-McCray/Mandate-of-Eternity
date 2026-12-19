@@ -37,7 +37,10 @@ CREATE INDEX scriptorium_copies_by_id ON scriptorium_copies(scriptorium,year DES
 def step_scriptoria(db, year, seed):
     """Open sect scriptoria and produce durable manuscript copies annually."""
     sects = db.execute(
-        '''SELECT id,home FROM organizations
+        '''SELECT
+            id,
+            home
+        FROM organizations
            WHERE kind='sect' AND dissolved IS NULL
              AND NOT EXISTS (SELECT 1 FROM sect_scriptoria s WHERE s.organization=organizations.id)
            ORDER BY id LIMIT 6'''
@@ -53,8 +56,14 @@ def step_scriptoria(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT s.id,s.organization,s.settlement,s.copies_made,s.condition,o.dissolved
-           FROM sect_scriptoria s JOIN organizations o ON o.id=s.organization
+        '''SELECT
+            s.id,
+            s.organization,
+            s.settlement,
+            s.copies_made,
+            s.condition,
+            o.dissolved
+        FROM sect_scriptoria s JOIN organizations o ON o.id=s.organization
            WHERE s.status IN ('active','worn') ORDER BY s.id'''
     ).fetchall()
     for sid, _oid, site, made, cond, dissolved in rows:
@@ -63,7 +72,10 @@ def step_scriptoria(db, year, seed):
             continue
         rng = rng_for(seed, 'scriptorium-copy', sid, year)
         scribe = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p
                WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=18
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site, year),
@@ -94,10 +106,9 @@ def step_scriptoria(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'scriptoria-enabled'):
         return
@@ -105,10 +116,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, oid, site, yr, made, cond, status in page_rows(
         db,

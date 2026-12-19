@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedResourceConservation(unittest.TestCase):
     "Strategy section 4 — Resource conservation"
+
     def test_food(self):
         "Food"
         raise NotImplementedError("Implement scenario and assertions")
@@ -56,6 +59,7 @@ class PlannedResourceConservation(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedProduction(unittest.TestCase):
     "Strategy section 4 — Production"
+
     def test_workshops_produce_only_when_staffed(self):
         "Workshops produce only when staffed."
         raise NotImplementedError("Implement scenario and assertions")
@@ -102,6 +106,7 @@ class PlannedProduction(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedMoneyAndWages(unittest.TestCase):
     "Strategy section 4 — Money and wages"
+
     def test_workers_receive_wages(self):
         "Workers receive wages."
         raise NotImplementedError("Implement scenario and assertions")
@@ -140,6 +145,7 @@ class PlannedMoneyAndWages(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedTradeAndTransportation(unittest.TestCase):
     "Strategy section 4 — Trade and transportation"
+
     def test_shipments_depart_with_actual_goods(self):
         "Shipments depart with actual goods."
         raise NotImplementedError("Implement scenario and assertions")
@@ -182,6 +188,7 @@ class PlannedTradeAndTransportation(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedAgriculture(unittest.TestCase):
     "Strategy section 4 — Agriculture"
+
     def test_fertility_affects_yields(self):
         "Fertility affects yields."
         raise NotImplementedError("Implement scenario and assertions")
@@ -228,6 +235,7 @@ class PlannedAgriculture(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSpecializedIndustries(unittest.TestCase):
     "Strategy section 4 — Specialized industries"
+
     def test_mines_and_quarries(self):
         "Mines and quarries"
         raise NotImplementedError("Implement scenario and assertions")
@@ -283,5 +291,3 @@ class PlannedSpecializedIndustries(unittest.TestCase):
     def test_toll_bridges(self):
         "Toll bridges"
         raise NotImplementedError("Implement scenario and assertions")
-
-

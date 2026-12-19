@@ -28,10 +28,9 @@ CREATE INDEX land_surveys_by_site ON land_surveys(settlement,year DESC,id DESC);
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -41,10 +40,9 @@ def _has_table(db, name):
 
 
 def _mill_accuracy(db, settlement):
-    """
-     * Mill accuracy.
-     *
-     * Parameters: db, settlement.
+    """Mill accuracy.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'paper_mills'):
         return 0
@@ -60,7 +58,11 @@ def step_surveys(db, year, seed):
     if year % 4 != 0:
         return
     sites = db.execute(
-        '''SELECT s.id,s.population,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.population,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=50 ORDER BY s.id'''
     ).fetchall()
@@ -69,15 +71,16 @@ def step_surveys(db, year, seed):
         if rng.randrange(100) >= 45:
             continue
         paid = bool(
-            treas >= 14
-            and db.execute(
+            treas >= 14 and
+            db.execute(
                 'UPDATE settlement_economy SET treasury=treasury-1 WHERE settlement=? AND treasury>=14',
                 (site,),
             ).rowcount
         )
         parcels = max(8, min(180, pop // 3))
         grade = max(20, min(95, 50 + rng.randrange(36)))
-        accuracy = max(20, min(100, (74 if paid else 55) + rng.randrange(18) + _mill_accuracy(db, site)))
+        accuracy = max(20, min(100, (74 if paid else 55) +
+                       rng.randrange(18) + _mill_accuracy(db, site)))
         disputed = rng.randrange(4) if accuracy < 80 else 0
         status = 'contested' if disputed >= 2 else 'current'
         db.execute(
@@ -92,10 +95,9 @@ def step_surveys(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'land-surveys-enabled'):
         return
@@ -103,10 +105,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, site, yr, parcels, grade, disp, acc, status in page_rows(
         db,

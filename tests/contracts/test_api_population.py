@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationApprentice_transfers(unittest.TestCase):
     """Contracts for mandate_sim.population.apprentice_transfers."""
+
     def test_request(self):
         """Specify expected behavior of mandate_sim.population.apprentice_transfers.request."""
         raise NotImplementedError
@@ -36,6 +39,7 @@ class TestMandate_simPopulationApprentice_transfers(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationBiographies(unittest.TestCase):
     """Contracts for mandate_sim.population.biographies."""
+
     def test_summaries(self):
         """Specify expected behavior of mandate_sim.population.biographies.summaries."""
         raise NotImplementedError
@@ -66,6 +70,7 @@ class TestMandate_simPopulationBiographies(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationClinical_followups(unittest.TestCase):
     """Contracts for mandate_sim.population.clinical_followups."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.population.clinical_followups.step."""
         raise NotImplementedError
@@ -80,6 +85,7 @@ class TestMandate_simPopulationClinical_followups(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationDemography(unittest.TestCase):
     """Contracts for mandate_sim.population.demography."""
+
     def test_bands_sql(self):
         """Specify expected behavior of mandate_sim.population.demography.bands_sql."""
         raise NotImplementedError
@@ -122,6 +128,7 @@ class TestMandate_simPopulationDemography(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationEducation(unittest.TestCase):
     """Contracts for mandate_sim.population.education."""
+
     def test_account_year(self):
         """Specify expected behavior of mandate_sim.population.education.account_year."""
         raise NotImplementedError
@@ -152,6 +159,7 @@ class TestMandate_simPopulationEducation(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationElder_councils(unittest.TestCase):
     """Contracts for mandate_sim.population.elder_councils."""
+
     def test_step_councils(self):
         """Specify expected behavior of mandate_sim.population.elder_councils.step_councils."""
         raise NotImplementedError
@@ -170,6 +178,7 @@ class TestMandate_simPopulationElder_councils(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationExpertise(unittest.TestCase):
     """Contracts for mandate_sim.population.expertise."""
+
     def test_rank(self):
         """Specify expected behavior of mandate_sim.population.expertise.rank."""
         raise NotImplementedError
@@ -208,6 +217,7 @@ class TestMandate_simPopulationExpertise(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationFamily_chronicles(unittest.TestCase):
     """Contracts for mandate_sim.population.family_chronicles."""
+
     def test_update_chronicles(self):
         """Specify expected behavior of mandate_sim.population.family_chronicles.update_chronicles."""
         raise NotImplementedError
@@ -226,6 +236,7 @@ class TestMandate_simPopulationFamily_chronicles(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationGenealogy(unittest.TestCase):
     """Contracts for mandate_sim.population.genealogy."""
+
     def test_prepare(self):
         """Specify expected behavior of mandate_sim.population.genealogy.prepare."""
         raise NotImplementedError
@@ -260,6 +271,7 @@ class TestMandate_simPopulationGenealogy(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationGraveyard_registers(unittest.TestCase):
     """Contracts for mandate_sim.population.graveyard_registers."""
+
     def test_step_registers(self):
         """Specify expected behavior of mandate_sim.population.graveyard_registers.step_registers."""
         raise NotImplementedError
@@ -278,6 +290,7 @@ class TestMandate_simPopulationGraveyard_registers(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationGuardianship(unittest.TestCase):
     """Contracts for mandate_sim.population.guardianship."""
+
     def test_close_invalid(self):
         """Specify expected behavior of mandate_sim.population.guardianship.close_invalid."""
         raise NotImplementedError
@@ -324,6 +337,7 @@ class TestMandate_simPopulationGuardianship(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationHealth(unittest.TestCase):
     """Contracts for mandate_sim.population.health."""
+
     def test_seed_pressure(self):
         """Specify expected behavior of mandate_sim.population.health.seed_pressure."""
         raise NotImplementedError
@@ -354,6 +368,7 @@ class TestMandate_simPopulationHealth(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationHousehold_transitions(unittest.TestCase):
     """Contracts for mandate_sim.population.household_transitions."""
+
     def test_childless_clause(self):
         """Specify expected behavior of mandate_sim.population.household_transitions.childless_clause."""
         raise NotImplementedError
@@ -388,6 +403,7 @@ class TestMandate_simPopulationHousehold_transitions(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationHousehold_wills(unittest.TestCase):
     """Contracts for mandate_sim.population.household_wills."""
+
     def test_plan(self):
         """Specify expected behavior of mandate_sim.population.household_wills.plan."""
         raise NotImplementedError
@@ -422,6 +438,7 @@ class TestMandate_simPopulationHousehold_wills(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationHouseholds(unittest.TestCase):
     """Contracts for mandate_sim.population.households."""
+
     def test_update_membership(self):
         """Specify expected behavior of mandate_sim.population.households.update_membership."""
         raise NotImplementedError
@@ -468,6 +485,7 @@ class TestMandate_simPopulationHouseholds(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationHousing(unittest.TestCase):
     """Contracts for mandate_sim.population.housing."""
+
     def test_select_design(self):
         """Specify expected behavior of mandate_sim.population.housing.select_design."""
         raise NotImplementedError
@@ -494,6 +512,7 @@ class TestMandate_simPopulationHousing(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationJourney_supplies(unittest.TestCase):
     """Contracts for mandate_sim.population.journey_supplies."""
+
     def test_take(self):
         """Specify expected behavior of mandate_sim.population.journey_supplies.take."""
         raise NotImplementedError
@@ -520,6 +539,7 @@ class TestMandate_simPopulationJourney_supplies(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationKin_migrations(unittest.TestCase):
     """Contracts for mandate_sim.population.kin_migrations."""
+
     def test_step_migrations(self):
         """Specify expected behavior of mandate_sim.population.kin_migrations.step_migrations."""
         raise NotImplementedError
@@ -538,6 +558,7 @@ class TestMandate_simPopulationKin_migrations(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationLegacies(unittest.TestCase):
     """Contracts for mandate_sim.population.legacies."""
+
     def test_children(self):
         """Specify expected behavior of mandate_sim.population.legacies.children."""
         raise NotImplementedError
@@ -584,6 +605,7 @@ class TestMandate_simPopulationLegacies(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationLife_chapters(unittest.TestCase):
     """Contracts for mandate_sim.population.life_chapters."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.population.life_chapters.step."""
         raise NotImplementedError
@@ -598,6 +620,7 @@ class TestMandate_simPopulationLife_chapters(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationLocal_chronicles(unittest.TestCase):
     """Contracts for mandate_sim.population.local_chronicles."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.population.local_chronicles.step."""
         raise NotImplementedError
@@ -616,6 +639,7 @@ class TestMandate_simPopulationLocal_chronicles(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationMidwife_records(unittest.TestCase):
     """Contracts for mandate_sim.population.midwife_records."""
+
     def test_step_midwives(self):
         """Specify expected behavior of mandate_sim.population.midwife_records.step_midwives."""
         raise NotImplementedError
@@ -634,6 +658,7 @@ class TestMandate_simPopulationMidwife_records(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationMobility(unittest.TestCase):
     """Contracts for mandate_sim.population.mobility."""
+
     def test_resident(self):
         """Specify expected behavior of mandate_sim.population.mobility.resident."""
         raise NotImplementedError
@@ -680,6 +705,7 @@ class TestMandate_simPopulationMobility(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationMortal_anchors(unittest.TestCase):
     """Contracts for mandate_sim.population.mortal_anchors."""
+
     def test_subjects(self):
         """Specify expected behavior of mandate_sim.population.mortal_anchors.subjects."""
         raise NotImplementedError
@@ -702,6 +728,7 @@ class TestMandate_simPopulationMortal_anchors(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationOrphan_wards(unittest.TestCase):
     """Contracts for mandate_sim.population.orphan_wards."""
+
     def test_step_wards(self):
         """Specify expected behavior of mandate_sim.population.orphan_wards.step_wards."""
         raise NotImplementedError
@@ -720,6 +747,7 @@ class TestMandate_simPopulationOrphan_wards(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationPensions(unittest.TestCase):
     """Contracts for mandate_sim.population.pensions."""
+
     def test_enroll(self):
         """Specify expected behavior of mandate_sim.population.pensions.enroll."""
         raise NotImplementedError
@@ -750,6 +778,7 @@ class TestMandate_simPopulationPensions(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationPersonal_names(unittest.TestCase):
     """Contracts for mandate_sim.population.personal_names."""
+
     def test_step(self):
         """Specify expected behavior of mandate_sim.population.personal_names.step."""
         raise NotImplementedError
@@ -764,6 +793,7 @@ class TestMandate_simPopulationPersonal_names(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationRelocation(unittest.TestCase):
     """Contracts for mandate_sim.population.relocation."""
+
     def test_destinations(self):
         """Specify expected behavior of mandate_sim.population.relocation.destinations."""
         raise NotImplementedError
@@ -818,6 +848,7 @@ class TestMandate_simPopulationRelocation(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSchool_access(unittest.TestCase):
     """Contracts for mandate_sim.population.school_access."""
+
     def test_attend(self):
         """Specify expected behavior of mandate_sim.population.school_access.attend."""
         raise NotImplementedError
@@ -840,6 +871,7 @@ class TestMandate_simPopulationSchool_access(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSchool_curricula(unittest.TestCase):
     """Contracts for mandate_sim.population.school_curricula."""
+
     def test_prepare(self):
         """Specify expected behavior of mandate_sim.population.school_curricula.prepare."""
         raise NotImplementedError
@@ -858,6 +890,7 @@ class TestMandate_simPopulationSchool_curricula(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSchool_meals(unittest.TestCase):
     """Contracts for mandate_sim.population.school_meals."""
+
     def test_participants(self):
         """Specify expected behavior of mandate_sim.population.school_meals.participants."""
         raise NotImplementedError
@@ -880,6 +913,7 @@ class TestMandate_simPopulationSchool_meals(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSchool_transfers(unittest.TestCase):
     """Contracts for mandate_sim.population.school_transfers."""
+
     def test_queue_departures(self):
         """Specify expected behavior of mandate_sim.population.school_transfers.queue_departures."""
         raise NotImplementedError
@@ -910,6 +944,7 @@ class TestMandate_simPopulationSchool_transfers(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSchool_tutoring(unittest.TestCase):
     """Contracts for mandate_sim.population.school_tutoring."""
+
     def test_plan(self):
         """Specify expected behavior of mandate_sim.population.school_tutoring.plan."""
         raise NotImplementedError
@@ -936,6 +971,7 @@ class TestMandate_simPopulationSchool_tutoring(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSchools(unittest.TestCase):
     """Contracts for mandate_sim.population.schools."""
+
     def test_choose_head(self):
         """Specify expected behavior of mandate_sim.population.schools.choose_head."""
         raise NotImplementedError
@@ -990,6 +1026,7 @@ class TestMandate_simPopulationSchools(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationSpiritual_care(unittest.TestCase):
     """Contracts for mandate_sim.population.spiritual_care."""
+
     def test_requests(self):
         """Specify expected behavior of mandate_sim.population.spiritual_care.requests."""
         raise NotImplementedError
@@ -1028,6 +1065,7 @@ class TestMandate_simPopulationSpiritual_care(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationTeacher_recruitment(unittest.TestCase):
     """Contracts for mandate_sim.population.teacher_recruitment."""
+
     def test_vacancies(self):
         """Specify expected behavior of mandate_sim.population.teacher_recruitment.vacancies."""
         raise NotImplementedError
@@ -1070,6 +1108,7 @@ class TestMandate_simPopulationTeacher_recruitment(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simPopulationTenancies(unittest.TestCase):
     """Contracts for mandate_sim.population.tenancies."""
+
     def test_close(self):
         """Specify expected behavior of mandate_sim.population.tenancies.close."""
         raise NotImplementedError
@@ -1089,5 +1128,3 @@ class TestMandate_simPopulationTenancies(unittest.TestCase):
     def test_inspect(self):
         """Specify expected behavior of mandate_sim.population.tenancies.inspect."""
         raise NotImplementedError
-
-

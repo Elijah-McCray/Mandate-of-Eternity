@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedFamilies(unittest.TestCase):
     "Strategy section 5 — Families"
+
     def test_eligible_people_can_form_partnerships(self):
         "Eligible people can form partnerships."
         raise NotImplementedError("Implement scenario and assertions")
@@ -48,6 +51,7 @@ class PlannedFamilies(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSectsAndClans(unittest.TestCase):
     "Strategy section 5 — Sects and clans"
+
     def test_founders_create_organizations(self):
         "Founders create organizations."
         raise NotImplementedError("Implement scenario and assertions")
@@ -98,6 +102,7 @@ class PlannedSectsAndClans(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedGovernment(unittest.TestCase):
     "Strategy section 5 — Government"
+
     def test_elections_produce_eligible_winners(self):
         "Elections produce eligible winners."
         raise NotImplementedError("Implement scenario and assertions")
@@ -136,6 +141,7 @@ class PlannedGovernment(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedEducation(unittest.TestCase):
     "Strategy section 5 — Education"
+
     def test_teachers_require_qualifications(self):
         "Teachers require qualifications."
         raise NotImplementedError("Implement scenario and assertions")
@@ -174,6 +180,7 @@ class PlannedEducation(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedBeliefsAndRelationships(unittest.TestCase):
     "Strategy section 5 — Beliefs and relationships"
+
     def test_npcs_receive_information_through_valid_channels(self):
         "NPCs receive information through valid channels."
         raise NotImplementedError("Implement scenario and assertions")
@@ -212,6 +219,7 @@ class PlannedBeliefsAndRelationships(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedCulture(unittest.TestCase):
     "Strategy section 5 — Culture"
+
     def test_festivals_follow_calendars(self):
         "Festivals follow calendars."
         raise NotImplementedError("Implement scenario and assertions")
@@ -239,5 +247,3 @@ class PlannedCulture(unittest.TestCase):
     def test_traditions_do_not_appear_without_eligible_causes(self):
         "Traditions do not appear without eligible causes."
         raise NotImplementedError("Implement scenario and assertions")
-
-

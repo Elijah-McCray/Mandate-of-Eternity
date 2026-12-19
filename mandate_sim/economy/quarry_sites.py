@@ -31,7 +31,10 @@ STONES = ('limestone', 'granite', 'slate', 'marble', 'jadeite')
 def step_quarries(db, year, seed):
     """Open stone quarry sites and record annual cutting and safety upkeep."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=70 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM quarry_sites q WHERE q.settlement=s.id)
@@ -50,8 +53,13 @@ def step_quarries(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,reserve,safety,blocks_cut
-           FROM quarry_sites WHERE status NOT IN ('depleted','closed') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            reserve,
+            safety,
+            blocks_cut
+        FROM quarry_sites WHERE status NOT IN ('depleted','closed') ORDER BY id'''
     ).fetchall()
     for qid, site, res, safety, blocks in rows:
         rng = rng_for(seed, 'quarry-step', qid, year)
@@ -86,10 +94,9 @@ def step_quarries(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'quarry-sites-enabled'):
         return
@@ -97,10 +104,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for qid, site, yr, stone, res, safety, blocks, status in page_rows(
         db,

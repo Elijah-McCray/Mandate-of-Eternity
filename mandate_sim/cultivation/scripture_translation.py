@@ -54,10 +54,9 @@ TITLES = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -93,7 +92,13 @@ def discover_fragments(db, year, seed):
 def translate_fragments(db, year, seed):
     """Assign literate local scholars to translate waiting archaic fragments."""
     frags = db.execute(
-        '''SELECT id,settlement,title,script,difficulty FROM scripture_fragments
+        '''SELECT
+            id,
+            settlement,
+            title,
+            script,
+            difficulty
+        FROM scripture_fragments
            WHERE status='untranslated' ORDER BY difficulty,id LIMIT 12'''
     ).fetchall()
     completed = 0
@@ -149,10 +154,9 @@ def translate_fragments(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'translation-enabled'):
         return
@@ -162,10 +166,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for fid, title, script, diff, yr, status in page_rows(
         db,
@@ -178,10 +181,9 @@ def inspect(db, site, page=1):
 
 
 def inspect_translations(db, fragment_id, page=1):
-    """
-     * Inspect translations.
-     *
-     * Parameters: db, fragment_id, page.
+    """Inspect translations.
+
+    Parameters: db, fragment_id, page.
     """
     for tid, yr, scholar, acc, outcome, gain, strain in page_rows(
         db,

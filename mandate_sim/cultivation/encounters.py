@@ -41,18 +41,23 @@ CREATE TABLE encounter_witnesses(
 );
 """
 
-ROOT_NAMES = ('None','Metal','Wood','Water','Fire','Earth','Lightning','Ice','Wind','Space')
-KINDS = ('formal_duel','ward_contest','rivalry_clash','perception_test','territorial_dispute')
+ROOT_NAMES = ('None', 'Metal', 'Wood', 'Water', 'Fire',
+              'Earth', 'Lightning', 'Ice', 'Wind', 'Space')
+KINDS = ('formal_duel', 'ward_contest', 'rivalry_clash', 'perception_test', 'territorial_dispute')
 
 
 def _best_technique(db, pid):
-    """
-     * Best technique.
-     *
-     * Parameters: db, pid.
+    """Best technique.
+
+    Parameters: db, pid.
     """
     row = db.execute(
-        '''SELECT k.technique,k.mastery,t.power,t.affinity FROM knowledge k
+        '''SELECT
+            k.technique,
+            k.mastery,
+            t.power,
+            t.affinity
+        FROM knowledge k
         JOIN techniques t ON t.id=k.technique
         WHERE k.person=? ORDER BY k.mastery DESC,t.power DESC,k.technique LIMIT 1''',
         (pid,),
@@ -61,10 +66,9 @@ def _best_technique(db, pid):
 
 
 def _combat_score(db, pid, realm, strength, comp, tech_row, opp_affinity):
-    """
-     * Combat score.
-     *
-     * Parameters: db, pid, realm, strength, comp, tech_row, opp_affinity.
+    """Combat score.
+
+    Parameters: db, pid, realm, strength, comp, tech_row, opp_affinity.
     """
     tid, mastery, power, aff = tech_row
     base = realm * 22 + strength // 3 + comp // 4 + mastery // 2 + power // 3
@@ -75,10 +79,9 @@ def _combat_score(db, pid, realm, strength, comp, tech_row, opp_affinity):
 
 
 def step(w, year):
-    """
-     * Step.
-     *
-     * Parameters: w, year.
+    """Step.
+
+    Parameters: w, year.
     """
     db = w.db
     if not rules.get(db, 'encounters-enabled'):
@@ -94,7 +97,13 @@ def step(w, year):
         if rng.randrange(100) >= 28:
             continue
         fighters = db.execute(
-            '''SELECT p.id,p.realm,p.strength,p.comprehension,p.ambition,p.loyalty
+            '''SELECT
+                p.id,
+                p.realm,
+                p.strength,
+                p.comprehension,
+                p.ambition,
+                p.loyalty
             FROM people p WHERE p.death IS NULL AND p.home=? AND p.realm>=1
             AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
             ORDER BY p.ambition DESC,p.id LIMIT 10''',
@@ -112,8 +121,10 @@ def step(w, year):
         kind = KINDS[rng.randrange(len(KINDS))]
         atech = _best_technique(db, aid)
         btech = _best_technique(db, bid)
-        ascore = _combat_score(db, aid, arealm, astr, acomp, atech, btech[3]) + rng.randrange(-10, 11)
-        bscore = _combat_score(db, bid, brealm, bstr, bcomp, btech, atech[3]) + rng.randrange(-10, 11)
+        ascore = _combat_score(db, aid, arealm, astr, acomp, atech,
+                               btech[3]) + rng.randrange(-10, 11)
+        bscore = _combat_score(db, bid, brealm, bstr, bcomp, btech,
+                               atech[3]) + rng.randrange(-10, 11)
 
         # Peaceful withdrawal or negotiated settlement are legitimate outcomes
         if aloy + bloy > 145 and rng.randrange(100) < 30:
@@ -152,11 +163,15 @@ def step(w, year):
 
         # Record bounded witness impressions (uncertain observation, not true stats)
         witnesses = db.execute(
-            '''SELECT id,comprehension FROM people WHERE death IS NULL AND home=?
+            '''SELECT
+                id,
+                comprehension
+            FROM people WHERE death IS NULL AND home=?
             AND id NOT IN (?,?) ORDER BY id LIMIT 4''',
             (site, aid, bid),
         ).fetchall()
-        true_winner = aid if outcome == 'initiator_prevailed' else (bid if outcome == 'respondent_prevailed' else None)
+        true_winner = aid if outcome == 'initiator_prevailed' else (
+            bid if outcome == 'respondent_prevailed' else None)
         for wid, wcomp in witnesses:
             wrng = rng_for(seed, 'encounter-witness', wid, enc_id)
             conf = max(15, min(95, 35 + wcomp // 2 + wrng.randrange(-10, 11)))
@@ -204,11 +219,14 @@ def step(w, year):
                 )
 
         # Feed empirical observation into locally discovered spiritual principles if affinities interacted
-        if (atech[3] and btech[3] and 0 < atech[3] < len(ROOT_NAMES) and 0 < btech[3] < len(ROOT_NAMES)
-                and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'").fetchone()):
+        if (atech[3] and btech[3] and 0 < atech[3] < len(ROOT_NAMES) and 0 < btech[3] < len(ROOT_NAMES) and
+                db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'").fetchone()):
             ca, cb = ROOT_NAMES[atech[3]], ROOT_NAMES[btech[3]]
             principle = db.execute(
-                '''SELECT d.id, d.law_id FROM discovered_principles d
+                '''SELECT
+                    d.id,
+                    d.law_id
+                FROM discovered_principles d
                 JOIN world_laws l ON l.id=d.law_id
                 WHERE d.site=? AND ((l.concept_a=? AND l.concept_b=?)
                                  OR (l.concept_a=? AND l.concept_b=?)) LIMIT 1''',
@@ -219,7 +237,8 @@ def step(w, year):
                 db.execute(
                     '''INSERT INTO law_observations(principle,observer,site,year,measured_gain,measured_strain,note)
                     VALUES(?,?,?,?,?,?,?)''',
-                    (principle[0], aid, site, year, strength, astrain, f'encounter #{enc_id} ({kind})'),
+                    (principle[0], aid, site, year, strength,
+                     astrain, f'encounter #{enc_id} ({kind})'),
                 )
                 db.execute(
                     'UPDATE discovered_principles SET confidence=min(100,confidence+2) WHERE id=?',
@@ -228,10 +247,9 @@ def step(w, year):
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     for eid, yr, site, kind, ini, resp, out, ic, rc, istr, rstr in page_rows(
         db,
@@ -247,10 +265,9 @@ def inspect(db, person, page=1):
 
 
 def inspect_site(db, site, page=1):
-    """
-     * Inspect site.
-     *
-     * Parameters: db, site, page.
+    """Inspect site.
+
+    Parameters: db, site, page.
     """
     for eid, yr, kind, ini, resp, out in page_rows(
         db,

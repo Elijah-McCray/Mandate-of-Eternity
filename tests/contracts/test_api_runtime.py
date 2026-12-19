@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeCausality_log(unittest.TestCase):
     """Contracts for mandate_sim.runtime.causality_log."""
+
     def test_record_edge(self):
         """Specify expected behavior of mandate_sim.runtime.causality_log.record_edge."""
         raise NotImplementedError
@@ -32,6 +35,7 @@ class TestMandate_simRuntimeCausality_log(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeDependencies(unittest.TestCase):
     """Contracts for mandate_sim.runtime.dependencies."""
+
     def test_upgrade_scopes(self):
         """Specify expected behavior of mandate_sim.runtime.dependencies.upgrade_scopes."""
         raise NotImplementedError
@@ -54,6 +58,7 @@ class TestMandate_simRuntimeDependencies(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeInstitution_work(unittest.TestCase):
     """Contracts for mandate_sim.runtime.institution_work."""
+
     def test_publish(self):
         """Specify expected behavior of mandate_sim.runtime.institution_work.publish."""
         raise NotImplementedError
@@ -72,6 +77,7 @@ class TestMandate_simRuntimeInstitution_work(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeIntegrity_ledger(unittest.TestCase):
     """Contracts for mandate_sim.runtime.integrity_ledger."""
+
     def test_open_contract(self):
         """Specify expected behavior of mandate_sim.runtime.integrity_ledger.open_contract."""
         raise NotImplementedError
@@ -98,6 +104,7 @@ class TestMandate_simRuntimeIntegrity_ledger(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeMetrics(unittest.TestCase):
     """Contracts for mandate_sim.runtime.metrics."""
+
     def test_inspect(self):
         """Specify expected behavior of mandate_sim.runtime.metrics.inspect."""
         raise NotImplementedError
@@ -108,6 +115,7 @@ class TestMandate_simRuntimeMetrics(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeRegistry(unittest.TestCase):
     """Contracts for mandate_sim.runtime.registry."""
+
     def test_query_invoke(self):
         """Specify expected behavior of mandate_sim.runtime.registry.Query.invoke."""
         raise NotImplementedError
@@ -142,6 +150,7 @@ class TestMandate_simRuntimeRegistry(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeReservations(unittest.TestCase):
     """Contracts for mandate_sim.runtime.reservations."""
+
     def test_upgrade_owner_types(self):
         """Specify expected behavior of mandate_sim.runtime.reservations.upgrade_owner_types."""
         raise NotImplementedError
@@ -184,6 +193,7 @@ class TestMandate_simRuntimeReservations(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeScheduler(unittest.TestCase):
     """Contracts for mandate_sim.runtime.scheduler."""
+
     def test_intervention(self):
         """Specify expected behavior of mandate_sim.runtime.scheduler.intervention."""
         raise NotImplementedError
@@ -286,6 +296,7 @@ class TestMandate_simRuntimeScheduler(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeTasks(unittest.TestCase):
     """Contracts for mandate_sim.runtime.tasks."""
+
     def test_lookup(self):
         """Specify expected behavior of mandate_sim.runtime.tasks.lookup."""
         raise NotImplementedError
@@ -340,6 +351,7 @@ class TestMandate_simRuntimeTasks(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeWork_contracts(unittest.TestCase):
     """Contracts for mandate_sim.runtime.work_contracts."""
+
     def test_contract_validate(self):
         """Specify expected behavior of mandate_sim.runtime.work_contracts.Contract.validate."""
         raise NotImplementedError
@@ -358,6 +370,7 @@ class TestMandate_simRuntimeWork_contracts(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeWork_settlement(unittest.TestCase):
     """Contracts for mandate_sim.runtime.work_settlement."""
+
     def test_close(self):
         """Specify expected behavior of mandate_sim.runtime.work_settlement.close."""
         raise NotImplementedError
@@ -368,6 +381,7 @@ class TestMandate_simRuntimeWork_settlement(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simRuntimeWorld_identity(unittest.TestCase):
     """Contracts for mandate_sim.runtime.world_identity."""
+
     def test_install(self):
         """Specify expected behavior of mandate_sim.runtime.world_identity.install."""
         raise NotImplementedError
@@ -383,5 +397,3 @@ class TestMandate_simRuntimeWorld_identity(unittest.TestCase):
     def test_inspect(self):
         """Specify expected behavior of mandate_sim.runtime.world_identity.inspect."""
         raise NotImplementedError
-
-

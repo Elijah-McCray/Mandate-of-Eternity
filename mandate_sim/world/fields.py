@@ -56,10 +56,9 @@ CREATE TABLE field_notices(
 
 
 def register(db, year):
-    """
-     * Register.
-     *
-     * Parameters: db, year.
+    """Register.
+
+    Parameters: db, year.
     """
     db.execute("""
         INSERT OR IGNORE INTO field_sources
@@ -68,10 +67,9 @@ def register(db, year):
 
 
 def flux(db, site, year, issue, origin, pressure=0, taint=0, restoration=0):
-    """
-     * Flux.
-     *
-     * Parameters: db, site, year, issue, origin, pressure, taint, restoration.
+    """Flux.
+
+    Parameters: db, site, year, issue, origin, pressure, taint, restoration.
     """
     db.execute("""
         INSERT OR IGNORE INTO field_flux VALUES(?,?,?,?,?,?,?)
@@ -79,10 +77,9 @@ def flux(db, site, year, issue, origin, pressure=0, taint=0, restoration=0):
 
 
 def bind(db, work, site, minimum, maximum_taint):
-    """
-     * Bind.
-     *
-     * Parameters: db, work, site, minimum, maximum_taint.
+    """Bind.
+
+    Parameters: db, work, site, minimum, maximum_taint.
     """
     db.execute("""
         INSERT INTO field_dependencies SELECT ?,site,version,?,?
@@ -91,10 +88,9 @@ def bind(db, work, site, minimum, maximum_taint):
 
 
 def suitable(db, work):
-    """
-     * Suitable.
-     *
-     * Parameters: db, work.
+    """Suitable.
+
+    Parameters: db, work.
     """
     return not db.execute("""
         SELECT 1 FROM field_dependencies d JOIN field_sources f ON f.site=d.site
@@ -103,10 +99,9 @@ def suitable(db, work):
 
 
 def notify(db, event):
-    """
-     * Notify.
-     *
-     * Parameters: db, event.
+    """Notify.
+
+    Parameters: db, event.
     """
     from mandate_sim.runtime import tasks
     site = event.subject_id
@@ -131,38 +126,49 @@ def notify(db, event):
 
 
 def collect(db, year):
-    """
-     * Collect.
-     *
-     * Parameters: db, year.
+    """Collect.
+
+    Parameters: db, year.
     """
     register(db, year)
-    for site, amount, stress in db.execute("""
-        SELECT settlement,granted,stress FROM spirit_well_years WHERE year=? ORDER BY settlement
+    for site, amount, stress in db.execute("""SELECT
+        settlement,
+        granted,
+        stress
+    FROM spirit_well_years WHERE year=? ORDER BY settlement
     """, (year,)):
-        flux(db, site, year, 'well', site, amount, max(0, stress-60)//10)
-    for attempt, site, scattered in db.execute("""
-        SELECT attempt,site,scattered FROM terrain_imprints WHERE formed=? ORDER BY attempt
+        flux(db, site, year, 'well', site, amount, max(0, stress - 60) // 10)
+    for attempt, site, scattered in db.execute("""SELECT
+        attempt,
+        site,
+        scattered
+    FROM terrain_imprints WHERE formed=? ORDER BY attempt
     """, (year,)):
-        flux(db, site, year, 'trial', attempt, scattered, scattered//3)
-    for batch, site, produced, quality in db.execute("""
-        SELECT id,settlement,produced,quality FROM alchemy_batches WHERE made=?
+        flux(db, site, year, 'trial', attempt, scattered, scattered // 3)
+    for batch, site, produced, quality in db.execute("""SELECT
+        id,
+        settlement,
+        produced,
+        quality
+    FROM alchemy_batches WHERE made=?
           AND NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=alchemy_batches.settlement
               AND f.issue='brewing' AND f.origin=alchemy_batches.id)
         ORDER BY id
     """, (year,)):
-        flux(db, site, year, 'brewing', batch, 2+produced//2, 1 if produced else 4)
-    for formation, site, strength in db.execute("""
-        SELECT id,settlement,strength FROM formations WHERE retired IS NULL ORDER BY id
+        flux(db, site, year, 'brewing', batch, 2 + produced // 2, 1 if produced else 4)
+    for formation, site, strength in db.execute("""SELECT
+        id,
+        settlement,
+        strength
+    FROM formations WHERE retired IS NULL ORDER BY id
     """):
-        flux(db, site, year, 'formation', formation, max(1, strength//3))
+        flux(db, site, year, 'formation', formation, max(1, strength // 3))
 
 
 def regime(condition, taint, exposure):
-    """
-     * Regime.
-     *
-     * Parameters: condition, taint, exposure.
+    """Regime.
+
+    Parameters: condition, taint, exposure.
     """
     if condition < 30:
         return 'degraded'
@@ -176,10 +182,9 @@ def regime(condition, taint, exposure):
 
 
 def settle(db, year):
-    """
-     * Settle.
-     *
-     * Parameters: db, year.
+    """Settle.
+
+    Parameters: db, year.
     """
     collect(db, year)
     rate = get(db, 'field-recovery')
@@ -193,14 +198,14 @@ def settle(db, year):
         GROUP BY f.site ORDER BY f.site
     """, (year, year, year)).fetchall()
     for site, health, taint, exposure, quiet, prior, version, qi, load, waste, relief in rows:
-        tolerance = max(2, (6+qi//5)*health//100)
-        excess = max(0, load-tolerance)
-        exposure = max(0, exposure+excess-(0 if excess else 4+relief))
-        taint = min(100, max(0, taint+waste-rate-relief))
-        quiet = quiet+1 if not excess and taint < 35 else 0
-        damage = min(6, exposure//20+max(0, taint-65)//15)
-        recovered = min(3, relief//3 + int(quiet>=4 and year%2==0 and rate>0))
-        health = min(100, max(0, health+recovered-damage))
+        tolerance = max(2, (6 + qi // 5) * health // 100)
+        excess = max(0, load - tolerance)
+        exposure = max(0, exposure + excess - (0 if excess else 4 + relief))
+        taint = min(100, max(0, taint + waste - rate - relief))
+        quiet = quiet + 1 if not excess and taint < 35 else 0
+        damage = min(6, exposure // 20 + max(0, taint - 65) // 15)
+        recovered = min(3, relief // 3 + int(quiet >= 4 and year % 2 == 0 and rate > 0))
+        health = min(100, max(0, health + recovered - damage))
         state = regime(health, taint, exposure)
         version += int(state != prior)
         db.execute("""
@@ -211,36 +216,35 @@ def settle(db, year):
                    (site, year, load, tolerance, exposure, health, taint, state))
         if state != prior:
             tick = scheduler.year_tick(year)
-            event = scheduler.schedule(db, due_tick=tick+1, created_tick=tick, phase=5,
-                subject_type='settlement', subject_id=site, kind='field_change',
-                payload={'version': version}, dedupe_key=f'field:{site}:{version}')
+            event = scheduler.schedule(db, due_tick=tick + 1, created_tick=tick, phase=5,
+                                       subject_type='settlement', subject_id=site, kind='field_change',
+                                       payload={'version': version}, dedupe_key=f'field:{site}:{version}')
             db.execute('INSERT INTO field_notices VALUES(?,?,?,NULL)', (site, version, event))
             record(db, year, 'field_change', None, f'Settlement #{site}: {prior} to {state}')
         if taint >= 60:
             db.execute("""
                 UPDATE spirit_habitats SET disturbance=min(100,disturbance+?)
                 WHERE settlement=?
-            """, (1+(taint-60)//15, site))
+            """, (1 + (taint - 60) // 15, site))
 
 
 def renewal(db, site, base):
+    """Renewal.
+
+    Parameters: db, site, base.
     """
-     * Renewal.
-     *
-     * Parameters: db, site, base.
-    """
-    row = db.execute('SELECT condition,pollution FROM field_sources WHERE site=?', (site,)).fetchone()
+    row = db.execute('SELECT condition,pollution FROM field_sources WHERE site=?',
+                     (site,)).fetchone()
     if not row:
         return base
     condition, taint = row
-    return max(0, base*max(0, condition-taint//2)//100)
+    return max(0, base * max(0, condition - taint // 2) // 100)
 
 
 def inspect(db, site, page):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for year, pressure, tolerance, exposure, condition, taint, state in page_rows(db, """
         SELECT year,pressure,tolerance,exposure,condition,pollution,regime

@@ -62,10 +62,9 @@ LOCAL_REALM_ALIASES = {
 
 
 def install(db, year, preset='mortals'):
-    """
-     * Install.
-     *
-     * Parameters: db, year, preset.
+    """Install.
+
+    Parameters: db, year, preset.
     """
     if db.execute('SELECT 1 FROM realm_frontier LIMIT 1').fetchone():
         return
@@ -86,7 +85,8 @@ def install(db, year, preset='mortals'):
         else:
             status = 'unknown'
             disc = None
-        count = db.execute('SELECT count(*) FROM people WHERE realm>=?', (rank,)).fetchone()[0] if disc is not None else 0
+        count = db.execute('SELECT count(*) FROM people WHERE realm>=?',
+                           (rank,)).fetchone()[0] if disc is not None else 0
         db.execute(
             '''INSERT OR IGNORE INTO realm_frontier
             (realm_rank,canonical_name,reference_lifespan,discovered_year,first_attainer,origin_site,status,reproducible_count)
@@ -96,10 +96,9 @@ def install(db, year, preset='mortals'):
 
 
 def step(w, year):
-    """
-     * Step.
-     *
-     * Parameters: w, year.
+    """Step.
+
+    Parameters: w, year.
     """
     db = w.db
     preset = w.meta('preset')
@@ -193,7 +192,8 @@ def step(w, year):
             '''INSERT INTO ascension_departures
             (person,departed_year,origin_site,final_realm,dao_depth,estate_settled,boundary_event,note)
             VALUES(?,?,?,?,?,1,?,?)''',
-            (pid, year, site, realm, dao_depth, ev, 'lawful boundary departure; upper realm remains abstract'),
+            (pid, year, site, realm, dao_depth, ev,
+             'lawful boundary departure; upper realm remains abstract'),
         )
         db.execute(
             '''UPDATE realm_frontier SET discovered_year=coalesce(discovered_year,?),
@@ -204,10 +204,9 @@ def step(w, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for rank, name, life, st, dyr, first, site, cnt in page_rows(
         db,
@@ -218,14 +217,14 @@ def inspect(db, page=1):
         page,
     ):
         disc = f'year {dyr} by #{first or "-"} at site #{site or "-"}' if dyr is not None else 'undiscovered'
-        print(f'  Rank {rank:2d} {name:28s} | ref life {life:6,d} | [{st:12s}] | count {cnt:,} | {disc}')
+        print(
+            f'  Rank {rank:2d} {name:28s} | ref life {life:6,d} | [{st:12s}] | count {cnt:,} | {disc}')
 
 
 def inspect_ascended(db, page=1):
-    """
-     * Inspect ascended.
-     *
-     * Parameters: db, page.
+    """Inspect ascended.
+
+    Parameters: db, page.
     """
     for pid, name, yr, site, realm, dao, note in page_rows(
         db,

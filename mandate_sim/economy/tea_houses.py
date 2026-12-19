@@ -25,7 +25,8 @@ CREATE TABLE local_teahouses(
 CREATE INDEX teahouses_by_site ON local_teahouses(settlement,status,id DESC);
 """
 
-NAMES = ('Willow Cup', 'Quiet Kettle', 'Corner Leaf', 'Bridge Steam', 'Lantern Brew', 'Bamboo Bench')
+NAMES = ('Willow Cup', 'Quiet Kettle', 'Corner Leaf',
+         'Bridge Steam', 'Lantern Brew', 'Bamboo Bench')
 
 
 def step_teahouses(db, year, seed):
@@ -47,8 +48,14 @@ def step_teahouses(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT t.id,t.settlement,t.rumors_shared,t.revenue_total,s.population,s.shortage
-           FROM local_teahouses t JOIN settlements s ON s.id=t.settlement
+        '''SELECT
+            t.id,
+            t.settlement,
+            t.rumors_shared,
+            t.revenue_total,
+            s.population,
+            s.shortage
+        FROM local_teahouses t JOIN settlements s ON s.id=t.settlement
            WHERE t.status='open' ORDER BY t.id'''
     ).fetchall()
     for tid, site, rumors, rev, pop, shortage in rows:
@@ -68,10 +75,9 @@ def step_teahouses(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'teahouses-enabled'):
         return
@@ -79,10 +85,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for tid, site, name, yr, pat, rum, rev, status in page_rows(
         db,

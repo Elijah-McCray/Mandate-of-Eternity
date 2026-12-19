@@ -45,8 +45,12 @@ def step_guilds(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,craft,festivals_supplied
-           FROM lantern_guilds WHERE status<>'dormant' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            craft,
+            festivals_supplied
+        FROM lantern_guilds WHERE status<>'dormant' ORDER BY id'''
     ).fetchall()
     for gid, site, craft, fest in rows:
         rng = rng_for(seed, 'lantern-guild-step', gid, year)
@@ -67,10 +71,9 @@ def step_guilds(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'lantern-guilds-enabled'):
         return
@@ -78,10 +81,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for gid, site, yr, style, craft, fest, status in page_rows(
         db,

@@ -34,7 +34,10 @@ SPECIES = ('jade_crane', 'cloud_deer', 'iron_hound', 'river_carp', 'mist_fox')
 def step_pens(db, year, seed):
     """Build spirit-beast pens and manage annual fodder, temperament, and births."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=75 AND e.treasury>=24
              AND (SELECT count(*) FROM beast_pens b
@@ -62,8 +65,14 @@ def step_pens(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,headcount,fodder,temperament,foals_total
-           FROM beast_pens WHERE status<>'empty' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            headcount,
+            fodder,
+            temperament,
+            foals_total
+        FROM beast_pens WHERE status<>'empty' ORDER BY id'''
     ).fetchall()
     for pid, site, count, fodder, temp, foals in rows:
         rng = rng_for(seed, 'beast-pen-step', pid, year)
@@ -98,10 +107,9 @@ def step_pens(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'beast-pens-enabled'):
         return
@@ -109,10 +117,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for pid, site, oid, yr, sp, count, fodder, temp, foals, status in page_rows(
         db,

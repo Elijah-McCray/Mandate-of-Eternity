@@ -29,10 +29,9 @@ REASONS = ('trade', 'drought', 'flood', 'kinship', 'craft_work')
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -42,10 +41,9 @@ def _has_table(db, name):
 
 
 def _stress_reason(db, site, year):
-    """
-     * Stress reason.
-     *
-     * Parameters: db, site, year.
+    """Stress reason.
+
+    Parameters: db, site, year.
     """
     if _has_table(db, 'drought_logs') and db.execute(
         "SELECT 1 FROM drought_logs WHERE settlement=? AND year=? AND outcome='parched' LIMIT 1",
@@ -85,10 +83,9 @@ def step_migrations(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'kin-migrations-enabled'):
         return
@@ -96,10 +93,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for mid, src, dst, yr, hh, reason, status in page_rows(
         db,

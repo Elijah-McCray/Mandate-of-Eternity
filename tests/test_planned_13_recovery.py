@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedFailureAndRecoveryTesting(unittest.TestCase):
     "Strategy section 13 — Failure and recovery testing"
+
     def test_reserve_materials(self):
         "Reserve materials."
         raise NotImplementedError("Implement scenario and assertions")
@@ -69,5 +72,3 @@ class PlannedFailureAndRecoveryTesting(unittest.TestCase):
     def test_event_dispatch(self):
         "Event dispatch."
         raise NotImplementedError("Implement scenario and assertions")
-
-

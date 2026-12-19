@@ -34,7 +34,11 @@ PREFIXES = ('Founder', 'First Tide', 'Clear Peak', 'Bronze Gate', 'Jade Hall')
 def step_relics(db, year, seed):
     """Enshrine founder relics in active sects and maintain existing holdings."""
     sects = db.execute(
-        '''SELECT id,home,leader FROM organizations
+        '''SELECT
+            id,
+            home,
+            leader
+        FROM organizations
            WHERE kind='sect' AND dissolved IS NULL
              AND NOT EXISTS (SELECT 1 FROM sect_relics r WHERE r.organization=organizations.id AND r.status<>'lost')
            ORDER BY id LIMIT 6'''
@@ -50,11 +54,17 @@ def step_relics(db, year, seed):
                VALUES(?,?,?,?,?,90,32,'enshrined')''',
             (rname, kind, oid, site, year),
         ).lastrowid
-        record(db, year, 'sect_relic_enshrined', leader, f'Enshrined {rname} (#{rid}) for sect #{oid}')
+        record(db, year, 'sect_relic_enshrined', leader,
+               f'Enshrined {rname} (#{rid}) for sect #{oid}')
 
     rows = db.execute(
-        '''SELECT r.id,r.settlement,r.condition,r.prestige,o.dissolved
-           FROM sect_relics r JOIN organizations o ON o.id=r.organization
+        '''SELECT
+            r.id,
+            r.settlement,
+            r.condition,
+            r.prestige,
+            o.dissolved
+        FROM sect_relics r JOIN organizations o ON o.id=r.organization
            WHERE r.status IN ('enshrined','worn') ORDER BY r.id'''
     ).fetchall()
     for rid, site, cond, prest, dissolved in rows:
@@ -75,10 +85,9 @@ def step_relics(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'sect-relics-enabled'):
         return
@@ -86,10 +95,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for rid, name, kind, oid, site, cond, prest, status, yr in page_rows(
         db,

@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesCivil_protection(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.civil_protection."""
+
     def test_procure(self):
         """Specify expected behavior of mandate_sim.emergencies.civil_protection.procure."""
         raise NotImplementedError
@@ -40,6 +43,7 @@ class TestMandate_simEmergenciesCivil_protection(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesEvacuation(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.evacuation."""
+
     def test_town_room(self):
         """Specify expected behavior of mandate_sim.emergencies.evacuation.Town.room."""
         raise NotImplementedError
@@ -94,6 +98,7 @@ class TestMandate_simEmergenciesEvacuation(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesHazard_planning(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.hazard_planning."""
+
     def test_weather_exposure(self):
         """Specify expected behavior of mandate_sim.emergencies.hazard_planning.weather_exposure."""
         raise NotImplementedError
@@ -132,6 +137,7 @@ class TestMandate_simEmergenciesHazard_planning(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesIncident_history(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.incident_history."""
+
     def test_inspect(self):
         """Specify expected behavior of mandate_sim.emergencies.incident_history.inspect."""
         raise NotImplementedError
@@ -142,6 +148,7 @@ class TestMandate_simEmergenciesIncident_history(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesReconstruction(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.reconstruction."""
+
     def test_open_sites(self):
         """Specify expected behavior of mandate_sim.emergencies.reconstruction.open_sites."""
         raise NotImplementedError
@@ -172,6 +179,7 @@ class TestMandate_simEmergenciesReconstruction(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesRecovery_aid(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.recovery_aid."""
+
     def test_supplies_missing(self):
         """Specify expected behavior of mandate_sim.emergencies.recovery_aid.Supplies.missing."""
         raise NotImplementedError
@@ -206,6 +214,7 @@ class TestMandate_simEmergenciesRecovery_aid(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesRelief(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.relief."""
+
     def test_declarations(self):
         """Specify expected behavior of mandate_sim.emergencies.relief.declarations."""
         raise NotImplementedError
@@ -240,6 +249,7 @@ class TestMandate_simEmergenciesRelief(unittest.TestCase):
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simEmergenciesResettlement(unittest.TestCase):
     """Contracts for mandate_sim.emergencies.resettlement."""
+
     def test_recipients(self):
         """Specify expected behavior of mandate_sim.emergencies.resettlement.recipients."""
         raise NotImplementedError
@@ -275,5 +285,3 @@ class TestMandate_simEmergenciesResettlement(unittest.TestCase):
     def test_inspect(self):
         """Specify expected behavior of mandate_sim.emergencies.resettlement.inspect."""
         raise NotImplementedError
-
-

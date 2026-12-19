@@ -27,10 +27,9 @@ CREATE INDEX river_floods_by_site ON river_flood_events(settlement,year DESC,id 
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -40,10 +39,9 @@ def _has_table(db, name):
 
 
 def _levee_bonus(db, settlement):
-    """
-     * Levee bonus.
-     *
-     * Parameters: db, settlement.
+    """Levee bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'irrigation_networks'):
         return 0
@@ -59,7 +57,10 @@ def _levee_bonus(db, settlement):
 def step_floods(db, year, seed):
     """Evaluate annual flood crests, levee resistance, and settlement damage."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            ORDER BY s.id LIMIT 24'''
     ).fetchall()
@@ -100,10 +101,9 @@ def step_floods(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'river-floods-enabled'):
         return
@@ -111,10 +111,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for fid, site, yr, crest, levee, silt, outcome in page_rows(
         db,

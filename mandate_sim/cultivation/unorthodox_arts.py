@@ -56,9 +56,7 @@ CREATE TABLE taint_recoveries(
 
 @dataclass(frozen=True)
 class SchoolSpec:
-    """
-     * School spec data and behavior.
-    """
+    """School spec data and behavior."""
     school: str
     title: str
     speed: int
@@ -75,10 +73,9 @@ SCHOOL_SPECS = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -88,7 +85,13 @@ def _table_exists(db, name):
 def found_or_recruit(db, year, seed):
     """Rarely seed an unorthodox tradition or recruit an ambitious struggling cultivator."""
     candidates = db.execute(
-        '''SELECT id,home,realm,ambition,loyalty FROM people
+        '''SELECT
+            id,
+            home,
+            realm,
+            ambition,
+            loyalty
+        FROM people
            WHERE death IS NULL AND home IS NOT NULL AND realm>=1 AND realm<4 AND ambition>=65
            ORDER BY ambition DESC,id LIMIT 15'''
     ).fetchall()
@@ -131,9 +134,20 @@ def found_or_recruit(db, year, seed):
 def practice_and_recover(db, year, seed):
     """Advance active practitioners, accumulate taint, trigger exposure, or run recovery."""
     rows = db.execute(
-        '''SELECT p.tradition,p.person,p.taint,p.status,t.speed_bonus,t.taint_rate,
-                  t.secrecy,t.status,t.origin_site,t.name,pe.death,pe.realm
-           FROM unorthodox_practitioners p
+        '''SELECT
+            p.tradition,
+            p.person,
+            p.taint,
+            p.status,
+            t.speed_bonus,
+            t.taint_rate,
+            t.secrecy,
+            t.status,
+            t.origin_site,
+            t.name,
+            pe.death,
+            pe.realm
+        FROM unorthodox_practitioners p
            JOIN unorthodox_traditions t ON t.id=p.tradition
            JOIN people pe ON pe.id=p.person
            WHERE p.status IN ('active','recovering')
@@ -148,7 +162,8 @@ def practice_and_recover(db, year, seed):
             continue
         rng = rng_for(seed, 'unorthodox-step', tid, pid, year)
         if p_status == 'recovering' or taint >= 65:
-            method = 'renunciation' if taint >= 85 else ('healer_care' if rng.randrange(2) == 0 else 'seclusion')
+            method = 'renunciation' if taint >= 85 else (
+                'healer_care' if rng.randrange(2) == 0 else 'seclusion')
             relief = 18 if method == 'renunciation' else (14 if method == 'healer_care' else 10)
             after = max(0, taint - relief)
             next_status = 'reformed' if (method == 'renunciation' and after <= 20) else (
@@ -170,7 +185,8 @@ def practice_and_recover(db, year, seed):
         if realm < 4:
             db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (speed, pid))
         new_secrecy = max(0, secrecy - 3 - int(new_taint >= 50) * 4)
-        new_t_status = 'exposed' if new_secrecy <= 20 else ('rumored' if new_secrecy <= 50 else 'hidden')
+        new_t_status = 'exposed' if new_secrecy <= 20 else (
+            'rumored' if new_secrecy <= 50 else 'hidden')
         db.execute(
             '''UPDATE unorthodox_practitioners SET taint=?,last_practice=? WHERE tradition=? AND person=?''',
             (new_taint, year, tid, pid),
@@ -200,10 +216,9 @@ def practice_and_recover(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'unorthodox-enabled'):
         return
@@ -213,10 +228,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for tid, name, school, site, speed, t_rate, secrecy, status, members in page_rows(
         db,

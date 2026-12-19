@@ -30,7 +30,12 @@ LAYERS = ('skin', 'bone', 'marrow', 'dantian', 'spirit_sea')
 def step_tempering(db, year, seed):
     """Run annual bounded vessel tempering for active cultivators."""
     rows = db.execute(
-        '''SELECT id,realm,physique,bone FROM people
+        '''SELECT
+            id,
+            realm,
+            physique,
+            bone
+        FROM people
            WHERE death IS NULL AND realm>=1
              AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=people.id AND i.resolved IS NULL)
            ORDER BY realm DESC,id LIMIT 20'''
@@ -68,10 +73,9 @@ def step_tempering(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'vessel-refining-enabled'):
         return
@@ -79,10 +83,9 @@ def step(world, year):
 
 
 def inspect(db, person=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     if person is not None:
         sql = '''SELECT person,layer,capacity,wear,sessions,last_year

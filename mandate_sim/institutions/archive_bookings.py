@@ -39,147 +39,161 @@ CREATE TABLE archive_desk_years(
 
 
 def capacity(db, library):
+    """Capacity.
+
+    Parameters: db, library.
     """
-     * Capacity.
-     *
-     * Parameters: db, library.
-    """
-    row=db.execute('''SELECT p.comprehension,coalesce(a.literacy,0),p.death,l.closed
+    row = db.execute('''SELECT p.comprehension,coalesce(a.literacy,0),p.death,l.closed
         FROM libraries l JOIN people p ON p.id=l.archivist LEFT JOIN academic_profiles a ON a.person=p.id
-        WHERE l.id=?''',(library,)).fetchone()
+        WHERE l.id=?''', (library,)).fetchone()
     if not row or row[2] is not None or row[3] is not None:
         return 0
-    return max(2,min(16,2+row[0]//12+row[1]//15))
+    return max(2, min(16, 2 + row[0] // 12 + row[1] // 15))
 
 
 def request(db, library, person, folio, service, year, deadline):
+    """Request.
+
+    Parameters: db, library, person, folio, service, year, deadline.
     """
-     * Request.
-     *
-     * Parameters: db, library, person, folio, service, year, deadline.
-    """
-    if service not in ('reading','loan') or deadline<year:
+    if service not in ('reading', 'loan') or deadline < year:
         raise ValueError('Invalid archive request')
-    prior=db.execute('''SELECT id FROM archive_bookings WHERE library=? AND person=? AND service=?
-        AND state IN ('queued','admitted')''',(library,person,service)).fetchone()
+    prior = db.execute('''SELECT id FROM archive_bookings WHERE library=? AND person=? AND service=?
+        AND state IN ('queued','admitted')''', (library, person, service)).fetchone()
     if prior:
         return prior[0]
-    if not db.execute('SELECT 1 FROM folios WHERE id=? AND library=?',(folio,library)).fetchone():
+    if not db.execute('SELECT 1 FROM folios WHERE id=? AND library=?', (folio, library)).fetchone():
         raise ValueError('Folio belongs to another archive')
     return db.execute('''INSERT INTO archive_bookings(library,person,folio,service,requested,deadline,state)
-        VALUES(?,?,?,?,?,?,'queued')''',(library,person,folio,service,year,deadline)).lastrowid
+        VALUES(?,?,?,?,?,?,'queued')''', (library, person, folio, service, year, deadline)).lastrowid
 
 
 def admit(db, booking, year):
+    """Admit.
+
+    Parameters: db, booking, year.
     """
-     * Admit.
-     *
-     * Parameters: db, booking, year.
-    """
-    row=db.execute('''SELECT library,service,requested,deadline,state FROM archive_bookings WHERE id=?''',
-                   (booking,)).fetchone()
-    if not row or row[4]!='queued' or not row[2]<=year<=row[3]:
+    row = db.execute('''SELECT
+        library,
+        service,
+        requested,
+        deadline,
+        state
+    FROM archive_bookings WHERE id=?''',
+                     (booking,)).fetchone()
+    if not row or row[4] != 'queued' or not row[2] <= year <= row[3]:
         return False
-    library,service,_,_,_=row
-    desk=db.execute("""SELECT l.settlement,l.archivist,b.person,
+    library, service, _, _, _ = row
+    desk = db.execute("""SELECT l.settlement,l.archivist,b.person,
             (SELECT f.id FROM civic_facilities f WHERE f.settlement=l.settlement
              AND f.building='Trade School' AND f.closed IS NULL
              ORDER BY f.condition DESC,f.id LIMIT 1)
         FROM archive_bookings b JOIN libraries l ON l.id=b.library
         JOIN shelved_folios f ON f.id=b.folio AND f.library=l.id
         WHERE b.id=? AND f.condition>=15 AND f.expires>=? AND l.closed IS NULL""",
-        (booking,year)).fetchone()
+                      (booking, year)).fetchone()
     if not desk:
-        close(db,booking,year,'cancelled','folio or archive unavailable')
+        close(db, booking, year, 'cancelled', 'folio or archive unavailable')
         return False
-    home,keeper,reader,facility=desk
-    if tasks.obstacle(db,reader,home):
-        close(db,booking,year,'cancelled','reader unavailable')
+    home, keeper, reader, facility = desk
+    if tasks.obstacle(db, reader, home):
+        close(db, booking, year, 'cancelled', 'reader unavailable')
         return False
     if facility is not None and not facility_access.decide(
-            db,facility,'archive access',year,booking,reader):
-        close(db,booking,year,'cancelled','archive access policy denied')
+            db, facility, 'archive access', year, booking, reader):
+        close(db, booking, year, 'cancelled', 'archive access policy denied')
         return False
-    if tasks.obstacle(db,keeper,home):
+    if tasks.obstacle(db, keeper, home):
         return False
-    staffed=db.execute('SELECT archivist,places FROM archive_desk_years WHERE library=? AND year=?',
-                       (library,year)).fetchone()
-    if staffed and staffed[0]!=keeper:
+    staffed = db.execute('SELECT archivist,places FROM archive_desk_years WHERE library=? AND year=?',
+                         (library, year)).fetchone()
+    if staffed and staffed[0] != keeper:
         return False
-    if not staffed and not labor_capacity.service_slots(db,year,[keeper],'archive services',4):
+    if not staffed and not labor_capacity.service_slots(db, year, [keeper], 'archive services', 4):
         return False
-    limit=capacity(db,library)
-    if service=='loan':
-        limit=min(limit,max(1,limit//3))
-        used=db.execute('''SELECT count(*) FROM archive_bookings WHERE library=? AND service_year=?
-            AND service='loan' AND state IN ('admitted','fulfilled')''',(library,year)).fetchone()[0]
+    limit = capacity(db, library)
+    if service == 'loan':
+        limit = min(limit, max(1, limit // 3))
+        used = db.execute('''SELECT count(*) FROM archive_bookings WHERE library=? AND service_year=?
+            AND service='loan' AND state IN ('admitted','fulfilled')''', (library, year)).fetchone()[0]
     else:
-        used=0
-    total=db.execute('''SELECT count(*) FROM archive_bookings WHERE library=? AND service_year=?
-        AND state IN ('admitted','fulfilled')''',(library,year)).fetchone()[0]
-    if total>=(staffed[1] if staffed else capacity(db,library)) or used>=limit:
+        used = 0
+    total = db.execute('''SELECT count(*) FROM archive_bookings WHERE library=? AND service_year=?
+        AND state IN ('admitted','fulfilled')''', (library, year)).fetchone()[0]
+    if total >= (staffed[1] if staffed else capacity(db, library)) or used >= limit:
         return False
-    earlier=db.execute('''SELECT 1 FROM archive_bookings WHERE library=? AND service=? AND state='queued'
+    earlier = db.execute('''SELECT 1 FROM archive_bookings WHERE library=? AND service=? AND state='queued'
         AND deadline>=? AND (requested<? OR (requested=? AND id<?)) LIMIT 1''',
-        (library,service,year,row[2],row[2],booking)).fetchone()
+                         (library, service, year, row[2], row[2], booking)).fetchone()
     if earlier:
         return False
     db.execute('SAVEPOINT archive_admission')
     try:
         if not staffed:
-            labor_capacity.record_service(db,year,keeper,'archive services','archive circulation',library)
+            labor_capacity.record_service(
+                db, year, keeper, 'archive services', 'archive circulation', library)
             db.execute('INSERT INTO archive_desk_years VALUES(?,?,?,?,?,?)',
-                       (library,year,keeper,facility,booking,capacity(db,library)))
-        if not labor_capacity.service_slots(db,year,[reader],'archive reading',12):
+                       (library, year, keeper, facility, booking, capacity(db, library)))
+        if not labor_capacity.service_slots(db, year, [reader], 'archive reading', 12):
             db.execute('ROLLBACK TO archive_admission')
             return False
-        labor_capacity.record_service(db,year,reader,'archive reading','archive booking',booking)
+        labor_capacity.record_service(
+            db, year, reader, 'archive reading', 'archive booking', booking)
     finally:
         db.execute('RELEASE archive_admission')
-    db.execute("UPDATE archive_bookings SET state='admitted',service_year=? WHERE id=?",(year,booking))
+    db.execute("UPDATE archive_bookings SET state='admitted',service_year=? WHERE id=?", (year, booking))
     return True
 
 
 def close(db, booking, year, state, reason):
+    """Close.
+
+    Parameters: db, booking, year, state, reason.
     """
-     * Close.
-     *
-     * Parameters: db, booking, year, state, reason.
-    """
-    if state not in ('fulfilled','cancelled','expired'):
+    if state not in ('fulfilled', 'cancelled', 'expired'):
         raise ValueError('Invalid booking outcome')
     db.execute('''UPDATE archive_bookings SET state=?,closed=?,reason=? WHERE id=?
-        AND state IN ('queued','admitted')''',(state,year,reason,booking))
+        AND state IN ('queued','admitted')''', (state, year, reason, booking))
 
 
 def sweep(db, year):
-    """
-     * Sweep.
-     *
-     * Parameters: db, year.
+    """Sweep.
+
+    Parameters: db, year.
     """
     db.execute('''UPDATE archive_bookings SET state='expired',closed=?,reason='deadline passed'
-        WHERE state='queued' AND deadline<?''',(year,year))
+        WHERE state='queued' AND deadline<?''', (year, year))
     db.execute('''UPDATE archive_bookings SET state='cancelled',closed=?,reason='reader or archive unavailable'
         WHERE state='queued' AND (person IN (SELECT id FROM people WHERE death IS NOT NULL)
-          OR library IN (SELECT id FROM libraries WHERE closed IS NOT NULL))''',(year,))
+          OR library IN (SELECT id FROM libraries WHERE closed IS NOT NULL))''', (year,))
 
 
 def inspect(db, library, page=1):
+    """Inspect.
+
+    Parameters: db, library, page.
     """
-     * Inspect.
-     *
-     * Parameters: db, library, page.
-    """
-    if not 1<=page<=1000000:
+    if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     print(f'Archive #{library} annual service capacity: {capacity(db,library)}')
-    for year,keeper,facility,places in db.execute("""SELECT year,archivist,facility,places
-            FROM archive_desk_years WHERE library=? ORDER BY year DESC LIMIT 5""",(library,)):
-        print(f'  {year} | archivist #{keeper} | {places} places | '
-              + (f'school #{facility}' if facility else 'independent desk'))
-    for identity,person,folio,service,requested,year,state,reason in db.execute('''SELECT id,person,folio,
-        service,requested,service_year,state,reason FROM archive_bookings WHERE library=?
-        ORDER BY requested DESC,id DESC LIMIT 15 OFFSET ?''',(library,(page-1)*15)):
+    for year, keeper, facility, places in db.execute("""SELECT
+        year,
+        archivist,
+        facility,
+        places
+    FROM archive_desk_years WHERE library=? ORDER BY year DESC LIMIT 5""", (library,)):
+        print(f'  {year} | archivist #{keeper} | {places} places | ' +
+              (f'school #{facility}' if facility else 'independent desk'))
+    for identity, person, folio, service, requested, year, state, reason in db.execute('''SELECT
+        id,
+        person,
+        folio,
+        service,
+        requested,
+        service_year,
+        state,
+        reason
+    FROM archive_bookings WHERE library=?
+        ORDER BY requested DESC,id DESC LIMIT 15 OFFSET ?''', (library, (page - 1) * 15)):
         print(f'#{identity} | {service} | reader #{person} | folio #{folio} | requested {requested} '
               f'| year {year if year is not None else "-"} | {state} | {reason or "-"}')

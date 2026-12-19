@@ -25,10 +25,9 @@ CREATE TABLE reading_circles(
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -38,10 +37,9 @@ def _has_table(db, name):
 
 
 def _has_paper_mill(db, settlement):
-    """
-     * Has paper mill.
-     *
-     * Parameters: db, settlement.
+    """Has paper mill.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'paper_mills'):
         return False
@@ -71,8 +69,13 @@ def step_circles(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,members,folios_copied,activity
-           FROM reading_circles WHERE status<>'disbanded' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            members,
+            folios_copied,
+            activity
+        FROM reading_circles WHERE status<>'disbanded' ORDER BY id'''
     ).fetchall()
     for rid, site, members, copied, act in rows:
         rng = rng_for(seed, 'book-club-step', rid, year)
@@ -94,10 +97,9 @@ def step_circles(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'book-clubs-enabled'):
         return
@@ -105,10 +107,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for rid, site, yr, mem, copied, act, status in page_rows(
         db,

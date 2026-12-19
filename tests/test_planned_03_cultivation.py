@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSpiritualRoots(unittest.TestCase):
     "Strategy section 3 — Spiritual roots"
+
     def test_people_without_roots_cannot_follow_restricted_methods(self):
         "People without roots cannot follow restricted methods."
         raise NotImplementedError("Implement scenario and assertions")
@@ -40,6 +43,7 @@ class PlannedSpiritualRoots(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedCultivationRealms(unittest.TestCase):
     "Strategy section 3 — Cultivation realms"
+
     def test_mortal_qi_refining_eligibility_energy_and_progress(self):
         "Mortal → Qi Refining — Eligibility, energy and progress"
         raise NotImplementedError("Implement scenario and assertions")
@@ -118,6 +122,7 @@ class PlannedCultivationRealms(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedTechniques(unittest.TestCase):
     "Strategy section 3 — Techniques"
+
     def test_learning_from_teachers(self):
         "Learning from teachers."
         raise NotImplementedError("Implement scenario and assertions")
@@ -172,6 +177,7 @@ class PlannedTechniques(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedEnergyAndMeridians(unittest.TestCase):
     "Strategy section 3 — Energy and meridians"
+
     def test_energy_cannot_become_negative(self):
         "Energy cannot become negative."
         raise NotImplementedError("Implement scenario and assertions")
@@ -214,6 +220,7 @@ class PlannedEnergyAndMeridians(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedTribulations(unittest.TestCase):
     "Strategy section 3 — Tribulations"
+
     def test_eligible_breakthroughs_trigger_the_correct_risks(self):
         "Eligible breakthroughs trigger the correct risks."
         raise NotImplementedError("Implement scenario and assertions")
@@ -252,6 +259,7 @@ class PlannedTribulations(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSpecializedCultivation(unittest.TestCase):
     "Strategy section 3 — Specialized cultivation"
+
     def test_alchemy(self):
         "Alchemy"
         raise NotImplementedError("Implement scenario and assertions")
@@ -323,5 +331,3 @@ class PlannedSpecializedCultivation(unittest.TestCase):
     def test_unorthodox_cultivation(self):
         "Unorthodox cultivation"
         raise NotImplementedError("Implement scenario and assertions")
-
-

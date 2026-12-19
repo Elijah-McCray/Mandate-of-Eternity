@@ -51,9 +51,7 @@ CREATE INDEX byproduct_uses_by_item ON byproduct_uses(byproduct,year DESC);
 
 @dataclass(frozen=True)
 class ByproductSpec:
-    """
-     * Byproduct spec data and behavior.
-    """
+    """Byproduct spec data and behavior."""
     kind: str
     life: int
     base_units: int
@@ -70,10 +68,9 @@ SPECS = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -83,7 +80,13 @@ def _table_exists(db, name):
 def harvest_breakthroughs(db, year, seed):
     """Materialize rare byproducts from current-year breakthrough and setback events."""
     rows = db.execute(
-        '''SELECT e.id,e.person,e.kind,p.home,p.realm FROM events e
+        '''SELECT
+            e.id,
+            e.person,
+            e.kind,
+            p.home,
+            p.realm
+        FROM events e
            JOIN people p ON p.id=e.person
            WHERE e.year=? AND e.kind IN ('breakthrough','tribulation_setback')
              AND p.home IS NOT NULL AND p.realm>=1
@@ -122,7 +125,11 @@ def harvest_breakthroughs(db, year, seed):
 def collect_and_decay(db, year, seed):
     """Expire weathered remnants and let local cultivators collect and apply unclaimed stock."""
     weathered = db.execute(
-        '''SELECT id,settlement,remaining FROM tribulation_byproducts
+        '''SELECT
+            id,
+            settlement,
+            remaining
+        FROM tribulation_byproducts
            WHERE status='unclaimed' AND expires_year<=? ORDER BY id''',
         (year,),
     ).fetchall()
@@ -133,7 +140,13 @@ def collect_and_decay(db, year, seed):
         )
 
     unclaimed = db.execute(
-        '''SELECT id,settlement,kind,purity,remaining FROM tribulation_byproducts
+        '''SELECT
+            id,
+            settlement,
+            kind,
+            purity,
+            remaining
+        FROM tribulation_byproducts
            WHERE status='unclaimed' AND remaining>0 AND expires_year>?
            ORDER BY purity DESC,id LIMIT 15''',
         (year,),
@@ -141,7 +154,10 @@ def collect_and_decay(db, year, seed):
     collected = 0
     for bid, site, kind, purity, rem in unclaimed:
         finder = db.execute(
-            '''SELECT id,realm FROM people WHERE home=? AND death IS NULL AND realm>=1
+            '''SELECT
+                id,
+                realm
+            FROM people WHERE home=? AND death IS NULL AND realm>=1
                ORDER BY realm DESC,comprehension DESC,id LIMIT 1''',
             (site,),
         ).fetchone()
@@ -183,10 +199,9 @@ def site_signal_count(db, site):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'byproducts-enabled'):
         return
@@ -196,10 +211,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for bid, kind, purity, rem, units, yr, exp, status, collector in page_rows(
         db,

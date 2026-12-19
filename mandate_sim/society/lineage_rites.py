@@ -27,7 +27,8 @@ CREATE TABLE lineage_rites(
 CREATE INDEX lineage_rites_by_site ON lineage_rites(settlement,status,id DESC);
 """
 
-RITE_KINDS = ('spring_sweeping', 'harvest_offering', 'winter_vigil', 'name_ledger', 'hearth_lighting')
+RITE_KINDS = ('spring_sweeping', 'harvest_offering',
+              'winter_vigil', 'name_ledger', 'hearth_lighting')
 
 
 def step_rites(db, year, seed):
@@ -56,8 +57,14 @@ def step_rites(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,steward,observance,streak_years,total_held
-           FROM lineage_rites WHERE status<>'lapsed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            steward,
+            observance,
+            streak_years,
+            total_held
+        FROM lineage_rites WHERE status<>'lapsed' ORDER BY id'''
     ).fetchall()
     for rid, site, steward, obs, streak, total in rows:
         rng = rng_for(seed, 'lineage-rite-step', rid, year)
@@ -90,10 +97,9 @@ def step_rites(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'lineage-rites-enabled'):
         return
@@ -101,10 +107,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for rid, site, stew, yr, kind, obs, streak, total, status in page_rows(
         db,

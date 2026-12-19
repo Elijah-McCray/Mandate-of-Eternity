@@ -49,8 +49,13 @@ def step_councils(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,chair_person,harmony,mediations_total
-           FROM elder_councils WHERE status<>'dormant' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            chair_person,
+            harmony,
+            mediations_total
+        FROM elder_councils WHERE status<>'dormant' ORDER BY id'''
     ).fetchall()
     for cid, site, chair, harmony, med in rows:
         rng = rng_for(seed, 'elder-council-step', cid, year)
@@ -79,10 +84,9 @@ def step_councils(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'elder-councils-enabled'):
         return
@@ -90,10 +94,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for cid, site, yr, chair, seats, harmony, med, status in page_rows(
         db,

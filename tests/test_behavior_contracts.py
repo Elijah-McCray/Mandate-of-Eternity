@@ -28,7 +28,7 @@ class BehaviorContracts(unittest.TestCase):
     def channel(self, name, reserve, injury=0):
         self.db.execute('''INSERT OR REPLACE INTO qi_channels
             (person,channel,opened,depth,reserve,injury,reviewed) VALUES(1,?,0,1,?,?,0)''',
-            (name, reserve, injury))
+                        (name, reserve, injury))
 
     def reserve(self, name):
         return self.db.execute('SELECT reserve FROM qi_channels WHERE person=1 AND channel=?',
@@ -38,7 +38,8 @@ class BehaviorContracts(unittest.TestCase):
         self.channel('test-a', 20)
         self.channel('test-b', 10)
         # Use a fresh person with no other channels in this fixture.
-        before = self.db.execute('SELECT sum(reserve) FROM qi_channels WHERE person=1').fetchone()[0]
+        before = self.db.execute(
+            'SELECT sum(reserve) FROM qi_channels WHERE person=1').fetchone()[0]
         paid = energy.spend(self.db, 1, 1, 'conservation-test', 15)
         after = self.db.execute('SELECT sum(reserve) FROM qi_channels WHERE person=1').fetchone()[0]
         recorded = self.db.execute("""SELECT sum(units) FROM channel_expenditure
@@ -79,10 +80,13 @@ class BehaviorContracts(unittest.TestCase):
                                          (event,)).fetchone()[0], 'cancelled')
 
     def test_cancel_subject_respects_kind(self):
-        one = scheduler.schedule(self.db, due_tick=12, kind='test-a', subject_type='test', subject_id=1)
-        two = scheduler.schedule(self.db, due_tick=13, kind='test-b', subject_type='test', subject_id=1)
+        one = scheduler.schedule(self.db, due_tick=12, kind='test-a',
+                                 subject_type='test', subject_id=1)
+        two = scheduler.schedule(self.db, due_tick=13, kind='test-b',
+                                 subject_type='test', subject_id=1)
         self.assertEqual(scheduler.cancel_subject(self.db, 'test', 1, kind='test-a'), 1)
-        states = dict(self.db.execute('SELECT id,state FROM scheduled_events WHERE id IN (?,?)', (one,two)))
+        states = dict(self.db.execute(
+            'SELECT id,state FROM scheduled_events WHERE id IN (?,?)', (one, two)))
         self.assertEqual(states[one], 'cancelled')
         self.assertEqual(states[two], 'pending')
 
@@ -100,7 +104,8 @@ class BehaviorContracts(unittest.TestCase):
     def test_empty_guidance_does_not_create_records(self):
         before = self.db.execute('SELECT count(*) FROM expedition_beast_guides').fetchone()[0]
         self.assertEqual(beast_bonds.assistance(self.db, 1, 999999, 1, []), 0)
-        self.assertEqual(self.db.execute('SELECT count(*) FROM expedition_beast_guides').fetchone()[0], before)
+        self.assertEqual(self.db.execute(
+            'SELECT count(*) FROM expedition_beast_guides').fetchone()[0], before)
 
 
 def withdrawal_case(stock, requested, floor, injury):

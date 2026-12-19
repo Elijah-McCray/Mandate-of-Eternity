@@ -46,10 +46,9 @@ CHARTERS = ('mutual_defense', 'shared_archive', 'joint_expedition', 'trade_pact'
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -59,7 +58,12 @@ def _table_exists(db, name):
 def forge_alliances(db, year, seed):
     """Allow healthy active sects to forge formal bilateral charters."""
     sects = db.execute(
-        '''SELECT id,name,home,leader FROM organizations
+        '''SELECT
+            id,
+            name,
+            home,
+            leader
+        FROM organizations
            WHERE kind='sect' AND dissolved IS NULL AND leader IS NOT NULL
            ORDER BY id LIMIT 12'''
     ).fetchall()
@@ -99,7 +103,8 @@ def forge_alliances(db, year, seed):
                 from mandate_sim.society import news
                 news.add_notice(db, year, a_home, 'sect affairs', detail, event=ev, lifetime=7)
                 if b_home != a_home:
-                    news.add_notice(db, year, b_home, 'sect affairs', detail, event=None, lifetime=7)
+                    news.add_notice(db, year, b_home, 'sect affairs',
+                                    detail, event=None, lifetime=7)
             forged += 1
             if forged >= 2:
                 return forged
@@ -109,9 +114,18 @@ def forge_alliances(db, year, seed):
 def step_alliances(db, year, seed):
     """Maintain active sect alliances, renew honored pacts, or dissolve breached/expired ones."""
     rows = db.execute(
-        '''SELECT a.id,a.name,a.first_sect,a.second_sect,a.expires_year,a.trust,
-                  o1.dissolved,o2.dissolved,o1.home,o2.home
-           FROM sect_alliances a
+        '''SELECT
+            a.id,
+            a.name,
+            a.first_sect,
+            a.second_sect,
+            a.expires_year,
+            a.trust,
+            o1.dissolved,
+            o2.dissolved,
+            o1.home,
+            o2.home
+        FROM sect_alliances a
            JOIN organizations o1 ON o1.id=a.first_sect
            JOIN organizations o2 ON o2.id=a.second_sect
            WHERE a.status IN ('active','renewed') ORDER BY a.id'''
@@ -167,10 +181,9 @@ def step_alliances(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'sect-alliances-enabled'):
         return
@@ -180,10 +193,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for aid, name, s1, s2, charter, trust, signed, exp_yr, status in page_rows(
         db,

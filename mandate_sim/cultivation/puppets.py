@@ -75,9 +75,7 @@ CREATE INDEX puppet_logs_by_puppet ON puppet_service_logs(puppet,year DESC,id DE
 
 @dataclass(frozen=True)
 class BlueprintSpec:
-    """
-     * Blueprint spec data and behavior.
-    """
+    """Blueprint spec data and behavior."""
     name: str
     role: str
     tier: int
@@ -115,10 +113,9 @@ def install_blueprints(db):
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -126,10 +123,9 @@ def _table_exists(db, name):
 
 
 def _law_bonus(db, site):
-    """
-     * Law bonus.
-     *
-     * Parameters: db, site.
+    """Law bonus.
+
+    Parameters: db, site.
     """
     if not _table_exists(db, 'discovered_principles'):
         return 0
@@ -141,10 +137,9 @@ def _law_bonus(db, site):
 
 
 def _fabricate_one(db, year, seed, site, org_id, maker_id, skill, bp):
-    """
-     * Fabricate one.
-     *
-     * Parameters: db, year, seed, site, org_id, maker_id, skill, bp.
+    """Fabricate one.
+
+    Parameters: db, year, seed, site, org_id, maker_id, skill, bp.
     """
     (bp_id, bp_name, role, tier, ore_cost, tools_cost, coin_cost, core_cap, min_skill, _upkeep) = bp
     if skill < min_skill:
@@ -190,13 +185,28 @@ def fabricate_new(db, year, seed):
     """Commission bounded annual construct builds in wealthy settlements with skilled artisans."""
     install_blueprints(db)
     blueprints = db.execute(
-        '''SELECT id,name,role,tier,ore_cost,tools_cost,coin_cost,core_capacity,min_skill,upkeep_cost
-           FROM puppet_blueprints ORDER BY tier,id'''
+        '''SELECT
+            id,
+            name,
+            role,
+            tier,
+            ore_cost,
+            tools_cost,
+            coin_cost,
+            core_capacity,
+            min_skill,
+            upkeep_cost
+        FROM puppet_blueprints ORDER BY tier,id'''
     ).fetchall()
     if not blueprints:
         return 0
     sites = db.execute(
-        '''SELECT s.id,e.ore,e.tools,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.ore,
+            e.tools,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=120 AND s.shortage=0 AND e.treasury>=45
            AND (SELECT count(*) FROM spiritual_puppets p
@@ -239,10 +249,25 @@ def fabricate_new(db, year, seed):
 def operate_and_maintain(db, year, seed):
     """Run annual duty, wear, recharging, malfunction handling, and salvage."""
     rows = db.execute(
-        '''SELECT p.id,p.blueprint,p.settlement,p.owner_person,p.owner_org,p.maker,
-                  p.role,p.tier,p.quality,p.integrity,p.core_charge,p.core_capacity,p.status,
-                  b.upkeep_cost,b.ore_cost,s.qi,s.shortage
-           FROM spiritual_puppets p
+        '''SELECT
+            p.id,
+            p.blueprint,
+            p.settlement,
+            p.owner_person,
+            p.owner_org,
+            p.maker,
+            p.role,
+            p.tier,
+            p.quality,
+            p.integrity,
+            p.core_charge,
+            p.core_capacity,
+            p.status,
+            b.upkeep_cost,
+            b.ore_cost,
+            s.qi,
+            s.shortage
+        FROM spiritual_puppets p
            JOIN puppet_blueprints b ON b.id=p.blueprint
            JOIN settlements s ON s.id=p.settlement
            WHERE p.status IN ('active','idle','damaged')
@@ -264,7 +289,8 @@ def operate_and_maintain(db, year, seed):
                     (site,),
                 ).fetchone()
                 if new_org:
-                    db.execute('UPDATE spiritual_puppets SET owner_org=? WHERE id=?', (new_org[0], pid))
+                    db.execute('UPDATE spiritual_puppets SET owner_org=? WHERE id=?',
+                               (new_org[0], pid))
                     owner_o = new_org[0]
                     db.execute(
                         '''INSERT INTO puppet_service_logs
@@ -273,7 +299,8 @@ def operate_and_maintain(db, year, seed):
                         (pid, year, site, f'Custody transferred to organization #{new_org[0]}'),
                     )
         elif owner_p is not None:
-            alive_p = db.execute('SELECT 1 FROM people WHERE id=? AND death IS NULL', (owner_p,)).fetchone()
+            alive_p = db.execute(
+                'SELECT 1 FROM people WHERE id=? AND death IS NULL', (owner_p,)).fetchone()
             if not alive_p:
                 new_org = db.execute(
                     'SELECT id FROM organizations WHERE home=? AND dissolved IS NULL ORDER BY id LIMIT 1',
@@ -289,7 +316,8 @@ def operate_and_maintain(db, year, seed):
                         '''INSERT INTO puppet_service_logs
                            (puppet,year,settlement,action,detail)
                            VALUES(?,?,?,'transferred',?)''',
-                        (pid, year, site, f'Owner deceased; custody passed to organization #{new_org[0]}'),
+                        (pid, year, site,
+                         f'Owner deceased; custody passed to organization #{new_org[0]}'),
                     )
 
         # Decommission irredeemably broken constructs and recover partial ore
@@ -329,7 +357,8 @@ def operate_and_maintain(db, year, seed):
                     '''INSERT INTO puppet_service_logs
                        (puppet,year,settlement,action,wear_delta,detail)
                        VALUES(?,?,?,'repaired',?,?)''',
-                    (pid, year, site, gain, f'Restored {gain} integrity for {repair_cost} coin and 1 tool'),
+                    (pid, year, site, gain,
+                     f'Restored {gain} integrity for {repair_cost} coin and 1 tool'),
                 )
 
         # Recharge spirit core using local ambient qi or treasury maintenance
@@ -352,7 +381,8 @@ def operate_and_maintain(db, year, seed):
                     '''INSERT INTO puppet_service_logs
                        (puppet,year,settlement,action,charge_delta,detail)
                        VALUES(?,?,?,'recharged',?,?)''',
-                    (pid, year, site, added, f'Recharged {added} core units (qi {qi_recharge}, paid {paid})'),
+                    (pid, year, site, added,
+                     f'Recharged {added} core units (qi {qi_recharge}, paid {paid})'),
                 )
 
         # Active operation: produce bounded domain output and incur wear/drain
@@ -377,7 +407,8 @@ def operate_and_maintain(db, year, seed):
             charge = max(0, charge - drain)
             integrity = max(0, integrity - wear)
             units = max(1, (quality // 25) + tier)
-            next_status = 'damaged' if integrity < 30 else ('idle' if charge < upkeep * 2 else 'active')
+            next_status = 'damaged' if integrity < 30 else (
+                'idle' if charge < upkeep * 2 else 'active')
             db.execute(
                 'UPDATE spiritual_puppets SET core_charge=?,integrity=?,status=? WHERE id=?',
                 (charge, integrity, next_status, pid),
@@ -409,10 +440,9 @@ def active_role_bonus(db, site, role):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'puppets-enabled'):
         return
@@ -422,10 +452,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for pid, name, role, tier, qual, integ, chg, cap, status, yr in page_rows(
         db,
@@ -443,10 +472,9 @@ def inspect(db, site, page=1):
 
 
 def inspect_logs(db, puppet_id, page=1):
-    """
-     * Inspect logs.
-     *
-     * Parameters: db, puppet_id, page.
+    """Inspect logs.
+
+    Parameters: db, puppet_id, page.
     """
     for yr, action, out_u, w_d, c_d, detail in page_rows(
         db,

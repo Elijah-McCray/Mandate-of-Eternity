@@ -55,10 +55,9 @@ CREATE TABLE expedition_beast_guides(
 
 
 def assistance(db, year, expedition, home, team):
-    """
-     * Assistance.
-     *
-     * Parameters: db, year, expedition, home, team.
+    """Assistance.
+
+    Parameters: db, year, expedition, home, team.
     """
     prior = db.execute('SELECT bonus FROM expedition_beast_guides WHERE expedition=?',
                        (expedition,)).fetchone()
@@ -74,24 +73,23 @@ def assistance(db, year, expedition, home, team):
         WHERE b.handler IN ({placeholders}) AND b.ended_year IS NULL
           AND s.passed IS NULL AND s.settlement=? AND b.trust>=25
         ORDER BY b.trust DESC,coalesce(d.skill,0) DESC,b.id LIMIT 1""",
-        (*members, home)).fetchone()
+                     (*members, home)).fetchone()
     if not row:
         return 0
     beast, handler, trust, skill = row
-    bonus = min(6, 1+trust//25+skill//40)
+    bonus = min(6, 1 + trust // 25 + skill // 40)
     db.execute('INSERT INTO expedition_beast_guides VALUES(?,?,?,?,?)',
                (expedition, beast, handler, year, bonus))
     if skill >= 40:
         db.execute('INSERT INTO beast_discipline_guidance VALUES(?,?,?,?)',
-                   (expedition, beast, skill, min(3, skill//40)))
+                   (expedition, beast, skill, min(3, skill // 40)))
     return bonus
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -103,7 +101,11 @@ def form_bonds(db, year, seed):
     if not _table_exists(db, 'spirit_beasts'):
         return 0
     beasts = db.execute(
-        '''SELECT b.id,b.settlement,b.species FROM spirit_beasts b
+        '''SELECT
+            b.id,
+            b.settlement,
+            b.species
+        FROM spirit_beasts b
            WHERE b.passed IS NULL
              AND NOT EXISTS (SELECT 1 FROM beast_bonds x WHERE x.beast=b.id AND x.ended_year IS NULL)
            ORDER BY b.id LIMIT 10'''
@@ -114,7 +116,11 @@ def form_bonds(db, year, seed):
         if rng.randrange(100) >= 30:
             continue
         handler = db.execute(
-            '''SELECT p.id,p.comprehension,p.loyalty FROM people p
+            '''SELECT
+                p.id,
+                p.comprehension,
+                p.loyalty
+            FROM people p
                WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=16
                  AND (SELECT count(*) FROM beast_bonds x
                       WHERE x.handler=p.id AND x.ended_year IS NULL)<2
@@ -145,9 +151,19 @@ def step_bonds(db, year):
     if not _table_exists(db, 'spirit_beasts'):
         return 0
     rows = db.execute(
-        '''SELECT x.id,x.beast,x.handler,x.settlement,x.trust,x.resonance,x.status,
-                  p.death,p.realm,b.passed,s.shortage
-           FROM beast_bonds x
+        '''SELECT
+            x.id,
+            x.beast,
+            x.handler,
+            x.settlement,
+            x.trust,
+            x.resonance,
+            x.status,
+            p.death,
+            p.realm,
+            b.passed,
+            s.shortage
+        FROM beast_bonds x
            JOIN people p ON p.id=x.handler
            JOIN spirit_beasts b ON b.id=x.beast
            JOIN settlements s ON s.id=x.settlement
@@ -163,7 +179,8 @@ def step_bonds(db, year):
                 "UPDATE beast_bonds SET ended_year=?,end_reason=?,status='ended' WHERE id=?",
                 (year, reason, bond_id),
             )
-            record(db, year, 'beast_bond_ended', hid, f'Bond #{bond_id} with beast #{bid} ended: {reason}')
+            record(db, year, 'beast_bond_ended', hid,
+                   f'Bond #{bond_id} with beast #{bid} ended: {reason}')
             continue
         feed_cost = 2
         fed = bool(not shortage and db.execute(
@@ -178,7 +195,8 @@ def step_bonds(db, year):
         handler_bonus = (new_res // 25) if (fed and new_status == 'active' and realm < 4) else 0
         beast_bonus = (new_res // 20) if (fed and new_status == 'active') else 0
         if handler_bonus:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (handler_bonus, hid))
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4',
+                       (handler_bonus, hid))
         if beast_bonus and _table_exists(db, 'spirit_beast_training'):
             db.execute(
                 'UPDATE spirit_beast_training SET qi_progress=min(999,qi_progress+?) WHERE beast=?',
@@ -199,10 +217,9 @@ def step_bonds(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'symbiosis-enabled'):
         return
@@ -212,10 +229,9 @@ def step(world, year):
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     for bond_id, bid, site, formed, ended, trust, res, status, reason in page_rows(
         db,

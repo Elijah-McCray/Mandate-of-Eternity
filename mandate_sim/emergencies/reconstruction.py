@@ -27,40 +27,37 @@ CREATE TABLE reconstruction_work(
 
 @dataclass(frozen=True)
 class RepairMaterials:
-    """
-     * Repair materials data and behavior.
-    """
+    """Repair materials data and behavior."""
     funds: int
     wood: int
     tools: int
 
 
-MATERIALS={
-    'flood': RepairMaterials(3,2,1),
-    'wildfire': RepairMaterials(2,3,1),
+MATERIALS = {
+    'flood': RepairMaterials(3, 2, 1),
+    'wildfire': RepairMaterials(2, 3, 1),
 }
 
 
 def open_sites(db, year):
+    """Open sites.
+
+    Parameters: db, year.
     """
-     * Open sites.
-     *
-     * Parameters: db, year.
-    """
-    opened=db.execute('''INSERT INTO reconstruction_sites(disaster,opened)
+    opened = db.execute('''INSERT INTO reconstruction_sites(disaster,opened)
         SELECT d.id,? FROM disasters d
         WHERE d.resolved=? AND EXISTS (
             SELECT 1 FROM climate_years c WHERE c.disaster=d.id AND c.settlement=d.settlement AND c.damage>0)
-        ON CONFLICT(disaster) DO NOTHING RETURNING disaster''',(year,year)).fetchall()
+        ON CONFLICT(disaster) DO NOTHING RETURNING disaster''', (year, year)).fetchall()
     for (disaster,) in opened:
-        record(db,year,'reconstruction_opened',None,f'Recovery work began after disaster #{disaster}')
+        record(db, year, 'reconstruction_opened', None,
+               f'Recovery work began after disaster #{disaster}')
 
 
 def active_sites(db):
-    """
-     * Active sites.
-     *
-     * Parameters: db.
+    """Active sites.
+
+    Parameters: db.
     """
     return db.execute('''SELECT r.disaster,d.settlement,d.kind,r.restored,sum(c.damage)
         FROM reconstruction_sites r JOIN disasters d ON d.id=r.disaster
@@ -71,74 +68,71 @@ def active_sites(db):
 
 
 def repair_capacity(db, year, disaster, sid, material, remaining):
+    """Repair capacity.
+
+    Parameters: db, year, disaster, sid, material, remaining.
     """
-     * Repair capacity.
-     *
-     * Parameters: db, year, disaster, sid, material, remaining.
-    """
-    state=db.execute('''SELECT s.population,s.shortage,e.treasury,e.tools,coalesce(w.units,0),e.infrastructure
+    state = db.execute('''SELECT s.population,s.shortage,e.treasury,e.tools,coalesce(w.units,0),e.infrastructure
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
         LEFT JOIN craft_stock w ON w.settlement=s.id AND w.product='wood'
-        WHERE s.id=?''',(sid,)).fetchone()
+        WHERE s.id=?''', (sid,)).fetchone()
     if state is None:
         return 0
-    population,shortage,funds,tools,wood,infrastructure=state
-    if population<60 or shortage>0:
+    population, shortage, funds, tools, wood, infrastructure = state
+    if population < 60 or shortage > 0:
         return 0
-    target=min(remaining,100-infrastructure,4,1+population//250,max(0,funds-6)//material.funds)
-    supplies=request(db,year,disaster,sid,target,material,wood,tools)
-    return min(target,supplies.for_repairs(material))
+    target = min(remaining, 100 - infrastructure, 4, 1 + population //
+                 250, max(0, funds - 6) // material.funds)
+    supplies = request(db, year, disaster, sid, target, material, wood, tools)
+    return min(target, supplies.for_repairs(material))
 
 
 def rebuild(db, year, disaster, sid, kind, restored, damage):
+    """Rebuild.
+
+    Parameters: db, year, disaster, sid, kind, restored, damage.
     """
-     * Rebuild.
-     *
-     * Parameters: db, year, disaster, sid, kind, restored, damage.
-    """
-    material=MATERIALS[kind]
-    units=repair_capacity(db,year,disaster,sid,material,damage-restored)
-    if units<=0:
+    material = MATERIALS[kind]
+    units = repair_capacity(db, year, disaster, sid, material, damage - restored)
+    if units <= 0:
         return False
-    funds,wood,tools=units*material.funds,units*material.wood,units*material.tools
-    if not adjust(db,sid,'wood',-wood):
+    funds, wood, tools = units * material.funds, units * material.wood, units * material.tools
+    if not adjust(db, sid, 'wood', -wood):
         return False
     db.execute('''UPDATE settlement_economy SET treasury=treasury-?,tools=tools-?,
-        infrastructure=infrastructure+? WHERE settlement=?''',(funds,tools,units,sid))
+        infrastructure=infrastructure+? WHERE settlement=?''', (funds, tools, units, sid))
     db.execute('INSERT INTO reconstruction_work VALUES(?,?,?,?,?,?)',
-               (disaster,year,units,funds,wood,tools))
-    finished=restored+units==damage
+               (disaster, year, units, funds, wood, tools))
+    finished = restored + units == damage
     db.execute('UPDATE reconstruction_sites SET restored=restored+?,finished=? WHERE disaster=?',
-               (units,year if finished else None,disaster))
+               (units, year if finished else None, disaster))
     if finished:
-        record(db,year,'reconstruction_finished',None,
+        record(db, year, 'reconstruction_finished', None,
                f'Settlement #{sid} restored {damage} infrastructure lost to disaster #{disaster}')
     return True
 
 
 def step(db, year):
+    """Step.
+
+    Parameters: db, year.
     """
-     * Step.
-     *
-     * Parameters: db, year.
-    """
-    open_sites(db,year)
-    worked=set()
-    for disaster,sid,kind,restored,damage in active_sites(db):
-        if sid not in worked and rebuild(db,year,disaster,sid,kind,restored,damage):
+    open_sites(db, year)
+    worked = set()
+    for disaster, sid, kind, restored, damage in active_sites(db):
+        if sid not in worked and rebuild(db, year, disaster, sid, kind, restored, damage):
             worked.add(sid)
 
 
 def inspect(db, sid):
+    """Inspect.
+
+    Parameters: db, sid.
     """
-     * Inspect.
-     *
-     * Parameters: db, sid.
-    """
-    for disaster,kind,opened,restored,damage,finished in db.execute('''SELECT d.id,d.kind,
+    for disaster, kind, opened, restored, damage, finished in db.execute('''SELECT d.id,d.kind,
         r.opened,r.restored,sum(c.damage),r.finished FROM reconstruction_sites r
         JOIN disasters d ON d.id=r.disaster JOIN climate_years c ON c.disaster=d.id
         WHERE d.settlement=? AND c.settlement=d.settlement
-        GROUP BY d.id ORDER BY r.opened DESC,d.id DESC LIMIT 20''',(sid,)):
-        print(f'Disaster #{disaster} | {kind} | opened {opened} | repaired {restored}/{damage}'
-              +(f' | finished {finished}' if finished is not None else ' | pending'))
+        GROUP BY d.id ORDER BY r.opened DESC,d.id DESC LIMIT 20''', (sid,)):
+        print(f'Disaster #{disaster} | {kind} | opened {opened} | repaired {restored}/{damage}' +
+              (f' | finished {finished}' if finished is not None else ' | pending'))

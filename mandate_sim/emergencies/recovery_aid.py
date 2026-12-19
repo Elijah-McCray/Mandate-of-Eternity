@@ -21,34 +21,28 @@ CREATE INDEX shipments_received ON recovery_shipments(recipient,year DESC);
 
 @dataclass(frozen=True)
 class Supplies:
-    """
-     * Supplies data and behavior.
-    """
+    """Supplies data and behavior."""
     wood: int
     tools: int
 
     def missing(self, supplied):
+        """Missing.
+
+        Parameters: supplied.
         """
-         * Missing.
-         *
-         * Parameters: supplied.
-        """
-        return Supplies(max(0,self.wood-supplied.wood),max(0,self.tools-supplied.tools))
+        return Supplies(max(0, self.wood - supplied.wood), max(0, self.tools - supplied.tools))
 
     def for_repairs(self, material):
+        """For repairs.
+
+        Parameters: material.
         """
-         * For repairs.
-         *
-         * Parameters: material.
-        """
-        return min(self.wood//material.wood,self.tools//material.tools)
+        return min(self.wood // material.wood, self.tools // material.tools)
 
 
 @dataclass(frozen=True)
 class Offer:
-    """
-     * Offer data and behavior.
-    """
+    """Offer data and behavior."""
     donor: int
     relation: str
     road: int
@@ -56,12 +50,11 @@ class Offer:
 
 
 def offers(db, year, sid):
+    """Offers.
+
+    Parameters: db, year, sid.
     """
-     * Offers.
-     *
-     * Parameters: db, year, sid.
-    """
-    rows=db.execute('''WITH neighbors AS (
+    rows = db.execute('''WITH neighbors AS (
         SELECT r.first,r.second,CASE WHEN r.first=? THEN r.second ELSE r.first END donor,r.condition
         FROM roads r WHERE (r.first=? OR r.second=?) AND r.opened<=? AND r.blocked_until<? AND r.condition>=40
     ), partners AS (
@@ -80,83 +73,86 @@ def offers(db, year, sid):
     WHERE (p.federal OR p.trust IS NOT NULL) AND s.population>=80 AND s.shortage=0
       AND NOT EXISTS (SELECT 1 FROM disasters d WHERE d.settlement=p.donor AND d.resolved IS NULL)
       AND NOT EXISTS (SELECT 1 FROM recovery_shipments a WHERE a.donor=p.donor AND a.year=?)
-    ORDER BY p.donor''',(sid,sid,sid,year,year,sid,year))
-    for donor,road,federal,pop,tools,wood in rows:
-        yield Offer(donor,'federation' if federal else 'pact',road,
-                    Supplies(max(0,wood-max(7,pop//80)),max(0,tools-max(4,pop//140))))
+    ORDER BY p.donor''', (sid, sid, sid, year, year, sid, year))
+    for donor, road, federal, pop, tools, wood in rows:
+        yield Offer(donor, 'federation' if federal else 'pact', road,
+                    Supplies(max(0, wood - max(7, pop // 80)), max(0, tools - max(4, pop // 140))))
 
 
 def choose(db, year, sid, target, material, current):
+    """Choose.
+
+    Parameters: db, year, sid, target, material, current.
     """
-     * Choose.
-     *
-     * Parameters: db, year, sid, target, material, current.
-    """
-    baseline=min(target,current.for_repairs(material))
-    best=None
-    best_rank=None
-    for offer in offers(db,year,sid):
-        maximum=Supplies(current.wood+offer.supplies.wood,current.tools+offer.supplies.tools)
-        reachable=min(target,maximum.for_repairs(material))
-        for repairs in range(reachable,baseline,-1):
-            share=Supplies(repairs*material.wood,repairs*material.tools).missing(current)
+    baseline = min(target, current.for_repairs(material))
+    best = None
+    best_rank = None
+    for offer in offers(db, year, sid):
+        maximum = Supplies(current.wood + offer.supplies.wood, current.tools + offer.supplies.tools)
+        reachable = min(target, maximum.for_repairs(material))
+        for repairs in range(reachable, baseline, -1):
+            share = Supplies(repairs * material.wood, repairs * material.tools).missing(current)
             # Tools are bulkier than wood bundles on a rough road.
-            if share.wood+share.tools*2>offer.road//5:
+            if share.wood + share.tools * 2 > offer.road // 5:
                 continue
-            rank=(repairs,offer.relation=='federation',offer.road,-offer.donor)
-            if best_rank is None or rank>best_rank:
-                best=(offer,share)
-                best_rank=rank
+            rank = (repairs, offer.relation == 'federation', offer.road, -offer.donor)
+            if best_rank is None or rank > best_rank:
+                best = (offer, share)
+                best_rank = rank
             break
     return best
 
 
 def deliver(db, year, disaster, sid, offer, share):
-    """
-     * Deliver.
-     *
-     * Parameters: db, year, disaster, sid, offer, share.
+    """Deliver.
+
+    Parameters: db, year, disaster, sid, offer, share.
     """
     if share.wood:
-        if not adjust(db,offer.donor,'wood',-share.wood):
+        if not adjust(db, offer.donor, 'wood', -share.wood):
             raise RuntimeError(f'Unavailable recovery wood at settlement #{offer.donor}')
         db.execute('''INSERT INTO craft_stock(settlement,product,units) VALUES(?,'wood',?)
-            ON CONFLICT(settlement,product) DO UPDATE SET units=units+excluded.units''',(sid,share.wood))
+            ON CONFLICT(settlement,product) DO UPDATE SET units=units+excluded.units''', (sid, share.wood))
     if share.tools:
         db.executemany('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?',
-                       ((-share.tools,offer.donor),(share.tools,sid)))
+                       ((-share.tools, offer.donor), (share.tools, sid)))
     db.execute('''INSERT INTO recovery_shipments(disaster,donor,recipient,year,wood,tools,relation)
-        VALUES(?,?,?,?,?,?,?)''',(disaster,offer.donor,sid,year,share.wood,share.tools,offer.relation))
-    record(db,year,'reconstruction_aid',None,
+        VALUES(?,?,?,?,?,?,?)''', (disaster, offer.donor, sid, year, share.wood, share.tools, offer.relation))
+    record(db, year, 'reconstruction_aid', None,
            f'Settlement #{offer.donor} gave #{sid} {share.wood} wood and {share.tools} tools for disaster #{disaster}')
 
 
 def request(db, year, disaster, sid, target, material, wood, tools):
+    """Request.
+
+    Parameters: db, year, disaster, sid, target, material, wood, tools.
     """
-     * Request.
-     *
-     * Parameters: db, year, disaster, sid, target, material, wood, tools.
-    """
-    current=Supplies(wood,tools)
-    if current.for_repairs(material)>=target or db.execute(
-        'SELECT 1 FROM recovery_shipments WHERE recipient=? AND year=?',(sid,year)).fetchone():
+    current = Supplies(wood, tools)
+    if current.for_repairs(material) >= target or db.execute(
+            'SELECT 1 FROM recovery_shipments WHERE recipient=? AND year=?', (sid, year)).fetchone():
         return current
-    selected=choose(db,year,sid,target,material,current)
+    selected = choose(db, year, sid, target, material, current)
     if selected is None:
         return current
-    offer,share=selected
-    deliver(db,year,disaster,sid,offer,share)
-    return Supplies(wood+share.wood,tools+share.tools)
+    offer, share = selected
+    deliver(db, year, disaster, sid, offer, share)
+    return Supplies(wood + share.wood, tools + share.tools)
 
 
 def inspect(db, sid):
+    """Inspect.
+
+    Parameters: db, sid.
     """
-     * Inspect.
-     *
-     * Parameters: db, sid.
-    """
-    for year,disaster,donor,recipient,wood,tools,relation in db.execute('''
-        SELECT year,disaster,donor,recipient,wood,tools,relation FROM recovery_shipments
-        WHERE donor=? OR recipient=? ORDER BY year DESC,id DESC LIMIT 20''',(sid,sid)):
+    for year, disaster, donor, recipient, wood, tools, relation in db.execute('''SELECT
+        year,
+        disaster,
+        donor,
+        recipient,
+        wood,
+        tools,
+        relation
+    FROM recovery_shipments
+        WHERE donor=? OR recipient=? ORDER BY year DESC,id DESC LIMIT 20''', (sid, sid)):
         print(f'Year {year} | #{donor} to #{recipient} | {wood} wood and {tools} tools'
               f' | {relation} aid for disaster #{disaster}')

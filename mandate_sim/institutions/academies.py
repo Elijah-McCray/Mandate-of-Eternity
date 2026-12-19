@@ -47,7 +47,11 @@ PREFIXES = ('Clear Water', 'Quiet Pine', 'River Terrace', 'Stone Bridge', 'Amber
 def step_academies(db, year, seed):
     """Found regional academies and publish annual scholarly monographs."""
     sites = db.execute(
-        '''SELECT s.id,s.name,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.name,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=150 AND e.treasury>=60
              AND NOT EXISTS (SELECT 1 FROM scholarly_academies a
@@ -80,10 +84,17 @@ def step_academies(db, year, seed):
                VALUES(?,?,?,?,30,25,0,'active')''',
             (name, site, founder[0], year),
         ).lastrowid
-        record(db, year, 'academy_founded', founder[0], f'Founded {name} (#{aid}) at settlement #{site}')
+        record(db, year, 'academy_founded', founder[0],
+               f'Founded {name} (#{aid}) at settlement #{site}')
 
     rows = db.execute(
-        '''SELECT id,settlement,endowment,prestige,publications FROM scholarly_academies
+        '''SELECT
+            id,
+            settlement,
+            endowment,
+            prestige,
+            publications
+        FROM scholarly_academies
            WHERE status='active' ORDER BY id'''
     ).fetchall()
     for aid, site, endow, prest, pubs in rows:
@@ -95,12 +106,16 @@ def step_academies(db, year, seed):
             ).rowcount:
                 endow += 10
             else:
-                db.execute("UPDATE scholarly_academies SET status='dormant',endowment=0 WHERE id=?", (aid,))
+                db.execute(
+                    "UPDATE scholarly_academies SET status='dormant',endowment=0 WHERE id=?", (aid,))
                 continue
         endow -= 2
         if rng.randrange(100) < 40:
             author = db.execute(
-                '''SELECT p.id,p.comprehension FROM people p
+                '''SELECT
+                    p.id,
+                    p.comprehension
+                FROM people p
                    WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=20
                    ORDER BY p.comprehension DESC,p.id LIMIT 1''',
                 (site, year),
@@ -123,10 +138,9 @@ def step_academies(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'academies-enabled'):
         return
@@ -134,10 +148,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for aid, name, site, endow, prest, pubs, status, yr in page_rows(
         db,

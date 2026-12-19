@@ -6,9 +6,7 @@ from time import perf_counter
 
 @dataclass(frozen=True)
 class Check:
-    """
-     * Check data and behavior.
-    """
+    """Check data and behavior."""
     name: str
     query: str
     summary: str
@@ -17,174 +15,172 @@ class Check:
 
 @dataclass(frozen=True)
 class Finding:
-    """
-     * Finding data and behavior.
-    """
+    """Finding data and behavior."""
     name: str
     summary: str
     examples: tuple
     elapsed: float
 
 
-CHECKS=(
-    Check('replication evidence source','''SELECT e.id,e.project,e.source_id
+CHECKS = (
+    Check('replication evidence source', '''SELECT e.id,e.project,e.source_id
         FROM research_evidence e LEFT JOIN technique_replications r ON r.work=e.source_id
         WHERE e.source_type='technique replication' AND
           (r.work IS NULL OR r.project<>e.project OR r.practitioner<>e.person OR r.roll IS NULL)
-        LIMIT 5''','replication evidence lacks a matching observed trial'),
-    Check('replication report access','''SELECT r.project,r.person,r.booking
+        LIMIT 5''', 'replication evidence lacks a matching observed trial'),
+    Check('replication report access', '''SELECT r.project,r.person,r.booking
         FROM replication_report_readings r JOIN replication_reports p ON p.project=r.project
         JOIN archive_bookings b ON b.id=r.booking WHERE b.folio<>p.folio OR b.person<>r.person
           OR r.year<p.published OR b.service_year IS NOT r.year OR b.state<>'fulfilled'
-        LIMIT 5''','replication report reading lacks a fulfilled booking for the correct copy'),
-    Check('manufactured input holds','''SELECT l.id,l.reserved,coalesce(sum(h.units),0)
+        LIMIT 5''', 'replication report reading lacks a fulfilled booking for the correct copy'),
+    Check('manufactured input holds', '''SELECT l.id,l.reserved,coalesce(sum(h.units),0)
         FROM service_lots l LEFT JOIN service_lot_holds h ON h.lot=l.id AND h.settled_tick IS NULL
         GROUP BY l.id HAVING l.reserved<>coalesce(sum(h.units),0) LIMIT 5''',
-        'reserved lot balance differs from open work holds'),
-    Check('closed work material holds','''SELECT w.id,h.material,w.status FROM work_material_holds h
+          'reserved lot balance differs from open work holds'),
+    Check('closed work material holds', '''SELECT w.id,h.material,w.status FROM work_material_holds h
         JOIN work_orders w ON w.id=h.work WHERE h.settled_tick IS NULL AND w.status<>'active' LIMIT 5''',
-        'closed work still holds physical material'),
-    Check('local instruction outcome','''SELECT l.work,l.pupil,l.technique FROM local_technique_lessons l
+          'closed work still holds physical material'),
+    Check('local instruction outcome', '''SELECT l.work,l.pupil,l.technique FROM local_technique_lessons l
         JOIN work_orders w ON w.id=l.work LEFT JOIN knowledge_provenance p
         ON p.person=l.pupil AND p.technique=l.technique AND p.source_person=w.actor
         WHERE l.outcome='completed' AND p.person IS NULL LIMIT 5''',
-        'completed local lesson lacks the instructor citation'),
-    Check('restoration funding evidence','''SELECT p.id,p.site,p.year FROM restoration_projects p
+          'completed local lesson lacks the instructor citation'),
+    Check('restoration funding evidence', '''SELECT p.id,p.site,p.year FROM restoration_projects p
         WHERE NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=p.site AND f.year=p.year
             AND f.issue='restoration project' AND f.origin=p.id AND f.restoration=p.field_relief) LIMIT 5''',
-        'restoration project lacks its recorded field effect'),
-    Check('archaeological evidence','''SELECT s.id,s.ruin,s.depth,s.year FROM archaeological_studies s
+          'restoration project lacks its recorded field effect'),
+    Check('archaeological evidence', '''SELECT s.id,s.ruin,s.depth,s.year FROM archaeological_studies s
         JOIN excavation_layers l ON l.ruin=s.ruin AND l.depth=s.depth
         WHERE l.excavated IS NULL OR s.year<=l.excavated LIMIT 5''',
-        'archaeological study predates its source excavation'),
-    Check('heirloom history','''SELECT o.id,o.household,o.condition,h.condition FROM household_heirlooms o
+          'archaeological study predates its source excavation'),
+    Check('heirloom history', '''SELECT o.id,o.household,o.condition,h.condition FROM household_heirlooms o
         JOIN heirloom_history h ON h.object=o.id WHERE h.id=(SELECT max(x.id) FROM heirloom_history x
             WHERE x.object=o.id) AND (o.condition<>h.condition OR o.household IS NOT h.household) LIMIT 5''',
-        'household object state differs from its latest provenance'),
-    Check('mortal anchor state','''SELECT a.id,a.person,a.kind,a.last_year FROM mortal_anchors a
+          'household object state differs from its latest provenance'),
+    Check('mortal anchor state', '''SELECT a.id,a.person,a.kind,a.last_year FROM mortal_anchors a
         LEFT JOIN mortal_anchor_changes c ON c.anchor=a.id AND c.year=a.last_year
         WHERE c.anchor IS NULL OR a.strength<>c.after OR (a.ended IS NULL AND a.reason IS NOT NULL)
           OR (a.ended IS NOT NULL AND a.reason IS NULL) LIMIT 5''',
-        'mortal anchor state lacks matching history'),
-    Check('local chronicle provenance','''SELECT c.id,c.site,c.event_year FROM local_chronicles c
+          'mortal anchor state lacks matching history'),
+    Check('local chronicle provenance', '''SELECT c.id,c.site,c.event_year FROM local_chronicles c
         LEFT JOIN disasters d ON d.id=c.disaster LEFT JOIN festivals f ON f.id=c.festival
         LEFT JOIN civic_traditions t ON t.id=f.tradition LEFT JOIN memorials m ON m.person=c.memorial
         WHERE (c.disaster IS NOT NULL AND (d.settlement<>c.site OR d.began<>c.event_year))
            OR (c.festival IS NOT NULL AND (t.settlement<>c.site OR f.year<>c.event_year))
            OR (c.memorial IS NOT NULL AND (m.settlement<>c.site OR m.year<>c.event_year)) LIMIT 5''',
-        'local chronicle source does not match its recorded place or date'),
-    Check('cosmic tide provenance','''SELECT e.site,e.year,e.pressure,e.restoration
+          'local chronicle source does not match its recorded place or date'),
+    Check('cosmic tide provenance', '''SELECT e.site,e.year,e.pressure,e.restoration
         FROM cosmic_local_effects e WHERE NOT EXISTS(SELECT 1 FROM field_flux f
             WHERE f.site=e.site AND f.year=e.year AND f.issue='cosmic tide' AND f.origin=e.year
               AND f.pressure=e.pressure AND f.restoration=e.restoration) LIMIT 5''',
-        'cosmic tide has no matching local field effect'),
-    Check('life chapter provenance','''SELECT c.id,c.person,c.source_event FROM life_chapters c
+          'cosmic tide has no matching local field effect'),
+    Check('life chapter provenance', '''SELECT c.id,c.person,c.source_event FROM life_chapters c
         JOIN events e ON e.id=c.source_event WHERE e.person<>c.person OR e.year<c.began OR e.year>c.ended
-        LIMIT 5''','life chapter has an event outside its person or period'),
-    Check('gift development continuity','''SELECT g.person,g.reviewed,y.year FROM gift_expression g
+        LIMIT 5''', 'life chapter has an event outside its person or period'),
+    Check('gift development continuity', '''SELECT g.person,g.reviewed,y.year FROM gift_expression g
         JOIN gift_expression_years y ON y.person=g.person WHERE y.year=g.reviewed
           AND (g.expression<>y.expression_after OR g.stability<>y.stability_after) LIMIT 5''',
-        'gift state differs from the latest development record'),
-    Check('gift development chronology','''SELECT y.person,y.year,y.expression_before,y.expression_after,y.progress
+          'gift state differs from the latest development record'),
+    Check('gift development chronology', '''SELECT y.person,y.year,y.expression_before,y.expression_after,y.progress
         FROM gift_expression_years y JOIN gift_expression g ON g.person=y.person
         WHERE y.expression_after NOT BETWEEN y.expression_before AND 100
           OR y.stability_after NOT BETWEEN 0 AND 100 OR y.progress NOT BETWEEN 0 AND 3
           OR (y.year=g.reviewed AND (g.expression<>y.expression_after OR g.stability<>y.stability_after))
-        LIMIT 5''','developmental gift state disagrees with its recorded history'),
-    Check('clinical follow-up provenance','''SELECT f.episode,f.year,f.protected_until FROM clinical_followups f
+        LIMIT 5''', 'developmental gift state disagrees with its recorded history'),
+    Check('clinical follow-up provenance', '''SELECT f.episode,f.year,f.protected_until FROM clinical_followups f
         JOIN illness_episodes e ON e.id=f.episode
         WHERE e.outcome<>'recovered' OR f.year<>e.resolved+1 OR f.protected_until<>e.resolved+12
           OR NOT EXISTS(SELECT 1 FROM treatments t WHERE t.episode=e.id) LIMIT 5''',
-        'clinical follow-up lacks a recovered treated episode'),
-    Check('spatial storage provenance','''SELECT s.settlement,s.year,s.lot,s.capacity
+          'clinical follow-up lacks a recovered treated episode'),
+    Check('spatial storage provenance', '''SELECT s.settlement,s.year,s.lot,s.capacity
         FROM depot_spatial_storage s JOIN service_lots l ON l.id=s.lot
         WHERE l.site<>s.settlement OR l.product<>'folded case'
           OR s.capacity<>max(0,s.quality-s.pollution)/2 OR NOT EXISTS(
             SELECT 1 FROM service_uses u WHERE u.lot=s.lot AND u.year=s.year
               AND u.purpose='spatial storage' AND u.subject=s.settlement) LIMIT 5''',
-        'spatial storage lacks a matching local equipment use'),
-    Check('festival arts consumption','''SELECT a.festival,a.lot,f.year,l.product FROM festival_arts a
+          'spatial storage lacks a matching local equipment use'),
+    Check('festival arts consumption', '''SELECT a.festival,a.lot,f.year,l.product FROM festival_arts a
         JOIN festivals f ON f.id=a.festival JOIN service_lots l ON l.id=a.lot
         WHERE f.success<>1 OR NOT EXISTS(SELECT 1 FROM service_uses u WHERE u.lot=a.lot
             AND u.year=f.year AND u.purpose='festival' AND u.subject=f.id) LIMIT 5''',
-        'festival arts lack matching service-lot consumption'),
-    Check('scripture annotation readings','''SELECT r.annotation,r.person,r.year,r.mastery_bonus
+          'festival arts lack matching service-lot consumption'),
+    Check('scripture annotation readings', '''SELECT r.annotation,r.person,r.year,r.mastery_bonus
         FROM annotation_readings r JOIN scripture_annotations a ON a.id=r.annotation
         WHERE r.year<a.year OR r.mastery_bonus<>a.clarity OR NOT EXISTS(
           SELECT 1 FROM archive_access_evidence e WHERE e.person=r.person AND e.year=r.year
             AND e.folio=a.folio) AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.borrower=r.person
               AND l.closed=r.year AND l.folio=a.folio AND l.learned=1)
-        LIMIT 5''','annotation reading lacks matching archive evidence'),
-    Check('calligraphic edition provenance','''SELECT c.folio,c.source,c.year,c.edition_condition
+        LIMIT 5''', 'annotation reading lacks matching archive evidence'),
+    Check('calligraphic edition provenance', '''SELECT c.folio,c.source,c.year,c.edition_condition
         FROM calligraphic_editions c JOIN folios f ON f.id=c.folio JOIN folios s ON s.id=c.source
         WHERE f.parent_folio<>c.source OR f.technique<>s.technique OR f.copied<>c.year
           OR c.edition_condition<=c.source_condition LIMIT 5''',
-        'calligraphic edition does not preserve or improve its source'),
-    Check('archive translation evidence','''SELECT r.translation,r.person,r.year,t.year,t.source_skill
+          'calligraphic edition does not preserve or improve its source'),
+    Check('archive translation evidence', '''SELECT r.translation,r.person,r.year,t.year,t.source_skill
         FROM translation_readings r JOIN archive_translations t ON t.id=r.translation
         WHERE r.year<t.year OR t.source_skill<45 OR (NOT EXISTS(
             SELECT 1 FROM archive_access_evidence a WHERE a.person=r.person AND a.year=r.year
               AND a.folio=t.folio) AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.borrower=r.person
               AND l.closed=r.year AND l.folio=t.folio AND l.learned=1))
-        LIMIT 5''','translated reading lacks a valid archive access record'),
-    Check('construct component history','''SELECT h.machine,h.year,h.component,h.before,h.after,h.fittings,h.result
+        LIMIT 5''', 'translated reading lacks a valid archive access record'),
+    Check('construct component history', '''SELECT h.machine,h.year,h.component,h.before,h.after,h.fittings,h.result
         FROM construct_component_years h JOIN civic_constructs c ON c.id=h.machine
         WHERE h.year<=c.installed OR (c.retired IS NOT NULL AND h.year>=c.retired)
           OR h.fittings NOT IN (0,1) OR (h.fittings=1 AND h.before>=55)
           OR (h.fittings=0 AND h.result LIKE 'serviced%') LIMIT 5''',
-        'construct component service has inconsistent dates or material use'),
-    Check('construct component state','''SELECT c.machine,c.component,c.integrity,h.after
+          'construct component service has inconsistent dates or material use'),
+    Check('construct component state', '''SELECT c.machine,c.component,c.integrity,h.after
         FROM construct_components c JOIN construct_component_years h
           ON h.machine=c.machine AND h.component=c.component
         WHERE h.year=(SELECT max(x.year) FROM construct_component_years x
             WHERE x.machine=c.machine AND x.component=c.component) AND c.integrity<>h.after LIMIT 5''',
-        'construct component integrity differs from the latest recorded service'),
-    Check('specialist dispersal','''SELECT x.settlement,x.species,x.year,x.beast,x.bonus
+          'construct component integrity differs from the latest recorded service'),
+    Check('specialist dispersal', '''SELECT x.settlement,x.species,x.year,x.beast,x.bonus
         FROM symbiosis_discipline_bonus x JOIN beast_herb_symbioses s
           ON s.settlement=x.settlement AND s.species=x.species AND s.herb=x.herb AND s.year=x.year
         JOIN spirit_beasts b ON b.id=x.beast JOIN beast_disciplines d ON d.beast=x.beast
         WHERE b.species<>x.species OR d.discipline NOT IN ('seed steward','water steward')
           OR x.bonus>min(2,x.skill/40) OR x.bonus>s.herb_bonus LIMIT 5''',
-        'specialist dispersal lacks matching beast discipline or growth evidence'),
-    Check('nonhuman pathfinding guidance','''SELECT g.expedition,g.beast,g.skill,g.bonus
+          'specialist dispersal lacks matching beast discipline or growth evidence'),
+    Check('nonhuman pathfinding guidance', '''SELECT g.expedition,g.beast,g.skill,g.bonus
         FROM beast_discipline_guidance g JOIN beast_disciplines d ON d.beast=g.beast
         JOIN expedition_beast_guides e ON e.expedition=g.expedition
         WHERE d.discipline<>'sky pathfinder' OR e.beast<>g.beast OR g.bonus<>min(3,g.skill/30)
-          OR e.assistance<g.bonus+2 LIMIT 5''','expedition guidance has inconsistent beast discipline evidence'),
-    Check('nonhuman discipline history','''SELECT h.beast,h.year,h.discipline,h.skill_after,d.skill
+          OR e.assistance<g.bonus+2 LIMIT 5''', 'expedition guidance has inconsistent beast discipline evidence'),
+    Check('nonhuman discipline history', '''SELECT h.beast,h.year,h.discipline,h.skill_after,d.skill
         FROM beast_discipline_years h JOIN beast_disciplines d ON d.beast=h.beast
         LEFT JOIN beast_training_years t ON t.beast=h.beast AND t.year=h.year
         WHERE t.id IS NULL OR t.stage_after<>h.stage OR d.discipline<>h.discipline
           OR h.skill_after<>min(100,h.skill_before+max(1,1+h.aptitude/25-h.skill_before/30))
           OR h.vitality_restored<>CASE WHEN h.aptitude>=55 AND h.skill_after>=20 THEN h.stage ELSE 0 END
           OR (h.year=d.last_year AND h.skill_after<>d.skill) LIMIT 5''',
-        'nonhuman discipline practice differs from cultivation stages or recorded skill'),
-    Check('professional beast care','''SELECT h.id,h.beast,h.keeper,h.year FROM beast_care_years h
+          'nonhuman discipline practice differs from cultivation stages or recorded skill'),
+    Check('professional beast care', '''SELECT h.id,h.beast,h.keeper,h.year FROM beast_care_years h
         JOIN spirit_beasts b ON b.id=h.beast JOIN people p ON p.id=h.keeper
         WHERE h.year<b.awakened OR (b.passed IS NOT NULL AND h.year>=b.passed)
           OR (p.death IS NOT NULL AND h.year>p.death)
           OR h.basic_care<>1+h.skill/25 OR (h.treatment>0 AND h.vitality_before>=65)
           OR NOT EXISTS(SELECT 1 FROM vocational_experience v WHERE v.person=h.keeper
               AND v.trade='beast keeper' AND v.year=h.year AND v.activity='spirit beast care')
-        LIMIT 5''','professional care has invalid dates, treatment or keeper experience'),
-    Check('beast herb symbiosis','''SELECT s.settlement,s.species,s.herb,s.year FROM beast_herb_symbioses s
+        LIMIT 5''', 'professional care has invalid dates, treatment or keeper experience'),
+    Check('beast herb symbiosis', '''SELECT s.settlement,s.species,s.herb,s.year FROM beast_herb_symbioses s
         LEFT JOIN habitat_years h ON h.settlement=s.settlement AND h.species=s.species AND h.year=s.year
         WHERE h.settlement IS NULL OR s.herb_bonus>5 OR s.beast_population<5
           OR NOT ((s.species='Jade Stag' AND s.herb='silverleaf')
                OR (s.species IN ('Cloud Crane','Amber Carp') AND s.herb='red reed')
                OR (s.species='Glass Lynx' AND s.herb='cloud moss')) LIMIT 5''',
-        'dispersal lacks a habitat record or has an invalid species pairing'),
-    Check('symbiosis recruitment','''SELECT r.settlement,r.species,r.year,r.recruits,s.herb_bonus,h.recruits
+          'dispersal lacks a habitat record or has an invalid species pairing'),
+    Check('symbiosis recruitment', '''SELECT r.settlement,r.species,r.year,r.recruits,s.herb_bonus,h.recruits
         FROM symbiosis_recruitment r JOIN beast_herb_symbioses s ON s.settlement=r.settlement
             AND s.species=r.species AND s.herb=r.herb AND s.year=r.source_year
         LEFT JOIN habitat_years h ON h.settlement=r.settlement AND h.species=r.species AND h.year=r.year
         WHERE r.recruits>s.herb_bonus OR h.settlement IS NULL OR r.recruits>h.recruits LIMIT 5''',
-        'mutualistic recruitment exceeds the prior dispersal benefit or annual recruitment'),
-    Check('resettlement payments','''SELECT a.placement,a.paid,coalesce(sum(p.funds),0)
+          'mutualistic recruitment exceeds the prior dispersal benefit or annual recruitment'),
+    Check('resettlement payments', '''SELECT a.placement,a.paid,coalesce(sum(p.funds),0)
         FROM resettlement_awards a LEFT JOIN resettlement_payments p ON p.placement=a.placement
         GROUP BY a.placement HAVING a.paid<>coalesce(sum(p.funds),0) LIMIT 5''',
           'resettlement awards differ from their payment records'),
-    Check('relocation provision custody','''SELECT p.plan,p.packed,p.used,p.released
+    Check('relocation provision custody', '''SELECT p.plan,p.packed,p.used,p.released
         FROM relocation_provisions p JOIN relocation_plans r ON r.id=p.plan
         LEFT JOIN relocation_provision_entries e ON e.plan=p.plan GROUP BY p.plan
         HAVING p.packed<>coalesce(sum(e.quantity) FILTER (WHERE e.action='packed'),0)
@@ -192,143 +188,143 @@ CHECKS=(
             OR p.released<>coalesce(sum(e.quantity) FILTER (WHERE e.action='released'),0)
             OR p.settled IS NOT r.closed LIMIT 5''',
           'relocation food commitments differ from provision movements or plan closure'),
-    Check('grain contract spoilage','''SELECT c.id,c.spoiled,coalesce(sum(d.spoiled),0)
+    Check('grain contract spoilage', '''SELECT c.id,c.spoiled,coalesce(sum(d.spoiled),0)
         FROM grain_contracts c LEFT JOIN grain_contract_delays d ON d.contract=c.id
         GROUP BY c.id HAVING c.spoiled<>coalesce(sum(d.spoiled),0) LIMIT 5''',
           'grain contract spoilage differs from its delay records'),
-    Check('latest census','''SELECT year,population,actual FROM (
+    Check('latest census', '''SELECT year,population,actual FROM (
         SELECT year,population,(SELECT count(*) FROM people WHERE death IS NULL) AS actual
         FROM yearly ORDER BY year DESC LIMIT 1
-    ) WHERE population<>actual LIMIT 5''','latest world census differs from live records'),
-    Check('population history','''SELECT y.year,y.population,p.population+y.births-y.deaths AS expected
+    ) WHERE population<>actual LIMIT 5''', 'latest world census differs from live records'),
+    Check('population history', '''SELECT y.year,y.population,p.population+y.births-y.deaths AS expected
         FROM yearly y JOIN yearly p ON p.year=y.year-1
-        WHERE y.population<>p.population+y.births-y.deaths LIMIT 5''','annual births and deaths do not reconcile'),
-    Check('settlement census','''WITH residents AS (
+        WHERE y.population<>p.population+y.births-y.deaths LIMIT 5''', 'annual births and deaths do not reconcile'),
+    Check('settlement census', '''WITH residents AS (
         SELECT home,count(*) AS alive FROM people WHERE death IS NULL GROUP BY home
     ) SELECT s.id,s.population,coalesce(r.alive,0) FROM settlements s LEFT JOIN residents r ON r.home=s.id
-        WHERE s.population<>coalesce(r.alive,0) LIMIT 5''','settlement totals differ from resident assignments'),
-    Check('resident location','''SELECT id FROM people WHERE death IS NULL AND home IS NULL LIMIT 5''',
+        WHERE s.population<>coalesce(r.alive,0) LIMIT 5''', 'settlement totals differ from resident assignments'),
+    Check('resident location', '''SELECT id FROM people WHERE death IS NULL AND home IS NULL LIMIT 5''',
           'living people have no settlement'),
-    Check('household location','''SELECT m.household,m.person,h.home,p.home
+    Check('household location', '''SELECT m.household,m.person,h.home,p.home
         FROM household_members m JOIN households h ON h.id=m.household JOIN people p ON p.id=m.person
         WHERE m.departed IS NULL AND (p.death IS NOT NULL OR h.dissolved IS NOT NULL OR h.home<>p.home) LIMIT 5''',
           'active household members are dead, displaced or attached to a closed household'),
-    Check('household stewards','''SELECT h.id,h.steward FROM households h
+    Check('household stewards', '''SELECT h.id,h.steward FROM households h
         WHERE h.dissolved IS NULL AND NOT EXISTS (
             SELECT 1 FROM household_members m WHERE m.household=h.id AND m.person=h.steward
-                AND m.departed IS NULL) LIMIT 5''','an active household has no active steward'),
-    Check('recorded kin','''SELECT c.id,c.mother,c.father FROM people c
+                AND m.departed IS NULL) LIMIT 5''', 'an active household has no active steward'),
+    Check('recorded kin', '''SELECT c.id,c.mother,c.father FROM people c
         LEFT JOIN people a ON a.id=c.mother LEFT JOIN people b ON b.id=c.father
-        WHERE a.birth>=c.birth OR b.birth>=c.birth LIMIT 5''','recorded parent chronology is impossible',True),
-    Check('child care','''SELECT c.id,c.person,c.guardian FROM care_placements c
+        WHERE a.birth>=c.birth OR b.birth>=c.birth LIMIT 5''', 'recorded parent chronology is impossible', True),
+    Check('child care', '''SELECT c.id,c.person,c.guardian FROM care_placements c
         JOIN people p ON p.id=c.person LEFT JOIN people g ON g.id=c.guardian
         WHERE c.ended IS NULL AND (p.death IS NOT NULL OR g.death IS NOT NULL OR g.home<>p.home) LIMIT 5''',
           'active placement has a deceased or absent participant'),
-    Check('artifact ownership','''SELECT a.id,a.owner,p.death FROM artifacts a LEFT JOIN people p ON p.id=a.owner
+    Check('artifact ownership', '''SELECT a.id,a.owner,p.death FROM artifacts a LEFT JOIN people p ON p.id=a.owner
         WHERE (a.lost IS NULL AND (a.owner IS NULL OR p.death IS NOT NULL)) OR
-              (a.lost IS NOT NULL AND a.owner IS NOT NULL) LIMIT 5''','artifact ownership conflicts with its status'),
-    Check('technique status','''SELECT t.id,t.lost_year FROM techniques t WHERE t.lost_year IS NOT NULL
+              (a.lost IS NOT NULL AND a.owner IS NOT NULL) LIMIT 5''', 'artifact ownership conflicts with its status'),
+    Check('technique status', '''SELECT t.id,t.lost_year FROM techniques t WHERE t.lost_year IS NOT NULL
         AND EXISTS (SELECT 1 FROM knowledge k JOIN people p ON p.id=k.person WHERE k.technique=t.id
-            AND p.death IS NULL) LIMIT 5''','a technique marked lost has a living practitioner'),
-    Check('active buildings','''SELECT f.id,f.condition FROM civic_facilities f
-        WHERE f.closed IS NULL AND f.condition<=0 LIMIT 5''','closed facilities are marked active'),
-    Check('standing leaders','''SELECT c.settlement,c.leader,p.home FROM councils c JOIN people p ON p.id=c.leader
-        WHERE p.death IS NOT NULL OR p.home<>c.settlement LIMIT 5''','town councils are awaiting a replacement'),
-    Check('ballots','''SELECT e.id,e.electorate,count(b.voter) FROM municipal_elections e
+            AND p.death IS NULL) LIMIT 5''', 'a technique marked lost has a living practitioner'),
+    Check('active buildings', '''SELECT f.id,f.condition FROM civic_facilities f
+        WHERE f.closed IS NULL AND f.condition<=0 LIMIT 5''', 'closed facilities are marked active'),
+    Check('standing leaders', '''SELECT c.settlement,c.leader,p.home FROM councils c JOIN people p ON p.id=c.leader
+        WHERE p.death IS NOT NULL OR p.home<>c.settlement LIMIT 5''', 'town councils are awaiting a replacement'),
+    Check('ballots', '''SELECT e.id,e.electorate,count(b.voter) FROM municipal_elections e
         LEFT JOIN municipal_ballots b ON b.election=e.id GROUP BY e.id
-        HAVING count(b.voter)<>e.electorate LIMIT 5''','representative electorates differ from stored ballots'),
-    Check('election totals','''SELECT m.election,m.person,m.votes,count(b.voter) FROM municipal_candidates m
+        HAVING count(b.voter)<>e.electorate LIMIT 5''', 'representative electorates differ from stored ballots'),
+    Check('election totals', '''SELECT m.election,m.person,m.votes,count(b.voter) FROM municipal_candidates m
         LEFT JOIN municipal_ballots b ON b.election=m.election AND b.candidate=m.person
-        GROUP BY m.election,m.person HAVING count(b.voter)<>m.votes LIMIT 5''','candidate totals differ from ballots'),
-    Check('water flow','''SELECT w.settlement,w.year FROM water_years w
-        WHERE w.local_runoff+w.inflow<>w.used+w.outflow LIMIT 5''','water flow fails local accounting'),
-    Check('drainage direction','''SELECT a.settlement,a.downstream,a.elevation,b.elevation FROM catchments a
+        GROUP BY m.election,m.person HAVING count(b.voter)<>m.votes LIMIT 5''', 'candidate totals differ from ballots'),
+    Check('water flow', '''SELECT w.settlement,w.year FROM water_years w
+        WHERE w.local_runoff+w.inflow<>w.used+w.outflow LIMIT 5''', 'water flow fails local accounting'),
+    Check('drainage direction', '''SELECT a.settlement,a.downstream,a.elevation,b.elevation FROM catchments a
         JOIN catchments b ON b.settlement=a.downstream WHERE b.elevation>=a.elevation LIMIT 5''',
           'water flows uphill between catchments'),
-    Check('civic bond principal','''SELECT b.id,b.principal,coalesce(sum(s.contribution),0)
+    Check('civic bond principal', '''SELECT b.id,b.principal,coalesce(sum(s.contribution),0)
         FROM civic_bonds b LEFT JOIN bond_subscriptions s ON s.bond=b.id GROUP BY b.id
-        HAVING b.principal<>coalesce(sum(s.contribution),0) LIMIT 5''','bond principal differs from subscriptions'),
-    Check('sect endowments','''SELECT e.sect,e.balance,coalesce(sum(l.amount),0) FROM sect_endowments e
+        HAVING b.principal<>coalesce(sum(s.contribution),0) LIMIT 5''', 'bond principal differs from subscriptions'),
+    Check('sect endowments', '''SELECT e.sect,e.balance,coalesce(sum(l.amount),0) FROM sect_endowments e
         LEFT JOIN sect_financial_entries l ON l.sect=e.sect GROUP BY e.sect
-        HAVING e.balance<>coalesce(sum(l.amount),0) LIMIT 5''','endowment balances differ from their signed ledgers'),
-    Check('civic motion ballots','''SELECT m.id,m.supporting,m.opposed FROM civic_motions m
+        HAVING e.balance<>coalesce(sum(l.amount),0) LIMIT 5''', 'endowment balances differ from their signed ledgers'),
+    Check('civic motion ballots', '''SELECT m.id,m.supporting,m.opposed FROM civic_motions m
         LEFT JOIN motion_votes v ON v.motion=m.id GROUP BY m.id
         HAVING m.supporting<>coalesce(sum(v.weight) FILTER (WHERE v.support=1),0)
             OR m.opposed<>coalesce(sum(v.weight) FILTER (WHERE v.support=0),0) LIMIT 5''',
           'recorded civic motion scores differ from ballot weights'),
-    Check('household contract deliveries','''SELECT o.id,o.delivered,coalesce(sum(d.units),0) FROM local_contracts o
+    Check('household contract deliveries', '''SELECT o.id,o.delivered,coalesce(sum(d.units),0) FROM local_contracts o
         LEFT JOIN contract_deliveries d ON d.contract=o.id GROUP BY o.id
         HAVING o.delivered<>coalesce(sum(d.units),0) OR
           (o.ended IS NULL AND o.reserve<>(o.units-o.delivered)*o.unit_price) LIMIT 5''',
-        'contract deliveries or escrow differ from their ledger'),
-    Check('working loan payments','''SELECT l.id,l.remaining,l.principal+l.fee-coalesce(sum(p.amount),0)
+          'contract deliveries or escrow differ from their ledger'),
+    Check('working loan payments', '''SELECT l.id,l.remaining,l.principal+l.fee-coalesce(sum(p.amount),0)
         FROM working_loans l LEFT JOIN working_loan_payments p ON p.loan=l.id GROUP BY l.id
         HAVING l.remaining<>l.principal+l.fee-coalesce(sum(p.amount),0) LIMIT 5''',
-        'outstanding workshop credit differs from recorded payments'),
-    Check('fair receipts','''SELECT f.festival,f.sales,f.transactions FROM trade_fairs f
+          'outstanding workshop credit differs from recorded payments'),
+    Check('fair receipts', '''SELECT f.festival,f.sales,f.transactions FROM trade_fairs f
         LEFT JOIN fair_receipts r ON r.festival=f.festival GROUP BY f.festival
         HAVING f.sales<>coalesce(sum(r.payment),0) OR f.transactions<>count(r.household) LIMIT 5''',
-        'fair totals differ from recorded receipts'),
-    Check('spirit well draws','''SELECT w.settlement,w.year,w.granted,coalesce(sum(d.units),0)
+          'fair totals differ from recorded receipts'),
+    Check('spirit well draws', '''SELECT w.settlement,w.year,w.granted,coalesce(sum(d.units),0)
         FROM spirit_well_years w LEFT JOIN spirit_well_draws d ON d.settlement=w.settlement AND d.year=w.year
         GROUP BY w.settlement,w.year HAVING w.granted<>coalesce(sum(d.units),0) LIMIT 5''',
-        'qi allocations differ from the recorded draws'),
-    Check('personal estate balances','''SELECT e.person,e.balance,e.town_share+coalesce(sum(p.amount),0)
+          'qi allocations differ from the recorded draws'),
+    Check('personal estate balances', '''SELECT e.person,e.balance,e.town_share+coalesce(sum(p.amount),0)
         FROM personal_estates e LEFT JOIN personal_distributions p ON p.estate=e.person
         GROUP BY e.person HAVING e.settlement IS NOT NULL
             AND e.balance<>e.town_share+coalesce(sum(p.amount),0) LIMIT 5''',
-        'estate payments do not reconcile to its cash balance'),
-    Check('clan pedigree links','''SELECT c.clan,c.person,c.linked_parent FROM clan_pedigrees c
+          'estate payments do not reconcile to its cash balance'),
+    Check('clan pedigree links', '''SELECT c.clan,c.person,c.linked_parent FROM clan_pedigrees c
         JOIN people p ON p.id=c.person LEFT JOIN clan_pedigrees a ON a.clan=c.clan AND a.person=c.linked_parent
         WHERE c.generation>0 AND (a.person IS NULL OR c.generation<>a.generation+1
             OR c.linked_parent NOT IN (coalesce(p.mother,-1),coalesce(p.father,-1))) LIMIT 5''',
-        'recorded clan descent has an invalid parent or generation'),
-    Check('warehouse stock','''SELECT c.settlement,c.product,c.amount,coalesce(sum(l.amount),0)
+          'recorded clan descent has an invalid parent or generation'),
+    Check('warehouse stock', '''SELECT c.settlement,c.product,c.amount,coalesce(sum(l.amount),0)
         FROM depot_cargo c LEFT JOIN depot_ledger l ON l.settlement=c.settlement AND l.product=c.product
         GROUP BY c.settlement,c.product HAVING c.amount<>coalesce(sum(l.amount),0) LIMIT 5''',
-        'warehouse stock differs from warehouse movements'),
-    Check('ferry capacity','''SELECT s.first,s.second,s.year,s.used,coalesce(sum(p.seats),0)
+          'warehouse stock differs from warehouse movements'),
+    Check('ferry capacity', '''SELECT s.first,s.second,s.year,s.used,coalesce(sum(p.seats),0)
         FROM ferry_service s LEFT JOIN ferry_passage p ON p.first=s.first AND p.second=s.second AND p.year=s.year
         GROUP BY s.first,s.second,s.year HAVING s.used<>coalesce(sum(p.seats),0) LIMIT 5''',
-        'ferry capacity used differs from recorded passages'),
-    Check('river cargo','''SELECT s.id,s.loaded,s.afloat,coalesce(sum(e.quantity),0) FROM river_shipments s
+          'ferry capacity used differs from recorded passages'),
+    Check('river cargo', '''SELECT s.id,s.loaded,s.afloat,coalesce(sum(e.quantity),0) FROM river_shipments s
         LEFT JOIN river_cargo_events e ON e.shipment=s.id AND e.event='water damage'
         GROUP BY s.id HAVING s.loaded<>s.afloat+coalesce(sum(e.quantity),0)
             OR s.escrow<>CASE WHEN s.closed IS NULL THEN s.loaded*s.unit_price ELSE 0 END LIMIT 5''',
-        'river cargo or escrow does not match loading and water damage'),
-    Check('grain lot balance','''SELECT l.id,l.original,l.remaining,coalesce(sum(m.quantity),0) FROM grain_lots l
+          'river cargo or escrow does not match loading and water damage'),
+    Check('grain lot balance', '''SELECT l.id,l.original,l.remaining,coalesce(sum(m.quantity),0) FROM grain_lots l
         LEFT JOIN grain_movements m ON m.lot=l.id GROUP BY l.id
         HAVING l.original<>l.remaining+coalesce(sum(m.quantity),0) LIMIT 5''',
-        'grain lot inventory differs from the recorded releases and losses'),
-    Check('knowledge provenance coverage','''SELECT k.person,k.technique,k.learned FROM knowledge k
+          'grain lot inventory differs from the recorded releases and losses'),
+    Check('knowledge provenance coverage', '''SELECT k.person,k.technique,k.learned FROM knowledge k
         WHERE NOT EXISTS(SELECT 1 FROM knowledge_provenance p
             WHERE p.person=k.person AND p.technique=k.technique) LIMIT 5''',
-        'a learned technique has no source-certainty record'),
-    Check('unrecorded provenance certainty','''SELECT person,technique,source_id,confidence FROM knowledge_provenance
+          'a learned technique has no source-certainty record'),
+    Check('unrecorded provenance certainty', '''SELECT person,technique,source_id,confidence FROM knowledge_provenance
         WHERE source_type='unrecorded' AND (source_id IS NOT NULL OR confidence<>0) LIMIT 5''',
-        'an unknown technique origin carries unsupported source certainty'),
-    Check('guided-practice research evidence','''SELECT e.project,e.source_id,e.person,p.target,d.student,d.technique
+          'an unknown technique origin carries unsupported source certainty'),
+    Check('guided-practice research evidence', '''SELECT e.project,e.source_id,e.person,p.target,d.student,d.technique
         FROM research_evidence e JOIN research_projects p ON p.id=e.project
         LEFT JOIN guided_practice g ON g.rowid=e.source_id AND g.year=e.year
         LEFT JOIN discipleships d ON d.id=g.discipleship
         WHERE e.source_type='guided practice'
           AND (g.rowid IS NULL OR d.student<>e.person OR d.technique<>p.target OR p.kind<>'technique')
-        LIMIT 5''','research evidence differs from its recorded discipleship practice'),
-    Check('self-invention provenance','''SELECT k.person,k.technique,k.learned,t.founder,t.year,p.source_id
+        LIMIT 5''', 'research evidence differs from its recorded discipleship practice'),
+    Check('self-invention provenance', '''SELECT k.person,k.technique,k.learned,t.founder,t.year,p.source_id
         FROM knowledge_provenance p JOIN knowledge k USING(person,technique)
         JOIN techniques t ON t.id=k.technique
         WHERE p.source_type='self invention'
           AND (p.person<>t.founder OR p.learned<>t.year OR p.source_id<>t.id) LIMIT 5''',
-        'original technique creation citation differs from its founding record'),
-    Check('teacher technique provenance','''SELECT p.person,p.technique,p.source_person,k.source
+          'original technique creation citation differs from its founding record'),
+    Check('teacher technique provenance', '''SELECT p.person,p.technique,p.source_person,k.source
         FROM knowledge_provenance p JOIN knowledge k USING(person,technique)
         WHERE p.source_type='teacher' AND p.source_person IS NOT k.source LIMIT 5''',
-        'teacher citation differs from the technique acquisition record'),
-    Check('manuscript technique provenance','''SELECT p.person,p.technique,p.source_manuscript,k.manuscript
+          'teacher citation differs from the technique acquisition record'),
+    Check('manuscript technique provenance', '''SELECT p.person,p.technique,p.source_manuscript,k.manuscript
         FROM knowledge_provenance p JOIN knowledge k USING(person,technique)
         WHERE p.source_type='manuscript' AND p.source_manuscript IS NOT k.manuscript LIMIT 5''',
-        'manuscript citation differs from the technique acquisition record'),
-    Check('public folio provenance','''SELECT p.person,p.technique,p.source_folio
+          'manuscript citation differs from the technique acquisition record'),
+    Check('public folio provenance', '''SELECT p.person,p.technique,p.source_folio
         FROM knowledge_provenance p LEFT JOIN folios f
           ON f.id=p.source_folio AND f.technique=p.technique
         LEFT JOIN archive_visits v ON v.person=p.person AND v.folio=p.source_folio
@@ -336,115 +332,115 @@ CHECKS=(
         WHERE p.source_type='public folio' AND (f.id IS NULL OR (v.person IS NULL AND NOT EXISTS(
             SELECT 1 FROM folio_loans l WHERE l.borrower=p.person AND l.folio=p.source_folio
               AND l.closed=p.learned AND l.learned=1))) LIMIT 5''',
-        'public-folio technique citation lacks a matching folio and archive visit'),
-    Check('sect vault provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+          'public-folio technique citation lacks a matching folio and archive visit'),
+    Check('sect vault provenance', '''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN sect_vault_copies v ON v.id=k.source_id AND v.technique=k.technique
         WHERE k.source_type='sect vault' AND v.id IS NULL LIMIT 5''',
-        'sect-vault technique citations name no copy of the learned method'),
-    Check('legacy cache provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+          'sect-vault technique citations name no copy of the learned method'),
+    Check('legacy cache provenance', '''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN legacy_caches c ON c.id=k.source_id AND c.technique=k.technique
         WHERE k.source_type='legacy cache' AND c.id IS NULL LIMIT 5''',
-        'legacy-cache technique citations name no matching cache'),
-    Check('expedition provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+          'legacy-cache technique citations name no matching cache'),
+    Check('expedition provenance', '''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN expeditions e ON e.id=k.source_id AND e.technique=k.technique
         WHERE k.source_type='expedition' AND e.id IS NULL LIMIT 5''',
-        'expedition technique citations name no expedition record for that method'),
-    Check('composite trial provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+          'expedition technique citations name no expedition record for that method'),
+    Check('composite trial provenance', '''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN composite_research c ON c.prototype=k.source_id AND c.codified=k.technique
         WHERE k.source_type='composite trial' AND c.prototype IS NULL LIMIT 5''',
-        'composite technique citations name no prototype that codified the method'),
-    Check('soul echo provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+          'composite technique citations name no prototype that codified the method'),
+    Check('soul echo provenance', '''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN rebirths r ON r.person=k.person AND r.previous=k.source_id AND r.technique=k.technique
         LEFT JOIN knowledge old ON old.person=k.source_id AND old.technique=k.technique
         WHERE k.source_type='soul echo' AND (r.person IS NULL OR old.person IS NULL) LIMIT 5''',
-        'soul-echo technique citations lack a matching rebirth and prior-life method'),
-    Check('visitor teaching provenance','''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
+          'soul-echo technique citations lack a matching rebirth and prior-life method'),
+    Check('visitor teaching provenance', '''SELECT k.person,k.technique,k.source_id FROM knowledge_provenance k
         LEFT JOIN visitor_audiences a ON a.visitor=k.source_id AND a.person=k.person AND a.technique=k.technique
         WHERE k.source_type='visitor teaching' AND a.id IS NULL LIMIT 5''',
-        'visitor technique citations name no matching audience'),
-    Check('oath teaching provenance','''SELECT k.person,k.technique,k.source_id,o.id,o.receiver,o.technique
+          'visitor technique citations name no matching audience'),
+    Check('oath teaching provenance', '''SELECT k.person,k.technique,k.source_id,o.id,o.receiver,o.technique
         FROM knowledge_provenance k LEFT JOIN personal_oaths o
           ON o.id=k.source_id AND o.receiver=k.person AND o.technique=k.technique
         WHERE k.source_type='oath teaching' AND o.id IS NULL LIMIT 5''',
-        'technique citations name no matching instruction promise'),
-    Check('workshop stock history','''SELECT c.settlement,c.product,c.units,y.stock,y.year
+          'technique citations name no matching instruction promise'),
+    Check('workshop stock history', '''SELECT c.settlement,c.product,c.units,y.stock,y.year
         FROM craft_stock c JOIN craft_years y ON y.settlement=c.settlement AND y.product=c.product
         WHERE y.year=(SELECT max(r.year) FROM craft_years r
             WHERE r.settlement=c.settlement AND r.product=c.product)
           AND c.units<>y.stock LIMIT 5''',
-        'current workshop stock differs from its latest year-end inventory record'),
-    Check('herb patch history','''SELECT p.settlement,p.herb,p.wild,y.remaining,y.year
+          'current workshop stock differs from its latest year-end inventory record'),
+    Check('herb patch history', '''SELECT p.settlement,p.herb,p.wild,y.remaining,y.year
         FROM herb_patches p JOIN herbal_years y ON y.settlement=p.settlement AND y.herb=p.herb
         WHERE y.year=(SELECT max(r.year) FROM herbal_years r
             WHERE r.settlement=p.settlement AND r.herb=p.herb)
           AND p.wild<>y.remaining LIMIT 5''',
-        'current wild herb stock differs from its latest annual harvest record'),
-    Check('workshop input origin','''SELECT i.shop,i.year,i.source_settlement,w.settlement
+          'current wild herb stock differs from its latest annual harvest record'),
+    Check('workshop input origin', '''SELECT i.shop,i.year,i.source_settlement,w.settlement
         FROM workshop_order_inputs i JOIN artisan_shops w ON w.id=i.shop
         WHERE i.source_settlement<>w.settlement LIMIT 5''',
-        'workshop recipe input claims a different settlement from its local stock source'),
-    Check('workshop operator certainty','''SELECT shop,year,operator,operator_certainty FROM workshop_orders
+          'workshop recipe input claims a different settlement from its local stock source'),
+    Check('workshop operator certainty', '''SELECT shop,year,operator,operator_certainty FROM workshop_orders
         WHERE (operator_certainty IN ('recorded','reconstructed') AND operator IS NULL)
             OR (operator_certainty='unknown' AND operator IS NOT NULL) LIMIT 5''',
-        'workshop operator identity does not match its certainty label'),
-    Check('workshop requisition purchase totals','''SELECT q.id,q.bought,coalesce(sum(p.quantity),0),
+          'workshop operator identity does not match its certainty label'),
+    Check('workshop requisition purchase totals', '''SELECT q.id,q.bought,coalesce(sum(p.quantity),0),
             q.spent,coalesce(sum(p.quantity*p.unit_price),0)
         FROM workshop_requisitions q LEFT JOIN workshop_supply_purchases p ON p.requisition=q.id
         GROUP BY q.id HAVING q.bought<>coalesce(sum(p.quantity),0)
             OR q.spent<>coalesce(sum(p.quantity*p.unit_price),0) LIMIT 5''',
-        'workshop supply requisition totals differ from its dated purchase records'),
-    Check('alchemy input origin','''SELECT i.batch,i.source_settlement,b.settlement
+          'workshop supply requisition totals differ from its dated purchase records'),
+    Check('alchemy input origin', '''SELECT i.batch,i.source_settlement,b.settlement
         FROM alchemy_batch_inputs i JOIN alchemy_batches b ON b.id=i.batch
         WHERE i.source_settlement<>b.settlement LIMIT 5''',
-        'alchemy input source differs from the batch settlement'),
-    Check('talisman input origin','''SELECT i.batch,i.source_settlement,b.home
+          'alchemy input source differs from the batch settlement'),
+    Check('talisman input origin', '''SELECT i.batch,i.source_settlement,b.home
         FROM talisman_batch_inputs i JOIN talisman_batches b ON b.id=i.batch
         WHERE i.source_settlement<>b.home LIMIT 5''',
-        'talisman input source differs from the writing settlement'),
-    Check('alchemy batch accounting','''SELECT b.id,b.produced,b.remaining,coalesce(c.used,0),coalesce(l.quantity,0)
+          'talisman input source differs from the writing settlement'),
+    Check('alchemy batch accounting', '''SELECT b.id,b.produced,b.remaining,coalesce(c.used,0),coalesce(l.quantity,0)
         FROM alchemy_batches b
         LEFT JOIN (SELECT batch,count(*) used FROM tonic_consumption GROUP BY batch) c ON c.batch=b.id
         LEFT JOIN alchemy_batch_losses l ON l.batch=b.id
         WHERE b.remaining+coalesce(c.used,0)+coalesce(l.quantity,0)>b.produced
             OR (l.batch IS NOT NULL AND b.remaining<>0) LIMIT 5''',
-        'alchemy stock, recorded consumption and expiry losses exceed batch output or retain expired stock'),
-    Check('talisman batch accounting','''SELECT b.id,b.produced,b.remaining,count(u.expedition),coalesce(l.quantity,0)
+          'alchemy stock, recorded consumption and expiry losses exceed batch output or retain expired stock'),
+    Check('talisman batch accounting', '''SELECT b.id,b.produced,b.remaining,count(u.expedition),coalesce(l.quantity,0)
         FROM talisman_batches b LEFT JOIN talisman_use u ON u.batch=b.id
         LEFT JOIN talisman_batch_losses l ON l.batch=b.id GROUP BY b.id
         HAVING b.remaining+count(u.expedition)+coalesce(l.quantity,0)>b.produced
             OR (l.batch IS NOT NULL AND b.remaining<>0) LIMIT 5''',
-        'talisman stock, recorded use and expiry losses exceed batch output or retain expired stock'),
-    Check('alchemy expiry chronology','''SELECT l.batch,l.year,b.expires,l.certainty
+          'talisman stock, recorded use and expiry losses exceed batch output or retain expired stock'),
+    Check('alchemy expiry chronology', '''SELECT l.batch,l.year,b.expires,l.certainty
         FROM alchemy_batch_losses l JOIN alchemy_batches b ON b.id=l.batch
         WHERE l.year<=b.expires LIMIT 5''',
-        'alchemy stock is recorded as expired before its shelf life ended'),
-    Check('talisman expiry chronology','''SELECT l.batch,l.year,b.expires,l.certainty
+          'alchemy stock is recorded as expired before its shelf life ended'),
+    Check('talisman expiry chronology', '''SELECT l.batch,l.year,b.expires,l.certainty
         FROM talisman_batch_losses l JOIN talisman_batches b ON b.id=l.batch
         WHERE l.year<=b.expires LIMIT 5''',
-        'talisman stock is recorded as expired before its inscription lifetime ended'),
-    Check('alchemy expiry chronicle','''SELECT l.batch,l.year FROM alchemy_batch_losses l
+          'talisman stock is recorded as expired before its inscription lifetime ended'),
+    Check('alchemy expiry chronicle', '''SELECT l.batch,l.year FROM alchemy_batch_losses l
         JOIN alchemy_batches b ON b.id=l.batch WHERE NOT EXISTS(
             SELECT 1 FROM events e WHERE e.year=l.year AND e.person=b.brewer
               AND e.kind=CASE l.certainty WHEN 'recorded' THEN 'tonic_expired'
                     ELSE 'tonic_expiry_reconstructed' END
               AND e.detail LIKE '%'||'batch #'||l.batch||'%') LIMIT 5''',
-        'alchemy expiry loss has no matching dated chronicle entry'),
-    Check('talisman expiry chronicle','''SELECT l.batch,l.year FROM talisman_batch_losses l
+          'alchemy expiry loss has no matching dated chronicle entry'),
+    Check('talisman expiry chronicle', '''SELECT l.batch,l.year FROM talisman_batch_losses l
         JOIN talisman_batches b ON b.id=l.batch WHERE NOT EXISTS(
             SELECT 1 FROM events e WHERE e.year=l.year AND e.person=b.scribe
               AND e.kind=CASE l.certainty WHEN 'recorded' THEN 'talisman_expired'
                     ELSE 'talisman_expiry_reconstructed' END
               AND e.detail LIKE '%'||'batch #'||l.batch||'%') LIMIT 5''',
-        'talisman expiry loss has no matching dated chronicle entry'),
-    Check('trial residue custody stock','''SELECT c.attempt,c.remaining,r.left_units,c.units
+          'talisman expiry loss has no matching dated chronicle entry'),
+    Check('trial residue custody stock', '''SELECT c.attempt,c.remaining,r.left_units,c.units
         FROM trial_residue_custody c JOIN trial_residues r ON r.attempt=c.attempt
         WHERE c.remaining<>r.left_units OR c.remaining>c.units LIMIT 5''',
-        'institution-held residue quantity differs from remaining physical stock'),
-    Check('trial residue use ledger','''SELECT r.attempt,r.spent,coalesce(sum(s.consumed),0)
+          'institution-held residue quantity differs from remaining physical stock'),
+    Check('trial residue use ledger', '''SELECT r.attempt,r.spent,coalesce(sum(s.consumed),0)
         FROM trial_residues r LEFT JOIN imprint_studies s ON s.attempt=r.attempt
         GROUP BY r.attempt HAVING r.spent<>coalesce(sum(s.consumed),0) LIMIT 5''',
-        'spent trial residue units differ from recorded study outcomes'),
-    Check('lecture access snapshot','''SELECT x.session,x.person,x.curriculum,x.version,c.version,
+          'spent trial residue units differ from recorded study outcomes'),
+    Check('lecture access snapshot', '''SELECT x.session,x.person,x.curriculum,x.version,c.version,
             x.access,s.public,x.prerequisite_mastery,x.required_mastery,x.mastery_before,a.prior
         FROM lecture_access_evidence x JOIN teaching_sessions s ON s.work=x.session
         JOIN curricula c ON c.id=x.curriculum
@@ -459,8 +455,8 @@ CHECKS=(
           OR x.prerequisite_technique IS NOT prerequisite.technique
           OR x.required_mastery<>module.threshold
           OR x.mastery_before<>a.prior LIMIT 5''',
-        'lecture access evidence disagrees with the curriculum version, recorded attendance or admission rule'),
-    Check('public archive access snapshot','''SELECT x.library,x.person,x.year,x.folio,x.technique,x.root,
+          'lecture access evidence disagrees with the curriculum version, recorded attendance or admission rule'),
+    Check('public archive access snapshot', '''SELECT x.library,x.person,x.year,x.folio,x.technique,x.root,
             x.physique,x.comprehension,x.literacy,x.difficulty,x.affinity,x.condition_before
         FROM archive_access_evidence x JOIN folios f ON f.id=x.folio
         JOIN techniques t ON t.id=x.technique
@@ -477,8 +473,8 @@ CHECKS=(
           OR NOT EXISTS(SELECT 1 FROM knowledge_provenance k WHERE k.person=x.person
               AND k.technique=x.technique AND k.learned=x.year AND k.source_type='public folio'
               AND k.source_folio=x.folio) LIMIT 5''',
-        'public archive access evidence disagrees with the recorded visit, reader eligibility or folio version'),
-    Check('sect vault access snapshot','''SELECT x.copy,x.person,x.year,x.technique,x.source_manuscript,
+          'public archive access evidence disagrees with the recorded visit, reader eligibility or folio version'),
+    Check('sect vault access snapshot', '''SELECT x.copy,x.person,x.year,x.technique,x.source_manuscript,
             x.age,x.loyalty,x.membership_since,x.condition_before
         FROM sect_vault_access_evidence x JOIN sect_vault_copies c ON c.id=x.copy
         JOIN techniques t ON t.id=x.technique
@@ -495,8 +491,8 @@ CHECKS=(
           OR NOT EXISTS(SELECT 1 FROM knowledge_provenance k WHERE k.person=x.person
               AND k.technique=x.technique AND k.learned=x.year AND k.source_type='sect vault'
               AND k.source_id=x.copy) LIMIT 5''',
-        'restricted vault access evidence conflicts with its study record, source copy or admission rules'),
-    Check('discipleship access snapshot','''SELECT x.discipleship,x.access_type,x.year,x.mentor,x.student,
+          'restricted vault access evidence conflicts with its study record, source copy or admission rules'),
+    Check('discipleship access snapshot', '''SELECT x.discipleship,x.access_type,x.year,x.mentor,x.student,
             x.technique,d.mentor,d.student,d.technique,x.student_age,x.technique_difficulty,
             t.difficulty,x.technique_affinity,t.affinity
         FROM discipleship_access_evidence x JOIN discipleships d ON d.id=x.discipleship
@@ -524,8 +520,8 @@ CHECKS=(
               SELECT 1 FROM knowledge_provenance k WHERE k.person=x.student
                 AND k.technique=x.technique AND k.learned=x.year AND k.source_type='teacher'
                 AND k.source_person=x.mentor)) LIMIT 5''',
-        'discipleship admission evidence disagrees with the recorded teacher, learner, technique or starting mastery'),
-    Check('craft experiment evidence','''SELECT x.id,x.experiment,x.source_type,x.source_id,x.year,x.observer,
+          'discipleship admission evidence disagrees with the recorded teacher, learner, technique or starting mastery'),
+    Check('craft experiment evidence', '''SELECT x.id,x.experiment,x.source_type,x.source_id,x.year,x.observer,
             e.discipline,p.id,e.site
         FROM research_experiment_sources x JOIN research_experiments e ON e.id=x.experiment
         JOIN research_experiment_projects m ON m.experiment=e.id
@@ -551,8 +547,8 @@ CHECKS=(
               JOIN expeditions q ON q.id=u.expedition
               WHERE u.expedition=x.source_id AND q.leader=x.observer AND u.year=x.year
                 AND b.home=e.site AND min(100,35+u.effect*2)=x.quality))
-        LIMIT 5''','craft experiment evidence lacks its attributable batch/use or linked research finding'),
-    Check('clinical study provenance','''SELECT c.id,c.study,c.episode,c.healer,c.observed,c.began,c.resolved,c.outcome,
+        LIMIT 5''', 'craft experiment evidence lacks its attributable batch/use or linked research finding'),
+    Check('clinical study provenance', '''SELECT c.id,c.study,c.episode,c.healer,c.observed,c.began,c.resolved,c.outcome,
             s.site,s.illness,p.target,p.site,e.began,e.resolved,e.outcome,t.healer,person.birth
         FROM clinical_study_cases c JOIN clinical_studies s ON s.id=c.study
         JOIN illness_episodes e ON e.id=c.episode JOIN people person ON person.id=e.person
@@ -567,15 +563,15 @@ CHECKS=(
               AND r.person=c.analyst AND r.year=c.observed AND r.confidence=60)
           OR NOT EXISTS(SELECT 1 FROM research_members m WHERE m.project=p.id AND m.person=c.analyst
               AND m.joined<=c.observed AND (m.departed IS NULL OR m.departed>=c.observed))
-        LIMIT 5''','clinical study case differs from its illness/treatment source or linked research evidence'),
-    Check('clinical study project mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        LIMIT 5''', 'clinical study case differs from its illness/treatment source or linked research evidence'),
+    Check('clinical study project mapping', '''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
         FROM clinical_studies s JOIN clinical_study_projects x ON x.study=s.id
         JOIN research_projects p ON p.id=x.project
         WHERE p.kind<>'process' OR p.target<>-1000000000-s.id OR p.site<>s.site
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
-        LIMIT 5''','clinical study and reviewed project identity do not reconcile'),
-    Check('herb ecology observation provenance','''SELECT o.id,o.study,o.site,o.year,o.herb,o.analyst,
+        LIMIT 5''', 'clinical study and reviewed project identity do not reconcile'),
+    Check('herb ecology observation provenance', '''SELECT o.id,o.study,o.site,o.year,o.herb,o.analyst,
             h.settlement,h.year,h.herb,h.gathered,h.remaining,h.stored,p.target,p.site
         FROM herb_ecology_observations o JOIN herb_ecology_studies s ON s.id=o.study
         JOIN herbal_years h ON h.settlement=o.site AND h.year=o.year AND h.herb=o.herb
@@ -588,15 +584,15 @@ CHECKS=(
           OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
               AND r.source_type='herb ecology ledger' AND r.source_id=o.id
               AND r.person=o.analyst AND r.year=o.year AND r.confidence=o.confidence)
-        LIMIT 5''','herb ecology observation disagrees with its annual harvest ledger or project evidence'),
-    Check('herb ecology project mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        LIMIT 5''', 'herb ecology observation disagrees with its annual harvest ledger or project evidence'),
+    Check('herb ecology project mapping', '''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
         FROM herb_ecology_studies s JOIN herb_ecology_projects x ON x.study=s.id
         JOIN research_projects p ON p.id=x.project
         WHERE p.kind<>'process' OR p.target<>-2000000000-s.id OR p.site<>s.site
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
-        LIMIT 5''','herb ecology study and reviewed project identity do not reconcile'),
-    Check('formation siting observation provenance','''SELECT o.id,o.study,o.formation,o.survey_year,o.observed,
+        LIMIT 5''', 'herb ecology study and reviewed project identity do not reconcile'),
+    Check('formation siting observation provenance', '''SELECT o.id,o.study,o.formation,o.survey_year,o.observed,
             o.analyst,o.site_fit,s.site,s.pattern,f.settlement,f.pattern,fs.survey_year,fs.fit,
             y.training,y.harvest,y.healing
         FROM formation_study_observations o JOIN formation_research_studies s ON s.id=o.study
@@ -615,15 +611,15 @@ CHECKS=(
           OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
               AND r.source_type='geomantic operation review' AND r.source_id=o.id
               AND r.person=o.analyst AND r.year=o.observed AND r.confidence=o.confidence)
-        LIMIT 5''','formation research observation differs from its site survey, operating ledger or project evidence'),
-    Check('formation siting study mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        LIMIT 5''', 'formation research observation differs from its site survey, operating ledger or project evidence'),
+    Check('formation siting study mapping', '''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
         FROM formation_research_studies s JOIN formation_study_projects x ON x.study=s.id
         JOIN research_projects p ON p.id=x.project
         WHERE p.kind<>'process' OR p.target<>-3000000000-s.id OR p.site<>s.site
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
-        LIMIT 5''','formation research study and reviewed project identity do not reconcile'),
-    Check('forecast calibration provenance','''SELECT o.id,o.study,o.settlement,o.target_year,o.expected_moisture,
+        LIMIT 5''', 'formation research study and reviewed project identity do not reconcile'),
+    Check('forecast calibration provenance', '''SELECT o.id,o.study,o.settlement,o.target_year,o.expected_moisture,
             o.actual_moisture,o.error,f.resolved,f.error,p.target,p.site,o.analyst
         FROM forecast_study_observations o JOIN forecast_research_studies s ON s.id=o.study
         JOIN sky_forecasts f ON f.settlement=o.settlement AND f.target_year=o.target_year
@@ -639,15 +635,15 @@ CHECKS=(
           OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
               AND r.source_type='forecast calibration' AND r.source_id=o.id
               AND r.person=o.analyst AND r.year=o.observed AND r.confidence=max(1,min(100,o.confidence)))
-        LIMIT 5''','forecast research differs from its local forecast record or project evidence'),
-    Check('forecast calibration study mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+        LIMIT 5''', 'forecast research differs from its local forecast record or project evidence'),
+    Check('forecast calibration study mapping', '''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
         FROM forecast_research_studies s JOIN forecast_study_projects x ON x.study=s.id
         JOIN research_projects p ON p.id=x.project
         WHERE p.kind<>'process' OR p.target<>-4000000000-s.id OR p.site<>s.site
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
-        LIMIT 5''','forecast calibration study and reviewed project identity do not reconcile'),
-    Check('fauna habitat research provenance','''SELECT o.id,o.study,o.site,o.species,o.year,o.population,h.population,
+        LIMIT 5''', 'forecast calibration study and reviewed project identity do not reconcile'),
+    Check('fauna habitat research provenance', '''SELECT o.id,o.study,o.site,o.species,o.year,o.population,h.population,
             o.disturbance,c.disturbance,o.pollution,c.pollution,o.pollution_known,c.pollution_known,
             o.interaction_count,o.competition_pressure,o.predation_pressure,o.recruitment_effect,o.loss_effect,
             o.interactions_known,o.beast_advances,o.beast_growth_known,o.analyst,p.target,p.site
@@ -685,8 +681,8 @@ CHECKS=(
           OR NOT EXISTS(SELECT 1 FROM research_evidence r WHERE r.project=p.id
               AND r.source_type='fauna habitat ledger' AND r.source_id=o.id
               AND r.person=o.analyst AND r.year=o.year AND r.confidence=o.confidence)
-        LIMIT 5''','spirit-beast research differs from its annual habitat and environment records'),
-    Check('habitat interaction calculations','''SELECT i.id,i.relationship,i.species,i.other_species,
+        LIMIT 5''', 'spirit-beast research differs from its annual habitat and environment records'),
+    Check('habitat interaction calculations', '''SELECT i.id,i.relationship,i.species,i.other_species,
             i.species_population,i.species_potential,i.other_population,i.other_potential,
             i.relationship_weight,i.pressure,i.recruitment_effect,i.loss_effect
         FROM habitat_interactions i
@@ -714,8 +710,8 @@ CHECKS=(
               ELSE 0 END
           OR i.loss_effect<>CASE WHEN i.relationship='predation' AND i.species IN ('Jade Stag','Amber Carp')
               THEN min(8,i.other_population*100/i.other_potential*i.relationship_weight/100) ELSE 0 END
-        LIMIT 5''','annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
-    Check('habitat interaction coverage','''WITH expected AS (
+        LIMIT 5''', 'annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
+    Check('habitat interaction coverage', '''WITH expected AS (
             SELECT a.settlement,a.year,'Jade Stag' AS species,'Glass Lynx' AS other_species,'predation' AS relationship
             FROM habitat_years a JOIN habitat_years b ON b.settlement=a.settlement AND b.year=a.year
             JOIN habitat_interaction_years iy ON iy.settlement=a.settlement AND iy.year=a.year
@@ -743,33 +739,33 @@ CHECKS=(
         ) SELECT e.* FROM expected e LEFT JOIN habitat_interactions i
             ON i.settlement=e.settlement AND i.year=e.year AND i.species=e.species
               AND i.other_species=e.other_species AND i.relationship=e.relationship
-        WHERE i.id IS NULL LIMIT 5''','co-located species pair lacks one of its annual interaction records'),
-    Check('habitat interaction year totals','''SELECT y.settlement,y.year,y.interaction_count,count(i.id)
+        WHERE i.id IS NULL LIMIT 5''', 'co-located species pair lacks one of its annual interaction records'),
+    Check('habitat interaction year totals', '''SELECT y.settlement,y.year,y.interaction_count,count(i.id)
         FROM habitat_interaction_years y LEFT JOIN habitat_interactions i
           ON i.settlement=y.settlement AND i.year=y.year
         GROUP BY y.settlement,y.year
         HAVING y.interaction_count<>count(i.id) LIMIT 5''',
-        'annual habitat interaction marker does not match its recorded interaction rows'),
-    Check('habitat interaction marker coverage','''SELECT i.id,i.settlement,i.year FROM habitat_interactions i
+          'annual habitat interaction marker does not match its recorded interaction rows'),
+    Check('habitat interaction marker coverage', '''SELECT i.id,i.settlement,i.year FROM habitat_interactions i
         LEFT JOIN habitat_interaction_years y ON y.settlement=i.settlement AND y.year=i.year
         WHERE y.settlement IS NULL LIMIT 5''',
-        'recorded species interactions are missing their annual completeness marker'),
-    Check('fauna ecology study mapping','''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
+          'recorded species interactions are missing their annual completeness marker'),
+    Check('fauna ecology study mapping', '''SELECT s.id,s.site,x.project,p.kind,p.target,p.site,p.state,p.result
         FROM fauna_ecology_studies s JOIN fauna_study_projects x ON x.study=s.id
         JOIN research_projects p ON p.id=x.project
         WHERE p.kind<>'process' OR p.target<>-5000000000-s.id OR p.site<>s.site
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
-        LIMIT 5''','fauna ecology study and reviewed project identity do not reconcile'),
-    Check('beast material stock balance','''SELECT b.settlement,b.material,b.stock,o.stock,
+        LIMIT 5''', 'fauna ecology study and reviewed project identity do not reconcile'),
+    Check('beast material stock balance', '''SELECT b.settlement,b.material,b.stock,o.stock,
             o.stock+coalesce(sum(CASE WHEN m.action='shed' THEN m.units
                 WHEN m.action='infused' THEN -m.units ELSE 0 END),0) AS expected
         FROM beast_materials b JOIN beast_material_openings o
           ON o.settlement=b.settlement AND o.material=b.material
         LEFT JOIN beast_material_movements m ON m.settlement=b.settlement AND m.material=b.material
         GROUP BY b.settlement,b.material
-        HAVING b.stock<>expected LIMIT 5''','living beast-material stocks differ from their opening balance and recorded movements'),
-    Check('beast material harvest accounting','''SELECT h.settlement,h.species,h.year,h.collected,
+        HAVING b.stock<>expected LIMIT 5''', 'living beast-material stocks differ from their opening balance and recorded movements'),
+    Check('beast material harvest accounting', '''SELECT h.settlement,h.species,h.year,h.collected,
             coalesce(sum(m.units),0) AS accounted
         FROM habitat_years h JOIN habitat_conditions c
           ON c.settlement=h.settlement AND c.species=h.species AND c.year=h.year
@@ -778,31 +774,31 @@ CHECKS=(
         GROUP BY h.settlement,h.species,h.year
         HAVING h.collected<>accounted OR sum(CASE WHEN m.id IS NOT NULL AND m.year<>h.year
             THEN 1 ELSE 0 END)>0 LIMIT 5''',
-        'recorded animal shedding differs from stored/overflow movements or their source year'),
-    Check('beast material movement chronology','''SELECT m.id,m.settlement,m.material,m.year,o.baseline_year,m.action
+          'recorded animal shedding differs from stored/overflow movements or their source year'),
+    Check('beast material movement chronology', '''SELECT m.id,m.settlement,m.material,m.year,o.baseline_year,m.action
         FROM beast_material_movements m JOIN beast_material_openings o
           ON o.settlement=m.settlement AND o.material=m.material
         WHERE m.action<>'legacy_infusion' AND m.year<o.baseline_year LIMIT 5''',
-        'new beast-material movement predates its recorded opening balance'),
-    Check('beast infusion provenance','''SELECT m.id,m.artifact,m.settlement,m.material,m.year,
+          'new beast-material movement predates its recorded opening balance'),
+    Check('beast infusion provenance', '''SELECT m.id,m.artifact,m.settlement,m.material,m.year,
             a.settlement,a.material,a.year,b.stock
         FROM beast_material_movements m JOIN artifact_materials a ON a.artifact=m.artifact
         JOIN beast_materials b ON b.settlement=m.settlement AND b.material=m.material
         WHERE m.action IN ('infused','legacy_infusion') AND (m.units<>1 OR a.settlement<>m.settlement
           OR a.material<>m.material OR a.year<>m.year) LIMIT 5''',
-        'artifact infusion movements disagree with artifact material source records'),
-    Check('artifact material movement coverage','''SELECT a.artifact,a.settlement,a.material,a.year
+          'artifact infusion movements disagree with artifact material source records'),
+    Check('artifact material movement coverage', '''SELECT a.artifact,a.settlement,a.material,a.year
         FROM artifact_materials a LEFT JOIN beast_material_movements m
           ON m.artifact=a.artifact AND m.action IN ('infused','legacy_infusion')
-        WHERE m.id IS NULL LIMIT 5''','artifact material origins lack corresponding stock-use movements'),
-    Check('artifact relocation provenance','''SELECT p.id,p.artifact,p.person,p.year,p.settlement,prior.settlement
+        WHERE m.id IS NULL LIMIT 5''', 'artifact material origins lack corresponding stock-use movements'),
+    Check('artifact relocation provenance', '''SELECT p.id,p.artifact,p.person,p.year,p.settlement,prior.settlement
         FROM artifact_provenance p LEFT JOIN artifact_provenance prior ON prior.id=(
             SELECT max(x.id) FROM artifact_provenance x WHERE x.artifact=p.artifact AND x.id<p.id
                 AND x.settlement IS NOT NULL)
         WHERE p.action='relocated' AND (prior.id IS NULL OR prior.settlement=p.settlement
             OR p.person IS NULL) LIMIT 5''',
-        'artifact relocation does not follow a dated prior location and named owner'),
-    Check('artifact refinement state','''SELECT a.id,a.created,g.stage,g.resonance,g.last_year,g.certainty,
+          'artifact relocation does not follow a dated prior location and named owner'),
+    Check('artifact refinement state', '''SELECT a.id,a.created,g.stage,g.resonance,g.last_year,g.certainty,
             h.year,h.stage_after
         FROM artifacts a JOIN artifact_growth g ON g.artifact=a.id
         LEFT JOIN artifact_growth_history h ON h.artifact=a.id AND h.year=(SELECT max(x.year)
@@ -811,11 +807,11 @@ CHECKS=(
                 OR g.last_year<>a.created))
           OR (h.year IS NOT NULL AND (g.last_year<>h.year OR g.stage<>h.stage_after
                 OR g.certainty<>'observed')) LIMIT 5''',
-        'artifact refinement state disagrees with its dated cultivation lineage'),
-    Check('artifact refinement coverage','''SELECT a.id,a.name FROM artifacts a
+          'artifact refinement state disagrees with its dated cultivation lineage'),
+    Check('artifact refinement coverage', '''SELECT a.id,a.name FROM artifacts a
         LEFT JOIN artifact_growth g ON g.artifact=a.id WHERE g.artifact IS NULL LIMIT 5''',
-        'artifact lacks an observed or reconstructed refinement baseline'),
-    Check('artifact refinement chronology','''SELECT h.id,h.artifact,h.year,h.owner,h.settlement,h.resonance_gain,
+          'artifact lacks an observed or reconstructed refinement baseline'),
+    Check('artifact refinement chronology', '''SELECT h.id,h.artifact,h.year,h.owner,h.settlement,h.resonance_gain,
             h.resonance_before,h.resonance_after,h.stage_before,h.stage_after,a.created
         FROM artifact_growth_history h JOIN artifacts a ON a.id=h.artifact
         WHERE h.year<a.created OR h.resonance_after<>min(100,h.resonance_before+h.resonance_gain)
@@ -827,16 +823,16 @@ CHECKS=(
           OR (h.stage_after=3 AND h.owner_realm<2)
           OR NOT EXISTS(SELECT 1 FROM artifact_provenance p WHERE p.artifact=h.artifact
               AND p.person=h.owner AND p.year<=h.year)
-        LIMIT 5''','artifact cultivation lineage has invalid dates, resonance, thresholds or owner provenance'),
-    Check('living treasure awakening provenance','''SELECT g.artifact,g.stage,h.year,h.owner
+        LIMIT 5''', 'artifact cultivation lineage has invalid dates, resonance, thresholds or owner provenance'),
+    Check('living treasure awakening provenance', '''SELECT g.artifact,g.stage,h.year,h.owner
         FROM artifact_growth g JOIN artifact_growth_history h ON h.artifact=g.artifact AND h.stage_after=3
         WHERE NOT EXISTS(SELECT 1 FROM artifact_provenance p WHERE p.artifact=g.artifact
             AND p.year=h.year AND p.person=h.owner AND p.action='awakened') LIMIT 5''',
-        'living treasure stage lacks its dated awakening provenance'),
-    Check('spirit beast cultivation coverage','''SELECT b.id,b.species,b.awakened FROM spirit_beasts b
+          'living treasure stage lacks its dated awakening provenance'),
+    Check('spirit beast cultivation coverage', '''SELECT b.id,b.species,b.awakened FROM spirit_beasts b
         LEFT JOIN spirit_beast_training g ON g.beast=b.id WHERE g.beast IS NULL LIMIT 5''',
-        'spirit beast lacks an observed or reconstructed cultivation baseline'),
-    Check('spirit beast cultivation state','''SELECT b.id,b.awakened,g.stage,g.qi_progress,g.last_year,
+          'spirit beast lacks an observed or reconstructed cultivation baseline'),
+    Check('spirit beast cultivation state', '''SELECT b.id,b.awakened,g.stage,g.qi_progress,g.last_year,
             h.year,h.stage_after,h.progress_after
         FROM spirit_beasts b JOIN spirit_beast_training g ON g.beast=b.id
         LEFT JOIN beast_training_years h ON h.beast=b.id AND h.year=(SELECT max(x.year)
@@ -845,8 +841,8 @@ CHECKS=(
                 OR g.last_year<>b.awakened))
           OR (h.year IS NOT NULL AND (g.last_year<>h.year OR g.stage<>h.stage_after
                 OR g.qi_progress<>h.progress_after)) LIMIT 5''',
-        'spirit-beast cultivation state differs from its dated habitat training records'),
-    Check('spirit beast cultivation chronology','''SELECT h.id,h.beast,h.year,h.settlement,h.qi,h.disturbance,
+          'spirit-beast cultivation state differs from its dated habitat training records'),
+    Check('spirit beast cultivation chronology', '''SELECT h.id,h.beast,h.year,h.settlement,h.qi,h.disturbance,
             h.qi_gain,h.progress_before,h.progress_after,h.stage_before,h.stage_after
         FROM beast_training_years h JOIN spirit_beasts b ON b.id=h.beast
         LEFT JOIN habitat_conditions c ON c.settlement=h.settlement AND c.species=b.species AND c.year=h.year
@@ -872,8 +868,8 @@ CHECKS=(
           OR (h.stage_after>h.stage_before AND NOT EXISTS(SELECT 1 FROM events e
               WHERE e.year=h.year AND e.kind='beast_advanced'
                 AND e.detail LIKE '%'||'#'||h.beast||' advanced to %'))
-        LIMIT 5''','spirit-beast stage, qi gain, habitat source or progress does not match its annual record'),
-    Check('habitat migration provenance','''SELECT m.id,m.species,m.year,m.source,m.destination,m.units,
+        LIMIT 5''', 'spirit-beast stage, qi gain, habitat source or progress does not match its annual record'),
+    Check('habitat migration provenance', '''SELECT m.id,m.species,m.year,m.source,m.destination,m.units,
             m.source_disturbance,sc.disturbance,m.destination_disturbance,dc.disturbance,
             m.source_after,sh.population,m.destination_after,dh.population
         FROM habitat_migrations m
@@ -885,28 +881,28 @@ CHECKS=(
         WHERE m.source_disturbance<>sc.disturbance OR m.destination_disturbance<>dc.disturbance
           OR abs(a.x-b.x)+abs(a.y-b.y)<>1 OR m.source_after<>sh.population
           OR m.destination_after<>dh.population LIMIT 5''',
-        'wildlife migration differs from its local habitat, disturbance or population snapshots'),
-    Check('habitat migration site exclusivity','''WITH participants AS (
+          'wildlife migration differs from its local habitat, disturbance or population snapshots'),
+    Check('habitat migration site exclusivity', '''WITH participants AS (
             SELECT species,year,source AS site FROM habitat_migrations
             UNION ALL SELECT species,year,destination AS site FROM habitat_migrations
         ) SELECT species,year,site,count(*) FROM participants
         GROUP BY species,year,site HAVING count(*)>1 LIMIT 5''',
-        'a wild habitat both sends or receives multiple population transfers in one year'),
-    Check('current wild habitat population','''SELECT h.settlement,h.species,h.population,y.population,y.year
+          'a wild habitat both sends or receives multiple population transfers in one year'),
+    Check('current wild habitat population', '''SELECT h.settlement,h.species,h.population,y.population,y.year
         FROM spirit_habitats h JOIN habitat_years y ON y.settlement=h.settlement AND y.species=h.species
         WHERE y.year=(SELECT max(z.year) FROM habitat_years z
             WHERE z.settlement=h.settlement AND z.species=h.species)
           AND h.population<>y.population LIMIT 5''',
-        'current wild habitat population differs from its latest dated annual record'),
-    Check('habitat disturbance accounting','''SELECT c.settlement,c.species,c.year,c.disturbance,p.disturbance,
+          'current wild habitat population differs from its latest dated annual record'),
+    Check('habitat disturbance accounting', '''SELECT c.settlement,c.species,c.year,c.disturbance,p.disturbance,
             c.infrastructure,c.hazard_damage,c.pollution,c.shortage
         FROM habitat_conditions c JOIN habitat_conditions p ON p.settlement=c.settlement
           AND p.species=c.species AND p.year=c.year-1
         WHERE c.condition_model=1 AND c.pollution_known=1 AND p.pollution_known=1
           AND c.disturbance<>max(0,min(100,p.disturbance-4+c.infrastructure/18+
               c.hazard_damage*2+c.pollution/20+min(8,c.residents/250)+c.shortage)) LIMIT 5''',
-        'habitat disturbance does not reconcile with prior disturbance and current pressure factors'),
-    Check('habitat interaction source snapshots','''SELECT i.id,i.settlement,i.year,i.species,i.other_species,
+          'habitat disturbance does not reconcile with prior disturbance and current pressure factors'),
+    Check('habitat interaction source snapshots', '''SELECT i.id,i.settlement,i.year,i.species,i.other_species,
             i.species_population,i.other_population
         FROM habitat_interactions i
         LEFT JOIN habitat_conditions a ON a.settlement=i.settlement AND a.species=i.species AND a.year=i.year
@@ -914,8 +910,8 @@ CHECKS=(
         WHERE a.settlement IS NULL OR b.settlement IS NULL OR i.species=i.other_species
           OR i.species NOT IN ('Jade Stag','Cloud Crane','Glass Lynx','Amber Carp')
           OR i.other_species NOT IN ('Jade Stag','Cloud Crane','Glass Lynx','Amber Carp')
-        LIMIT 5''','recorded species interactions lack a same-year habitat source for each participant'),
-    Check('habitat interaction calculations','''SELECT id,relationship,species,other_species,
+        LIMIT 5''', 'recorded species interactions lack a same-year habitat source for each participant'),
+    Check('habitat interaction calculations', '''SELECT id,relationship,species,other_species,
             species_population,species_potential,other_population,other_potential,
             relationship_weight,pressure,recruitment_effect,loss_effect
         FROM habitat_interactions
@@ -931,8 +927,8 @@ CHECKS=(
               ELSE 0 END
           OR loss_effect<>CASE WHEN relationship='predation' AND species='Jade Stag'
               THEN min(8,other_population*100/other_potential*relationship_weight/100) ELSE 0 END
-        LIMIT 5''','annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
-    Check('technique practice evidence','''SELECT y.person,y.year,y.technique,y.mastery,y.power,y.root,y.coherence,
+        LIMIT 5''', 'annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
+    Check('technique practice evidence', '''SELECT y.person,y.year,y.technique,y.mastery,y.power,y.root,y.coherence,
             y.efficiency,y.form_strain,y.foundation_strain,y.progress_gain,y.applied
         FROM technique_practice_years y JOIN techniques t ON t.id=y.technique
         WHERE y.mastery<15 OR y.year<(SELECT birth+14 FROM people WHERE id=y.person)
@@ -943,13 +939,13 @@ CHECKS=(
               +(t.affinity=y.root)*2
               +(y.coherence+y.efficiency)/50
           OR y.applied<>1 LIMIT 5''',
-        'yearly technique practice does not reconcile with its saved form and training effect'),
-    Check('process compiler history','''SELECT c.design,c.year,c.status,c.issue,d.year
+          'yearly technique practice does not reconcile with its saved form and training effect'),
+    Check('process compiler history', '''SELECT c.design,c.year,c.status,c.issue,d.year
         FROM process_compile_checks c JOIN process_designs d ON d.id=c.design
         WHERE c.year<d.year OR (c.status='ready' AND c.issue<>'recipe accepted')
           OR (c.status='rejected' AND c.issue='recipe accepted') LIMIT 5''',
-        'recipe compiler result has invalid chronology or a contradictory reason'),
-    Check('production equipment custody','''SELECT h.work,h.site,h.units,d.equipment,h.held_year,h.released_year,
+          'recipe compiler result has invalid chronology or a contradictory reason'),
+    Check('production equipment custody', '''SELECT h.work,h.site,h.units,d.equipment,h.held_year,h.released_year,
             h.release_reason,w.status
         FROM process_equipment_holds h JOIN work_orders w ON w.id=h.work
         JOIN production_orders o ON o.work=h.work
@@ -960,8 +956,8 @@ CHECKS=(
           OR (h.released_year IS NOT NULL AND h.released_year<h.held_year)
           OR (h.released_year IS NULL AND o.settled IS NOT NULL)
           OR (h.released_year IS NOT NULL AND o.settled IS NULL) LIMIT 5''',
-        'reusable craft equipment is held across inactive work or has inconsistent settlement history'),
-    Check('research season funding','''SELECT c.project,c.year,c.institution,c.site,c.amount,
+          'reusable craft equipment is held across inactive work or has inconsistent settlement history'),
+    Check('research season funding', '''SELECT c.project,c.year,c.institution,c.site,c.amount,
             c.treasury_before,c.treasury_after,c.outcome
         FROM research_season_costs c JOIN research_projects p ON p.id=c.project
         WHERE c.site<>p.site OR c.year<=p.opened
@@ -977,21 +973,21 @@ CHECKS=(
               SELECT institution,started,ended FROM research_partnership_history WHERE project=c.project
           ) t WHERE t.institution=c.institution AND t.started<c.year
               AND (t.ended IS NULL OR t.ended>=c.year))
-        LIMIT 5''','research team season costs do not reconcile with treasury movement and team history'),
-    Check('trial residue custody site','''SELECT c.attempt,c.organization,o.home,i.site,c.since,c.released
+        LIMIT 5''', 'research team season costs do not reconcile with treasury movement and team history'),
+    Check('trial residue custody site', '''SELECT c.attempt,c.organization,o.home,i.site,c.since,c.released
         FROM trial_residue_custody c JOIN organizations o ON o.id=c.organization
         JOIN terrain_imprints i ON i.attempt=c.attempt
         WHERE o.home<>i.site OR (c.released IS NOT NULL AND c.released<c.since) LIMIT 5''',
-        'trial residue custody is assigned away from its site or released before assignment'),
-    Check('trial residue custody chronicle','''SELECT c.attempt,c.organization,c.since,c.certainty
+          'trial residue custody is assigned away from its site or released before assignment'),
+    Check('trial residue custody chronicle', '''SELECT c.attempt,c.organization,c.since,c.certainty
         FROM trial_residue_custody c JOIN breakthrough_attempts a ON a.id=c.attempt
         WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.year=c.since AND e.person=a.person
             AND e.kind=CASE c.certainty WHEN 'recorded' THEN 'residue_custody_assigned'
                 ELSE 'residue_custody_reconstructed' END
             AND e.detail LIKE '%'||'organization #'||c.organization||'%'
             AND e.detail LIKE '%'||'residue #'||c.attempt||'%') LIMIT 5''',
-        'trial residue custody has no matching dated assignment record'),
-    Check('ruin discovery convergence','''SELECT e.ruin,e.source_type,e.source_id,e.chance,e.roll,e.site,r.site
+          'trial residue custody has no matching dated assignment record'),
+    Check('ruin discovery convergence', '''SELECT e.ruin,e.source_type,e.source_id,e.chance,e.roll,e.site,r.site
         FROM ruin_discovery_evidence e JOIN ruins r ON r.id=e.ruin
         WHERE e.site<>r.settlement OR e.year<r.discovered
           OR (e.certainty<>'unknown' AND e.roll>=e.chance)
@@ -1005,86 +1001,86 @@ CHECKS=(
           OR (e.source_type='celestial observation' AND NOT EXISTS(
               SELECT 1 FROM sky_observations o WHERE o.settlement=e.site AND o.year=e.source_id))
           OR ((e.source_type='legacy unknown')<>(e.certainty='unknown')) LIMIT 5''',
-        'ruin discovery evidence does not match its site, date, source records or successful roll'),
-    Check('ruin discovery local notice','''SELECT r.id,r.settlement,r.discovered,e.id
+          'ruin discovery evidence does not match its site, date, source records or successful roll'),
+    Check('ruin discovery local notice', '''SELECT r.id,r.settlement,r.discovered,e.id
         FROM ruins r LEFT JOIN events e ON e.kind='ruin_discovered'
             AND e.year=r.discovered AND e.detail LIKE '%'||'Ruin #'||r.id||' recorded%'
         WHERE EXISTS(SELECT 1 FROM ruin_discovery_evidence d
                 WHERE d.ruin=r.id AND d.certainty='recorded')
           AND (e.id IS NULL OR NOT EXISTS(
             SELECT 1 FROM news_notices n WHERE n.event=e.id AND n.origin=r.settlement))
-        LIMIT 5''','discovered ruin has no local public notice for downstream courier delivery'),
-    Check('spirit site discovery local notice','''SELECT e.id,e.year,e.detail
+        LIMIT 5''', 'discovered ruin has no local public notice for downstream courier delivery'),
+    Check('spirit site discovery local notice', '''SELECT e.id,e.year,e.detail
         FROM events e WHERE e.kind='spirit_site_discovered'
           AND e.detail LIKE '%local courier notice posted'
           AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
               AND n.subject='discovery'
               AND e.detail LIKE '%'||'settlement #'||n.origin)
-        LIMIT 5''','discovered spirit site has no local notice for downstream courier delivery'),
-    Check('formation failure local notice','''SELECT e.id,e.year,e.detail
+        LIMIT 5''', 'discovered spirit site has no local notice for downstream courier delivery'),
+    Check('formation failure local notice', '''SELECT e.id,e.year,e.detail
         FROM events e WHERE e.kind='formation_failed' AND e.detail LIKE '%; local notice posted'
           AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
               AND n.subject='public works'
               AND e.detail LIKE '%'||'settlement #'||n.origin||'; local notice posted')
-        LIMIT 5''','failed settlement formation has no matching local notice'),
-    Check('civil defense failure local notice','''SELECT e.id,e.year,e.detail
+        LIMIT 5''', 'failed settlement formation has no matching local notice'),
+    Check('civil defense failure local notice', '''SELECT e.id,e.year,e.detail
         FROM events e WHERE e.kind='civil_defense_failed' AND e.detail LIKE '%; local notice posted'
           AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
               AND n.subject='public works'
               AND e.detail LIKE '%'||'settlement #'||n.origin||'; local notice posted')
-        LIMIT 5''','failed civil defense has no matching local notice'),
-    Check('lost technique recovery notice','''SELECT e.id,e.year,e.detail
+        LIMIT 5''', 'failed civil defense has no matching local notice'),
+    Check('lost technique recovery notice', '''SELECT e.id,e.year,e.detail
         FROM events e WHERE e.kind='technique_lost'
           AND e.detail LIKE '%last recorded at settlement #%'
           AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
               AND n.subject='lost knowledge'
               AND e.detail LIKE '%'||'last recorded at settlement #'||n.origin||' after holder #%') LIMIT 5''',
-        'a locally traceable technique loss has no notice to support rediscovery'),
-    Check('observer signal timing and threshold','''SELECT s.id,s.year,w.created,w.comparator,w.threshold,s.value
+          'a locally traceable technique loss has no notice to support rediscovery'),
+    Check('observer signal timing and threshold', '''SELECT s.id,s.year,w.created,w.comparator,w.threshold,s.value
         FROM watch_signals s JOIN observer_watches w ON w.id=s.watch
         WHERE s.year<w.created OR CASE w.comparator
             WHEN '>' THEN NOT(s.value>w.threshold) WHEN '>=' THEN NOT(s.value>=w.threshold)
             WHEN '=' THEN NOT(s.value=w.threshold) WHEN '!=' THEN NOT(s.value<>w.threshold)
             WHEN '<=' THEN NOT(s.value<=w.threshold) WHEN '<' THEN NOT(s.value<w.threshold)
             ELSE 1 END LIMIT 5''',
-        'observer watch signal predates its watch or failed its configured threshold'),
-    Check('civil collections','''SELECT c.id,c.collected,coalesce(sum(r.amount),0) FROM civil_cases c
+          'observer watch signal predates its watch or failed its configured threshold'),
+    Check('civil collections', '''SELECT c.id,c.collected,coalesce(sum(r.amount),0) FROM civil_cases c
         LEFT JOIN restitution_payments r ON r.case_id=c.id GROUP BY c.id
-        HAVING c.collected<>coalesce(sum(r.amount),0) LIMIT 5''','case collections differ from restitution records'),
-    Check('caravan endpoints','''SELECT c.id,c.seller,c.buyer FROM caravan_contracts c
+        HAVING c.collected<>coalesce(sum(r.amount),0) LIMIT 5''', 'case collections differ from restitution records'),
+    Check('caravan endpoints', '''SELECT c.id,c.seller,c.buyer FROM caravan_contracts c
         WHERE c.seller<>(SELECT r.settlement FROM caravan_route r WHERE r.contract=c.id ORDER BY r.ordinal LIMIT 1)
             OR c.buyer<>(SELECT r.settlement FROM caravan_route r WHERE r.contract=c.id ORDER BY r.ordinal DESC LIMIT 1)
             OR NOT EXISTS (SELECT 1 FROM caravan_route r WHERE r.contract=c.id) LIMIT 5''',
           'freight route endpoints differ from its contract'),
-    Check('reservation revision chain','''SELECT c.reservation,c.tick,c.prior_due,c.due,r.started,r.due
+    Check('reservation revision chain', '''SELECT c.reservation,c.tick,c.prior_due,c.due,r.started,r.due
         FROM practice_reservation_changes c JOIN practice_reservations r ON r.id=c.reservation
         WHERE c.tick<r.started OR c.due<=c.tick OR c.prior_due<=c.tick
            OR c.due<>(SELECT n.prior_due FROM practice_reservation_changes n
                 WHERE n.reservation=c.reservation AND n.id>c.id ORDER BY n.id LIMIT 1)
-        LIMIT 5''','reservation deadline revisions do not form a valid chronological chain'),
-    Check('reservation current deadline','''SELECT r.id,r.due,c.due FROM practice_reservations r
+        LIMIT 5''', 'reservation deadline revisions do not form a valid chronological chain'),
+    Check('reservation current deadline', '''SELECT r.id,r.due,c.due FROM practice_reservations r
         JOIN practice_reservation_changes c ON c.reservation=r.id
         WHERE c.id=(SELECT max(n.id) FROM practice_reservation_changes n WHERE n.reservation=r.id)
-          AND r.due<>c.due LIMIT 5''','a reservation deadline differs from its latest revision'),
-    Check('research review evidence snapshot','''SELECT r.project,r.year,r.evidence,
+          AND r.due<>c.due LIMIT 5''', 'a reservation deadline differs from its latest revision'),
+    Check('research review evidence snapshot', '''SELECT r.project,r.year,r.evidence,
             (SELECT count(*) FROM research_evidence e WHERE e.project=r.project AND e.year<=r.year)
         FROM research_reviews r
         WHERE r.evidence<>(SELECT count(*) FROM research_evidence e
             WHERE e.project=r.project AND e.year<=r.year) LIMIT 5''',
-        'research review observation totals differ from evidence available at review time'),
-    Check('research project review state','''SELECT p.id,p.state,r.decision,p.result
+          'research review observation totals differ from evidence available at review time'),
+    Check('research project review state', '''SELECT p.id,p.state,r.decision,p.result
         FROM research_projects p LEFT JOIN research_reviews r ON r.project=p.id
         WHERE p.state IN ('completed','stalled')
           AND (r.project IS NULL OR (p.state='completed' AND (r.decision<>'codify' OR p.result IS NULL))
             OR (p.state='stalled' AND p.result IS NOT NULL)) LIMIT 5''',
-        'closed research outcome does not match its recorded review'),
-    Check('research evidence membership dates','''SELECT e.project,e.person,e.year,m.joined,m.departed
+          'closed research outcome does not match its recorded review'),
+    Check('research evidence membership dates', '''SELECT e.project,e.person,e.year,m.joined,m.departed
         FROM research_evidence e LEFT JOIN research_members m
           ON m.project=e.project AND m.person=e.person AND m.joined<=e.year
              AND (m.departed IS NULL OR m.departed>=e.year)
         WHERE m.person IS NULL LIMIT 5''',
-        'research evidence was submitted outside the contributor membership dates'),
-    Check('active reservation owner alignment','''SELECT r.id,r.person,r.owner_type,r.owner_id FROM practice_reservations r
+          'research evidence was submitted outside the contributor membership dates'),
+    Check('active reservation owner alignment', '''SELECT r.id,r.person,r.owner_type,r.owner_id FROM practice_reservations r
         LEFT JOIN work_orders w ON r.owner_type='work' AND w.id=r.owner_id
         LEFT JOIN cultivation_regimens c ON r.owner_type='regimen' AND c.id=r.owner_id
         LEFT JOIN secluded_studies d ON r.owner_type='seclusion' AND d.id=r.owner_id
@@ -1101,13 +1097,13 @@ CHECKS=(
             OR (r.owner_type='journey' AND (j.id IS NULL OR j.person<>r.person OR j.ended IS NOT NULL OR r.slot<>'journey travel'))
             OR (r.owner_type='research' AND (p.project IS NULL OR p.ended IS NOT NULL
                 OR r.slot<>'research' OR r.person NOT IN (p.mentor,p.apprentice)))
-        ) LIMIT 5''','active time reservations do not match their live owning activity'),
-    Check('active research reservation owner','''SELECT r.id,r.owner_id FROM practice_reservations r
+        ) LIMIT 5''', 'active time reservations do not match their live owning activity'),
+    Check('active research reservation owner', '''SELECT r.id,r.owner_id FROM practice_reservations r
         LEFT JOIN research_partnerships p ON p.project=r.owner_id
         WHERE r.owner_type='research' AND r.released IS NULL
           AND (p.project IS NULL OR p.ended IS NOT NULL) LIMIT 5''',
-        'active research reservations have no active partnership'),
-    Check('research partnership reservation pair','''SELECT p.project,p.mentor,p.apprentice
+          'active research reservations have no active partnership'),
+    Check('research partnership reservation pair', '''SELECT p.project,p.mentor,p.apprentice
         FROM research_partnerships p JOIN research_projects q ON q.id=p.project
         JOIN settlements s ON s.id=q.site
         WHERE p.ended IS NULL AND q.state='open' AND s.shortage=0
@@ -1117,499 +1113,499 @@ CHECKS=(
                     AND r.slot='research' AND r.owner_type='research' AND r.owner_id=p.project AND r.released IS NULL)
             OR NOT EXISTS(SELECT 1 FROM practice_reservations r WHERE r.person=p.apprentice
                     AND r.slot='research' AND r.owner_type='research' AND r.owner_id=p.project AND r.released IS NULL))
-        LIMIT 5''','an available research pair is missing one or both time reservations'),
-    Check('research apprenticeship alignment','''SELECT p.project,p.mentor,p.apprentice,p.apprenticeship,a.mentor,a.settlement,q.site
+        LIMIT 5''', 'an available research pair is missing one or both time reservations'),
+    Check('research apprenticeship alignment', '''SELECT p.project,p.mentor,p.apprentice,p.apprenticeship,a.mentor,a.settlement,q.site
         FROM research_partnerships p JOIN research_projects q ON q.id=p.project
         LEFT JOIN apprenticeships a ON a.student=p.apprentice AND a.ended IS NULL
         WHERE p.ended IS NULL AND (a.student IS NULL OR a.mentor<>p.mentor
             OR a.settlement<>q.site OR p.apprenticeship<>p.apprentice)
-        LIMIT 5''','active research teams lack the matching local mentor-apprentice relationship'),
-    Check('research cycle chronology','''SELECT h.project,h.started,h.ended,p.started,p.ended
+        LIMIT 5''', 'active research teams lack the matching local mentor-apprentice relationship'),
+    Check('research cycle chronology', '''SELECT h.project,h.started,h.ended,p.started,p.ended
         FROM research_partnership_history h JOIN research_partnerships p ON p.project=h.project
         WHERE h.ended<h.started OR h.started>=p.started
            OR EXISTS(SELECT 1 FROM research_partnership_history n WHERE n.project=h.project
                 AND n.started<h.started AND n.ended>=h.started)
-        LIMIT 5''','research team cycles overlap or are out of chronological order'),
-    Check('research season team attribution','''SELECT s.project,s.year,s.mentor,s.apprentice
+        LIMIT 5''', 'research team cycles overlap or are out of chronological order'),
+    Check('research season team attribution', '''SELECT s.project,s.year,s.mentor,s.apprentice
         FROM research_partnership_seasons s JOIN research_partnerships p ON p.project=s.project
         WHERE NOT ((s.mentor=p.mentor AND s.apprentice=p.apprentice
                     AND s.year>=p.started AND (p.ended IS NULL OR s.year<=p.ended))
             OR EXISTS(SELECT 1 FROM research_partnership_history h WHERE h.project=s.project
                 AND h.mentor=s.mentor AND h.apprentice=s.apprentice
                 AND s.year>=h.started AND s.year<=h.ended))
-        LIMIT 5''','research seasons do not belong to a recorded team cycle'),
-    Check('world day clock','''SELECT CAST((SELECT value FROM meta WHERE key='year') AS INTEGER),
+        LIMIT 5''', 'research seasons do not belong to a recorded team cycle'),
+    Check('world day clock', '''SELECT CAST((SELECT value FROM meta WHERE key='year') AS INTEGER),
             CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)
         WHERE CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)<
                 CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)*365
            OR CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)>=
                 (CAST((SELECT value FROM meta WHERE key='year') AS INTEGER)+1)*365 LIMIT 5''',
-        'world year and within-year event clock disagree'),
-    Check('overdue pending event','''SELECT id,kind,due_tick FROM scheduled_events
+          'world year and within-year event clock disagree'),
+    Check('overdue pending event', '''SELECT id,kind,due_tick FROM scheduled_events
         WHERE state='pending' AND due_tick<CAST((SELECT value FROM meta WHERE key='day_tick') AS INTEGER)
-        LIMIT 5''','pending events were left behind the committed world clock'),
-    Check('rumor version coverage','''SELECT t.notice,t.settlement,t.confidence,t.received,v.id
+        LIMIT 5''', 'pending events were left behind the committed world clock'),
+    Check('rumor version coverage', '''SELECT t.notice,t.settlement,t.confidence,t.received,v.id
         FROM town_news t LEFT JOIN rumor_versions v ON v.notice=t.notice
             AND v.settlement=t.settlement AND v.current=1
         WHERE v.id IS NULL LIMIT 5''',
-        'a settlement notice has no current retelling record'),
-    Check('notice origin delivery','''SELECT n.id,n.origin,n.published,n.expires,t.received,t.hops
+          'a settlement notice has no current retelling record'),
+    Check('notice origin delivery', '''SELECT n.id,n.origin,n.published,n.expires,t.received,t.hops
         FROM news_notices n LEFT JOIN town_news t ON t.notice=n.id AND t.settlement=n.origin
         WHERE n.expires<n.published OR t.notice IS NULL OR t.received<>n.published OR t.hops<>0
-        LIMIT 5''','a public notice lacks its dated origin-town record'),
-    Check('courier timing and delivery','''SELECT c.notice,c.sender,c.recipient,c.departed,c.due,c.arrived,n.expires
+        LIMIT 5''', 'a public notice lacks its dated origin-town record'),
+    Check('courier timing and delivery', '''SELECT c.notice,c.sender,c.recipient,c.departed,c.due,c.arrived,n.expires
         FROM news_couriers c JOIN news_notices n ON n.id=c.notice
         WHERE c.due<c.departed OR (c.arrived IS NOT NULL AND c.arrived<c.due)
            OR (c.arrived IS NOT NULL AND c.arrived<=n.expires AND NOT EXISTS(
                SELECT 1 FROM town_news t WHERE t.notice=c.notice AND t.settlement=c.recipient))
-        LIMIT 5''','courier timing or a successful in-time delivery is not reflected in town news'),
-    Check('captured courier wording','''SELECT notice,sender,recipient,headline,mutation FROM news_couriers
+        LIMIT 5''', 'courier timing or a successful in-time delivery is not reflected in town news'),
+    Check('captured courier wording', '''SELECT notice,sender,recipient,headline,mutation FROM news_couriers
         WHERE headline IS NULL OR mutation IS NULL LIMIT 5''',
-        'a courier record does not preserve the wording sent'),
-    Check('current rumor version','''SELECT v.notice,v.settlement,v.confidence,t.confidence,v.received,t.received
+          'a courier record does not preserve the wording sent'),
+    Check('current rumor version', '''SELECT v.notice,v.settlement,v.confidence,t.confidence,v.received,t.received
         FROM rumor_versions v JOIN town_news t ON t.notice=v.notice AND t.settlement=v.settlement
         WHERE v.current=1 AND (v.confidence<>t.confidence OR v.received<>t.received) LIMIT 5''',
-        'current rumor text differs from the public notice confidence or arrival record'),
-    Check('rumor parent lineage','''SELECT v.id,v.notice,v.source_settlement,p.notice,p.settlement
+          'current rumor text differs from the public notice confidence or arrival record'),
+    Check('rumor parent lineage', '''SELECT v.id,v.notice,v.source_settlement,p.notice,p.settlement
         FROM rumor_versions v LEFT JOIN rumor_versions p ON p.id=v.parent
         WHERE v.parent IS NOT NULL AND (p.id IS NULL OR p.notice<>v.notice
             OR p.settlement<>v.source_settlement) LIMIT 5''',
-        'rumor retelling does not descend from the recorded sender version'),
-    Check('courier rumor snapshot','''SELECT c.notice,c.sender,c.recipient,c.departed,c.source_version,
+          'rumor retelling does not descend from the recorded sender version'),
+    Check('courier rumor snapshot', '''SELECT c.notice,c.sender,c.recipient,c.departed,c.source_version,
             v.notice,v.settlement,v.received
         FROM news_couriers c LEFT JOIN rumor_versions v ON v.id=c.source_version
         WHERE c.source_version IS NOT NULL AND (v.id IS NULL OR v.notice<>c.notice
             OR v.settlement<>c.sender OR v.received>c.departed) LIMIT 5''',
-        'courier snapshot points to a different notice, sender town, or future rumor version'),
-    Check('event cause chronology','''SELECT c.event,c.parent,c.requested_tick,e.due_tick,p.due_tick,e.created_tick
+          'courier snapshot points to a different notice, sender town, or future rumor version'),
+    Check('event cause chronology', '''SELECT c.event,c.parent,c.requested_tick,e.due_tick,p.due_tick,e.created_tick
         FROM event_causes c JOIN scheduled_events e ON e.id=c.event
         JOIN scheduled_events p ON p.id=c.parent
         WHERE e.due_tick<p.due_tick OR e.created_tick<p.due_tick
            OR c.requested_tick<e.created_tick LIMIT 5''',
-        'scheduled consequences precede their cause or creation time'),
-    Check('event dispatch state','''SELECT id,kind,state,due_tick,processed_tick,attempts,last_error
+          'scheduled consequences precede their cause or creation time'),
+    Check('event dispatch state', '''SELECT id,kind,state,due_tick,processed_tick,attempts,last_error
         FROM scheduled_events
         WHERE (state='processed' AND (processed_tick IS NULL OR processed_tick<due_tick))
            OR (state='failed' AND (attempts=0 OR last_error IS NULL))
            OR (state IN ('pending','cancelled') AND processed_tick IS NOT NULL)
-        LIMIT 5''','scheduled event status fields do not reconcile'),
-    Check('event failure attempts','''SELECT e.id,e.attempts,count(f.attempt)
+        LIMIT 5''', 'scheduled event status fields do not reconcile'),
+    Check('event failure attempts', '''SELECT e.id,e.attempts,count(f.attempt)
         FROM scheduled_events e LEFT JOIN event_failures f ON f.event=e.id
         GROUP BY e.id HAVING count(f.attempt)>e.attempts LIMIT 5''',
-        'event failure history contains more attempts than the event record'),
-    Check('recurring event ownership','''SELECT e.id,e.series_id,s.id,e.kind,s.kind
+          'event failure history contains more attempts than the event record'),
+    Check('recurring event ownership', '''SELECT e.id,e.series_id,s.id,e.kind,s.kind
         FROM scheduled_events e LEFT JOIN event_series s ON s.id=e.series_id
         WHERE (e.series_id IS NOT NULL AND (s.id IS NULL OR e.kind<>s.kind))
            OR (e.series_id IS NULL AND e.dedupe_key LIKE 'series:%') LIMIT 5''',
-        'recurring occurrence identity differs from its series'),
-    Check('recurring series counts','''SELECT s.id,s.completed_occurrences,
+          'recurring occurrence identity differs from its series'),
+    Check('recurring series counts', '''SELECT s.id,s.completed_occurrences,
             (SELECT count(*) FROM scheduled_events e WHERE e.series_id=s.id AND e.state='processed')
         FROM event_series s
         WHERE s.completed_occurrences<>(SELECT count(*) FROM scheduled_events e
             WHERE e.series_id=s.id AND e.state='processed') LIMIT 5''',
-        'recurring-series completion totals differ from processed occurrences'),
-    Check('ongoing expeditions','''SELECT m.expedition,m.person FROM expedition_members m
+          'recurring-series completion totals differ from processed occurrences'),
+    Check('ongoing expeditions', '''SELECT m.expedition,m.person FROM expedition_members m
         JOIN expeditions e ON e.id=m.expedition
-        WHERE m.released IS NULL AND e.ended IS NOT NULL LIMIT 5''','completed expeditions retain active participants'),
-    Check('recorded illness','''SELECT e.id,e.person FROM illness_episodes e JOIN people p ON p.id=e.person
-        WHERE e.resolved IS NULL AND p.death IS NOT NULL LIMIT 5''','unresolved illness belongs to a deceased person'),
-    Check('school enrollment','''SELECT e.school,e.person FROM school_enrollment e JOIN schools s ON s.id=e.school
+        WHERE m.released IS NULL AND e.ended IS NOT NULL LIMIT 5''', 'completed expeditions retain active participants'),
+    Check('recorded illness', '''SELECT e.id,e.person FROM illness_episodes e JOIN people p ON p.id=e.person
+        WHERE e.resolved IS NULL AND p.death IS NOT NULL LIMIT 5''', 'unresolved illness belongs to a deceased person'),
+    Check('school enrollment', '''SELECT e.school,e.person FROM school_enrollment e JOIN schools s ON s.id=e.school
         JOIN people p ON p.id=e.person
         WHERE e.departed IS NULL AND (s.closed IS NOT NULL OR p.death IS NOT NULL OR p.home<>s.settlement) LIMIT 5''',
           'active student is absent or attached to a closed school'),
-    Check('lease ownership','''SELECT l.plot,l.household FROM land_leases l JOIN farm_plots p ON p.id=l.plot
+    Check('lease ownership', '''SELECT l.plot,l.household FROM land_leases l JOIN farm_plots p ON p.id=l.plot
         JOIN households h ON h.id=l.household
-        WHERE l.ended IS NULL AND h.home<>p.settlement LIMIT 5''','an active lease belongs to a household that moved'),
-    Check('restoration research evidence','''SELECT e.project,e.source_id FROM research_evidence e
+        WHERE l.ended IS NULL AND h.home<>p.settlement LIMIT 5''', 'an active lease belongs to a household that moved'),
+    Check('restoration research evidence', '''SELECT e.project,e.source_id FROM research_evidence e
         WHERE e.source_type='habitat restoration'
           AND NOT EXISTS (SELECT 1 FROM restoration_projects r WHERE r.id=e.source_id) LIMIT 5''',
           'habitat restoration research evidence references a missing restoration project'),
-    Check('settled auction integrity','''SELECT id,reserve_price,winning_bid FROM auctions
+    Check('settled auction integrity', '''SELECT id,reserve_price,winning_bid FROM auctions
         WHERE status='settled' AND (winner_settlement IS NULL OR winning_bid IS NULL OR winning_bid<reserve_price) LIMIT 5''',
           'settled auction is missing winner or closed below reserve'),
-    Check('encounter witness links','''SELECT w.encounter,w.person FROM encounter_witnesses w
+    Check('encounter witness links', '''SELECT w.encounter,w.person FROM encounter_witnesses w
         LEFT JOIN spiritual_encounters e ON e.id=w.encounter
         WHERE e.id IS NULL LIMIT 5''',
           'encounter witness references a missing encounter'),
-    Check('principle self equivalence','''SELECT id,independent_of FROM discovered_principles
+    Check('principle self equivalence', '''SELECT id,independent_of FROM discovered_principles
         WHERE independent_of=id LIMIT 5''',
           'discovered principle marks itself as an independent equivalent'),
-    Check('style practitioner links','''SELECT sp.style,sp.person FROM style_practitioners sp
+    Check('style practitioner links', '''SELECT sp.style,sp.person FROM style_practitioners sp
         LEFT JOIN personal_styles ps ON ps.id=sp.style
         WHERE ps.id IS NULL LIMIT 5''',
           'style practitioner record references a missing personal style'),
-    Check('news event links','''SELECT n.id,n.event FROM news_notices n
+    Check('news event links', '''SELECT n.id,n.event FROM news_notices n
         LEFT JOIN events e ON e.id=n.event
         WHERE n.event IS NOT NULL AND e.id IS NULL LIMIT 5''',
           'news notice references a missing event'),
-    Check('election winner candidacy','''SELECT e.id,e.winner FROM municipal_elections e
+    Check('election winner candidacy', '''SELECT e.id,e.winner FROM municipal_elections e
         WHERE e.winner IS NOT NULL AND NOT EXISTS (
             SELECT 1 FROM municipal_candidates c WHERE c.election=e.id AND c.person=e.winner
         ) LIMIT 5''',
           'municipal election winner is missing from its candidate slate'),
-    Check('puppet custody integrity','''SELECT id,owner_person,owner_org FROM spiritual_puppets
+    Check('puppet custody integrity', '''SELECT id,owner_person,owner_org FROM spiritual_puppets
         WHERE status<>'decommissioned' AND owner_person IS NULL AND owner_org IS NULL LIMIT 5''',
           'active spiritual puppet has no custodian'),
-    Check('spiritual art bounds','''SELECT id,remaining,quantity FROM spiritual_art_works
+    Check('spiritual art bounds', '''SELECT id,remaining,quantity FROM spiritual_art_works
         WHERE remaining<0 OR remaining>quantity LIMIT 5''',
           'spiritual art work stock is out of bounds'),
-    Check('everyday ritual host links','''SELECT r.id,r.host FROM everyday_rituals r
+    Check('everyday ritual host links', '''SELECT r.id,r.host FROM everyday_rituals r
         LEFT JOIN people p ON p.id=r.host WHERE p.id IS NULL LIMIT 5''',
           'everyday ritual references a missing host'),
-    Check('karma balance consistency','''SELECT b.person,b.net,b.merit-b.burden FROM karma_balances b
+    Check('karma balance consistency', '''SELECT b.person,b.net,b.merit-b.burden FROM karma_balances b
         WHERE b.net<>b.merit-b.burden LIMIT 5''',
           'karma net balance disagrees with merit minus burden'),
-    Check('beast bond links','''SELECT x.id,x.beast,x.handler FROM beast_bonds x
+    Check('beast bond links', '''SELECT x.id,x.beast,x.handler FROM beast_bonds x
         LEFT JOIN spirit_beasts b ON b.id=x.beast
         LEFT JOIN people p ON p.id=x.handler
         WHERE b.id IS NULL OR p.id IS NULL LIMIT 5''',
           'beast bond references a missing beast or handler'),
-    Check('standard adoption links','''SELECT a.standard,a.settlement FROM standard_adoptions a
+    Check('standard adoption links', '''SELECT a.standard,a.settlement FROM standard_adoptions a
         LEFT JOIN technical_standards t ON t.id=a.standard
         WHERE t.id IS NULL LIMIT 5''',
           'standard adoption references a missing standard'),
-    Check('byproduct stock bounds','''SELECT id,remaining,units FROM tribulation_byproducts
+    Check('byproduct stock bounds', '''SELECT id,remaining,units FROM tribulation_byproducts
         WHERE remaining<0 OR remaining>units LIMIT 5''',
           'tribulation byproduct remaining stock is out of bounds'),
-    Check('secret domain layer bounds','''SELECT id,layers_cleared,stability FROM secret_domains
+    Check('secret domain layer bounds', '''SELECT id,layers_cleared,stability FROM secret_domains
         WHERE layers_cleared<0 OR layers_cleared>4 OR stability<0 OR stability>100 LIMIT 5''',
           'secret domain layer or stability value is out of bounds'),
-    Check('oral tradition fidelity bounds','''SELECT id,fidelity FROM oral_traditions
+    Check('oral tradition fidelity bounds', '''SELECT id,fidelity FROM oral_traditions
         WHERE fidelity<0 OR fidelity>100 LIMIT 5''',
           'oral tradition fidelity is out of bounds'),
-    Check('unorthodox taint bounds','''SELECT tradition,person,taint FROM unorthodox_practitioners
+    Check('unorthodox taint bounds', '''SELECT tradition,person,taint FROM unorthodox_practitioners
         WHERE taint<0 OR taint>100 LIMIT 5''',
           'unorthodox practitioner taint is out of bounds'),
-    Check('spatial node stability bounds','''SELECT id,stability FROM spatial_nodes
+    Check('spatial node stability bounds', '''SELECT id,stability FROM spatial_nodes
         WHERE stability<0 OR stability>100 LIMIT 5''',
           'spatial node stability is out of bounds'),
-    Check('translation accuracy bounds','''SELECT id,accuracy FROM scripture_translations
+    Check('translation accuracy bounds', '''SELECT id,accuracy FROM scripture_translations
         WHERE accuracy<10 OR accuracy>100 LIMIT 5''',
           'scripture translation accuracy is out of bounds'),
-    Check('deep seclusion identity bounds','''SELECT id,identity_score FROM deep_seclusions
+    Check('deep seclusion identity bounds', '''SELECT id,identity_score FROM deep_seclusions
         WHERE identity_score<0 OR identity_score>100 LIMIT 5''',
           'deep seclusion identity score is out of bounds'),
-    Check('ancestral legacy shrine bounds','''SELECT id,shrine_condition FROM ancestral_legacies
+    Check('ancestral legacy shrine bounds', '''SELECT id,shrine_condition FROM ancestral_legacies
         WHERE shrine_condition<0 OR shrine_condition>100 LIMIT 5''',
           'ancestral legacy shrine condition is out of bounds'),
-    Check('spirit terrace soil qi bounds','''SELECT id,soil_qi FROM spirit_terraces
+    Check('spirit terrace soil qi bounds', '''SELECT id,soil_qi FROM spirit_terraces
         WHERE soil_qi<0 OR soil_qi>100 LIMIT 5''',
           'spirit terrace soil qi is out of bounds'),
-    Check('residual will cohesion bounds','''SELECT id,cohesion FROM residual_wills
+    Check('residual will cohesion bounds', '''SELECT id,cohesion FROM residual_wills
         WHERE cohesion<0 OR cohesion>100 LIMIT 5''',
           'residual will cohesion is out of bounds'),
-    Check('sect alliance trust bounds','''SELECT id,trust FROM sect_alliances
+    Check('sect alliance trust bounds', '''SELECT id,trust FROM sect_alliances
         WHERE trust<0 OR trust>100 LIMIT 5''',
           'sect alliance trust is out of bounds'),
-    Check('guild charter reserve bounds','''SELECT id,guarantee_reserve,trust_rating FROM guild_charters
+    Check('guild charter reserve bounds', '''SELECT id,guarantee_reserve,trust_rating FROM guild_charters
         WHERE guarantee_reserve<0 OR trust_rating<0 OR trust_rating>100 LIMIT 5''',
           'guild charter reserve or trust is out of bounds'),
-    Check('alchemy lineage bounds','''SELECT id,potency,stability FROM alchemy_lineages
+    Check('alchemy lineage bounds', '''SELECT id,potency,stability FROM alchemy_lineages
         WHERE potency<10 OR potency>100 OR stability<10 OR stability>100 LIMIT 5''',
           'alchemy lineage potency or stability is out of bounds'),
-    Check('talisman school bounds','''SELECT id,efficiency,durability FROM talisman_schools
+    Check('talisman school bounds', '''SELECT id,efficiency,durability FROM talisman_schools
         WHERE efficiency<10 OR efficiency>100 OR durability<10 OR durability>100 LIMIT 5''',
           'talisman school efficiency or durability is out of bounds'),
-    Check('blueprint install bounds','''SELECT id,condition FROM blueprint_installations
+    Check('blueprint install bounds', '''SELECT id,condition FROM blueprint_installations
         WHERE condition<0 OR condition>100 LIMIT 5''',
           'formation blueprint installation condition is out of bounds'),
-    Check('masterwork quality bounds','''SELECT id,quality,resonance FROM forged_masterworks
+    Check('masterwork quality bounds', '''SELECT id,quality,resonance FROM forged_masterworks
         WHERE quality<1 OR quality>100 OR resonance<0 OR resonance>100 LIMIT 5''',
           'forged masterwork quality or resonance is out of bounds'),
-    Check('clinical protocol bounds','''SELECT id,efficacy_rating,adverse_rate FROM clinical_protocols
+    Check('clinical protocol bounds', '''SELECT id,efficacy_rating,adverse_rate FROM clinical_protocols
         WHERE efficacy_rating<10 OR efficacy_rating>100 OR adverse_rate<0 OR adverse_rate>50 LIMIT 5''',
           'clinical protocol efficacy or adverse rate is out of bounds'),
-    Check('divination calibration bounds','''SELECT id,calibration FROM divination_instruments
+    Check('divination calibration bounds', '''SELECT id,calibration FROM divination_instruments
         WHERE calibration<10 OR calibration>100 LIMIT 5''',
           'divination instrument calibration is out of bounds'),
-    Check('martial curriculum counts','''SELECT id,enrolled_total,graduated_total FROM martial_curricula
+    Check('martial curriculum counts', '''SELECT id,enrolled_total,graduated_total FROM martial_curricula
         WHERE graduated_total>enrolled_total LIMIT 5''',
           'martial curriculum graduated count exceeds enrolled total'),
-    Check('rare phenomenon years','''SELECT id,start_year,end_year FROM rare_phenomena
+    Check('rare phenomenon years', '''SELECT id,start_year,end_year FROM rare_phenomena
         WHERE end_year<start_year LIMIT 5''',
           'rare phenomenon ends before it starts'),
-    Check('merchant caravan endpoints','''SELECT id,origin,destination FROM merchant_caravans
+    Check('merchant caravan endpoints', '''SELECT id,origin,destination FROM merchant_caravans
         WHERE origin=destination LIMIT 5''',
           'merchant caravan has identical origin and destination'),
-    Check('innate gift expression bounds','''SELECT id,expression FROM innate_gifts
+    Check('innate gift expression bounds', '''SELECT id,expression FROM innate_gifts
         WHERE expression<1 OR expression>100 LIMIT 5''',
           'innate gift expression is out of bounds'),
-    Check('public work progress bounds','''SELECT id,progress,condition FROM public_works
+    Check('public work progress bounds', '''SELECT id,progress,condition FROM public_works
         WHERE progress<0 OR progress>100 OR condition<0 OR condition>100 LIMIT 5''',
           'public work progress or condition is out of bounds'),
-    Check('academy prestige bounds','''SELECT id,endowment,prestige FROM scholarly_academies
+    Check('academy prestige bounds', '''SELECT id,endowment,prestige FROM scholarly_academies
         WHERE endowment<0 OR prestige<0 OR prestige>100 LIMIT 5''',
           'scholarly academy endowment or prestige is out of bounds'),
-    Check('dao debate speakers','''SELECT id,first_speaker,second_speaker FROM dao_debates
+    Check('dao debate speakers', '''SELECT id,first_speaker,second_speaker FROM dao_debates
         WHERE first_speaker=second_speaker LIMIT 5''',
           'dao debate lists identical speakers'),
-    Check('ecological ledger bounds','''SELECT settlement,resource,reserve,pollution FROM ecological_ledgers
+    Check('ecological ledger bounds', '''SELECT settlement,resource,reserve,pollution FROM ecological_ledgers
         WHERE reserve<0 OR reserve>100 OR pollution<0 OR pollution>100 LIMIT 5''',
           'ecological ledger reserve or pollution is out of bounds'),
-    Check('festival calendar quality','''SELECT id,quality FROM festival_calendar
+    Check('festival calendar quality', '''SELECT id,quality FROM festival_calendar
         WHERE quality<10 OR quality>100 LIMIT 5''',
           'festival calendar quality is out of bounds'),
-    Check('family chronicle prestige','''SELECT id,prestige FROM family_chronicles
+    Check('family chronicle prestige', '''SELECT id,prestige FROM family_chronicles
         WHERE prestige<0 OR prestige>100 LIMIT 5''',
           'family chronicle prestige is out of bounds'),
-    Check('law codex compliance','''SELECT id,compliance FROM law_codices
+    Check('law codex compliance', '''SELECT id,compliance FROM law_codices
         WHERE compliance<0 OR compliance>100 LIMIT 5''',
           'law codex compliance is out of bounds'),
-    Check('courier relay counts','''SELECT id,dispatches_total,delivered_total FROM courier_relays
+    Check('courier relay counts', '''SELECT id,dispatches_total,delivered_total FROM courier_relays
         WHERE delivered_total>dispatches_total LIMIT 5''',
           'courier relay delivered count exceeds dispatches'),
-    Check('scriptorium condition bounds','''SELECT id,condition FROM sect_scriptoria
+    Check('scriptorium condition bounds', '''SELECT id,condition FROM sect_scriptoria
         WHERE condition<0 OR condition>100 LIMIT 5''',
           'sect scriptorium condition is out of bounds'),
-    Check('climate anomaly years','''SELECT id,start_year,end_year FROM climate_anomalies
+    Check('climate anomaly years', '''SELECT id,start_year,end_year FROM climate_anomalies
         WHERE end_year<start_year LIMIT 5''',
           'climate anomaly ends before it starts'),
-    Check('price index bounds','''SELECT settlement,year,grain_index FROM market_price_indexes
+    Check('price index bounds', '''SELECT settlement,year,grain_index FROM market_price_indexes
         WHERE grain_index<20 OR grain_index>400 LIMIT 5''',
           'market price index grain value is out of bounds'),
-    Check('meridian diagram accuracy','''SELECT id,accuracy FROM meridian_diagrams
+    Check('meridian diagram accuracy', '''SELECT id,accuracy FROM meridian_diagrams
         WHERE accuracy<15 OR accuracy>100 LIMIT 5''',
           'meridian diagram accuracy is out of bounds'),
-    Check('irrigation silt bounds','''SELECT id,silt,condition FROM irrigation_networks
+    Check('irrigation silt bounds', '''SELECT id,silt,condition FROM irrigation_networks
         WHERE silt<0 OR silt>100 OR condition<0 OR condition>100 LIMIT 5''',
           'irrigation network silt or condition is out of bounds'),
-    Check('dialect divergence bounds','''SELECT settlement,divergence FROM settlement_dialects
+    Check('dialect divergence bounds', '''SELECT settlement,divergence FROM settlement_dialects
         WHERE divergence<0 OR divergence>100 LIMIT 5''',
           'settlement dialect divergence is out of bounds'),
-    Check('tempered vessel bounds','''SELECT person,layer,capacity,wear FROM tempered_vessels
+    Check('tempered vessel bounds', '''SELECT person,layer,capacity,wear FROM tempered_vessels
         WHERE capacity<1 OR capacity>200 OR wear<0 OR wear>100 LIMIT 5''',
           'tempered vessel capacity or wear is out of bounds'),
-    Check('commodity work reserve bounds','''SELECT id,reserve FROM commodity_works
+    Check('commodity work reserve bounds', '''SELECT id,reserve FROM commodity_works
         WHERE reserve<0 OR reserve>100 LIMIT 5''',
           'commodity work reserve is out of bounds'),
-    Check('charity hall fund bounds','''SELECT id,fund FROM charity_halls
+    Check('charity hall fund bounds', '''SELECT id,fund FROM charity_halls
         WHERE fund<0 LIMIT 5''',
           'charity hall fund is negative'),
-    Check('dao treatise clarity bounds','''SELECT id,clarity FROM dao_treatises
+    Check('dao treatise clarity bounds', '''SELECT id,clarity FROM dao_treatises
         WHERE clarity<15 OR clarity>100 LIMIT 5''',
           'dao treatise clarity is out of bounds'),
-    Check('river barge hull bounds','''SELECT id,hull FROM river_barges
+    Check('river barge hull bounds', '''SELECT id,hull FROM river_barges
         WHERE hull<0 OR hull>100 LIMIT 5''',
           'river barge hull condition is out of bounds'),
-    Check('troupe visit reception bounds','''SELECT id,reception FROM traveling_troupe_visits
+    Check('troupe visit reception bounds', '''SELECT id,reception FROM traveling_troupe_visits
         WHERE reception<1 OR reception>100 LIMIT 5''',
           'traveling troupe visit reception is out of bounds'),
-    Check('sect relic condition bounds','''SELECT id,condition,prestige FROM sect_relics
+    Check('sect relic condition bounds', '''SELECT id,condition,prestige FROM sect_relics
         WHERE condition<0 OR condition>100 OR prestige<0 OR prestige>100 LIMIT 5''',
           'sect relic condition or prestige is out of bounds'),
-    Check('teahouse revenue bounds','''SELECT id,revenue_total FROM local_teahouses
+    Check('teahouse revenue bounds', '''SELECT id,revenue_total FROM local_teahouses
         WHERE revenue_total<0 LIMIT 5''',
           'local teahouse revenue is negative'),
-    Check('mineral vein reserve bounds','''SELECT id,reserve FROM mineral_veins
+    Check('mineral vein reserve bounds', '''SELECT id,reserve FROM mineral_veins
         WHERE reserve<0 OR reserve>100 LIMIT 5''',
           'mineral vein reserve is out of bounds'),
-    Check('meditation hall condition bounds','''SELECT id,resonance,condition FROM meditation_halls
+    Check('meditation hall condition bounds', '''SELECT id,resonance,condition FROM meditation_halls
         WHERE resonance<0 OR resonance>100 OR condition<0 OR condition>100 LIMIT 5''',
           'meditation hall resonance or condition is out of bounds'),
-    Check('paper mill quality bounds','''SELECT id,quality,condition FROM paper_mills
+    Check('paper mill quality bounds', '''SELECT id,quality,condition FROM paper_mills
         WHERE quality<10 OR quality>100 OR condition<0 OR condition>100 LIMIT 5''',
           'paper mill quality or condition is out of bounds'),
-    Check('boundary marker condition bounds','''SELECT id,condition FROM boundary_markers
+    Check('boundary marker condition bounds', '''SELECT id,condition FROM boundary_markers
         WHERE condition<0 OR condition>100 LIMIT 5''',
           'boundary marker condition is out of bounds'),
-    Check('sect infirmary readiness bounds','''SELECT id,herb_stock,readiness FROM sect_infirmaries
+    Check('sect infirmary readiness bounds', '''SELECT id,herb_stock,readiness FROM sect_infirmaries
         WHERE herb_stock<0 OR readiness<0 OR readiness>100 LIMIT 5''',
           'sect infirmary herb stock or readiness is out of bounds'),
-    Check('herb garden fertility bounds','''SELECT id,fertility FROM herb_gardens
+    Check('herb garden fertility bounds', '''SELECT id,fertility FROM herb_gardens
         WHERE fertility<0 OR fertility>100 LIMIT 5''',
           'herb garden fertility is out of bounds'),
-    Check('watch garrison readiness bounds','''SELECT id,readiness,morale FROM watch_garrisons
+    Check('watch garrison readiness bounds', '''SELECT id,readiness,morale FROM watch_garrisons
         WHERE readiness<0 OR readiness>100 OR morale<0 OR morale>100 LIMIT 5''',
           'watch garrison readiness or morale is out of bounds'),
-    Check('body tempering bounds','''SELECT id,stage,conditioning,strain FROM body_tempering_regimens
+    Check('body tempering bounds', '''SELECT id,stage,conditioning,strain FROM body_tempering_regimens
         WHERE stage<1 OR stage>5 OR conditioning<0 OR conditioning>100 OR strain<0 OR strain>100 LIMIT 5''',
           'body tempering stage, conditioning, or strain is out of bounds'),
-    Check('timber yard reserve bounds','''SELECT id,grove_reserve,seasoning_quality FROM timber_yards
+    Check('timber yard reserve bounds', '''SELECT id,grove_reserve,seasoning_quality FROM timber_yards
         WHERE grove_reserve<0 OR grove_reserve>100 OR seasoning_quality<10 OR seasoning_quality>100 LIMIT 5''',
           'timber yard reserve or quality is out of bounds'),
-    Check('river flood bounds','''SELECT id,crest_level,levee_integrity FROM river_flood_events
+    Check('river flood bounds', '''SELECT id,crest_level,levee_integrity FROM river_flood_events
         WHERE crest_level<1 OR crest_level>5 OR levee_integrity<0 OR levee_integrity>100 LIMIT 5''',
           'river flood crest or levee integrity is out of bounds'),
-    Check('dao pavilion clarity bounds','''SELECT id,stele_clarity,condition FROM dao_pavilions
+    Check('dao pavilion clarity bounds', '''SELECT id,stele_clarity,condition FROM dao_pavilions
         WHERE stele_clarity<0 OR stele_clarity>100 OR condition<0 OR condition>100 LIMIT 5''',
           'dao pavilion clarity or condition is out of bounds'),
-    Check('kiln work integrity bounds','''SELECT id,quality,integrity FROM kiln_works
+    Check('kiln work integrity bounds', '''SELECT id,quality,integrity FROM kiln_works
         WHERE quality<10 OR quality>100 OR integrity<0 OR integrity>100 LIMIT 5''',
           'kiln work quality or integrity is out of bounds'),
-    Check('tribunal trust bounds','''SELECT id,trust FROM tribunal_benches
+    Check('tribunal trust bounds', '''SELECT id,trust FROM tribunal_benches
         WHERE trust<0 OR trust>100 LIMIT 5''',
           'tribunal bench trust is out of bounds'),
-    Check('granary stock bounds','''SELECT id,grain_stock,capacity,spoilage_rate FROM granary_ledgers
+    Check('granary stock bounds', '''SELECT id,grain_stock,capacity,spoilage_rate FROM granary_ledgers
         WHERE grain_stock<0 OR grain_stock>capacity OR spoilage_rate<1 OR spoilage_rate>25 LIMIT 5''',
           'granary grain stock or spoilage rate is out of bounds'),
-    Check('toll bridge condition bounds','''SELECT id,condition,toll_rate FROM toll_bridges
+    Check('toll bridge condition bounds', '''SELECT id,condition,toll_rate FROM toll_bridges
         WHERE condition<0 OR condition>100 OR toll_rate<0 OR toll_rate>5 LIMIT 5''',
           'toll bridge condition or toll rate is out of bounds'),
-    Check('apprenticeship skill bounds','''SELECT id,skill FROM artisan_apprenticeships
+    Check('apprenticeship skill bounds', '''SELECT id,skill FROM artisan_apprenticeships
         WHERE skill<0 OR skill>100 LIMIT 5''',
           'artisan apprenticeship skill is out of bounds'),
-    Check('civic census accuracy bounds','''SELECT id,accuracy FROM civic_census_rolls
+    Check('civic census accuracy bounds', '''SELECT id,accuracy FROM civic_census_rolls
         WHERE accuracy<20 OR accuracy>100 LIMIT 5''',
           'civic census accuracy is out of bounds'),
-    Check('archive catalog bounds','''SELECT id,preservation,accuracy FROM archive_catalogs
+    Check('archive catalog bounds', '''SELECT id,preservation,accuracy FROM archive_catalogs
         WHERE preservation<0 OR preservation>100 OR accuracy<0 OR accuracy>100 LIMIT 5''',
           'archive catalog preservation or accuracy is out of bounds'),
-    Check('local legend bounds','''SELECT id,renown,fidelity FROM local_legends
+    Check('local legend bounds', '''SELECT id,renown,fidelity FROM local_legends
         WHERE renown<0 OR renown>100 OR fidelity<0 OR fidelity>100 LIMIT 5''',
           'local legend renown or fidelity is out of bounds'),
-    Check('lineage rite bounds','''SELECT id,observance FROM lineage_rites
+    Check('lineage rite bounds', '''SELECT id,observance FROM lineage_rites
         WHERE observance<0 OR observance>100 LIMIT 5''',
           'lineage rite observance is out of bounds'),
-    Check('craft song bounds','''SELECT id,popularity,mnemonic_value FROM craft_songs
+    Check('craft song bounds', '''SELECT id,popularity,mnemonic_value FROM craft_songs
         WHERE popularity<0 OR popularity>100 OR mnemonic_value<0 OR mnemonic_value>100 LIMIT 5''',
           'craft song popularity or mnemonic value is out of bounds'),
-    Check('land survey bounds','''SELECT id,arable_grade,accuracy FROM land_surveys
+    Check('land survey bounds', '''SELECT id,arable_grade,accuracy FROM land_surveys
         WHERE arable_grade<0 OR arable_grade>100 OR accuracy<20 OR accuracy>100 LIMIT 5''',
           'land survey grade or accuracy is out of bounds'),
-    Check('spirit spring bounds','''SELECT id,flow_rate,purity FROM spirit_springs
+    Check('spirit spring bounds', '''SELECT id,flow_rate,purity FROM spirit_springs
         WHERE flow_rate<0 OR flow_rate>100 OR purity<0 OR purity>100 LIMIT 5''',
           'spirit spring flow rate or purity is out of bounds'),
-    Check('midwife post bounds','''SELECT id,skill,supplies FROM midwife_posts
+    Check('midwife post bounds', '''SELECT id,skill,supplies FROM midwife_posts
         WHERE skill<10 OR skill>100 OR supplies<0 OR supplies>100 LIMIT 5''',
           'midwife post skill or supplies is out of bounds'),
-    Check('elder council harmony bounds','''SELECT id,harmony,seats FROM elder_councils
+    Check('elder council harmony bounds', '''SELECT id,harmony,seats FROM elder_councils
         WHERE harmony<0 OR harmony>100 OR seats<3 OR seats>11 LIMIT 5''',
           'elder council harmony or seats is out of bounds'),
-    Check('orphan ward care bounds','''SELECT id,care_quality,residents FROM orphan_wards
+    Check('orphan ward care bounds', '''SELECT id,care_quality,residents FROM orphan_wards
         WHERE care_quality<0 OR care_quality>100 OR residents<0 LIMIT 5''',
           'orphan ward care quality or resident count is out of bounds'),
-    Check('pill furnace bounds','''SELECT id,heat_control,integrity FROM pill_furnaces
+    Check('pill furnace bounds', '''SELECT id,heat_control,integrity FROM pill_furnaces
         WHERE heat_control<0 OR heat_control>100 OR integrity<0 OR integrity>100 LIMIT 5''',
           'pill furnace heat control or integrity is out of bounds'),
-    Check('sword grave resonance bounds','''SELECT id,resonance FROM sword_graves
+    Check('sword grave resonance bounds', '''SELECT id,resonance FROM sword_graves
         WHERE resonance<0 OR resonance>100 LIMIT 5''',
           'sword grave resonance is out of bounds'),
-    Check('beast pen bounds','''SELECT id,fodder,temperament,headcount FROM beast_pens
+    Check('beast pen bounds', '''SELECT id,fodder,temperament,headcount FROM beast_pens
         WHERE fodder<0 OR fodder>100 OR temperament<0 OR temperament>100 OR headcount<0 LIMIT 5''',
           'beast pen fodder, temperament, or headcount is out of bounds'),
-    Check('incense shrine bounds','''SELECT id,devotion,condition FROM incense_shrines
+    Check('incense shrine bounds', '''SELECT id,devotion,condition FROM incense_shrines
         WHERE devotion<0 OR devotion>100 OR condition<0 OR condition>100 LIMIT 5''',
           'incense shrine devotion or condition is out of bounds'),
-    Check('jade slip bounds','''SELECT id,clarity,uses_remaining FROM jade_slips
+    Check('jade slip bounds', '''SELECT id,clarity,uses_remaining FROM jade_slips
         WHERE clarity<0 OR clarity>100 OR uses_remaining<0 LIMIT 5''',
           'jade slip clarity or remaining uses is out of bounds'),
-    Check('dye work bounds','''SELECT id,fastness,condition FROM dye_works
+    Check('dye work bounds', '''SELECT id,fastness,condition FROM dye_works
         WHERE fastness<10 OR fastness>100 OR condition<0 OR condition>100 LIMIT 5''',
           'dye work fastness or condition is out of bounds'),
-    Check('silk loom bounds','''SELECT id,fineness,condition FROM silk_looms
+    Check('silk loom bounds', '''SELECT id,fineness,condition FROM silk_looms
         WHERE fineness<10 OR fineness>100 OR condition<0 OR condition>100 LIMIT 5''',
           'silk loom fineness or condition is out of bounds'),
-    Check('quarry site bounds','''SELECT id,reserve,safety FROM quarry_sites
+    Check('quarry site bounds', '''SELECT id,reserve,safety FROM quarry_sites
         WHERE reserve<0 OR reserve>100 OR safety<0 OR safety>100 LIMIT 5''',
           'quarry reserve or safety is out of bounds'),
-    Check('fish pond bounds','''SELECT id,stock_level,water_clarity FROM fish_ponds
+    Check('fish pond bounds', '''SELECT id,stock_level,water_clarity FROM fish_ponds
         WHERE stock_level<0 OR stock_level>100 OR water_clarity<0 OR water_clarity>100 LIMIT 5''',
           'fish pond stock or clarity is out of bounds'),
-    Check('ice house bounds','''SELECT id,ice_stock,capacity,insulation FROM ice_houses
+    Check('ice house bounds', '''SELECT id,ice_stock,capacity,insulation FROM ice_houses
         WHERE ice_stock<0 OR ice_stock>capacity OR insulation<0 OR insulation>100 LIMIT 5''',
           'ice house stock or insulation is out of bounds'),
-    Check('signal beacon bounds','''SELECT id,fuel_stock,condition FROM signal_beacons
+    Check('signal beacon bounds', '''SELECT id,fuel_stock,condition FROM signal_beacons
         WHERE fuel_stock<0 OR fuel_stock>100 OR condition<0 OR condition>100 LIMIT 5''',
           'signal beacon fuel stock or condition is out of bounds'),
-    Check('post house bounds','''SELECT id,mounts,readiness FROM post_houses
+    Check('post house bounds', '''SELECT id,mounts,readiness FROM post_houses
         WHERE mounts<0 OR readiness<0 OR readiness>100 LIMIT 5''',
           'post house mounts or readiness is out of bounds'),
-    Check('night watch bounds','''SELECT id,reliability FROM night_watches
+    Check('night watch bounds', '''SELECT id,reliability FROM night_watches
         WHERE reliability<0 OR reliability>100 LIMIT 5''',
           'night watch reliability is out of bounds'),
-    Check('water court bounds','''SELECT id,fairness FROM water_courts
+    Check('water court bounds', '''SELECT id,fairness FROM water_courts
         WHERE fairness<0 OR fairness>100 LIMIT 5''',
           'water court fairness is out of bounds'),
-    Check('drought log bounds','''SELECT id,severity,days_dry FROM drought_logs
+    Check('drought log bounds', '''SELECT id,severity,days_dry FROM drought_logs
         WHERE severity<1 OR severity>5 OR days_dry<=0 LIMIT 5''',
           'drought log severity or days dry is out of bounds'),
-    Check('chess circle bounds','''SELECT id,members,renown FROM chess_circles
+    Check('chess circle bounds', '''SELECT id,members,renown FROM chess_circles
         WHERE members<0 OR renown<0 OR renown>100 LIMIT 5''',
           'chess circle members or renown is out of bounds'),
-    Check('lantern guild bounds','''SELECT id,craft FROM lantern_guilds
+    Check('lantern guild bounds', '''SELECT id,craft FROM lantern_guilds
         WHERE craft<10 OR craft>100 LIMIT 5''',
           'lantern guild craft rating is out of bounds'),
-    Check('reading circle bounds','''SELECT id,members,activity FROM reading_circles
+    Check('reading circle bounds', '''SELECT id,members,activity FROM reading_circles
         WHERE members<0 OR activity<0 OR activity>100 LIMIT 5''',
           'reading circle members or activity is out of bounds'),
-    Check('earthquake magnitude bounds','''SELECT id,magnitude,aftershocks FROM earthquake_records
+    Check('earthquake magnitude bounds', '''SELECT id,magnitude,aftershocks FROM earthquake_records
         WHERE magnitude<1 OR magnitude>5 OR aftershocks<0 LIMIT 5''',
           'earthquake magnitude or aftershock count is out of bounds'),
-    Check('star shower brilliance bounds','''SELECT id,brilliance,fragments_found FROM star_shower_records
+    Check('star shower brilliance bounds', '''SELECT id,brilliance,fragments_found FROM star_shower_records
         WHERE brilliance<1 OR brilliance>5 OR fragments_found<0 LIMIT 5''',
           'star shower brilliance or fragment count is out of bounds'),
-    Check('graveyard register bounds','''SELECT id,interred_count,plots_total,upkeep FROM graveyard_registers
+    Check('graveyard register bounds', '''SELECT id,interred_count,plots_total,upkeep FROM graveyard_registers
         WHERE interred_count<0 OR interred_count>plots_total OR upkeep<0 OR upkeep>100 LIMIT 5''',
           'graveyard register plots or upkeep is out of bounds'),
-    Check('forest fire bounds','''SELECT id,intensity,acres_burned FROM forest_fire_logs
+    Check('forest fire bounds', '''SELECT id,intensity,acres_burned FROM forest_fire_logs
         WHERE intensity<1 OR intensity>5 OR acres_burned<=0 LIMIT 5''',
           'forest fire intensity or acres burned is out of bounds'),
-    Check('shrine fair bounds','''SELECT id,stalls,attendance,revenue FROM shrine_fairs
+    Check('shrine fair bounds', '''SELECT id,stalls,attendance,revenue FROM shrine_fairs
         WHERE stalls<=0 OR attendance<=0 OR revenue<0 LIMIT 5''',
           'shrine fair stalls, attendance, or revenue is out of bounds'),
-    Check('kin migration bounds','''SELECT id,households FROM kin_migrations
+    Check('kin migration bounds', '''SELECT id,households FROM kin_migrations
         WHERE households<=0 OR from_site=to_site LIMIT 5''',
           'kin migration household count or endpoints are invalid'),
-    Check('technique manifest bounds','''SELECT id,meridian_load,stability_score,qi_budget FROM technique_manifests
+    Check('technique manifest bounds', '''SELECT id,meridian_load,stability_score,qi_budget FROM technique_manifests
         WHERE meridian_load<0 OR meridian_load>100 OR stability_score<0 OR stability_score>100 OR qi_budget<0 LIMIT 5''',
           'technique manifest load, stability, or qi budget is out of bounds'),
-    Check('causal edge depth bounds','''SELECT id,depth FROM causal_edges
+    Check('causal edge depth bounds', '''SELECT id,depth FROM causal_edges
         WHERE depth<1 OR depth>12 LIMIT 5''',
           'causal edge depth is out of bounds'),
-    Check('integrity snapshot violations','''SELECT year,violations_total FROM integrity_snapshots
+    Check('integrity snapshot violations', '''SELECT year,violations_total FROM integrity_snapshots
         WHERE violations_total>0 LIMIT 5''',
           'integrity snapshot recorded non-zero balance violations'),
 )
 
 
-TRANSIENT={'standing leaders','lease ownership'}
+TRANSIENT = {'standing leaders', 'lease ownership'}
 
 
 def run(db, full=False):
+    """Run.
+
+    Parameters: db, full.
     """
-     * Run.
-     *
-     * Parameters: db, full.
-    """
-    findings=[]
+    findings = []
     for check in CHECKS:
         if check.expensive and not full:
             continue
-        started=perf_counter()
-        examples=tuple(db.execute(check.query))
+        started = perf_counter()
+        examples = tuple(db.execute(check.query))
         if examples:
-            findings.append(Finding(check.name,check.summary,examples,perf_counter()-started))
+            findings.append(Finding(check.name, check.summary, examples, perf_counter() - started))
     if full:
-        start=perf_counter()
-        orphaned=tuple(db.execute('SELECT * FROM pragma_foreign_key_check LIMIT 7'))
+        start = perf_counter()
+        orphaned = tuple(db.execute('SELECT * FROM pragma_foreign_key_check LIMIT 7'))
         if orphaned:
-            findings.append(Finding('foreign keys','broken database references',orphaned,perf_counter()-start))
-        start=perf_counter()
-        integrity=tuple(row for row in db.execute('PRAGMA quick_check(7)') if row!=('ok',))
+            findings.append(Finding('foreign keys', 'broken database references',
+                            orphaned, perf_counter() - start))
+        start = perf_counter()
+        integrity = tuple(row for row in db.execute('PRAGMA quick_check(7)') if row != ('ok',))
         if integrity:
-            findings.append(Finding('sqlite quick check','possible storage damage',integrity,perf_counter()-start))
+            findings.append(Finding('sqlite quick check', 'possible storage damage',
+                            integrity, perf_counter() - start))
     return findings
 
 
 def inspect(world, args):
+    """Inspect.
+
+    Parameters: world, args.
     """
-     * Inspect.
-     *
-     * Parameters: world, args.
-    """
-    if args not in ([],['full']):
+    if args not in ([], ['full']):
         raise ValueError('Use audit or audit full.')
-    begin=perf_counter()
+    begin = perf_counter()
     with world.db:
         world.db.execute('BEGIN')
-        current=world.year
-        findings=run(world.db,bool(args))
-    errors=sum(finding.name not in TRANSIENT for finding in findings)
-    followups=len(findings)-errors
+        current = world.year
+        findings = run(world.db, bool(args))
+    errors = sum(finding.name not in TRANSIENT for finding in findings)
+    followups = len(findings) - errors
     print(f'Audit at year {current:,} | {errors} failed checks | {followups} pending updates '
           f'| {perf_counter()-begin:.2f}s')
     for result in findings:
-        label='pending' if result.name in TRANSIENT else 'failed'
+        label = 'pending' if result.name in TRANSIENT else 'failed'
         print(f'  {label} | {result.name} | {result.summary}')
         for example in result.examples:
-            print('   ',*example)
+            print('   ', *example)

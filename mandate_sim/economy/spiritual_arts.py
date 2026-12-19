@@ -64,9 +64,7 @@ CREATE INDEX art_uses_by_work ON spiritual_art_uses(work,year DESC,id DESC);
 
 @dataclass(frozen=True)
 class RecipeSpec:
-    """
-     * Recipe spec data and behavior.
-    """
+    """Recipe spec data and behavior."""
     name: str
     discipline: str
     tier: int
@@ -104,10 +102,9 @@ def install_recipes(db):
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -115,10 +112,9 @@ def _table_exists(db, name):
 
 
 def _law_bonus(db, site):
-    """
-     * Law bonus.
-     *
-     * Parameters: db, site.
+    """Law bonus.
+
+    Parameters: db, site.
     """
     if not _table_exists(db, 'discovered_principles'):
         return 0
@@ -133,13 +129,26 @@ def produce(db, year, seed):
     """Commission artisanal cuisine, beverages, textiles, and music in thriving towns."""
     install_recipes(db)
     recipes = db.execute(
-        '''SELECT id,name,discipline,tier,coin_cost,food_cost,shelf_life,effect_kind,base_magnitude
-           FROM spiritual_art_recipes ORDER BY tier,id'''
+        '''SELECT
+            id,
+            name,
+            discipline,
+            tier,
+            coin_cost,
+            food_cost,
+            shelf_life,
+            effect_kind,
+            base_magnitude
+        FROM spiritual_art_recipes ORDER BY tier,id'''
     ).fetchall()
     if not recipes:
         return 0
     sites = db.execute(
-        '''SELECT s.id,s.food,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.food,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND s.shortage=0 AND e.treasury>=25
            ORDER BY s.population DESC,s.id LIMIT 10'''
@@ -150,7 +159,11 @@ def produce(db, year, seed):
         if rng.randrange(100) >= 45:
             continue
         maker = db.execute(
-            '''SELECT p.id,p.comprehension,f.profession FROM people p
+            '''SELECT
+                p.id,
+                p.comprehension,
+                f.profession
+            FROM people p
                JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND f.profession IN ('artisan','scribe','healer','farmer')
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
@@ -177,7 +190,8 @@ def produce(db, year, seed):
             'UPDATE settlements SET food=food-? WHERE id=? AND food>=?',
             (food_cost, site, food_cost),
         ).rowcount:
-            db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (coin_cost, site))
+            db.execute(
+                'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (coin_cost, site))
             continue
         quality = max(15, min(100, 30 + comp // 2 + _law_bonus(db, site) + rng.randrange(-10, 15)))
         qty = 2 if disc in ('cuisine', 'beverage') else 1
@@ -200,7 +214,11 @@ def produce(db, year, seed):
 def consume_and_expire(db, year):
     """Apply active spiritual-art stock to recovery, retreat support, or morale, and expire old lots."""
     expired_lots = db.execute(
-        '''SELECT id,settlement,remaining FROM spiritual_art_works
+        '''SELECT
+            id,
+            settlement,
+            remaining
+        FROM spiritual_art_works
            WHERE remaining>0 AND expires<=? ORDER BY id''',
         (year,),
     ).fetchall()
@@ -213,8 +231,14 @@ def consume_and_expire(db, year):
         )
 
     available = db.execute(
-        '''SELECT id,settlement,discipline,effect_kind,magnitude,remaining
-           FROM spiritual_art_works
+        '''SELECT
+            id,
+            settlement,
+            discipline,
+            effect_kind,
+            magnitude,
+            remaining
+        FROM spiritual_art_works
            WHERE remaining>0 AND expires>? ORDER BY quality DESC,id LIMIT 20''',
         (year,),
     ).fetchall()
@@ -289,10 +313,9 @@ def consume_and_expire(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'spiritual-arts-enabled'):
         return
@@ -302,10 +325,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for wid, rname, disc, yr, exp, qual, rem, qty, eff, mag in page_rows(
         db,

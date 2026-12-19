@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedBalanceTesting(unittest.TestCase):
     "Strategy section 15 — Balance testing"
+
     def test_how_many_cultivators_reach_foundation_establishment(self):
         "How many cultivators reach Foundation Establishment?"
         raise NotImplementedError("Implement scenario and assertions")
@@ -45,5 +48,3 @@ class PlannedBalanceTesting(unittest.TestCase):
     def test_does_cultivation_make_mortality_meaningless_too_early(self):
         "Does cultivation make mortality meaningless too early?"
         raise NotImplementedError("Implement scenario and assertions")
-
-

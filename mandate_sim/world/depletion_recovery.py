@@ -37,10 +37,9 @@ RESOURCES = ('timber', 'ore_vein', 'qi_bed', 'herb_flora')
 
 
 def ensure_rows(db, year):
-    """
-     * Ensure rows.
-     *
-     * Parameters: db, year.
+    """Ensure rows.
+
+    Parameters: db, year.
     """
     sites = db.execute('SELECT id,qi FROM settlements ORDER BY id').fetchall()
     for site, qi in sites:
@@ -58,8 +57,14 @@ def update_ecology(db, year):
     """Apply annual extraction pressure, pollution drift, and slow natural recovery."""
     ensure_rows(db, year)
     rows = db.execute(
-        '''SELECT l.settlement,l.resource,l.reserve,l.pollution,s.population,s.shortage
-           FROM ecological_ledgers l JOIN settlements s ON s.id=l.settlement
+        '''SELECT
+            l.settlement,
+            l.resource,
+            l.reserve,
+            l.pollution,
+            s.population,
+            s.shortage
+        FROM ecological_ledgers l JOIN settlements s ON s.id=l.settlement
            ORDER BY l.settlement,l.resource'''
     ).fetchall()
     for site, res, reserve, poll, pop, shortage in rows:
@@ -90,10 +95,9 @@ def update_ecology(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'depletion-tracking-enabled'):
         return
@@ -101,10 +105,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT settlement,resource,reserve,pollution,status,last_year

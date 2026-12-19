@@ -28,7 +28,10 @@ CREATE TABLE post_houses(
 def step_posts(db, year, seed):
     """Establish settlement post houses and dispatch annual official relays."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=85 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM post_houses p WHERE p.settlement=s.id)
@@ -45,8 +48,14 @@ def step_posts(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,mounts,readiness,dispatches_total,delayed_total
-           FROM post_houses WHERE status<>'closed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            mounts,
+            readiness,
+            dispatches_total,
+            delayed_total
+        FROM post_houses WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for pid, site, mounts, ready, disp, delayed in rows:
         rng = rng_for(seed, 'post-house-step', pid, year)
@@ -65,7 +74,8 @@ def step_posts(db, year, seed):
             disp += 1
             if rng.randrange(100) >= min(92, 48 + new_ready // 2):
                 delayed += 1
-        status = 'closed' if (new_ready == 0 or mounts == 0) else ('strained' if new_ready < 40 else 'active')
+        status = 'closed' if (new_ready == 0 or mounts == 0) else (
+            'strained' if new_ready < 40 else 'active')
         db.execute(
             '''UPDATE post_houses
                SET mounts=?,readiness=?,dispatches_total=?,delayed_total=?,status=?
@@ -75,10 +85,9 @@ def step_posts(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'post-houses-enabled'):
         return
@@ -86,10 +95,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for pid, site, yr, mounts, ready, disp, delayed, status in page_rows(
         db,

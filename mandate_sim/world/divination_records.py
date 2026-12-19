@@ -51,13 +51,20 @@ TOPICS = ('harvest', 'shortage', 'hazard', 'qi_shift')
 def craft_and_read(db, year, seed):
     """Craft instruments in scholarly towns and issue fallible annual readings."""
     sites = db.execute(
-        '''SELECT id,qi,shortage FROM settlements WHERE population>=90
+        '''SELECT
+            id,
+            qi,
+            shortage
+        FROM settlements WHERE population>=90
            ORDER BY qi DESC,id LIMIT 8'''
     ).fetchall()
     for site, _qi, _short in sites:
         rng = rng_for(seed, 'div-site', site, year)
         reader = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p
                WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=20
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site, year),
@@ -66,7 +73,11 @@ def craft_and_read(db, year, seed):
             continue
         rid, comp = reader
         inst = db.execute(
-            '''SELECT id,calibration,readings_count FROM divination_instruments
+            '''SELECT
+                id,
+                calibration,
+                readings_count
+            FROM divination_instruments
                WHERE settlement=? AND status='active' ORDER BY calibration DESC,id LIMIT 1''',
             (site,),
         ).fetchone()
@@ -102,8 +113,15 @@ def craft_and_read(db, year, seed):
 def resolve_readings(db, year):
     """Score past readings against actual settlement state and drift calibration."""
     rows = db.execute(
-        '''SELECT r.id,r.instrument,r.settlement,r.topic,r.prediction,s.shortage,s.qi
-           FROM divination_readings r JOIN settlements s ON s.id=r.settlement
+        '''SELECT
+            r.id,
+            r.instrument,
+            r.settlement,
+            r.topic,
+            r.prediction,
+            s.shortage,
+            s.qi
+        FROM divination_readings r JOIN settlements s ON s.id=r.settlement
            WHERE r.resolved_year IS NULL AND r.target_year<=? ORDER BY r.id''',
         (year,),
     ).fetchall()
@@ -131,10 +149,9 @@ def resolve_readings(db, year):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'divination-enabled'):
         return
@@ -143,10 +160,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,kind,calibration,readings_count,accurate_count,status,crafted_year

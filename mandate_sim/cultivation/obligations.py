@@ -56,10 +56,9 @@ CREATE INDEX repayment_by_obligation ON repayment_history(obligation,id);
 
 
 def available(db, person, floor):
-    """
-     * Available.
-     *
-     * Parameters: db, person, floor.
+    """Available.
+
+    Parameters: db, person, floor.
     """
     return db.execute("""
         SELECT channel,reserve-? AS free FROM qi_channels
@@ -68,26 +67,27 @@ def available(db, person, floor):
 
 
 def space(db, person):
+    """Space.
+
+    Parameters: db, person.
     """
-     * Space.
-     *
-     * Parameters: db, person.
-    """
-    rows=db.execute("""
-        SELECT q.channel,q.depth,p.realm,q.reserve
-        FROM qi_channels q JOIN people p ON p.id=q.person
+    rows = db.execute("""SELECT
+        q.channel,
+        q.depth,
+        p.realm,
+        q.reserve
+    FROM qi_channels q JOIN people p ON p.id=q.person
         WHERE q.person=? AND q.injury<15 ORDER BY q.channel
     """, (person,)).fetchall()
-    capacity=[(name,energy.limit(db,person,name,depth,realm)-stock)
-              for name,depth,realm,stock in rows]
-    return sorted((item for item in capacity if item[1]>0),key=lambda item:(-item[1],item[0]))
+    capacity = [(name, energy.limit(db, person, name, depth, realm) - stock)
+                for name, depth, realm, stock in rows]
+    return sorted((item for item in capacity if item[1] > 0), key=lambda item: (-item[1], item[0]))
 
 
 def transfer(db, identity, year, giver, receiver, requested, floor):
-    """
-     * Transfer.
-     *
-     * Parameters: db, identity, year, giver, receiver, requested, floor.
+    """Transfer.
+
+    Parameters: db, identity, year, giver, receiver, requested, floor.
     """
     if requested <= 0 or giver == receiver:
         return 0
@@ -107,11 +107,11 @@ def transfer(db, identity, year, giver, receiver, requested, floor):
             outlet, free = next(outlets, (None, 0))
         if not room:
             inlet, room = next(inlets, (None, 0))
-        amount = min(free, room, requested-sent)
+        amount = min(free, room, requested - sent)
         if not amount:
             break
-        debit = energy.withdraw(db,giver,outlet,amount,floor)
-        credit = energy.deposit(db,receiver,inlet,amount)
+        debit = energy.withdraw(db, giver, outlet, amount, floor)
+        credit = energy.deposit(db, receiver, inlet, amount)
         if not debit or not credit:
             raise ValueError('Reserve transfer changed under settlement')
         db.execute("""
@@ -125,10 +125,9 @@ def transfer(db, identity, year, giver, receiver, requested, floor):
 
 
 def schedule_payment(db, identity, year, due):
-    """
-     * Schedule payment.
-     *
-     * Parameters: db, identity, year, due.
+    """Schedule payment.
+
+    Parameters: db, identity, year, due.
     """
     event = scheduler.schedule(
         db, kind='reserve_payment', subject_type='obligation', subject_id=identity,
@@ -139,23 +138,21 @@ def schedule_payment(db, identity, year, due):
 
 
 def regard(db, actor, other, year, trust, resentment):
-    """
-     * Regard.
-     *
-     * Parameters: db, actor, other, year, trust, resentment.
+    """Regard.
+
+    Parameters: db, actor, other, year, trust, resentment.
     """
     edge = edge_for(db, actor, other)
-    edge[0] = max(0, min(100, edge[0]+trust))
-    edge[2] = max(0, min(100, edge[2]+resentment))
+    edge[0] = max(0, min(100, edge[0] + trust))
+    edge[2] = max(0, min(100, edge[2] + resentment))
     edge[4] += 1
     update_edge(db, actor, other, edge, year)
 
 
 def offer(db, year, lender, borrower, site, trust, affection, loyalty, need):
-    """
-     * Offer.
-     *
-     * Parameters: db, year, lender, borrower, site, trust, affection, loyalty, need.
+    """Offer.
+
+    Parameters: db, year, lender, borrower, site, trust, affection, loyalty, need.
     """
     if need <= 0:
         return False
@@ -165,8 +162,8 @@ def offer(db, year, lender, borrower, site, trust, affection, loyalty, need):
     if principal <= 0:
         return False
     gift = affection >= 75 and loyalty >= 65 and principal <= 6
-    due = year+get(db, 'qi-repayment-years')
-    expires = due+2
+    due = year + get(db, 'qi-repayment-years')
+    expires = due + 2
     status = 'gift' if gift else 'open'
     reason = f'local reserve shortage {need}, trust {trust}, affection {affection}'
     db.execute('SAVEPOINT support_offer')
@@ -197,10 +194,9 @@ def offer(db, year, lender, borrower, site, trust, affection, loyalty, need):
 
 
 def plan(db, year):
-    """
-     * Plan.
-     *
-     * Parameters: db, year.
+    """Plan.
+
+    Parameters: db, year.
     """
     if not get(db, 'qi-support-limit'):
         return
@@ -225,16 +221,15 @@ def plan(db, year):
     for provider, beneficiary, site, trust, affection, loyalty, stock, arrears, integrity in rows:
         if stock is None or provider in engaged or beneficiary in engaged:
             continue
-        target = 6 + min(6, arrears*2) + int(integrity < 40)*3
-        if offer(db, year, provider, beneficiary, site, trust, affection, loyalty, target-stock):
+        target = 6 + min(6, arrears * 2) + int(integrity < 40) * 3
+        if offer(db, year, provider, beneficiary, site, trust, affection, loyalty, target - stock):
             engaged.update((provider, beneficiary))
 
 
 def close(db, identity, year, status, note, *, dispatched=False):
-    """
-     * Close.
-     *
-     * Parameters: db, identity, year, status, note, dispatched.
+    """Close.
+
+    Parameters: db, identity, year, status, note, dispatched.
     """
     row = db.execute("""
         SELECT provider,beneficiary,wake,principal-repaid
@@ -255,15 +250,14 @@ def close(db, identity, year, status, note, *, dispatched=False):
     elif status == 'forgiven':
         regard(db, borrower, lender, year, 9, -5)
     detail = f'Obligation #{identity} {status}, balance at closure {balance}: {note}'
-    record(db, year, 'reserve_'+status, borrower, detail)
-    record(db, year, 'credit_'+status, lender, detail)
+    record(db, year, 'reserve_' + status, borrower, detail)
+    record(db, year, 'credit_' + status, lender, detail)
 
 
 def payment(db, event):
-    """
-     * Payment.
-     *
-     * Parameters: db, event.
+    """Payment.
+
+    Parameters: db, event.
     """
     year = event.due_tick // scheduler.DAYS_PER_YEAR
     identity = event.subject_id
@@ -281,7 +275,7 @@ def payment(db, event):
         close(db, identity, year, 'released', 'death of a party', dispatched=True)
         return
     trust, affection, resentment, _, _ = edge_for(db, borrower, lender)
-    willing = loyalty+trust+affection >= ambition+resentment
+    willing = loyalty + trust + affection >= ambition + resentment
     room = sum(capacity for _, capacity in space(db, lender))
     amount = transfer(db, identity, year, borrower, lender, balance, 3) if willing else 0
     balance -= amount
@@ -305,12 +299,12 @@ def payment(db, event):
     if not balance:
         close(db, identity, year, 'repaid', result, dispatched=True)
     elif year < expires:
-        schedule_payment(db, identity, year, year+1)
+        schedule_payment(db, identity, year, year + 1)
     else:
         _, regard_for_borrower, anger, _, _ = edge_for(db, lender, borrower)
         if not room:
             status = 'released'
-        elif willing and regard_for_borrower-anger >= 60:
+        elif willing and regard_for_borrower - anger >= 60:
             status = 'forgiven'
         else:
             status = 'default'
@@ -318,35 +312,46 @@ def payment(db, event):
 
 
 def reconcile(db, year):
+    """Reconcile.
+
+    Parameters: db, year.
     """
-     * Reconcile.
-     *
-     * Parameters: db, year.
-    """
-    for identity, lost, dead, state in db.execute("""
-        SELECT o.id,p.death,q.death,e.state FROM spiritual_obligations o
+    for identity, lost, dead, state in db.execute("""SELECT
+        o.id,
+        p.death,
+        q.death,
+        e.state
+    FROM spiritual_obligations o
         JOIN people p ON p.id=o.provider JOIN people q ON q.id=o.beneficiary
         LEFT JOIN scheduled_events e ON e.id=o.wake
         WHERE o.status='open' AND (p.death IS NOT NULL OR q.death IS NOT NULL
             OR e.state IS NULL OR e.state<>'pending') ORDER BY o.id
     """).fetchall():
         note = 'death of a party' if lost is not None or dead is not None else 'payment event unavailable'
-        close(db, identity, year, 'released', note, dispatched=state=='failed')
+        close(db, identity, year, 'released', note, dispatched=state == 'failed')
 
 
 def inspect(db, person, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
-    rows = db.execute("""
-        SELECT id,provider,beneficiary,granted,due,principal,repaid,status,settled,reason
-        FROM spiritual_obligations WHERE provider=? OR beneficiary=?
+    rows = db.execute("""SELECT
+        id,
+        provider,
+        beneficiary,
+        granted,
+        due,
+        principal,
+        repaid,
+        status,
+        settled,
+        reason
+    FROM spiritual_obligations WHERE provider=? OR beneficiary=?
         ORDER BY granted DESC,id DESC LIMIT 15 OFFSET ?
-    """, (person, person, (page-1)*15)).fetchall()
+    """, (person, person, (page - 1) * 15)).fetchall()
     if not rows:
         print('No spiritual obligations on this page.')
     for identity, lender, borrower, start, due, total, paid, status, end, reason in rows:
@@ -354,13 +359,23 @@ def inspect(db, person, page=1):
         if status != 'gift':
             print(f'  Repaid {paid} | due {due}' + (f' | closed {end}' if end is not None else ''))
         print(f'  {reason}')
-        for year, giver, outlet, receiver, inlet, amount in db.execute("""
-            SELECT year,giver,outlet,recipient,inlet,amount FROM reserve_transfers
+        for year, giver, outlet, receiver, inlet, amount in db.execute("""SELECT
+            year,
+            giver,
+            outlet,
+            recipient,
+            inlet,
+            amount
+        FROM reserve_transfers
             WHERE obligation=? ORDER BY id
         """, (identity,)):
             print(f'  {year} | #{giver} {outlet} to #{receiver} {inlet} | {amount} qi')
-        for year, amount, outstanding, result in db.execute("""
-            SELECT year,amount,outstanding,result FROM repayment_history
+        for year, amount, outstanding, result in db.execute("""SELECT
+            year,
+            amount,
+            outstanding,
+            result
+        FROM repayment_history
             WHERE obligation=? ORDER BY id
         """, (identity,)):
             print(f'  {year} {result} | paid {amount} | remaining {outstanding}')

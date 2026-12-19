@@ -47,9 +47,7 @@ CREATE INDEX legacy_expr_by_person ON legacy_expressions(person,expressed_year D
 
 @dataclass(frozen=True)
 class LegacySpec:
-    """
-     * Legacy spec data and behavior.
-    """
+    """Legacy spec data and behavior."""
     prefix: str
     polarity: str
     aspect: str
@@ -67,10 +65,9 @@ LEGACY_SPECS = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -80,7 +77,12 @@ def _table_exists(db, name):
 def found_legacies(db, year, seed):
     """Establish enduring legacies from high-realm or notable ancestral figures."""
     founders = db.execute(
-        '''SELECT id,name,home,realm FROM people
+        '''SELECT
+            id,
+            name,
+            home,
+            realm
+        FROM people
            WHERE home IS NOT NULL AND realm>=2
              AND NOT EXISTS (SELECT 1 FROM ancestral_legacies l WHERE l.founder=people.id)
            ORDER BY realm DESC,id LIMIT 8'''
@@ -101,7 +103,8 @@ def found_legacies(db, year, seed):
             VALUES(?,?,?,?,?,?,?,85,'active')''',
             (lname, fid, site, year, spec.polarity, spec.aspect, strength),
         ).lastrowid
-        record(db, year, 'ancestral_legacy_founded', fid, f'Founded {spec.polarity} legacy {lname} (#{lid})')
+        record(db, year, 'ancestral_legacy_founded', fid,
+               f'Founded {spec.polarity} legacy {lname} (#{lid})')
         created += 1
     return created
 
@@ -109,8 +112,17 @@ def found_legacies(db, year, seed):
 def express_and_maintain(db, year, seed):
     """Maintain legacy shrines and express inherited traits/blessings/curses in descendants."""
     legacies = db.execute(
-        '''SELECT id,name,founder,settlement,polarity,aspect,strength,shrine_condition,status
-           FROM ancestral_legacies WHERE status IN ('active','dormant') ORDER BY id'''
+        '''SELECT
+            id,
+            name,
+            founder,
+            settlement,
+            polarity,
+            aspect,
+            strength,
+            shrine_condition,
+            status
+        FROM ancestral_legacies WHERE status IN ('active','dormant') ORDER BY id'''
     ).fetchall()
     expressed = 0
     for lid, lname, founder, site, polarity, aspect, strength, shrine, status in legacies:
@@ -127,7 +139,11 @@ def express_and_maintain(db, year, seed):
         if new_status != 'active':
             continue
         children = db.execute(
-            '''SELECT id,birth,realm FROM people
+            '''SELECT
+                id,
+                birth,
+                realm
+            FROM people
                WHERE death IS NULL AND (mother=? OR father=?)
                  AND ?-birth>=14
                  AND NOT EXISTS (SELECT 1 FROM legacy_expressions e WHERE e.legacy=? AND e.person=people.id)
@@ -138,7 +154,8 @@ def express_and_maintain(db, year, seed):
             rng = rng_for(seed, 'legacy-expr', lid, pid, year)
             if rng.randrange(100) >= 35:
                 continue
-            eff = strength if polarity == 'blessing' else (strength // 2 if polarity == 'trait' else -strength)
+            eff = strength if polarity == 'blessing' else (
+                strength // 2 if polarity == 'trait' else -strength)
             note = f'Inherited {polarity} ({aspect}) from {lname}'
             db.execute(
                 '''INSERT OR IGNORE INTO legacy_expressions
@@ -162,10 +179,9 @@ def express_and_maintain(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'ancestral-legacies-enabled'):
         return
@@ -175,10 +191,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,name,polarity,aspect,strength,shrine_condition,status,founded_year

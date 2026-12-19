@@ -33,130 +33,136 @@ CREATE INDEX manuscript_sponsor_active ON manuscript_studies(organization,work) 
 
 
 def available(db, manuscript):
-    """
-     * Available.
-     *
-     * Parameters: db, manuscript.
+    """Available.
+
+    Parameters: db, manuscript.
     """
     return db.execute("""SELECT 1 FROM manuscript_bookings
         WHERE manuscript=? AND closed_tick IS NULL
         UNION ALL SELECT 1 FROM manuscript_writing WHERE previous=? AND closed_tick IS NULL
-        LIMIT 1""",(manuscript,manuscript)).fetchone() is None
+        LIMIT 1""", (manuscript, manuscript)).fetchone() is None
 
 
 def bookings(db, manuscript, page=1):
+    """Bookings.
+
+    Parameters: db, manuscript, page.
     """
-     * Bookings.
-     *
-     * Parameters: db, manuscript, page.
-    """
-    for work,actor,activity,written,start,due,closed,state in page_rows(db,"""
+    for work, actor, activity, written, start, due, closed, state in page_rows(db, """
         SELECT b.work,w.actor,w.activity,b.copy_year,w.started,w.due,b.closed_tick,w.status
         FROM manuscript_bookings b JOIN work_orders w ON w.id=b.work
         WHERE b.manuscript=?
         UNION ALL SELECT m.work,w.actor,w.activity,m.previous_date,w.started,w.due,m.closed_tick,w.status
         FROM manuscript_writing m JOIN work_orders w ON w.id=m.work
-        WHERE m.previous=? ORDER BY 1 DESC""",(manuscript,manuscript),page):
-        date=written if written is not None else 'not recorded'
-        end=f'closed {closed}' if closed is not None else f'due {due}'
-        print(f'Work #{work} | {activity} | person #{actor} | edition {date} | tick {start} | {end} | {state}')
+        WHERE m.previous=? ORDER BY 1 DESC""", (manuscript, manuscript), page):
+        date = written if written is not None else 'not recorded'
+        end = f'closed {closed}' if closed is not None else f'due {due}'
+        print(
+            f'Work #{work} | {activity} | person #{actor} | edition {date} | tick {start} | {end} | {state}')
 
 
 def source(db, person, site, manuscript, year):
+    """Source.
+
+    Parameters: db, person, site, manuscript, year.
     """
-     * Source.
-     *
-     * Parameters: db, person, site, manuscript, year.
-    """
-    return db.execute("""SELECT m.organization,m.technique,m.written,t.affinity,t.difficulty,
-        p.root,p.physique,p.comprehension,p.bone
-        FROM manuscripts m JOIN organizations o ON o.id=m.organization
+    return db.execute("""SELECT
+        m.organization,
+        m.technique,
+        m.written,
+        t.affinity,
+        t.difficulty,
+        p.root,
+        p.physique,
+        p.comprehension,
+        p.bone
+    FROM manuscripts m JOIN organizations o ON o.id=m.organization
         JOIN techniques t ON t.id=m.technique
         JOIN memberships a ON a.organization=o.id AND a.person=?
         JOIN people p ON p.id=a.person
         WHERE m.id=? AND o.home=? AND o.dissolved IS NULL AND t.lost_year IS NULL
         AND p.home=o.home AND p.death IS NULL AND m.written<=? AND m.expires>=? LIMIT 1""",
-        (person,manuscript,site,year,year)).fetchone()
+                      (person, manuscript, site, year, year)).fetchone()
 
 
 def eligible(details, technique):
-    """
-     * Eligible.
-     *
-     * Parameters: details, technique.
+    """Eligible.
+
+    Parameters: details, technique.
     """
     from mandate_sim.cultivation.cultivation import compatible
 
-    if details is None or details[1]!=technique:
+    if details is None or details[1] != technique:
         return False
-    _,_,_,affinity,difficulty,root,physique,comprehension,bone=details
-    return compatible(root,physique,affinity) and comprehension+25+8*bone>=difficulty
+    _, _, _, affinity, difficulty, root, physique, comprehension, bone = details
+    return compatible(root, physique, affinity) and comprehension + 25 + 8 * bone >= difficulty
 
 
 def schedule(db, year, site, person, manuscript, technique):
+    """Schedule.
+
+    Parameters: db, year, site, person, manuscript, technique.
     """
-     * Schedule.
-     *
-     * Parameters: db, year, site, person, manuscript, technique.
-    """
-    details=source(db,person,site,manuscript,year)
-    if not eligible(details,technique) or not available(db,manuscript):
+    details = source(db, person, site, manuscript, year)
+    if not eligible(details, technique) or not available(db, manuscript):
         return False
-    if db.execute('SELECT 1 FROM knowledge WHERE person=? AND technique=?',(person,technique)).fetchone():
+    if db.execute('SELECT 1 FROM knowledge WHERE person=? AND technique=?', (person, technique)).fetchone():
         return False
-    organization,_,copy_year=details[:3]
-    work=tasks.start(db,actor=person,site=site,activity='study manuscript',slot='instruction',
-        now=scheduler.year_tick(year),duration=scheduler.DAYS_PER_YEAR//4,
-        context={'manuscript':manuscript,'technique':technique},motive='study an accessible manuscript')
+    organization, _, copy_year = details[:3]
+    work = tasks.start(db, actor=person, site=site, activity='study manuscript', slot='instruction',
+                       now=scheduler.year_tick(year), duration=scheduler.DAYS_PER_YEAR // 4,
+                       context={'manuscript': manuscript, 'technique': technique}, motive='study an accessible manuscript')
     if not work:
         return False
     db.execute("""INSERT INTO manuscript_studies(work,manuscript,organization,technique,copy_year)
-        VALUES(?,?,?,?,?)""",(work,manuscript,organization,technique,copy_year))
+        VALUES(?,?,?,?,?)""", (work, manuscript, organization, technique, copy_year))
     return True
 
 
 def resolve(db, order):
-    """
-     * Resolve.
-     *
-     * Parameters: db, order.
+    """Resolve.
+
+    Parameters: db, order.
     """
     from mandate_sim.cultivation.cultivation import learn
 
-    year=order.due//scheduler.DAYS_PER_YEAR
-    row=db.execute("""SELECT manuscript,organization,technique,copy_year FROM manuscript_studies
-        WHERE work=? AND closed_tick IS NULL""",(order.id,)).fetchone()
+    year = order.due // scheduler.DAYS_PER_YEAR
+    row = db.execute("""SELECT
+        manuscript,
+        organization,
+        technique,
+        copy_year
+    FROM manuscript_studies
+        WHERE work=? AND closed_tick IS NULL""", (order.id,)).fetchone()
     if not row:
-        return tasks.Outcome('Manuscript reservation unavailable','interrupted',0)
-    manuscript,organization,technique,copy_year=row
-    details=source(db,order.actor,order.site,manuscript,year)
-    if not eligible(details,technique) or details[:3]!=(organization,technique,copy_year):
-        return tasks.Outcome('Manuscript changed, expired or is no longer accessible','interrupted',0)
-    if not learn(db,year,order.actor,technique,manuscript=manuscript):
-        return tasks.Outcome('Technique already acquired','interrupted',0)
+        return tasks.Outcome('Manuscript reservation unavailable', 'interrupted', 0)
+    manuscript, organization, technique, copy_year = row
+    details = source(db, order.actor, order.site, manuscript, year)
+    if not eligible(details, technique) or details[:3] != (organization, technique, copy_year):
+        return tasks.Outcome('Manuscript changed, expired or is no longer accessible', 'interrupted', 0)
+    if not learn(db, year, order.actor, technique, manuscript=manuscript):
+        return tasks.Outcome('Technique already acquired', 'interrupted', 0)
     return tasks.Outcome(f'Learned technique #{technique} from manuscript #{manuscript}')
 
 
 def close(db, work, tick, status):
-    """
-     * Close.
-     *
-     * Parameters: db, work, tick, status.
+    """Close.
+
+    Parameters: db, work, tick, status.
     """
     db.execute("""UPDATE manuscript_studies SET closed_tick=?,outcome=?
-        WHERE work=? AND closed_tick IS NULL""",(tick,status,work))
+        WHERE work=? AND closed_tick IS NULL""", (tick, status, work))
 
 
 def inspect(db, manuscript, page=1):
+    """Inspect.
+
+    Parameters: db, manuscript, page.
     """
-     * Inspect.
-     *
-     * Parameters: db, manuscript, page.
-    """
-    for work,person,technique,written,due,outcome,result in page_rows(db,"""
+    for work, person, technique, written, due, outcome, result in page_rows(db, """
         SELECT s.work,w.actor,s.technique,s.copy_year,w.due,s.outcome,w.result
         FROM manuscript_studies s JOIN work_orders w ON w.id=s.work
         WHERE s.manuscript=? ORDER BY s.work DESC
-    """,(manuscript,),page):
+    """, (manuscript,), page):
         print(f'Work #{work} | student #{person} | technique #{technique} | copy dated {written} '
               f'| due {due} | {outcome or "scheduled"}' + (f' | {result}' if result else ''))

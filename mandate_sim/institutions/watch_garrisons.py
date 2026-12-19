@@ -41,7 +41,11 @@ ROUTE_KINDS = ('market_ward', 'outer_gate', 'trade_road', 'river_wharf')
 def step_garrisons(db, year, seed):
     """Establish settlement watch posts and run annual patrols and upkeep."""
     sites = db.execute(
-        '''SELECT s.id,s.population,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.population,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=90 AND e.treasury>=26
              AND NOT EXISTS (SELECT 1 FROM watch_garrisons g WHERE g.settlement=s.id)
@@ -64,8 +68,15 @@ def step_garrisons(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,guards,readiness,morale,patrols_total,incidents_resolved
-           FROM watch_garrisons WHERE status<>'disbanded' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            guards,
+            readiness,
+            morale,
+            patrols_total,
+            incidents_resolved
+        FROM watch_garrisons WHERE status<>'disbanded' ORDER BY id'''
     ).fetchall()
     for gid, site, guards, ready, morale, patrols, resolved in rows:
         rng = rng_for(seed, 'garrison-step', gid, year)
@@ -123,10 +134,9 @@ def step_garrisons(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'watch-garrisons-enabled'):
         return
@@ -134,10 +144,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for gid, site, yr, guards, ready, morale, patrols, resolved, status in page_rows(
         db,

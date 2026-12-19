@@ -30,7 +30,10 @@ STOCKS = ('carp', 'perch', 'eel', 'lotus_fish', 'river_crab')
 def step_ponds(db, year, seed):
     """Dig managed fish ponds and track annual harvests and water quality."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=55 AND e.treasury>=18
              AND NOT EXISTS (SELECT 1 FROM fish_ponds f WHERE f.settlement=s.id)
@@ -49,8 +52,13 @@ def step_ponds(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,stock_level,water_clarity,catches_total
-           FROM fish_ponds WHERE status<>'drained' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            stock_level,
+            water_clarity,
+            catches_total
+        FROM fish_ponds WHERE status<>'drained' ORDER BY id'''
     ).fetchall()
     for pid, site, stock, clarity, catches in rows:
         rng = rng_for(seed, 'fish-pond-step', pid, year)
@@ -86,10 +94,9 @@ def step_ponds(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'fish-ponds-enabled'):
         return
@@ -97,10 +104,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for pid, site, yr, kind, stock, clarity, catches, status in page_rows(
         db,

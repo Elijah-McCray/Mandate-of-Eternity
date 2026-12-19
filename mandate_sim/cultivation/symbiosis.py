@@ -43,83 +43,89 @@ CREATE TABLE symbiosis_discipline_bonus(
 """
 
 # Each species disperses one herb. Herb cover supports recruitment the next year.
-PAIRS={
-    'Jade Stag':'silverleaf',
-    'Cloud Crane':'red reed',
-    'Amber Carp':'red reed',
-    'Glass Lynx':'cloud moss',
+PAIRS = {
+    'Jade Stag': 'silverleaf',
+    'Cloud Crane': 'red reed',
+    'Amber Carp': 'red reed',
+    'Glass Lynx': 'cloud moss',
 }
 
 
-def dispersal(db,year,site,herb,wild,capacity,base_growth):
+def dispersal(db, year, site, herb, wild, capacity, base_growth):
+    """Dispersal.
+
+    Parameters: db, year, site, herb, wild, capacity, base_growth.
     """
-     * Dispersal.
-     *
-     * Parameters: db, year, site, herb, wild, capacity, base_growth.
-    """
-    headroom=max(0,capacity-wild-base_growth)
+    headroom = max(0, capacity - wild - base_growth)
     if not headroom:
         return 0
-    total=0
-    for species,population,potential in db.execute('''SELECT species,population,potential
-        FROM spirit_habitats WHERE settlement=? AND population>=5 ORDER BY species''',(site,)):
-        if PAIRS.get(species)!=herb:
+    total = 0
+    for species, population, potential in db.execute('''SELECT
+        species,
+        population,
+        potential
+    FROM spirit_habitats WHERE settlement=? AND population>=5 ORDER BY species''', (site,)):
+        if PAIRS.get(species) != herb:
             continue
-        natural=min(3,max(0,population*5//potential))
-        specialist=db.execute('''SELECT b.id,d.skill FROM spirit_beasts b
+        natural = min(3, max(0, population * 5 // potential))
+        specialist = db.execute('''SELECT
+            b.id,
+            d.skill
+        FROM spirit_beasts b
             JOIN beast_disciplines d ON d.beast=b.id
             WHERE b.settlement=? AND b.species=? AND b.passed IS NULL
               AND d.discipline IN ('seed steward','water steward') AND d.skill>=40
-            ORDER BY d.skill DESC,b.id LIMIT 1''',(site,species)).fetchone()
-        trained=min(2,specialist[1]//40) if specialist else 0
-        bonus=min(headroom,natural+trained)
+            ORDER BY d.skill DESC,b.id LIMIT 1''', (site, species)).fetchone()
+        trained = min(2, specialist[1] // 40) if specialist else 0
+        bonus = min(headroom, natural + trained)
         if not bonus:
             continue
         db.execute('''INSERT INTO beast_herb_symbioses VALUES(?,?,?,?,?,?,?,?)''',
-                   (site,species,herb,year,population,wild+base_growth+total,capacity,bonus))
-        applied=max(0,bonus-natural)
+                   (site, species, herb, year, population, wild + base_growth + total, capacity, bonus))
+        applied = max(0, bonus - natural)
         if applied:
             db.execute('INSERT INTO symbiosis_discipline_bonus VALUES(?,?,?,?,?,?,?)',
-                       (site,species,herb,year,specialist[0],specialist[1],applied))
-        total+=bonus
-        headroom-=bonus
+                       (site, species, herb, year, specialist[0], specialist[1], applied))
+        total += bonus
+        headroom -= bonus
     return total
 
 
-def recruitment(db,year,site,species,headroom):
+def recruitment(db, year, site, species, headroom):
+    """Recruitment.
+
+    Parameters: db, year, site, species, headroom.
     """
-     * Recruitment.
-     *
-     * Parameters: db, year, site, species, headroom.
-    """
-    rows=db.execute('''SELECT herb,herb_bonus FROM beast_herb_symbioses
-        WHERE settlement=? AND species=? AND year=? ORDER BY herb''',(site,species,year-1)).fetchall()
-    gained=0
-    for herb,bonus in rows:
-        extra=min(max(0,headroom-gained),bonus)
+    rows = db.execute('''SELECT
+        herb,
+        herb_bonus
+    FROM beast_herb_symbioses
+        WHERE settlement=? AND species=? AND year=? ORDER BY herb''', (site, species, year - 1)).fetchall()
+    gained = 0
+    for herb, bonus in rows:
+        extra = min(max(0, headroom - gained), bonus)
         if extra:
             db.execute('INSERT INTO symbiosis_recruitment VALUES(?,?,?,?,?,?)',
-                       (site,species,herb,year-1,year,extra))
-            gained+=extra
+                       (site, species, herb, year - 1, year, extra))
+            gained += extra
     return gained
 
 
-def inspect(db,site,page=1):
+def inspect(db, site, page=1):
+    """Inspect.
+
+    Parameters: db, site, page.
     """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
-    """
-    if not 1<=page<=1000000:
+    if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
-    rows=db.execute('''SELECT s.year,s.species,s.herb,s.beast_population,s.herb_bonus,
+    rows = db.execute('''SELECT s.year,s.species,s.herb,s.beast_population,s.herb_bonus,
             coalesce(r.recruits,0) FROM beast_herb_symbioses s
         LEFT JOIN symbiosis_recruitment r ON r.settlement=s.settlement AND r.species=s.species
             AND r.herb=s.herb AND r.source_year=s.year
         WHERE s.settlement=? ORDER BY s.year DESC,s.species LIMIT 16 OFFSET ?''',
-        (site,(page-1)*15)).fetchall()
-    for year,species,herb,population,bonus,recruits in rows[:15]:
+                      (site, (page - 1) * 15)).fetchall()
+    for year, species, herb, population, bonus, recruits in rows[:15]:
         print(f'{year} | {species} / {herb} | population {population} | herb growth +{bonus} '
               f'| next-year recruits recorded {recruits}')
-    if len(rows)>15:
+    if len(rows) > 15:
         print(f'More symbiosis records on page {page+1}.')

@@ -35,10 +35,9 @@ LANDMARKS = ('Ford', 'Vale', 'Ridge', 'Hollow', 'Gate', 'Reach', 'Basin', 'Cross
 
 
 def install(world):
-    """
-     * Install.
-     *
-     * Parameters: world.
+    """Install.
+
+    Parameters: world.
     """
     db = world.db
     living = db.execute('SELECT count(*) FROM people WHERE death IS NULL').fetchone()[0]
@@ -58,7 +57,7 @@ def install(world):
                    (index + 1, name, x, y, terrain, fertility, qi, 0, 0, 0))
     # Only people alive at migration can be assigned a current home.
     db.execute('UPDATE people SET home=1+((id-1+17*((id-1)/?))%?) WHERE death IS NULL',
-               (count,count))
+               (count, count))
     recount(db)
     average = sum(weights) / count
     for sid, fertility, population in db.execute(
@@ -70,10 +69,9 @@ def install(world):
 
 
 def recount(db):
-    """
-     * Recount.
-     *
-     * Parameters: db.
+    """Recount.
+
+    Parameters: db.
     """
     counts = dict(db.execute('SELECT home,count(*) FROM people WHERE death IS NULL GROUP BY home'))
     db.executemany('UPDATE settlements SET population=? WHERE id=?',
@@ -82,10 +80,9 @@ def recount(db):
 
 
 def record(db, year, kind, person, detail):
-    """
-     * Record.
-     *
-     * Parameters: db, year, kind, person, detail.
+    """Record.
+
+    Parameters: db, year, kind, person, detail.
     """
     return db.execute('INSERT INTO events(year,kind,person,detail) VALUES(?,?,?,?)',
                       (year, kind, person, detail)).lastrowid
@@ -108,66 +105,67 @@ def food_cycle(db, year, salt):
             LEFT JOIN facility_operations o ON o.facility=g.id AND o.year=w.year
             LEFT JOIN farm_yields a ON a.settlement=s.id AND a.year=w.year
             LEFT JOIN water_years q ON q.settlement=s.id AND q.year=w.year
-            ORDER BY s.id''',(year,)).fetchall():
+            ORDER BY s.id''', (year,)).fetchall():
         # A settlement needs workers to use its full agricultural potential.
-        weather = max(40,forecast+rng.randint(-7,7))
-        harvest = min(capacity, workers*3+tools*2) * weather // 100
+        weather = max(40, forecast + rng.randint(-7, 7))
+        harvest = min(capacity, workers * 3 + tools * 2) * weather // 100
         if rng.randrange(28) == 0:
             harvest = harvest * 65 // 100
         available = food + harvest
         shortage = max(0, population - available)
-        storage=(64 if policy=='granaries' else 50)+granary//4
-        reserve = min(capacity*storage//100, max(0, available-population))
+        storage = (64 if policy == 'granaries' else 50) + granary // 4
+        reserve = min(capacity * storage // 100, max(0, available - population))
         db.execute('UPDATE settlements SET food=?,harvest=?,shortage=? WHERE id=?',
                    (reserve, harvest, shortage, sid))
     exchange_surplus(db, year)
 
 
 def exchange_surplus(db, year):
-    """
-     * Exchange surplus.
-     *
-     * Parameters: db, year.
+    """Exchange surplus.
+
+    Parameters: db, year.
     """
     towns = {
-        (x,y): [sid,name,food,shortage,capacity]
-        for sid,name,x,y,food,shortage,capacity in db.execute(
+        (x, y): [sid, name, food, shortage, capacity]
+        for sid, name, x, y, food, shortage, capacity in db.execute(
             'SELECT id,name,x,y,food,shortage,capacity FROM settlements ORDER BY id')
     }
-    pacts={(first,second) for first,second in db.execute(
+    pacts = {(first, second) for first, second in db.execute(
         'SELECT first,second FROM regional_relations WHERE pact_since IS NOT NULL')}
-    leagues=dict(db.execute('SELECT settlement,federation FROM federation_members WHERE left IS NULL'))
-    for (x,y), town in towns.items():
-        sid,name,_,shortage,_ = town
+    leagues = dict(db.execute(
+        'SELECT settlement,federation FROM federation_members WHERE left IS NULL'))
+    for (x, y), town in towns.items():
+        sid, name, _, shortage, _ = town
         if not shortage:
             continue
-        for position in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+        for position in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
             if position not in towns:
                 continue
             donor = towns[position]
-            partnered=tuple(sorted((sid,donor[0]))) in pacts
-            partnered=partnered or sid in leagues and leagues[sid]==leagues.get(donor[0])
-            amount=min(shortage,max(0,donor[2]-donor[4]//(7 if partnered else 5)),
-                       donor[4]//(5 if partnered else 8))
+            partnered = tuple(sorted((sid, donor[0]))) in pacts
+            partnered = partnered or sid in leagues and leagues[sid] == leagues.get(donor[0])
+            amount = min(shortage, max(0, donor[2] - donor[4] // (7 if partnered else 5)),
+                         donor[4] // (5 if partnered else 8))
             if amount:
                 shortage -= amount
                 donor[2] -= amount
-                db.execute('INSERT INTO food_shipments VALUES(?,?,?,?)',(year,donor[0],sid,amount))
-                record(db,year,'food_relief',None,f'{donor[1]} sent {amount:,} food units to {name}')
+                db.execute('INSERT INTO food_shipments VALUES(?,?,?,?)',
+                           (year, donor[0], sid, amount))
+                record(db, year, 'food_relief', None,
+                       f'{donor[1]} sent {amount:,} food units to {name}')
             if not shortage:
                 break
         town[3] = shortage
         if shortage:
-            record(db,year,'food_shortage',None,f'{name}: shortage of {shortage:,} food units')
+            record(db, year, 'food_shortage', None, f'{name}: shortage of {shortage:,} food units')
     db.executemany('UPDATE settlements SET food=?,shortage=? WHERE id=?',
-                   ((town[2],town[3],town[0]) for town in towns.values()))
+                   ((town[2], town[3], town[0]) for town in towns.values()))
 
 
 def famine(db, year, salt):
-    """
-     * Famine.
-     *
-     * Parameters: db, year, salt.
+    """Famine.
+
+    Parameters: db, year, salt.
     """
     if db.execute('SELECT 1 FROM settlements WHERE shortage>0 LIMIT 1').fetchone() is None:
         return 0
@@ -191,9 +189,9 @@ def famine(db, year, salt):
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dependency_versions'"
     ).fetchone():
         from mandate_sim.runtime import dependencies, scheduler
-        tick=scheduler.year_tick(year)
+        tick = scheduler.year_tick(year)
         for (pid,) in db.execute('SELECT id FROM famine_victims').fetchall():
-            dependencies.publish(db,'person',pid,tick,'worker died')
+            dependencies.publish(db, 'person', pid, tick, 'worker died')
     return deaths
 
 
@@ -207,11 +205,11 @@ def migrate_residents(db, year, salt):
         for sid, name, x, y, population, capacity, shortage in db.execute(
             'SELECT id,name,x,y,population,capacity,shortage FROM settlements ORDER BY id')
     }
-    for (x,y), source in settlements.items():
+    for (x, y), source in settlements.items():
         sid, name, population, capacity, shortage = source
         if not shortage and population <= capacity:
             continue
-        options = [settlements[pos] for pos in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))
+        options = [settlements[pos] for pos in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
                    if pos in settlements]
         if not options:
             continue
@@ -229,11 +227,11 @@ def migrate_residents(db, year, salt):
                             AND c.death IS NULL AND c.birth> ?-16)
             AND NOT EXISTS (SELECT 1 FROM people c WHERE c.father=people.id
                             AND c.death IS NULL AND c.birth> ?-16)
-            ORDER BY id LIMIT ?) RETURNING id''', (target[0],sid,year,salt,year,year,limit)).fetchall()
-        moved=len(people)
+            ORDER BY id LIMIT ?) RETURNING id''', (target[0], sid, year, salt, year, year, limit)).fetchall()
+        moved = len(people)
         if moved:
             for (pid,) in sorted(people):
-                resident(db,pid,sid,target[0],year,'settlement pressure')
+                resident(db, pid, sid, target[0], year, 'settlement pressure')
             target[2] += moved
             source[2] -= moved
             record(db, year, 'migration', None, f'{moved} adults moved from {name} to {target[1]}')
@@ -242,24 +240,30 @@ def migrate_residents(db, year, salt):
 
 
 def snapshot(db, year):
-    """
-     * Snapshot.
-     *
-     * Parameters: db, year.
+    """Snapshot.
+
+    Parameters: db, year.
     """
     db.execute('''INSERT INTO settlement_years
         SELECT id,?,population,food,harvest,shortage FROM settlements''', (year,))
 
 
 def overview(db, sid=None):
-    """
-     * Overview.
-     *
-     * Parameters: db, sid.
+    """Overview.
+
+    Parameters: db, sid.
     """
     if sid is None:
-        for row in db.execute('''SELECT id,name,terrain,population,capacity,food,qi,shortage
-                                FROM settlements ORDER BY y,x'''):
+        for row in db.execute('''SELECT
+            id,
+            name,
+            terrain,
+            population,
+            capacity,
+            food,
+            qi,
+            shortage
+        FROM settlements ORDER BY y,x'''):
             print(f'#{row[0]} {row[1]} | {row[2]} | people {row[3]:,}/{row[4]:,} '
                   f'| food reserve {row[5]:,} | qi {row[6]} | shortage {row[7]:,}')
         return
@@ -269,24 +273,29 @@ def overview(db, sid=None):
         print('No such settlement.')
         return
     print(f'{row[0]} | {row[1]} | fertility {row[2]} | qi {row[3]} | capacity {row[4]:,}')
-    for year, population, food, harvest, shortage in db.execute('''SELECT year,population,
-            food,harvest,shortage FROM settlement_years WHERE settlement=? ORDER BY year DESC
+    for year, population, food, harvest, shortage in db.execute('''SELECT
+        year,
+        population,
+        food,
+        harvest,
+        shortage
+    FROM settlement_years WHERE settlement=? ORDER BY year DESC
             LIMIT 15''', (sid,)):
         print(f'Year {year} | population {population:,} | harvest {harvest:,} '
               f'| food reserve {food:,} | shortage {shortage:,}')
 
 
 def show_map(db):
-    """
-     * Show map.
-     *
-     * Parameters: db.
+    """Show map.
+
+    Parameters: db.
     """
     print('Settlement IDs by position, north to south (* food shortage)')
-    cities={(x,y):f'{sid}{"*" if shortage else ""}' for sid,x,y,shortage in db.execute(
+    cities = {(x, y): f'{sid}{"*" if shortage else ""}' for sid, x, y, shortage in db.execute(
         'SELECT id,x,y,shortage FROM settlements ORDER BY y,x')}
-    columns=[x for x,_ in cities]
-    rows=[y for _,y in cities]
-    for y in range(min(rows),max(rows)+1):
-        print(' '.join(cities.get((x,y),'.').rjust(4) for x in range(min(columns),max(columns)+1)))
+    columns = [x for x, _ in cities]
+    rows = [y for _, y in cities]
+    for y in range(min(rows), max(rows) + 1):
+        print(' '.join(cities.get((x, y), '.').rjust(4)
+              for x in range(min(columns), max(columns) + 1)))
     overview(db)

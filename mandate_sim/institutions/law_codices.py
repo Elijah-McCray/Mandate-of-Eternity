@@ -36,7 +36,11 @@ DOMAINS = ('taxation', 'road_duty', 'market_fairness', 'timber_stewardship', 'ni
 def step_codices(db, year, seed):
     """Promulgate new municipal statutes and update annual compliance scores."""
     sites = db.execute(
-        '''SELECT s.id,s.shortage,c.leader FROM settlements s
+        '''SELECT
+            s.id,
+            s.shortage,
+            c.leader
+        FROM settlements s
            JOIN councils c ON c.settlement=s.id
            WHERE s.population>=80 ORDER BY s.id LIMIT 10'''
     ).fetchall()
@@ -74,10 +78,9 @@ def step_codices(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'law-codices-enabled'):
         return
@@ -85,10 +88,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,settlement,domain,revision,promulgated_year,compliance,status

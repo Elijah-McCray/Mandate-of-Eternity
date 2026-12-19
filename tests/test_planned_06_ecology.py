@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedWorldAndEcology(unittest.TestCase):
     "Strategy section 6 — World and ecology"
+
     def test_rivers_flood_appropriately(self):
         "Rivers flood appropriately."
         raise NotImplementedError("Implement scenario and assertions")
@@ -65,5 +68,3 @@ class PlannedWorldAndEcology(unittest.TestCase):
     def test_rare_phenomena_respect_eligibility(self):
         "Rare phenomena respect eligibility."
         raise NotImplementedError("Implement scenario and assertions")
-
-

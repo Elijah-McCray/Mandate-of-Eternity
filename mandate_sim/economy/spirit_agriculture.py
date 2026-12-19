@@ -48,7 +48,11 @@ CROPS = ('spirit_millet', 'jade_rice', 'silver_wheat', 'cloud_tea', 'amber_root'
 def establish_terraces(db, year, seed):
     """Establish spirit-crop terraces in fertile settlements with available farmers."""
     sites = db.execute(
-        '''SELECT id,qi,fertility FROM settlements
+        '''SELECT
+            id,
+            qi,
+            fertility
+        FROM settlements
            WHERE population>=60 AND fertility>=45
              AND (SELECT count(*) FROM spirit_terraces t WHERE t.settlement=settlements.id)<3
            ORDER BY qi+fertility DESC,id LIMIT 8'''
@@ -82,9 +86,18 @@ def establish_terraces(db, year, seed):
 def tend_and_harvest(db, year, seed):
     """Run seasonal fallow rotation, soil-qi recovery/depletion, and harvests."""
     rows = db.execute(
-        '''SELECT t.id,t.settlement,t.crop,t.tier,t.soil_qi,t.moisture,t.fallow,t.seed_bank,
-                  s.qi,s.shortage
-           FROM spirit_terraces t JOIN settlements s ON s.id=t.settlement
+        '''SELECT
+            t.id,
+            t.settlement,
+            t.crop,
+            t.tier,
+            t.soil_qi,
+            t.moisture,
+            t.fallow,
+            t.seed_bank,
+            s.qi,
+            s.shortage
+        FROM spirit_terraces t JOIN settlements s ON s.id=t.settlement
            ORDER BY t.id'''
     ).fetchall()
     harvested = 0
@@ -129,10 +142,9 @@ def tend_and_harvest(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'spirit-agriculture-enabled'):
         return
@@ -142,10 +154,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for tid, crop, tier, soil_qi, fallow, bank, steward, yr in page_rows(
         db,

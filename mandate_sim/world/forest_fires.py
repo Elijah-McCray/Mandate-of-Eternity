@@ -27,10 +27,9 @@ CREATE INDEX forest_fires_by_site ON forest_fire_logs(settlement,year DESC,id DE
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -40,10 +39,9 @@ def _has_table(db, name):
 
 
 def _has_alert_watch(db, settlement):
-    """
-     * Has alert watch.
-     *
-     * Parameters: db, settlement.
+    """Has alert watch.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'night_watches'):
         return False
@@ -96,10 +94,9 @@ def step_fires(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'forest-fires-enabled'):
         return
@@ -107,10 +104,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for fid, site, yr, inten, acres, cont, outcome in page_rows(
         db,

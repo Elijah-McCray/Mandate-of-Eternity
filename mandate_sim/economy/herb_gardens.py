@@ -38,10 +38,9 @@ VARIETIES = (
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -51,10 +50,9 @@ def _has_table(db, name):
 
 
 def _irrigation_bonus(db, settlement):
-    """
-     * Irrigation bonus.
-     *
-     * Parameters: db, settlement.
+    """Irrigation bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'irrigation_networks'):
         return 0
@@ -82,7 +80,11 @@ def site_supply(db, settlement):
 def step_gardens(db, year, seed):
     """Establish new herb gardens and advance seasonal cultivation and harvests."""
     sites = db.execute(
-        '''SELECT s.id,s.qi,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.qi,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=60 AND e.treasury>=20
              AND (SELECT count(*) FROM herb_gardens g
@@ -105,8 +107,15 @@ def step_gardens(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,plots,fertility,harvests_total,blight_events,status
-           FROM herb_gardens WHERE status IN ('thriving','active','fallow') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            plots,
+            fertility,
+            harvests_total,
+            blight_events,
+            status
+        FROM herb_gardens WHERE status IN ('thriving','active','fallow') ORDER BY id'''
     ).fetchall()
     for gid, site, plots, fert, harvests, blights, status in rows:
         rng = rng_for(seed, 'herb-garden-step', gid, year)
@@ -155,10 +164,9 @@ def step_gardens(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'herb-gardens-enabled'):
         return
@@ -166,10 +174,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for gid, site, var, yr, plots, fert, harv, blight, status in page_rows(
         db,

@@ -29,7 +29,10 @@ CREATE TABLE courier_relays(
 def step_relays(db, year, seed):
     """Open courier relays in connected towns and settle annual dispatches and maintenance."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=75 AND e.treasury>=20
              AND NOT EXISTS (SELECT 1 FROM courier_relays r WHERE r.settlement=s.id)
@@ -46,8 +49,14 @@ def step_relays(db, year, seed):
         )
 
     relays = db.execute(
-        '''SELECT id,settlement,condition,dispatches_total,delivered_total,revenue_total
-           FROM courier_relays WHERE status IN ('active','worn') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            condition,
+            dispatches_total,
+            delivered_total,
+            revenue_total
+        FROM courier_relays WHERE status IN ('active','worn') ORDER BY id'''
     ).fetchall()
     for rid, site, cond, disp, deliv, rev in relays:
         rng = rng_for(seed, 'relay-step', rid, year)
@@ -74,10 +83,9 @@ def step_relays(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'courier-relays-enabled'):
         return
@@ -85,10 +93,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for rid, site, yr, cond, disp, deliv, rev, status in page_rows(
         db,

@@ -28,7 +28,10 @@ CREATE TABLE night_watches(
 def step_watches(db, year, seed):
     """Form local night-watch squads and log annual lantern rounds and fire checks."""
     sites = db.execute(
-        '''SELECT id,population FROM settlements WHERE population>=60
+        '''SELECT
+            id,
+            population
+        FROM settlements WHERE population>=60
              AND NOT EXISTS (SELECT 1 FROM night_watches n WHERE n.settlement=settlements.id)
            ORDER BY population DESC,id LIMIT 8'''
     ).fetchall()
@@ -43,8 +46,13 @@ def step_watches(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,reliability,rounds_total,fires_averted
-           FROM night_watches WHERE status<>'disbanded' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            reliability,
+            rounds_total,
+            fires_averted
+        FROM night_watches WHERE status<>'disbanded' ORDER BY id'''
     ).fetchall()
     for wid, site, rel, rounds, averted in rows:
         rng = rng_for(seed, 'night-watch-step', wid, year)
@@ -69,10 +77,9 @@ def step_watches(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'night-watches-enabled'):
         return
@@ -80,10 +87,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for wid, site, yr, men, rel, rounds, averted, status in page_rows(
         db,

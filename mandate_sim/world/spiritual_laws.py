@@ -52,34 +52,33 @@ CREATE INDEX law_obs_by_principle ON law_observations(principle,year DESC,id DES
 """
 
 CURATED_LAWS = (
-    ('elemental_resonance','Water','Wood','reduce_loss',12,4,2),
-    ('elemental_resonance','Wood','Fire','boost_coherence',14,5,3),
-    ('elemental_resonance','Fire','Earth','stabilize_vessel',11,5,2),
-    ('elemental_resonance','Earth','Metal','dampen_strain',13,4,2),
-    ('elemental_resonance','Metal','Water','reduce_loss',12,4,2),
-    ('elemental_restraint','Water','Fire','dampen_strain',15,6,5),
-    ('elemental_restraint','Metal','Wood','bound_transfer',14,7,5),
-    ('polarity_balance','Yin','Yang','stabilize_vessel',18,6,4),
-    ('polarity_balance','Stillness','Motion','dampen_strain',13,5,2),
-    ('energy_conversion','AmbientQi','BodyEssence','convert_pool',16,8,4),
-    ('energy_conversion','RefinedQi','SoulCoherence','convert_pool',17,9,6),
-    ('field_attunement','SpiritVein','Meridian','reduce_loss',15,5,3),
-    ('field_attunement','CelestialCycle','Formation','boost_coherence',16,7,4),
-    ('preservation','JadeVessel','Scripture','stabilize_vessel',14,4,1),
-    ('preservation','MineralSalt','HerbEssence','stabilize_vessel',12,3,1),
-    ('boundary_law','SpaceFold','Container','bound_transfer',20,12,8),
-    ('boundary_law','TimeFlow','Seclusion','bound_transfer',18,14,10),
+    ('elemental_resonance', 'Water', 'Wood', 'reduce_loss', 12, 4, 2),
+    ('elemental_resonance', 'Wood', 'Fire', 'boost_coherence', 14, 5, 3),
+    ('elemental_resonance', 'Fire', 'Earth', 'stabilize_vessel', 11, 5, 2),
+    ('elemental_resonance', 'Earth', 'Metal', 'dampen_strain', 13, 4, 2),
+    ('elemental_resonance', 'Metal', 'Water', 'reduce_loss', 12, 4, 2),
+    ('elemental_restraint', 'Water', 'Fire', 'dampen_strain', 15, 6, 5),
+    ('elemental_restraint', 'Metal', 'Wood', 'bound_transfer', 14, 7, 5),
+    ('polarity_balance', 'Yin', 'Yang', 'stabilize_vessel', 18, 6, 4),
+    ('polarity_balance', 'Stillness', 'Motion', 'dampen_strain', 13, 5, 2),
+    ('energy_conversion', 'AmbientQi', 'BodyEssence', 'convert_pool', 16, 8, 4),
+    ('energy_conversion', 'RefinedQi', 'SoulCoherence', 'convert_pool', 17, 9, 6),
+    ('field_attunement', 'SpiritVein', 'Meridian', 'reduce_loss', 15, 5, 3),
+    ('field_attunement', 'CelestialCycle', 'Formation', 'boost_coherence', 16, 7, 4),
+    ('preservation', 'JadeVessel', 'Scripture', 'stabilize_vessel', 14, 4, 1),
+    ('preservation', 'MineralSalt', 'HerbEssence', 'stabilize_vessel', 12, 3, 1),
+    ('boundary_law', 'SpaceFold', 'Container', 'bound_transfer', 20, 12, 8),
+    ('boundary_law', 'TimeFlow', 'Seclusion', 'bound_transfer', 18, 14, 10),
 )
 
-LOCAL_PREFIXES = ('Quiet','Clear','Deep','Balanced','Refined','Harmonic','Subtle','Measured')
-LOCAL_NOUNS = ('Principle','Maxim','Accord','Cadence','Canon','Rule','Observation','Thesis')
+LOCAL_PREFIXES = ('Quiet', 'Clear', 'Deep', 'Balanced', 'Refined', 'Harmonic', 'Subtle', 'Measured')
+LOCAL_NOUNS = ('Principle', 'Maxim', 'Accord', 'Cadence', 'Canon', 'Rule', 'Observation', 'Thesis')
 
 
 def install(db, year, seed):
-    """
-     * Install.
-     *
-     * Parameters: db, year, seed.
+    """Install.
+
+    Parameters: db, year, seed.
     """
     if db.execute('SELECT 1 FROM world_laws LIMIT 1').fetchone():
         return
@@ -102,14 +101,22 @@ def resonance_modifier(db, concept_a, concept_b=None):
     """Authoritative deterministic engine lookup; never exposed directly to NPCs."""
     if concept_b:
         row = db.execute(
-            '''SELECT hidden_strength,hidden_cost,hidden_risk FROM world_laws
+            '''SELECT
+                hidden_strength,
+                hidden_cost,
+                hidden_risk
+            FROM world_laws
             WHERE enabled=1 AND ((concept_a=? AND concept_b=?) OR (concept_a=? AND concept_b=?))
             ORDER BY id LIMIT 1''',
             (concept_a, concept_b, concept_b, concept_a),
         ).fetchone()
     else:
         row = db.execute(
-            '''SELECT hidden_strength,hidden_cost,hidden_risk FROM world_laws
+            '''SELECT
+                hidden_strength,
+                hidden_cost,
+                hidden_risk
+            FROM world_laws
             WHERE enabled=1 AND (concept_a=? OR concept_b=?) ORDER BY id LIMIT 1''',
             (concept_a, concept_a),
         ).fetchone()
@@ -117,17 +124,21 @@ def resonance_modifier(db, concept_a, concept_b=None):
 
 
 def step(w, year):
-    """
-     * Step.
-     *
-     * Parameters: w, year.
+    """Step.
+
+    Parameters: w, year.
     """
     db = w.db
     seed = int(w.meta('seed'))
     install(db, year, seed)
     # Candidate scholars/cultivators with high comprehension who are alive, present, and unreserved
     candidates = db.execute(
-        '''SELECT p.id,p.home,p.comprehension,p.realm FROM people p
+        '''SELECT
+            p.id,
+            p.home,
+            p.comprehension,
+            p.realm
+        FROM people p
         WHERE p.death IS NULL AND p.home IS NOT NULL AND p.comprehension>=72
         AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
         ORDER BY p.comprehension DESC,p.id LIMIT 18'''
@@ -183,7 +194,8 @@ def step(w, year):
             db.execute(
                 '''INSERT INTO law_observations(principle,observer,site,year,measured_gain,measured_strain,note)
                 VALUES(?,?,?,?,?,?,?)''',
-                (princ_id, pid, site, year, measured, strain, f'initial empirical observation of {family}'),
+                (princ_id, pid, site, year, measured, strain,
+                 f'initial empirical observation of {family}'),
             )
             record(db, year, 'principle_discovered', pid,
                    f'formulated {local_name} at settlement #{site} (independent observation)')

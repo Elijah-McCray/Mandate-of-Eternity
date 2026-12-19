@@ -29,10 +29,9 @@ CREATE INDEX archive_catalogs_by_site ON archive_catalogs(settlement,status,id D
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -42,10 +41,9 @@ def _has_table(db, name):
 
 
 def _stationery_bonus(db, settlement):
-    """
-     * Stationery bonus.
-     *
-     * Parameters: db, settlement.
+    """Stationery bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'paper_mills'):
         return 0
@@ -60,7 +58,10 @@ def _stationery_bonus(db, settlement):
 def step_catalogs(db, year, seed):
     """Open archive catalogs and maintain preservation and index accuracy."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=75 AND e.treasury>=24
              AND (SELECT count(*) FROM archive_catalogs c
@@ -83,8 +84,14 @@ def step_catalogs(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,volumes_indexed,preservation,accuracy,audits_total
-           FROM archive_catalogs WHERE status<>'lost' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            volumes_indexed,
+            preservation,
+            accuracy,
+            audits_total
+        FROM archive_catalogs WHERE status<>'lost' ORDER BY id'''
     ).fetchall()
     for cid, site, vols, pres, acc, audits in rows:
         rng = rng_for(seed, 'arch-cat-step', cid, year)
@@ -121,10 +128,9 @@ def step_catalogs(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'archive-catalogs-enabled'):
         return
@@ -132,10 +138,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for cid, site, oid, yr, vols, pres, acc, aud, status in page_rows(
         db,

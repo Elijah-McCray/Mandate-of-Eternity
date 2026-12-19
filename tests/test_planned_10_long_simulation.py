@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedLongTermSimulationTesting(unittest.TestCase):
     "Strategy section 10 — Long-term simulation testing"
+
     def test_1_year_immediate_runtime_failures(self):
         "1 year — Immediate runtime failures"
         raise NotImplementedError("Implement scenario and assertions")
@@ -109,5 +112,3 @@ class PlannedLongTermSimulationTesting(unittest.TestCase):
     def test_runtime_per_year(self):
         "Runtime per year."
         raise NotImplementedError("Implement scenario and assertions")
-
-

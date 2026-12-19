@@ -33,7 +33,10 @@ CATEGORIES = ('breath_art', 'formation_note', 'herb_atlas', 'sword_form', 'route
 def step_slips(db, year, seed):
     """Inscribe new jade slips and record annual consultations and wear."""
     authors = db.execute(
-        '''SELECT id,home FROM people WHERE death IS NULL AND realm>=2
+        '''SELECT
+            id,
+            home
+        FROM people WHERE death IS NULL AND realm>=2
            ORDER BY realm DESC,id LIMIT 8'''
     ).fetchall()
     for pid, site in authors:
@@ -49,8 +52,12 @@ def step_slips(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,clarity,uses_remaining,copies_made
-           FROM jade_slips WHERE status<>'exhausted' ORDER BY id'''
+        '''SELECT
+            id,
+            clarity,
+            uses_remaining,
+            copies_made
+        FROM jade_slips WHERE status<>'exhausted' ORDER BY id'''
     ).fetchall()
     for sid, clarity, uses, copies in rows:
         rng = rng_for(seed, 'jade-slip-step', sid, year)
@@ -74,10 +81,9 @@ def step_slips(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'jade-slips-enabled'):
         return
@@ -85,10 +91,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, site, auth, yr, cat, clar, uses, copies, status in page_rows(
         db,

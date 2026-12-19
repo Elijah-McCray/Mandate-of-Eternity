@@ -36,9 +36,7 @@ CREATE INDEX public_works_by_site ON public_works(settlement,status,id DESC);
 
 @dataclass(frozen=True)
 class WorkSpec:
-    """
-     * Work spec data and behavior.
-    """
+    """Work spec data and behavior."""
     kind: str
     cost: int
     infra_gain: int
@@ -56,8 +54,14 @@ SPECS = (
 def step_works(db, year, seed):
     """Commission new public works, advance construction, and maintain active structures."""
     rows = db.execute(
-        '''SELECT id,settlement,kind,progress,condition,status
-           FROM public_works WHERE status IN ('building','active','worn') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            kind,
+            progress,
+            condition,
+            status
+        FROM public_works WHERE status IN ('building','active','worn') ORDER BY id'''
     ).fetchall()
     spec_map = {s.kind: s for s in SPECS}
     for wid, site, kind, prog, cond, status in rows:
@@ -83,14 +87,18 @@ def step_works(db, year, seed):
                 (site,),
             ).rowcount)
             new_cond = min(100, cond + 1) if paid else max(0, cond - 4)
-            new_status = 'decommissioned' if new_cond == 0 else ('worn' if new_cond < 35 else 'active')
+            new_status = 'decommissioned' if new_cond == 0 else (
+                'worn' if new_cond < 35 else 'active')
             db.execute(
                 'UPDATE public_works SET condition=?,status=? WHERE id=?',
                 (new_cond, new_status, wid),
             )
 
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=120 AND s.shortage=0 AND e.treasury>=45
              AND NOT EXISTS (SELECT 1 FROM public_works w
                              WHERE w.settlement=s.id AND w.status='building')
@@ -119,10 +127,9 @@ def step_works(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'public-works-enabled'):
         return
@@ -130,10 +137,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,settlement,kind,started_year,completed_year,progress,condition,status

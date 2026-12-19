@@ -143,9 +143,7 @@ CREATE INDEX process_equipment_open ON process_equipment_holds(site,held_year) W
 
 @dataclass(frozen=True)
 class Process:
-    """
-     * Process data and behavior.
-    """
+    """Process data and behavior."""
     discipline: str
     profession: str
     product: str
@@ -160,36 +158,43 @@ class Process:
 
 
 CATALOG = {p.product: p for p in (
-    Process('calligraphy','scribe','ink',(('resin',1),('fiber',1)),22,5,8),
-    Process('pottery','artisan','vessel',(('ceramics',2),),22,4,15),
-    Process('textiles','artisan','wrap',(('cloth',1),('fiber',1)),23,5,8),
-    Process('horticulture','farmer','seed bed',(('wood',2),('silverleaf',1)),28,4,6),
-    Process('preservation','healer','seal',(('resin',1),('vessel',1)),34,4,12),
-    Process('spiritual medicine','healer','poultice',(('silverleaf',2),('wrap',1)),38,4,4,1,20,75),
-    Process('husbandry','farmer','fodder',(('red reed',1),('silverleaf',1)),24,5,3),
-    Process('cuisine','healer','festival tea',(('red reed',1),('vessel',1)),26,5,4),
-    Process('music','artisan','chime',(('fittings',1),('fiber',1)),28,3,15),
-    Process('translation','scribe','glossary',(('paper',2),('ink',1)),38,6,25,2),
-    Process('inscription','scribe','glyph',(('paper',1),('ink',1)),42,5,9,1,30,70),
-    Process('geomancy','scribe','gauge',(('ceramics',1),('glyph',1)),48,8,20,2,30,65,equipment=2),
-    Process('formation engineering','artisan','anchor',(('fittings',1),('glyph',1)),50,5,14,2,40,65,equipment=2),
-    Process('refinement','artisan','lining',(('resin',1),('wrap',1)),33,4,10),
-    Process('construct engineering','artisan','tender',(('fittings',2),('anchor',1)),55,9,25,2,45,60,equipment=2),
-    Process('spatial engineering','artisan','folded case',(('lining',1),('glyph',2)),58,5,18,2,60,40,equipment=2),
-    Process('remediation','healer','filter',(('cloud moss',1),('vessel',1)),30,4,7),
-    Process('cuisine','farmer','preserved greens',(('silverleaf',2),('vessel',1)),27,5,5),
-    Process('cuisine','farmer','reed broth',(('red reed',2),('vessel',1)),24,5,2),
-    Process('spiritual cuisine','healer','cloud infusion',(('cloud moss',1),('vessel',1)),39,3,3,1,25,70),
-    Process('textiles','artisan','embroidered sash',(('cloth',2),('fiber',1)),35,4,16),
-    Process('textiles','artisan','ceremonial robe',(('wrap',2),('fiber',2)),44,3,22,2),
-    Process('music','artisan','ritual drum',(('wood',2),('wrap',1)),32,3,18),
-    Process('music','artisan','resonant flute',(('wood',2),('glyph',1)),46,3,16,2,30,75),
-    Process('carpentry','artisan','wooden stool',(('wood',3),('fittings',1)),24,4,35),
-    Process('carpentry','artisan','writing desk',(('wood',4),('fittings',2)),30,3,40),
-    Process('masonry','artisan','building tile',(('clay',3),('wood',1)),26,6,45),
-    Process('textiles','artisan','woven blanket',(('cloth',2),('fiber',2)),25,4,18),
-    Process('recordkeeping','scribe','account ledger',(('paper',2),('ink',1)),29,4,24),
-    Process('cartography','scribe','regional map',(('paper',2),('ink',1)),34,3,22),
+    Process('calligraphy', 'scribe', 'ink', (('resin', 1), ('fiber', 1)), 22, 5, 8),
+    Process('pottery', 'artisan', 'vessel', (('ceramics', 2),), 22, 4, 15),
+    Process('textiles', 'artisan', 'wrap', (('cloth', 1), ('fiber', 1)), 23, 5, 8),
+    Process('horticulture', 'farmer', 'seed bed', (('wood', 2), ('silverleaf', 1)), 28, 4, 6),
+    Process('preservation', 'healer', 'seal', (('resin', 1), ('vessel', 1)), 34, 4, 12),
+    Process('spiritual medicine', 'healer', 'poultice',
+            (('silverleaf', 2), ('wrap', 1)), 38, 4, 4, 1, 20, 75),
+    Process('husbandry', 'farmer', 'fodder', (('red reed', 1), ('silverleaf', 1)), 24, 5, 3),
+    Process('cuisine', 'healer', 'festival tea', (('red reed', 1), ('vessel', 1)), 26, 5, 4),
+    Process('music', 'artisan', 'chime', (('fittings', 1), ('fiber', 1)), 28, 3, 15),
+    Process('translation', 'scribe', 'glossary', (('paper', 2), ('ink', 1)), 38, 6, 25, 2),
+    Process('inscription', 'scribe', 'glyph', (('paper', 1), ('ink', 1)), 42, 5, 9, 1, 30, 70),
+    Process('geomancy', 'scribe', 'gauge', (('ceramics', 1),
+            ('glyph', 1)), 48, 8, 20, 2, 30, 65, equipment=2),
+    Process('formation engineering', 'artisan', 'anchor',
+            (('fittings', 1), ('glyph', 1)), 50, 5, 14, 2, 40, 65, equipment=2),
+    Process('refinement', 'artisan', 'lining', (('resin', 1), ('wrap', 1)), 33, 4, 10),
+    Process('construct engineering', 'artisan', 'tender',
+            (('fittings', 2), ('anchor', 1)), 55, 9, 25, 2, 45, 60, equipment=2),
+    Process('spatial engineering', 'artisan', 'folded case',
+            (('lining', 1), ('glyph', 2)), 58, 5, 18, 2, 60, 40, equipment=2),
+    Process('remediation', 'healer', 'filter', (('cloud moss', 1), ('vessel', 1)), 30, 4, 7),
+    Process('cuisine', 'farmer', 'preserved greens', (('silverleaf', 2), ('vessel', 1)), 27, 5, 5),
+    Process('cuisine', 'farmer', 'reed broth', (('red reed', 2), ('vessel', 1)), 24, 5, 2),
+    Process('spiritual cuisine', 'healer', 'cloud infusion',
+            (('cloud moss', 1), ('vessel', 1)), 39, 3, 3, 1, 25, 70),
+    Process('textiles', 'artisan', 'embroidered sash', (('cloth', 2), ('fiber', 1)), 35, 4, 16),
+    Process('textiles', 'artisan', 'ceremonial robe', (('wrap', 2), ('fiber', 2)), 44, 3, 22, 2),
+    Process('music', 'artisan', 'ritual drum', (('wood', 2), ('wrap', 1)), 32, 3, 18),
+    Process('music', 'artisan', 'resonant flute',
+            (('wood', 2), ('glyph', 1)), 46, 3, 16, 2, 30, 75),
+    Process('carpentry', 'artisan', 'wooden stool', (('wood', 3), ('fittings', 1)), 24, 4, 35),
+    Process('carpentry', 'artisan', 'writing desk', (('wood', 4), ('fittings', 2)), 30, 3, 40),
+    Process('masonry', 'artisan', 'building tile', (('clay', 3), ('wood', 1)), 26, 6, 45),
+    Process('textiles', 'artisan', 'woven blanket', (('cloth', 2), ('fiber', 2)), 25, 4, 18),
+    Process('recordkeeping', 'scribe', 'account ledger', (('paper', 2), ('ink', 1)), 29, 4, 24),
+    Process('cartography', 'scribe', 'regional map', (('paper', 2), ('ink', 1)), 34, 3, 22),
 )}
 
 
@@ -199,64 +204,74 @@ RAW_MATERIALS = set(workshops.PRODUCTS)
 
 def compile_design(db, identity, year):
     """Validate a versioned process design and return its immutable executable recipe."""
-    row=db.execute('''SELECT process,revision,parent,year,ingredients,difficulty,stability,lifespan,equipment
-        FROM process_designs WHERE id=?''',(identity,)).fetchone()
+    row = db.execute('''SELECT
+        process,
+        revision,
+        parent,
+        year,
+        ingredients,
+        difficulty,
+        stability,
+        lifespan,
+        equipment
+    FROM process_designs WHERE id=?''', (identity,)).fetchone()
     if not row:
-        return None,'design is missing'
-    name,revision,parent,created,encoded,difficulty,stability,lifespan,equipment=row
-    recipe=CATALOG.get(name)
-    issue=None
+        return None, 'design is missing'
+    name, revision, parent, created, encoded, difficulty, stability, lifespan, equipment = row
+    recipe = CATALOG.get(name)
+    issue = None
     if recipe is None:
-        issue='process is not registered in the craft catalog'
-    elif any(not isinstance(value,int) or isinstance(value,bool)
-             for value in (revision,created,difficulty,stability,lifespan,equipment)):
-        issue='revision and numeric recipe properties must be integers'
-    elif not 1<=revision<100:
-        issue='revision is outside the supported range'
-    elif not 0<=difficulty<=100 or not 0<=stability<=100 or lifespan<1 or not 0<=equipment<=12:
-        issue='difficulty, stability, service life, or equipment requirement is invalid'
-    elif created>year:
-        issue='design creation year is in the future'
-    lineage_issue=_process_lineage_problem(db,identity,name,revision,parent,created) if issue is None else None
+        issue = 'process is not registered in the craft catalog'
+    elif any(not isinstance(value, int) or isinstance(value, bool)
+             for value in (revision, created, difficulty, stability, lifespan, equipment)):
+        issue = 'revision and numeric recipe properties must be integers'
+    elif not 1 <= revision < 100:
+        issue = 'revision is outside the supported range'
+    elif not 0 <= difficulty <= 100 or not 0 <= stability <= 100 or lifespan < 1 or not 0 <= equipment <= 12:
+        issue = 'difficulty, stability, service life, or equipment requirement is invalid'
+    elif created > year:
+        issue = 'design creation year is in the future'
+    lineage_issue = _process_lineage_problem(
+        db, identity, name, revision, parent, created) if issue is None else None
     if lineage_issue:
-        issue=lineage_issue
+        issue = lineage_issue
     if issue is None:
         try:
-            entries=json.loads(encoded)
-        except (TypeError,ValueError,json.JSONDecodeError):
-            entries=None
-            issue='ingredient bill is not valid JSON'
-        normalized=[]
-        if issue is None and (not isinstance(entries,list) or not entries):
-            issue='ingredient bill must be a nonempty list'
+            entries = json.loads(encoded)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            entries = None
+            issue = 'ingredient bill is not valid JSON'
+        normalized = []
+        if issue is None and (not isinstance(entries, list) or not entries):
+            issue = 'ingredient bill must be a nonempty list'
         if issue is None:
-            seen=set()
+            seen = set()
             for entry in entries:
-                if (not isinstance(entry,list) or len(entry)!=2 or not isinstance(entry[0],str)
-                        or not isinstance(entry[1],int) or isinstance(entry[1],bool) or entry[1]<=0):
-                    issue='ingredient entries must be named positive integer quantities'
+                if (not isinstance(entry, list) or len(entry) != 2 or not isinstance(entry[0], str) or
+                        not isinstance(entry[1], int) or isinstance(entry[1], bool) or entry[1] <= 0):
+                    issue = 'ingredient entries must be named positive integer quantities'
                     break
-                material,units=entry
-                if material not in RAW_MATERIALS|HERBS|set(CATALOG):
-                    issue=f'ingredient {material!r} has no registered stock source'
+                material, units = entry
+                if material not in RAW_MATERIALS | HERBS | set(CATALOG):
+                    issue = f'ingredient {material!r} has no registered stock source'
                     break
-                if material==name or material in seen:
-                    issue=f'ingredient {material!r} is duplicated or self-referential'
+                if material == name or material in seen:
+                    issue = f'ingredient {material!r} is duplicated or self-referential'
                     break
                 seen.add(material)
-                normalized.append((material,units))
-        if issue is None and (recipe.capacity<1 or recipe.duration<1 or recipe.lifetime<1
-                or not 0<=recipe.equipment<=12 or not 0<=recipe.field_min<=100
-                or not 0<=recipe.taint_max<=100):
-            issue='output, duration, equipment, field, or taint limits are invalid'
+                normalized.append((material, units))
+        if issue is None and (recipe.capacity < 1 or recipe.duration < 1 or recipe.lifetime < 1 or
+                              not 0 <= recipe.equipment <= 12 or not 0 <= recipe.field_min <= 100 or
+                              not 0 <= recipe.taint_max <= 100):
+            issue = 'output, duration, equipment, field, or taint limits are invalid'
         if issue is None:
-            issue=_catalog_dependency_issue(name,normalized)
+            issue = _catalog_dependency_issue(name, normalized)
     db.execute('''INSERT INTO process_compile_checks(design,year,status,issue)
         VALUES(?,?,?,?) ON CONFLICT(design,year) DO UPDATE SET status=excluded.status,issue=excluded.issue''',
-        (identity,year,'rejected' if issue else 'ready',issue or 'recipe accepted'))
+               (identity, year, 'rejected' if issue else 'ready', issue or 'recipe accepted'))
     if issue:
-        return None,issue
-    return ((identity,name,revision,normalized,difficulty,stability,lifespan,equipment),None)
+        return None, issue
+    return ((identity, name, revision, normalized, difficulty, stability, lifespan, equipment), None)
 
 
 def check_artisan_access(db, artisan, recipe_name, design_id, year):
@@ -306,52 +321,50 @@ def check_artisan_access(db, artisan, recipe_name, design_id, year):
     return True, 'access granted'
 
 
-def _process_lineage_problem(db,identity,name,revision,parent,created):
+def _process_lineage_problem(db, identity, name, revision, parent, created):
+    """Process lineage problem.
+
+    Parameters: db, identity, name, revision, parent, created.
     """
-     * Process lineage problem.
-     *
-     * Parameters: db, identity, name, revision, parent, created.
-    """
-    if revision==1 and parent is not None:
+    if revision == 1 and parent is not None:
         return 'first revision cannot have a parent'
-    if revision>1 and parent is None:
+    if revision > 1 and parent is None:
         return 'revised design has no parent'
-    expected=revision-1
-    prior_id=parent
-    latest_year=created
-    seen={identity}
+    expected = revision - 1
+    prior_id = parent
+    latest_year = created
+    seen = {identity}
     while prior_id is not None:
         if prior_id in seen:
             return 'process revision chain contains a cycle'
         seen.add(prior_id)
-        prior=db.execute('SELECT process,revision,parent,year FROM process_designs WHERE id=?',
-                          (prior_id,)).fetchone()
-        if not prior or prior[0]!=name or prior[1]!=expected or prior[3]>=latest_year:
+        prior = db.execute('SELECT process,revision,parent,year FROM process_designs WHERE id=?',
+                           (prior_id,)).fetchone()
+        if not prior or prior[0] != name or prior[1] != expected or prior[3] >= latest_year:
             return 'parent process lineage or revision order is invalid'
-        latest_year=prior[3]
-        prior_id=prior[2]
-        expected-=1
-    if expected!=0:
+        latest_year = prior[3]
+        prior_id = prior[2]
+        expected -= 1
+    if expected != 0:
         return 'process revision chain does not lead to revision one'
     return None
 
 
-def _catalog_dependency_issue(replaced,ingredients):
+def _catalog_dependency_issue(replaced, ingredients):
+    """Catalog dependency issue.
+
+    Parameters: replaced, ingredients.
     """
-     * Catalog dependency issue.
-     *
-     * Parameters: replaced, ingredients.
-    """
-    graph={product:[name for name,_ in recipe.inputs if name in CATALOG]
-           for product,recipe in CATALOG.items()}
-    graph[replaced]=[name for name,_ in ingredients if name in CATALOG]
-    visiting=set()
-    visited=set()
+    graph = {product: [name for name, _ in recipe.inputs if name in CATALOG]
+             for product, recipe in CATALOG.items()}
+    graph[replaced] = [name for name, _ in ingredients if name in CATALOG]
+    visiting = set()
+    visited = set()
+
     def visit(product):
-        """
-         * Visit.
-         *
-         * Parameters: product.
+        """Visit.
+
+        Parameters: product.
         """
         if product in visiting:
             return True
@@ -369,10 +382,9 @@ def _catalog_dependency_issue(replaced,ingredients):
 
 
 def install(db, year):
-    """
-     * Install.
-     *
-     * Parameters: db, year.
+    """Install.
+
+    Parameters: db, year.
     """
     for key, recipe in CATALOG.items():
         if not recipe.inputs or any(units <= 0 for _, units in recipe.inputs):
@@ -380,14 +392,13 @@ def install(db, year):
         db.execute("""
             INSERT OR IGNORE INTO process_designs(process,revision,year,ingredients,
                 difficulty,stability,lifespan,equipment) VALUES(?,1,?,?,?,50,?,?)
-        """, (key, year, json.dumps(recipe.inputs), recipe.difficulty, recipe.lifetime,recipe.equipment))
+        """, (key, year, json.dumps(recipe.inputs), recipe.difficulty, recipe.lifetime, recipe.equipment))
 
 
 def stock(db, site, name, year, *, through=None):
-    """
-     * Stock.
-     *
-     * Parameters: db, site, name, year, through.
+    """Stock.
+
+    Parameters: db, site, name, year, through.
     """
     if name in CATALOG:
         row = db.execute("""
@@ -404,10 +415,9 @@ def stock(db, site, name, year, *, through=None):
 
 
 def consume(db, lot, year, purpose, subject, detail, units=1):
-    """
-     * Consume.
-     *
-     * Parameters: db, lot, year, purpose, subject, detail, units.
+    """Consume.
+
+    Parameters: db, lot, year, purpose, subject, detail, units.
     """
     if units < 1:
         raise ValueError('Service use must be positive')
@@ -424,10 +434,9 @@ def consume(db, lot, year, purpose, subject, detail, units=1):
 
 
 def draw(db, work, site, year, due_year, ingredients):
-    """
-     * Draw.
-     *
-     * Parameters: db, work, site, year, due_year, ingredients.
+    """Draw.
+
+    Parameters: db, work, site, year, due_year, ingredients.
     """
     line = 0
     for name, quantity in ingredients:
@@ -445,8 +454,8 @@ def draw(db, work, site, year, due_year, ingredients):
                     raise tasks.Unavailable('Intermediate lot cannot be reserved')
                 line += 1
                 db.execute('INSERT INTO production_inputs VALUES(?,?,?,?,?,?,?,?)',
-                           (work, line, name, lot, take, quality, quality, min(100, 10*(expires-year))))
-                standards.cite_input(db,work,line,lot)
+                           (work, line, name, lot, take, quality, quality, min(100, 10 * (expires - year))))
+                standards.cite_input(db, work, line, lot)
                 quantity -= take
                 if not quantity:
                     break
@@ -454,29 +463,32 @@ def draw(db, work, site, year, due_year, ingredients):
                 raise tasks.Unavailable('Missing intermediate product')
             continue
         if name in HERBS:
-            changed = material_holds.reserve(db,work,name,quantity,source_kind='herb storage')
-            wild, capacity = db.execute("""
-                SELECT wild,capacity FROM herb_patches WHERE settlement=? AND herb=?
+            changed = material_holds.reserve(db, work, name, quantity, source_kind='herb storage')
+            wild, capacity = db.execute("""SELECT
+                wild,
+                capacity
+            FROM herb_patches WHERE settlement=? AND herb=?
             """, (site, name)).fetchone() or (0, 1)
-            potency = min(100, 25+wild*70//max(1, capacity))
+            potency = min(100, 25 + wild * 70 // max(1, capacity))
         else:
-            changed = material_holds.reserve(db,work,name,quantity)
+            changed = material_holds.reserve(db, work, name, quantity)
             potency = 50
         if not changed:
             raise tasks.Unavailable('Local stock depleted')
-        condition, pollution = db.execute("""
-            SELECT condition,pollution FROM field_sources WHERE site=?
+        condition, pollution = db.execute("""SELECT
+            condition,
+            pollution
+        FROM field_sources WHERE site=?
         """, (site,)).fetchone()
         line += 1
         db.execute('INSERT INTO production_inputs VALUES(?,?,?,?,?,?,?,?)',
-                   (work, line, name, None, quantity, 100-pollution, potency, condition))
+                   (work, line, name, None, quantity, 100 - pollution, potency, condition))
 
 
 def operator(db, site, process, year, design):
-    """
-     * Operator.
-     *
-     * Parameters: db, site, process, year, design.
+    """Operator.
+
+    Parameters: db, site, process, year, design.
     """
     row = db.execute("""
         SELECT p.id,p.comprehension,r.qualified,coalesce(v.score,0),
@@ -498,18 +510,18 @@ def operator(db, site, process, year, design):
     if not row:
         return None
     person, mind, trained, experience, execution, precision, recent, known = row
-    decay = min(15, max(0, year-recent-10)//3)
-    skill = max(1, min(100, mind//2+trained*10+experience//5+execution//5+precision//8-decay))
+    decay = min(15, max(0, year - recent - 10) // 3)
+    skill = max(1, min(100, mind // 2 + trained * 10 + experience //
+                5 + execution // 5 + precision // 8 - decay))
     return person, skill, bool(known)
 
 
 def commission(db, site, year, design, slots):
+    """Commission.
+
+    Parameters: db, site, year, design, slots.
     """
-     * Commission.
-     *
-     * Parameters: db, site, year, design, slots.
-    """
-    identity, name, revision, ingredients, difficulty, stability, lifespan,equipment = design
+    identity, name, revision, ingredients, difficulty, stability, lifespan, equipment = design
     process = CATALOG[name]
     materials = ingredients
     chosen = operator(db, site, process, year, identity)
@@ -519,22 +531,22 @@ def commission(db, site, year, design, slots):
     allowed, _ = check_artisan_access(db, person, name, identity, year)
     if not allowed:
         return False
-    if not known and (revision>1 or skill+12 < difficulty):
+    if not known and (revision > 1 or skill + 12 < difficulty):
         return False
-    wage = max(1, process.duration+difficulty//25)
-    due_year=year+process.duration
-    funding=db.execute("""SELECT 1 FROM settlement_economy e JOIN field_sources f ON f.site=e.settlement
+    wage = max(1, process.duration + difficulty // 25)
+    due_year = year + process.duration
+    funding = db.execute("""SELECT 1 FROM settlement_economy e JOIN field_sources f ON f.site=e.settlement
         WHERE e.settlement=? AND e.tools>=? AND e.treasury>=? AND f.condition>=? AND f.pollution<=?""",
-        (site,equipment,wage+5,process.field_min,process.taint_max)).fetchone()
+                         (site, equipment, wage + 5, process.field_min, process.taint_max)).fetchone()
     if not funding:
         return False
-    shortages=[]
-    for item,units in materials:
-        free=stock(db,site,item,year,through=due_year)
-        if free<units:
-            shortages.append((item,units,free))
+    shortages = []
+    for item, units in materials:
+        free = stock(db, site, item, year, through=due_year)
+        if free < units:
+            shortages.append((item, units, free))
     if shortages:
-        commission_demand.record(db,site,identity,year,due_year,shortages)
+        commission_demand.record(db, site, identity, year, due_year, shortages)
         return False
     db.execute('SAVEPOINT commission')
     try:
@@ -546,13 +558,13 @@ def commission(db, site, year, design, slots):
         if not db.execute("""
             UPDATE settlement_economy SET treasury=treasury-?
             WHERE settlement=? AND treasury>=?
-        """, (wage, site, wage+5)).rowcount:
+        """, (wage, site, wage + 5)).rowcount:
             raise tasks.Unavailable('Insufficient public funds')
         work = tasks.start(db, actor=person, site=site, activity='produce service',
-            slot='public workshop', now=scheduler.year_tick(year),
-            duration=process.duration*scheduler.DAYS_PER_YEAR, capacity=slots,
-            motive=f'public commission for {name}, promised wage {wage}',
-            context={'design': identity, 'revision': revision})
+                           slot='public workshop', now=scheduler.year_tick(year),
+                           duration=process.duration * scheduler.DAYS_PER_YEAR, capacity=slots,
+                           motive=f'public commission for {name}, promised wage {wage}',
+                           context={'design': identity, 'revision': revision})
         if not work:
             raise tasks.Unavailable('Unavailable work slot')
         if not known:
@@ -562,10 +574,10 @@ def commission(db, site, year, design, slots):
             INSERT INTO production_orders(work,design,site,operator,wage,skill)
             VALUES(?,?,?,?,?,?)
         """, (work, identity, site, person, wage, skill))
-        design_licenses.authorize(db,work,identity,person,year)
+        design_licenses.authorize(db, work, identity, person, year)
         if equipment:
             db.execute("""INSERT INTO process_equipment_holds(work,site,units,held_year)
-                VALUES(?,?,?,?)""", (work,site,equipment,year))
+                VALUES(?,?,?,?)""", (work, site, equipment, year))
         draw(db, work, site, year, due_year, materials)
         fields.bind(db, work, site, process.field_min, process.taint_max)
         if not fields.suitable(db, work):
@@ -579,52 +591,57 @@ def commission(db, site, year, design, slots):
 
 
 def plan(db, year):
-    """
-     * Plan.
-     *
-     * Parameters: db, year.
+    """Plan.
+
+    Parameters: db, year.
     """
     limit = get(db, 'public-commissions')
     designs = []
     for identity, in db.execute('SELECT id FROM process_designs ORDER BY process,revision DESC'):
-        compiled,issue=compile_design(db,identity,year)
+        compiled, issue = compile_design(db, identity, year)
         if compiled:
             designs.append(compiled)
     if not limit:
         return
-    for site, infrastructure, pollution in db.execute("""
-        SELECT s.id,e.infrastructure,f.pollution FROM settlements s
+    for site, infrastructure, pollution in db.execute("""SELECT
+        s.id,
+        e.infrastructure,
+        f.pollution
+    FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id JOIN field_sources f ON f.site=s.id
         WHERE s.shortage=0 AND e.treasury>6 AND s.population>0 ORDER BY s.id
     """).fetchall():
-        slots = min(limit, 1+infrastructure//25)
+        slots = min(limit, 1 + infrastructure // 25)
         used = set()
         pending = {row[0] for row in db.execute("""
             SELECT d.process FROM production_orders o JOIN process_designs d ON d.id=o.design
             WHERE o.site=? AND o.settled IS NULL
         """, (site,))}
-        demand = commission_demand.priorities(db,site,year)
+        demand = commission_demand.priorities(db, site, year)
         ranked = sorted(designs, key=lambda d: (
-            0 if d[1]=='filter' and pollution>=20 else 1,
-            -demand.get(d[1],0),
-            (list(CATALOG).index(d[1])+site+year)%len(CATALOG), -d[2]))
+            0 if d[1] == 'filter' and pollution >= 20 else 1,
+            -demand.get(d[1], 0),
+            (list(CATALOG).index(d[1]) + site + year) % len(CATALOG), -d[2]))
         for design in ranked:
             name = design[1]
-            if name in used or name in pending or stock(db, site, name, year)>=CATALOG[name].capacity:
+            if name in used or name in pending or stock(db, site, name, year) >= CATALOG[name].capacity:
                 continue
             if commission(db, site, year, design, slots):
                 used.add(name)
-                if len(used)+len(pending) >= slots:
+                if len(used) + len(pending) >= slots:
                     break
 
+
 def pay(db, work, year, earned, outcome):
+    """Pay.
+
+    Parameters: db, work, year, earned, outcome.
     """
-     * Pay.
-     *
-     * Parameters: db, work, year, earned, outcome.
-    """
-    row = db.execute("""
-        SELECT site,operator,wage FROM production_orders WHERE work=? AND settled IS NULL
+    row = db.execute("""SELECT
+        site,
+        operator,
+        wage
+    FROM production_orders WHERE work=? AND settled IS NULL
     """, (work,)).fetchone()
     if not row:
         raise ValueError('Commission already settled')
@@ -636,18 +653,17 @@ def pay(db, work, year, earned, outcome):
             ON CONFLICT(person) DO UPDATE SET amount=amount+excluded.amount
         """, (person, amount))
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-               (wage-amount, site))
+               (wage - amount, site))
     db.execute('UPDATE production_orders SET settled=?,outcome=? WHERE work=?',
                (year, outcome, work))
 
 
 def practice(db, person, process, year, quality, success):
+    """Practice.
+
+    Parameters: db, person, process, year, quality, success.
     """
-     * Practice.
-     *
-     * Parameters: db, person, process, year, quality, success.
-    """
-    gains = (4 if success else 1, 3 if quality>=60 else 1, 1 if success else 6, 2)
+    gains = (4 if success else 1, 3 if quality >= 60 else 1, 1 if success else 6, 2)
     db.execute("""
         INSERT INTO professional_skills(person,discipline,execution,precision,diagnosis,theory,last_work)
         VALUES(?,?,?,?,?,?,?)
@@ -661,31 +677,40 @@ def practice(db, person, process, year, quality, success):
 
 
 def resolve(db, order):
+    """Resolve.
+
+    Parameters: db, order.
     """
-     * Resolve.
-     *
-     * Parameters: db, order.
-    """
-    year = order.due//scheduler.DAYS_PER_YEAR
-    row = db.execute("""
-        SELECT d.id,d.process,d.revision,d.difficulty,d.stability,d.lifespan,
-            o.wage,o.skill,f.pollution
-        FROM production_orders o JOIN process_designs d ON d.id=o.design
+    year = order.due // scheduler.DAYS_PER_YEAR
+    row = db.execute("""SELECT
+        d.id,
+        d.process,
+        d.revision,
+        d.difficulty,
+        d.stability,
+        d.lifespan,
+        o.wage,
+        o.skill,
+        f.pollution
+    FROM production_orders o JOIN process_designs d ON d.id=o.design
         JOIN field_sources f ON f.site=o.site
         JOIN process_access a ON a.person=o.operator AND a.design=d.id
         WHERE o.work=? AND o.operator=? AND o.site=? AND o.settled IS NULL
     """, (order.id, order.actor, order.site)).fetchone()
     if not row or row[0] != order.context['design'] or row[2] != order.context['revision']:
         return tasks.Outcome('design authorization changed', 'interrupted', 0)
-    if lot_holds.expired(db,order.id,year):
+    if lot_holds.expired(db, order.id, year):
         return tasks.Outcome('reserved intermediate goods expired', 'interrupted', 0)
-    compiled,issue=compile_design(db,row[0],year)
+    compiled, issue = compile_design(db, row[0], year)
     if not compiled:
         return tasks.Outcome(f'invalid process specification: {issue}', 'interrupted', 0)
-    expected_equipment=compiled[7]
-    held=db.execute('''SELECT site,units FROM process_equipment_holds
-        WHERE work=? AND released_year IS NULL''',(order.id,)).fetchone()
-    if (expected_equipment and held!=(order.site,expected_equipment)) or (not expected_equipment and held):
+    expected_equipment = compiled[7]
+    held = db.execute('''SELECT
+        site,
+        units
+    FROM process_equipment_holds
+        WHERE work=? AND released_year IS NULL''', (order.id,)).fetchone()
+    if (expected_equipment and held != (order.site, expected_equipment)) or (not expected_equipment and held):
         return tasks.Outcome('reserved equipment no longer matches the saved recipe', 'interrupted', 0)
     if not fields.suitable(db, order.id):
         return tasks.Outcome('field incompatibility', 'interrupted', 0)
@@ -699,27 +724,28 @@ def resolve(db, order):
         raise ValueError('No input ledger')
     seed = int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
     rng = rng_for(seed, 'commission', order.actor, order.started, design)
-    chance = max(5, min(98, 45+skill-difficulty+stability//5+preservation//10-taint//4))
+    chance = max(5, min(98, 45 + skill - difficulty + stability //
+                 5 + preservation // 10 - taint // 4))
     roll = rng.randrange(100)
     success = roll < chance
-    quality = max(1, min(100, (skill*3+purity+potency+stability)//6+rng.randint(-10,10)))
+    quality = max(1, min(100, (skill * 3 + purity + potency + stability) // 6 + rng.randint(-10, 10)))
     db.execute("""
         UPDATE production_orders SET quality=?,chance=?,roll=? WHERE work=?
     """, (quality, chance, roll, order.id))
     practice(db, order.actor, recipe, year, quality, success)
-    finding = 'stable' if success and quality>=55 else 'variable' if success else 'failed'
+    finding = 'stable' if success and quality >= 55 else 'variable' if success else 'failed'
     db.execute('INSERT INTO process_evidence VALUES(?,?,?,?)',
                (design, order.actor, order.id, finding))
     fields.flux(db, order.site, year, 'commission', order.id,
-                pressure=recipe.field_min//10, taint=0 if success else 2)
+                pressure=recipe.field_min // 10, taint=0 if success else 2)
     if not success:
-        pay(db, order.id, year, wage//2, 'failed')
+        pay(db, order.id, year, wage // 2, 'failed')
         return tasks.Outcome(f'{name} failed at {roll}/{chance}, materials expended', 'failed')
-    units = max(1, recipe.capacity*(quality+40)//125)
+    units = max(1, recipe.capacity * (quality + 40) // 125)
     lot = db.execute("""
         INSERT INTO service_lots(origin,site,product,quality,created,expires,initial,available)
         VALUES(?,?,?,?,?,?,?,?)
-    """, (order.id, order.site, name, quality, year, year+lifetime, units, units)).lastrowid
+    """, (order.id, order.site, name, quality, year, year + lifetime, units, units)).lastrowid
     pay(db, order.id, year, wage, 'delivered')
     record(db, year, 'service_produced', order.actor,
            f'Produced {units} units of {name} in lot #{lot}, design #{design}')
@@ -727,42 +753,46 @@ def resolve(db, order):
 
 
 def close(db, work, tick, status):
+    """Close.
+
+    Parameters: db, work, tick, status.
     """
-     * Close.
-     *
-     * Parameters: db, work, tick, status.
-    """
-    year=tick//scheduler.DAYS_PER_YEAR
-    consume=status in ('completed','failed')
-    lot_holds.settle(db,work,tick,consume=consume)
-    material_holds.settle(db,work,tick,consume=consume)
-    if db.execute('SELECT 1 FROM production_orders WHERE work=? AND settled IS NULL',(work,)).fetchone():
-        pay(db,work,year,0,status)
-    held=db.execute('''SELECT site,units FROM process_equipment_holds
-        WHERE work=? AND released_year IS NULL''',(work,)).fetchone()
+    year = tick // scheduler.DAYS_PER_YEAR
+    consume = status in ('completed', 'failed')
+    lot_holds.settle(db, work, tick, consume=consume)
+    material_holds.settle(db, work, tick, consume=consume)
+    if db.execute('SELECT 1 FROM production_orders WHERE work=? AND settled IS NULL', (work,)).fetchone():
+        pay(db, work, year, 0, status)
+    held = db.execute('''SELECT
+        site,
+        units
+    FROM process_equipment_holds
+        WHERE work=? AND released_year IS NULL''', (work,)).fetchone()
     if held:
-        site,units=held
-        db.execute('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?',(units,site))
+        site, units = held
+        db.execute('UPDATE settlement_economy SET tools=tools+? WHERE settlement=?', (units, site))
         db.execute('''UPDATE process_equipment_holds SET released_year=?,release_reason=?
-            WHERE work=? AND released_year IS NULL''',(year,status,work))
+            WHERE work=? AND released_year IS NULL''', (year, status, work))
 
 
 def reconcile(db, year):
+    """Reconcile.
+
+    Parameters: db, year.
     """
-     * Reconcile.
-     *
-     * Parameters: db, year.
-    """
-    rows = db.execute("""
-        SELECT o.work,w.closed,w.status FROM production_orders o JOIN work_orders w ON w.id=o.work
+    rows = db.execute("""SELECT
+        o.work,
+        w.closed,
+        w.status
+    FROM production_orders o JOIN work_orders w ON w.id=o.work
         WHERE w.status<>'active' AND (o.settled IS NULL OR EXISTS(
             SELECT 1 FROM process_equipment_holds h WHERE h.work=o.work AND h.released_year IS NULL)
             OR EXISTS(SELECT 1 FROM service_lot_holds h WHERE h.work=o.work AND h.settled_tick IS NULL)
             OR EXISTS(SELECT 1 FROM work_material_holds h WHERE h.work=o.work AND h.settled_tick IS NULL))
         ORDER BY o.work
     """).fetchall()
-    for work,tick,status in rows:
-        close(db,work,tick if tick is not None else scheduler.year_tick(year),status)
+    for work, tick, status in rows:
+        close(db, work, tick if tick is not None else scheduler.year_tick(year), status)
     db.execute("""
         UPDATE service_lots SET discarded=discarded+available-reserved,available=reserved
         WHERE expires<=? AND available>reserved
@@ -770,15 +800,23 @@ def reconcile(db, year):
 
 
 def research(db, year):
+    """Research.
+
+    Parameters: db, year.
     """
-     * Research.
-     *
-     * Parameters: db, year.
-    """
-    rows = db.execute("""
-        SELECT d.id,d.process,d.revision,d.ingredients,d.difficulty,d.stability,d.lifespan,d.equipment,
-            o.operator,o.site,o.work
-        FROM production_orders o JOIN process_designs d ON d.id=o.design
+    rows = db.execute("""SELECT
+        d.id,
+        d.process,
+        d.revision,
+        d.ingredients,
+        d.difficulty,
+        d.stability,
+        d.lifespan,
+        d.equipment,
+        o.operator,
+        o.site,
+        o.work
+    FROM production_orders o JOIN process_designs d ON d.id=o.design
         JOIN people p ON p.id=o.operator
         WHERE o.settled=? AND o.outcome='delivered' AND o.quality>=60
             AND p.death IS NULL AND p.home=o.site AND d.revision<6
@@ -794,7 +832,7 @@ def research(db, year):
             FROM process_evidence e JOIN production_orders o ON o.work=e.work
             WHERE e.design=? AND e.person=? AND o.site=?
         """, (base, person, site)).fetchone()
-        if evidence[0]<3 or evidence[1]<2:
+        if evidence[0] < 3 or evidence[1] < 2:
             continue
         partners = db.execute("""
             SELECT DISTINCT o.operator,i.lot,o.work FROM production_inputs i
@@ -808,16 +846,17 @@ def research(db, year):
             UPDATE craft_stock SET units=units-1 WHERE settlement=? AND product='paper' AND units>0
         """, (site,)).rowcount:
             continue
-        reliability = min(95, stability+3+min(5,evidence[2]))
-        new_life = life+int(bool(partners))
+        reliability = min(95, stability + 3 + min(5, evidence[2]))
+        new_life = life + int(bool(partners))
         new = db.execute("""
             INSERT INTO process_designs(process,revision,parent,designer,year,ingredients,
                 difficulty,stability,lifespan,equipment) VALUES(?,?,?,?,?,?,?,?,?,?)
-        """, (product, version+1, base, person, year, bill, max(10,difficulty-1),
-              reliability, new_life,equipment)).lastrowid
+        """, (product, version + 1, base, person, year, bill, max(10, difficulty - 1),
+              reliability, new_life, equipment)).lastrowid
         db.execute('INSERT INTO process_contributors VALUES(?,?,?)', (new, person, work))
         for other, lot, source in partners:
-            db.execute('INSERT OR IGNORE INTO process_contributors VALUES(?,?,?)', (new, other, source))
+            db.execute('INSERT OR IGNORE INTO process_contributors VALUES(?,?,?)',
+                       (new, other, source))
         db.execute("INSERT INTO process_access VALUES(?,?,?,NULL,'revision')", (person, new, year))
         record(db, year, 'process_revised', person,
                f'Revised {product} from design #{base} to #{new} after {evidence[0]} trials')
@@ -825,13 +864,16 @@ def research(db, year):
 
 
 def teach(db, year):
+    """Teach.
+
+    Parameters: db, year.
     """
-     * Teach.
-     *
-     * Parameters: db, year.
-    """
-    rows = db.execute("""
-        SELECT a.mentor,a.student,x.design,d.process FROM apprenticeships a
+    rows = db.execute("""SELECT
+        a.mentor,
+        a.student,
+        x.design,
+        d.process
+    FROM apprenticeships a
         JOIN process_access x ON x.person=a.mentor JOIN process_designs d ON d.id=x.design
         JOIN people p ON p.id=a.mentor JOIN people q ON q.id=a.student
         WHERE a.ended=? AND a.result='qualified' AND p.home=q.home
@@ -857,15 +899,20 @@ def teach(db, year):
 
 
 def inspect(db, person, page):
-    """
-     * Inspect.
-     *
-     * Parameters: db, person, page.
+    """Inspect.
+
+    Parameters: db, person, page.
     """
     if page == 1:
-        for name, execution, precision, diagnosis, theory, teaching, last in db.execute("""
-            SELECT discipline,execution,precision,diagnosis,theory,instruction,last_work
-            FROM professional_skills WHERE person=? ORDER BY discipline
+        for name, execution, precision, diagnosis, theory, teaching, last in db.execute("""SELECT
+            discipline,
+            execution,
+            precision,
+            diagnosis,
+            theory,
+            instruction,
+            last_work
+        FROM professional_skills WHERE person=? ORDER BY discipline
         """, (person,)):
             print(f'{name} | execution {execution}, precision {precision}, diagnosis {diagnosis}, '
                   f'theory {theory}, instruction {teaching} | last practiced {last}')
@@ -881,10 +928,9 @@ def inspect(db, person, page):
 
 
 def lot_info(db, lot, page):
-    """
-     * Lot info.
-     *
-     * Parameters: db, lot, page.
+    """Lot info.
+
+    Parameters: db, lot, page.
     """
     row = db.execute("""
         SELECT l.product,l.site,l.quality,l.created,l.expires,l.initial,l.available-l.reserved,l.used,
@@ -898,12 +944,18 @@ def lot_info(db, lot, page):
     print(f'{name} | quality {quality} | settlement #{site} | {year} to {expiry}')
     print(f'Work #{work} by #{person} | design #{design} | {left}/{total} available, '
           f'{reserved} reserved, {used} used, {lost} lost')
-    for material, amount, source, purity, potency, stability in db.execute("""
-        SELECT material,units,lot,purity,potency,stability FROM production_inputs
+    for material, amount, source, purity, potency, stability in db.execute("""SELECT
+        material,
+        units,
+        lot,
+        purity,
+        potency,
+        stability
+    FROM production_inputs
         WHERE work=? ORDER BY line
     """, (work,)):
-        print(f'  {material} x{amount} | purity {purity}, potency {potency}, stability {stability}'
-              + (f' | from lot #{source}' if source else ''))
+        print(f'  {material} x{amount} | purity {purity}, potency {potency}, stability {stability}' +
+              (f' | from lot #{source}' if source else ''))
     for year, purpose, subject, units, detail in page_rows(db, """
         SELECT year,purpose,subject,units,detail FROM service_uses WHERE lot=? ORDER BY id DESC
     """, (lot,), page):
@@ -911,49 +963,61 @@ def lot_info(db, lot, page):
 
 
 def design_info(db, design, page):
+    """Design info.
+
+    Parameters: db, design, page.
     """
-     * Design info.
-     *
-     * Parameters: db, design, page.
-    """
-    row = db.execute("""
-        SELECT process,revision,parent,designer,year,ingredients,difficulty,stability,lifespan,equipment
-        FROM process_designs WHERE id=?
+    row = db.execute("""SELECT
+        process,
+        revision,
+        parent,
+        designer,
+        year,
+        ingredients,
+        difficulty,
+        stability,
+        lifespan,
+        equipment
+    FROM process_designs WHERE id=?
     """, (design,)).fetchone()
     if not row:
         print('Unknown design.')
         return
-    name, version, parent, author, year, bill, difficulty, stability, lifetime,equipment = row
+    name, version, parent, author, year, bill, difficulty, stability, lifetime, equipment = row
     print(f'{name} revision {version} | difficulty {difficulty} | stability {stability} | life {lifetime}')
-    recipe=CATALOG.get(name)
+    recipe = CATALOG.get(name)
     if recipe:
-        min_exp=max(0,(difficulty-20)//2)
-        access_rule='research lineage, direct access, or active membership' if version>1 else 'public/licensed'
+        min_exp = max(0, (difficulty - 20) // 2)
+        access_rule = 'research lineage, direct access, or active membership' if version > 1 else 'public/licensed'
         print(f'  Profession {recipe.profession} | min expertise {min_exp} | access: {access_rule}')
         print(f'  output capacity {recipe.capacity} | '
               f'duration {recipe.duration} years | field minimum {recipe.field_min} | '
               f'maximum taint {recipe.taint_max} | saved reusable tools required {equipment}')
-    for site,units,held_year,released_year,reason in page_rows(db, '''
+    for site, units, held_year, released_year, reason in page_rows(db, '''
         SELECT site,units,held_year,released_year,release_reason FROM process_equipment_holds
         WHERE work IN (SELECT work FROM production_orders WHERE design=?)
         ORDER BY work DESC
     ''', (design,), page):
-        state=f'held since {held_year}' if released_year is None else f'{reason} in {released_year}'
+        state = f'held since {held_year}' if released_year is None else f'{reason} in {released_year}'
         print(f'  Equipment | settlement #{site} | {units} reusable tools | {state}')
     if parent:
         print(f'Revised from #{parent} by #{author} in {year}')
     try:
-        entries=json.loads(bill)
-        print('Inputs | '+', '.join(f'{qty} {key}' for key, qty in entries))
-    except (TypeError,ValueError,json.JSONDecodeError):
+        entries = json.loads(bill)
+        print('Inputs | ' + ', '.join(f'{qty} {key}' for key, qty in entries))
+    except (TypeError, ValueError, json.JSONDecodeError):
         print('Inputs | invalid encoded material bill')
-    for checked,status,issue in db.execute('''SELECT year,status,issue FROM process_compile_checks
-        WHERE design=? ORDER BY year DESC LIMIT 8''',(design,)):
+    for checked, status, issue in db.execute('''SELECT
+        year,
+        status,
+        issue
+    FROM process_compile_checks
+        WHERE design=? ORDER BY year DESC LIMIT 8''', (design,)):
         print(f'  Compiler check {checked}: {status} | {issue}')
     for actor, acquired, source, teacher, living in page_rows(db, """
         SELECT a.person,a.acquired,a.source,a.teacher,p.death IS NULL
         FROM process_access a JOIN people p ON p.id=a.person
         WHERE a.design=? ORDER BY a.acquired,a.person
     """, (design,), page):
-        print(f'  #{actor} | {acquired} {source}' + (f' from #{teacher}' if teacher else '')
-              + (' | deceased' if not living else ''))
+        print(f'  #{actor} | {acquired} {source}' + (f' from #{teacher}' if teacher else '') +
+              (' | deceased' if not living else ''))

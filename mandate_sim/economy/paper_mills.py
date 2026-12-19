@@ -30,7 +30,10 @@ KINDS = ('bamboo_paper', 'bark_paper', 'pine_ink', 'mixed_stationery')
 def step_mills(db, year, seed):
     """Open paper/ink mills in settlements and produce annual writing supply batches."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM paper_mills p WHERE p.settlement=s.id)
@@ -48,8 +51,13 @@ def step_mills(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,quality,condition,batches_total
-           FROM paper_mills WHERE status IN ('active','worn') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            quality,
+            condition,
+            batches_total
+        FROM paper_mills WHERE status IN ('active','worn') ORDER BY id'''
     ).fetchall()
     for mid, site, qual, cond, batches in rows:
         rng = rng_for(seed, 'paper-mill-step', mid, year)
@@ -73,10 +81,9 @@ def step_mills(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'paper-mills-enabled'):
         return
@@ -84,10 +91,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for mid, site, kind, yr, qual, cond, batches, status in page_rows(
         db,

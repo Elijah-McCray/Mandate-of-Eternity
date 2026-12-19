@@ -51,9 +51,7 @@ CREATE INDEX domain_exp_by_leader ON domain_expeditions(leader,year DESC,id DESC
 
 @dataclass(frozen=True)
 class LayerSpec:
-    """
-     * Layer spec data and behavior.
-    """
+    """Layer spec data and behavior."""
     index: int
     name: str
     coin_reward: int
@@ -73,10 +71,9 @@ DOMAIN_SUFFIXES = ('Grotto', 'Pavilion', 'Sanctum', 'Fold', 'Terrace', 'Citadel'
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -86,7 +83,10 @@ def _table_exists(db, name):
 def discover_domains(db, year, seed):
     """Rarely reveal new secret domains anchored near high-qi settlements."""
     sites = db.execute(
-        '''SELECT id,qi FROM settlements WHERE population>=80 AND qi>=45
+        '''SELECT
+            id,
+            qi
+        FROM settlements WHERE population>=80 AND qi>=45
            AND (SELECT count(*) FROM secret_domains d
                 WHERE d.anchor_site=settlements.id AND d.status IN ('dormant','open'))<2
            ORDER BY qi DESC,id LIMIT 8'''
@@ -118,8 +118,17 @@ def discover_domains(db, year, seed):
 def cycle_and_explore(db, year, seed):
     """Open scheduled domains, resolve bounded layer expeditions, and collapse unstable realms."""
     domains = db.execute(
-        '''SELECT id,name,anchor_site,tier,cycle_years,next_opening,stability,layers_cleared,status
-           FROM secret_domains WHERE status IN ('dormant','open') ORDER BY id'''
+        '''SELECT
+            id,
+            name,
+            anchor_site,
+            tier,
+            cycle_years,
+            next_opening,
+            stability,
+            layers_cleared,
+            status
+        FROM secret_domains WHERE status IN ('dormant','open') ORDER BY id'''
     ).fetchall()
     for did, name, site, tier, cycle, next_open, stability, cleared, status in domains:
         if status == 'dormant' and year >= next_open:
@@ -137,10 +146,15 @@ def cycle_and_explore(db, year, seed):
                 "UPDATE secret_domains SET status='collapsed',collapsed_year=?,stability=0 WHERE id=?",
                 (year, did),
             )
-            record(db, year, 'secret_domain_collapsed', None, f'Secret domain {name} (#{did}) collapsed permanently')
+            record(db, year, 'secret_domain_collapsed', None,
+                   f'Secret domain {name} (#{did}) collapsed permanently')
             continue
         leader = db.execute(
-            '''SELECT id,realm,comprehension FROM people
+            '''SELECT
+                id,
+                realm,
+                comprehension
+            FROM people
                WHERE home=? AND death IS NULL AND realm>=1
                ORDER BY realm DESC,comprehension DESC,id LIMIT 1''',
             (site,),
@@ -203,14 +217,14 @@ def cycle_and_explore(db, year, seed):
                WHERE id=?''',
             (new_stab, new_cleared, next_status, year + cycle, next_status, year, did),
         )
-        record(db, year, 'secret_domain_explored', lid, f'{name} (#{did}) layer {target_layer}: {outcome}')
+        record(db, year, 'secret_domain_explored', lid,
+               f'{name} (#{did}) layer {target_layer}: {outcome}')
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'secret-domains-enabled'):
         return
@@ -220,10 +234,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,name,anchor_site,tier,stability,layers_cleared,status,next_opening
@@ -241,10 +254,9 @@ def inspect(db, site=None, page=1):
 
 
 def inspect_expeditions(db, domain_id, page=1):
-    """
-     * Inspect expeditions.
-     *
-     * Parameters: db, domain_id, page.
+    """Inspect expeditions.
+
+    Parameters: db, domain_id, page.
     """
     for eid, yr, lid, layer, outcome, coin, prog, note in page_rows(
         db,

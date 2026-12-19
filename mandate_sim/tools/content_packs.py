@@ -38,15 +38,15 @@ CREATE TABLE pack_audit_log(
 CREATE INDEX pack_audit_by_pack ON pack_audit_log(pack_id,year DESC,id DESC);
 """
 
-ALLOWED_FAMILIES = frozenset({'festivals','hospitality','realms','laws','professions','species','culture'})
+ALLOWED_FAMILIES = frozenset({'festivals', 'hospitality', 'realms',
+                             'laws', 'professions', 'species', 'culture'})
 MAX_PACK_BYTES = 512 * 1024
 
 
 def validate_manifest(raw_bytes):
-    """
-     * Validate manifest.
-     *
-     * Parameters: raw_bytes.
+    """Validate manifest.
+
+    Parameters: raw_bytes.
     """
     if len(raw_bytes) > MAX_PACK_BYTES:
         raise ValueError(f'Content pack exceeds {MAX_PACK_BYTES} bytes limit.')
@@ -65,11 +65,13 @@ def validate_manifest(raw_bytes):
     family = str(manifest.get('family', '')).strip().lower()
     schema_version = int(manifest.get('schema_version', 1))
     if not pack_id or len(pack_id) > 64 or not all(c.isalnum() or c in '-_.' for c in pack_id):
-        raise ValueError('Invalid pack_id; use 1-64 alphanumeric, dash, underscore, or dot characters.')
+        raise ValueError(
+            'Invalid pack_id; use 1-64 alphanumeric, dash, underscore, or dot characters.')
     if not name or len(name) > 120:
         raise ValueError('Pack name must be 1-120 characters.')
     if family not in ALLOWED_FAMILIES:
-        raise ValueError(f'Unsupported pack family "{family}". Allowed: {", ".join(sorted(ALLOWED_FAMILIES))}.')
+        raise ValueError(
+            f'Unsupported pack family "{family}". Allowed: {", ".join(sorted(ALLOWED_FAMILIES))}.')
     if schema_version < 1 or schema_version > 10:
         raise ValueError('Unsupported pack schema_version.')
     requires = [str(x).strip() for x in manifest.get('requires', ()) if str(x).strip()]
@@ -94,10 +96,9 @@ def validate_manifest(raw_bytes):
 
 
 def load(world, path_str):
-    """
-     * Load.
-     *
-     * Parameters: world, path_str.
+    """Load.
+
+    Parameters: world, path_str.
     """
     path = Path(path_str)
     if not path.is_file():
@@ -107,14 +108,17 @@ def load(world, path_str):
     with db:
         db.execute('BEGIN IMMEDIATE')
         for req in info['requires']:
-            row = db.execute('SELECT enabled FROM registered_packs WHERE pack_id=?', (req,)).fetchone()
+            row = db.execute(
+                'SELECT enabled FROM registered_packs WHERE pack_id=?', (req,)).fetchone()
             if not row or not row[0]:
                 raise ValueError(f"Missing required enabled dependency pack '{req}'.")
         for conf in info['conflicts']:
-            row = db.execute('SELECT enabled FROM registered_packs WHERE pack_id=?', (conf,)).fetchone()
+            row = db.execute('SELECT enabled FROM registered_packs WHERE pack_id=?',
+                             (conf,)).fetchone()
             if row and row[0]:
                 raise ValueError(f"Conflicts with enabled pack '{conf}'.")
-        existing = db.execute('SELECT content_hash FROM registered_packs WHERE pack_id=?', (info['pack_id'],)).fetchone()
+        existing = db.execute(
+            'SELECT content_hash FROM registered_packs WHERE pack_id=?', (info['pack_id'],)).fetchone()
         summary = f"{info['entry_count']} entries ({info['family']})"
         if existing:
             db.execute(
@@ -135,9 +139,11 @@ def load(world, path_str):
             action = 'loaded'
         db.execute('DELETE FROM pack_dependencies WHERE pack_id=?', (info['pack_id'],))
         for req in info['requires']:
-            db.execute('INSERT INTO pack_dependencies VALUES(?,?,?)', (info['pack_id'], req, 'requires'))
+            db.execute('INSERT INTO pack_dependencies VALUES(?,?,?)',
+                       (info['pack_id'], req, 'requires'))
         for conf in info['conflicts']:
-            db.execute('INSERT INTO pack_dependencies VALUES(?,?,?)', (info['pack_id'], conf, 'conflicts'))
+            db.execute('INSERT INTO pack_dependencies VALUES(?,?,?)',
+                       (info['pack_id'], conf, 'conflicts'))
         db.execute(
             'INSERT INTO pack_audit_log(pack_id,year,action,detail) VALUES(?,?,?,?)',
             (info['pack_id'], world.year, action, f"sha256={info['content_hash'][:16]} {summary}"),
@@ -148,17 +154,17 @@ def load(world, path_str):
 
 
 def set_enabled(world, pack_id, enabled):
-    """
-     * Set enabled.
-     *
-     * Parameters: world, pack_id, enabled.
+    """Set enabled.
+
+    Parameters: world, pack_id, enabled.
     """
     if enabled not in (0, 1):
         raise ValueError('Use 0 to disable or 1 to enable.')
     db = world.db
     with db:
         db.execute('BEGIN IMMEDIATE')
-        row = db.execute('SELECT enabled FROM registered_packs WHERE pack_id=?', (pack_id,)).fetchone()
+        row = db.execute('SELECT enabled FROM registered_packs WHERE pack_id=?',
+                         (pack_id,)).fetchone()
         if not row:
             raise ValueError(f'Unknown content pack: {pack_id}')
         if enabled == 0:
@@ -169,7 +175,8 @@ def set_enabled(world, pack_id, enabled):
                 (pack_id,),
             ).fetchall()
             if dependents:
-                raise ValueError('Disable dependent packs first: ' + ', '.join(r[0] for r in dependents))
+                raise ValueError('Disable dependent packs first: ' +
+                                 ', '.join(r[0] for r in dependents))
         db.execute('UPDATE registered_packs SET enabled=? WHERE pack_id=?', (enabled, pack_id))
         act = 'enabled' if enabled else 'disabled'
         db.execute(
@@ -180,10 +187,9 @@ def set_enabled(world, pack_id, enabled):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for pid, name, ver, fam, en, yr, h, summ in page_rows(
         db,
@@ -193,4 +199,5 @@ def inspect(db, page=1):
         page,
     ):
         state = 'enabled' if en else 'disabled'
-        print(f'  {pid} v{ver} [{state}] ({fam}) | {name} | loaded yr {yr} | sha256 {h[:12]} | {summ}')
+        print(
+            f'  {pid} v{ver} [{state}] ({fam}) | {name} | loaded yr {yr} | sha256 {h[:12]} | {summ}')

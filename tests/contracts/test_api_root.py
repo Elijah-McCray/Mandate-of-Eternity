@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned API contract; implement fixtures and assertions")
 class TestMandate_simResearch(unittest.TestCase):
     """Contracts for mandate_sim.research."""
+
     def test_evidence(self):
         """Specify expected behavior of mandate_sim.research.evidence."""
         raise NotImplementedError
@@ -73,5 +76,3 @@ class TestMandate_simResearch(unittest.TestCase):
     def test_upgrade_experiment_disciplines(self):
         """Specify expected behavior of mandate_sim.research.upgrade_experiment_disciplines."""
         raise NotImplementedError
-
-

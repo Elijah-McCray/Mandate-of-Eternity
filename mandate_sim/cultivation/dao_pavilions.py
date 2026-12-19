@@ -44,7 +44,11 @@ TOPICS = ('breath', 'foundation', 'patience', 'harmony', 'detachment')
 def step_pavilions(db, year, seed):
     """Build Dao pavilions, engrave new steles, and host annual gatherings."""
     sites = db.execute(
-        '''SELECT s.id,s.qi,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            s.qi,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=85 AND s.qi>=35 AND e.treasury>=28
              AND (SELECT count(*) FROM dao_pavilions d
@@ -84,8 +88,14 @@ def step_pavilions(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,stele_clarity,condition,gatherings_total,visitors_total
-           FROM dao_pavilions WHERE status<>'ruined' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            stele_clarity,
+            condition,
+            gatherings_total,
+            visitors_total
+        FROM dao_pavilions WHERE status<>'ruined' ORDER BY id'''
     ).fetchall()
     for pid, site, clarity, cond, gatherings, visitors in rows:
         rng = rng_for(seed, 'dao-pavilion-step', pid, year)
@@ -122,7 +132,8 @@ def step_pavilions(db, year, seed):
                 db.execute(
                     '''INSERT INTO dao_pavilion_steles(pavilion,engraved_year,author,topic,clarity)
                        VALUES(?,?,?,?,?)''',
-                    (pid, year, author[0] if author else None, topic, min(100, 68 + rng.randrange(25))),
+                    (pid, year, author[0] if author else None,
+                     topic, min(100, 68 + rng.randrange(25))),
                 )
         if new_cond == 0:
             status = 'ruined'
@@ -139,10 +150,9 @@ def step_pavilions(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'dao-pavilions-enabled'):
         return
@@ -150,10 +160,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for pid, site, oid, theme, clarity, cond, gath, vis, status, yr in page_rows(
         db,

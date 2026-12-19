@@ -27,10 +27,9 @@ CREATE TABLE chess_circles(
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -40,10 +39,9 @@ def _has_table(db, name):
 
 
 def _has_teahouse(db, settlement):
-    """
-     * Has teahouse.
-     *
-     * Parameters: db, settlement.
+    """Has teahouse.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'local_teahouses'):
         return False
@@ -74,8 +72,14 @@ def step_circles(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,members,renown,matches_total,classic_games
-           FROM chess_circles WHERE status<>'dissolved' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            members,
+            renown,
+            matches_total,
+            classic_games
+        FROM chess_circles WHERE status<>'dissolved' ORDER BY id'''
     ).fetchall()
     for cid, site, members, renown, matches, classics in rows:
         rng = rng_for(seed, 'chess-circle-step', cid, year)
@@ -89,7 +93,8 @@ def step_circles(db, year, seed):
         else:
             renown = max(0, renown - 3)
             members = max(0, members - int(rng.randrange(100) < 20))
-        status = 'dissolved' if (members == 0 or renown == 0) else ('quiet' if renown < 30 else 'lively')
+        status = 'dissolved' if (members == 0 or renown == 0) else (
+            'quiet' if renown < 30 else 'lively')
         db.execute(
             '''UPDATE chess_circles
                SET members=?,renown=?,matches_total=?,classic_games=?,status=?
@@ -99,10 +104,9 @@ def step_circles(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'chess-circles-enabled'):
         return
@@ -110,10 +114,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for cid, site, yr, mem, ren, mat, cls, status in page_rows(
         db,

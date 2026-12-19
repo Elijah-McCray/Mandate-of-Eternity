@@ -56,8 +56,13 @@ def step_legends(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,renown,fidelity,retellings,status
-           FROM local_legends WHERE status<>'forgotten' ORDER BY id'''
+        '''SELECT
+            id,
+            renown,
+            fidelity,
+            retellings,
+            status
+        FROM local_legends WHERE status<>'forgotten' ORDER BY id'''
     ).fetchall()
     for lid, renown, fid, retell, status in rows:
         rng = rng_for(seed, 'legend-step', lid, year)
@@ -85,10 +90,9 @@ def step_legends(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'local-legends-enabled'):
         return
@@ -96,10 +100,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for lid, site, pid, yr, motif, ren, fid, ret, status in page_rows(
         db,

@@ -37,7 +37,8 @@ def step_showers(db, year, seed):
         brill = 1 + rng.randrange(5)
         const = CONSTELLATIONS[rng.randrange(len(CONSTELLATIONS))]
         frags = 1 if (brill >= 4 and rng.randrange(100) < 40) else 0
-        interp = 'auspicious' if brill >= 4 else ('warning' if rng.randrange(100) < 25 else 'neutral')
+        interp = 'auspicious' if brill >= 4 else (
+            'warning' if rng.randrange(100) < 25 else 'neutral')
         db.execute(
             '''INSERT INTO star_shower_records
                (settlement,year,brilliance,constellation,fragments_found,interpreted_as)
@@ -58,10 +59,9 @@ def step_showers(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'star-showers-enabled'):
         return
@@ -69,10 +69,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for sid, site, yr, brill, const, frags, interp in page_rows(
         db,

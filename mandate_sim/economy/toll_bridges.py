@@ -32,10 +32,9 @@ MATERIALS = ('timber', 'stone', 'iron_chain')
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -45,10 +44,9 @@ def _has_table(db, name):
 
 
 def _recent_flood_wear(db, a, b, year):
-    """
-     * Recent flood wear.
-     *
-     * Parameters: db, a, b, year.
+    """Recent flood wear.
+
+    Parameters: db, a, b, year.
     """
     if not _has_table(db, 'river_flood_events'):
         return 0
@@ -87,8 +85,15 @@ def step_bridges(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,first_site,second_site,material,condition,toll_rate,revenue_total
-           FROM toll_bridges ORDER BY id'''
+        '''SELECT
+            id,
+            first_site,
+            second_site,
+            material,
+            condition,
+            toll_rate,
+            revenue_total
+        FROM toll_bridges ORDER BY id'''
     ).fetchall()
     for bid, a, b, mat, cond, toll, rev_total in rows:
         rng = rng_for(seed, 'toll-bridge-step', bid, year)
@@ -116,10 +121,9 @@ def step_bridges(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'toll-bridges-enabled'):
         return
@@ -127,10 +131,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for bid, a, b, yr, mat, cond, toll, rev, status in page_rows(
         db,

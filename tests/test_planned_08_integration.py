@@ -3,9 +3,12 @@ import unittest
 
 # Placeholder for later implementation. The suite contains 2,569 planned tests.
 # Add fixtures and assertions before removing the skip.
+
+
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedAgricultureEconomyPopulation(unittest.TestCase):
     "Strategy section 8 — Agriculture → economy → population"
+
     def test_drought_reduces_irrigation(self):
         "Drought reduces irrigation."
         raise NotImplementedError("Implement scenario and assertions")
@@ -40,6 +43,7 @@ class PlannedAgricultureEconomyPopulation(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedCultivationHealthEconomy(unittest.TestCase):
     "Strategy section 8 — Cultivation → health → economy"
+
     def test_a_cultivator_attempts_a_breakthrough(self):
         "A cultivator attempts a breakthrough."
         raise NotImplementedError("Implement scenario and assertions")
@@ -74,6 +78,7 @@ class PlannedCultivationHealthEconomy(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedSectDiplomacyTrade(unittest.TestCase):
     "Strategy section 8 — Sect → diplomacy → trade"
+
     def test_two_sects_form_an_alliance(self):
         "Two sects form an alliance."
         raise NotImplementedError("Implement scenario and assertions")
@@ -104,6 +109,7 @@ class PlannedSectDiplomacyTrade(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedDeathMultipleSystems(unittest.TestCase):
     "Strategy section 8 — Death → multiple systems"
+
     def test_a_person_dies(self):
         "A person dies."
         raise NotImplementedError("Implement scenario and assertions")
@@ -142,6 +148,7 @@ class PlannedDeathMultipleSystems(unittest.TestCase):
 @unittest.skip("Planned coverage; implement fixture and assertions")
 class PlannedBeastBondExpedition(unittest.TestCase):
     "Strategy section 8 — Beast bond → expedition"
+
     def test_a_handler_bonds_with_a_beast(self):
         "A handler bonds with a beast."
         raise NotImplementedError("Implement scenario and assertions")
@@ -165,5 +172,3 @@ class PlannedBeastBondExpedition(unittest.TestCase):
     def test_death_or_loss_closes_the_relationship_correctly(self):
         "Death or loss closes the relationship correctly."
         raise NotImplementedError("Implement scenario and assertions")
-
-

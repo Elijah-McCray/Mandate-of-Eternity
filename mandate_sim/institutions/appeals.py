@@ -24,10 +24,9 @@ CREATE TABLE recent_legal_review(
 
 
 def review_town(db, home):
-    """
-     * Review town.
-     *
-     * Parameters: db, home.
+    """Review town.
+
+    Parameters: db, home.
     """
     return db.execute('''WITH neighbors AS (
         SELECT CASE WHEN first=? THEN second ELSE first END home,trust
@@ -35,132 +34,157 @@ def review_town(db, home):
     ) SELECT c.settlement FROM neighbors n JOIN councils c ON c.settlement=n.home
         JOIN people p ON p.id=c.leader
         WHERE p.death IS NULL AND p.home=c.settlement ORDER BY n.trust DESC,c.settlement LIMIT 1''',
-        (home,home,home)).fetchone()
+                      (home, home, home)).fetchone()
 
 
 def filing(db, year):
+    """Filing.
+
+    Parameters: db, year.
     """
-     * Filing.
-     *
-     * Parameters: db, year.
-    """
-    for cid,home,claimant,respondent,award,assessment,ambition,loyalty in db.execute('''SELECT c.id,
-        c.settlement,c.claimant,c.respondent,c.award,c.assessment,p.ambition,p.loyalty
-        FROM civil_cases c JOIN people p ON p.id=c.respondent
+    for cid, home, claimant, respondent, award, assessment, ambition, loyalty in db.execute('''SELECT
+        c.id,
+        c.settlement,
+        c.claimant,
+        c.respondent,
+        c.award,
+        c.assessment,
+        p.ambition,
+        p.loyalty
+    FROM civil_cases c JOIN people p ON p.id=c.respondent
         WHERE c.resolved=? AND c.verdict='liable' AND c.award>=5 AND p.death IS NULL
           AND p.ambition+p.loyalty>=120 AND NOT EXISTS (SELECT 1 FROM legal_appeals a WHERE a.case_id=c.id)
-        ORDER BY c.id''',(year,)).fetchall():
-        if ambition-loyalty<5 and assessment>73:
+        ORDER BY c.id''', (year,)).fetchall():
+        if ambition - loyalty < 5 and assessment > 73:
             continue
-        venue=review_town(db,home)
+        venue = review_town(db, home)
         if not venue:
             continue
-        deposit=debit(db,respondent,claimant,2)
+        deposit = debit(db, respondent, claimant, 2)
         if not deposit:
             continue
         db.execute('''INSERT INTO legal_appeals(case_id,appellate_town,appellant,filed,due,deposit,old_award)
-            VALUES(?,?,?,?,?,?,?)''',(cid,venue[0],respondent,year,year+1,deposit,award))
-        record(db,year,'legal_appeal_filed',respondent,f'Appealed case #{cid} to settlement #{venue[0]}')
+            VALUES(?,?,?,?,?,?,?)''', (cid, venue[0], respondent, year, year + 1, deposit, award))
+        record(db, year, 'legal_appeal_filed', respondent,
+               f'Appealed case #{cid} to settlement #{venue[0]}')
 
 
 def venue_available(db, first, second):
-    """
-     * Venue available.
-     *
-     * Parameters: db, first, second.
+    """Venue available.
+
+    Parameters: db, first, second.
     """
     return db.execute('SELECT 1 FROM regional_relations WHERE first=? AND second=? AND pact_since IS NOT NULL',
-                      tuple(sorted((first,second)))).fetchone() is not None
+                      tuple(sorted((first, second)))).fetchone() is not None
 
 
 def reviewer(db, home, appellant, claimant, year):
+    """Reviewer.
+
+    Parameters: db, home, appellant, claimant, year.
     """
-     * Reviewer.
-     *
-     * Parameters: db, home, appellant, claimant, year.
-    """
-    candidates=db.execute('''SELECT p.id,p.comprehension,p.loyalty,coalesce(n.reputation,50)
+    candidates = db.execute('''SELECT p.id,p.comprehension,p.loyalty,coalesce(n.reputation,50)
         FROM councils c JOIN people p ON p.home=c.settlement LEFT JOIN npc_state n ON n.person=p.id
         WHERE c.settlement=? AND p.death IS NULL AND ?-p.birth BETWEEN 28 AND 78
           AND p.id NOT IN (?,?) AND NOT EXISTS (SELECT 1 FROM illness_episodes i
               WHERE i.person=p.id AND i.resolved IS NULL)
         ORDER BY p.id=c.leader DESC,p.comprehension+p.loyalty DESC,p.id''',
-        (home,year,appellant,claimant)).fetchall()
-    available=labor_capacity.service_slots(db,year,[row[0] for row in candidates],
-                                            'civic deliberation',12)
+                            (home, year, appellant, claimant)).fetchall()
+    available = labor_capacity.service_slots(db, year, [row[0] for row in candidates],
+                                             'civic deliberation', 12)
     if not available:
         return None
-    official=available[0]
-    return next(row for row in candidates if row[0]==official)
+    official = available[0]
+    return next(row for row in candidates if row[0] == official)
 
 
 def reimburse(db, person, deposit):
-    """
-     * Reimburse.
-     *
-     * Parameters: db, person, deposit.
+    """Reimburse.
+
+    Parameters: db, person, deposit.
     """
     if deposit:
         db.execute('''INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person) DO UPDATE SET
-            amount=personal_savings.amount+excluded.amount''',(person,deposit))
+            amount=personal_savings.amount+excluded.amount''', (person, deposit))
 
 
 def decide(db, year):
+    """Decide.
+
+    Parameters: db, year.
     """
-     * Decide.
-     *
-     * Parameters: db, year.
-    """
-    rows=db.execute('''SELECT a.case_id,a.appellate_town,a.appellant,a.filed,a.deposit,a.old_award,
-        c.settlement,c.claimant,c.assessment,c.collected FROM legal_appeals a JOIN civil_cases c ON c.id=a.case_id
-        WHERE a.decided IS NULL AND a.due<=? ORDER BY a.due,a.case_id''',(year,)).fetchall()
-    for cid,venue,appellant,filed,deposit,old,home,claimant,assessment,collected in rows:
-        panel=reviewer(db,venue,appellant,claimant,year) if venue_available(db,venue,home) else None
+    rows = db.execute('''SELECT
+        a.case_id,
+        a.appellate_town,
+        a.appellant,
+        a.filed,
+        a.deposit,
+        a.old_award,
+        c.settlement,
+        c.claimant,
+        c.assessment,
+        c.collected
+    FROM legal_appeals a JOIN civil_cases c ON c.id=a.case_id
+        WHERE a.decided IS NULL AND a.due<=? ORDER BY a.due,a.case_id''', (year,)).fetchall()
+    for cid, venue, appellant, filed, deposit, old, home, claimant, assessment, collected in rows:
+        panel = reviewer(db, venue, appellant, claimant,
+                         year) if venue_available(db, venue, home) else None
         if panel is None:
-            if year-filed<4:
-                db.execute('UPDATE legal_appeals SET due=? WHERE case_id=?',(year+1,cid))
+            if year - filed < 4:
+                db.execute('UPDATE legal_appeals SET due=? WHERE case_id=?', (year + 1, cid))
                 continue
-            outcome='returned'
-            new=old
-            official=None
+            outcome = 'returned'
+            new = old
+            official = None
         else:
-            official,judgment,loyalty,standing=panel
-            independent=judgment//7+loyalty//9+standing//10
-            reduction=max(0,(83-(assessment or 0))//6) if independent>=25 else 0
-            new=max(collected,old-reduction)
-            outcome='reduced' if new<old else 'upheld'
-        if outcome=='upheld':
-            db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(deposit,venue))
+            official, judgment, loyalty, standing = panel
+            independent = judgment // 7 + loyalty // 9 + standing // 10
+            reduction = max(0, (83 - (assessment or 0)) // 6) if independent >= 25 else 0
+            new = max(collected, old - reduction)
+            outcome = 'reduced' if new < old else 'upheld'
+        if outcome == 'upheld':
+            db.execute(
+                'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (deposit, venue))
         else:
-            reimburse(db,appellant,deposit)
-        db.execute('UPDATE civil_cases SET award=? WHERE id=?',(new,cid))
+            reimburse(db, appellant, deposit)
+        db.execute('UPDATE civil_cases SET award=? WHERE id=?', (new, cid))
         db.execute('UPDATE legal_appeals SET decided=?,reviewer=?,outcome=?,new_award=? WHERE case_id=?',
-                   (year,official,outcome,new,cid))
+                   (year, official, outcome, new, cid))
         if official is not None:
-            labor_capacity.record_service(db,year,official,'civic deliberation','legal appeal',cid)
+            labor_capacity.record_service(
+                db, year, official, 'civic deliberation', 'legal appeal', cid)
         db.execute('''INSERT INTO recent_legal_review(settlement,last_year,affirmed,modified)
             VALUES(?,?,?,?) ON CONFLICT(settlement) DO UPDATE SET last_year=excluded.last_year,
             affirmed=affirmed+excluded.affirmed,modified=modified+excluded.modified''',
-            (venue,year,int(outcome=='upheld'),int(outcome=='reduced')))
-        detail=f'Case #{cid} {outcome} on review; award {new} coins'
-        ev=record(db,year,'legal_appeal_decided',appellant,detail)
-        if outcome in ('reduced','upheld') and db.execute(
+                   (venue, year, int(outcome == 'upheld'), int(outcome == 'reduced')))
+        detail = f'Case #{cid} {outcome} on review; award {new} coins'
+        ev = record(db, year, 'legal_appeal_decided', appellant, detail)
+        if outcome in ('reduced', 'upheld') and db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
         ).fetchone():
             from mandate_sim.society import news
-            news.add_notice(db,year,venue,'government',detail,event=ev,witness=official,lifetime=5)
-            if home!=venue:
-                news.add_notice(db,year,home,'government',detail,event=None,witness=official,lifetime=5)
+            news.add_notice(db, year, venue, 'government', detail,
+                            event=ev, witness=official, lifetime=5)
+            if home != venue:
+                news.add_notice(db, year, home, 'government', detail,
+                                event=None, witness=official, lifetime=5)
 
 
 def inspect(db, town=None):
+    """Inspect.
+
+    Parameters: db, town.
     """
-     * Inspect.
-     *
-     * Parameters: db, town.
-    """
-    for cid,venue,appellant,filed,due,outcome,old,new in db.execute('''SELECT case_id,appellate_town,appellant,
-        filed,due,outcome,old_award,new_award FROM legal_appeals
-        WHERE (? IS NULL OR appellate_town=?) ORDER BY filed DESC,case_id DESC LIMIT 35''',(town,town)):
-        print(f'Case #{cid} | appellate town #{venue} | appellant #{appellant} | filed {filed} '
-              + (f'| {outcome} | award {old} to {new}' if outcome else f'| pending until {due}'))
+    for cid, venue, appellant, filed, due, outcome, old, new in db.execute('''SELECT
+        case_id,
+        appellate_town,
+        appellant,
+        filed,
+        due,
+        outcome,
+        old_award,
+        new_award
+    FROM legal_appeals
+        WHERE (? IS NULL OR appellate_town=?) ORDER BY filed DESC,case_id DESC LIMIT 35''', (town, town)):
+        print(f'Case #{cid} | appellate town #{venue} | appellant #{appellant} | filed {filed} ' +
+              (f'| {outcome} | award {old} to {new}' if outcome else f'| pending until {due}'))

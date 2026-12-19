@@ -49,9 +49,7 @@ CREATE INDEX alchemy_trials_by_lin ON alchemy_lineage_trials(lineage,year DESC,i
 
 @dataclass(frozen=True)
 class SeedFormula:
-    """
-     * Seed formula data and behavior.
-    """
+    """Seed formula data and behavior."""
     name: str
     category: str
     potency: int
@@ -70,10 +68,9 @@ SEED_FORMULAS = (
 
 
 def _table_exists(db, name):
-    """
-     * Table exists.
-     *
-     * Parameters: db, name.
+    """Table exists.
+
+    Parameters: db, name.
     """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -81,10 +78,9 @@ def _table_exists(db, name):
 
 
 def _law_bonus(db, site):
-    """
-     * Law bonus.
-     *
-     * Parameters: db, site.
+    """Law bonus.
+
+    Parameters: db, site.
     """
     if not _table_exists(db, 'discovered_principles'):
         return 0
@@ -96,7 +92,10 @@ def _law_bonus(db, site):
 def seed_and_refine(db, year, seed):
     """Seed foundational alchemy lineages or refine existing active recipes."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=90 AND e.treasury>=25
            ORDER BY s.qi DESC,s.id LIMIT 8'''
@@ -107,7 +106,10 @@ def seed_and_refine(db, year, seed):
         if rng.randrange(100) >= 28:
             continue
         brewer = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND f.profession IN ('healer','artisan','scribe')
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site,),
@@ -116,8 +118,15 @@ def seed_and_refine(db, year, seed):
             continue
         bid, comp = brewer
         existing = db.execute(
-            '''SELECT id,name,category,revision,potency,stability,side_effect
-               FROM alchemy_lineages WHERE settlement=? AND status='active'
+            '''SELECT
+                id,
+                name,
+                category,
+                revision,
+                potency,
+                stability,
+                side_effect
+            FROM alchemy_lineages WHERE settlement=? AND status='active'
                ORDER BY id DESC LIMIT 1''',
             (site,),
         ).fetchone()
@@ -181,10 +190,9 @@ def seed_and_refine(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'alchemy-lineages-enabled'):
         return
@@ -192,10 +200,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,name,category,revision,parent,potency,stability,side_effect,status,created_year

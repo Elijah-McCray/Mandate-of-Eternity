@@ -35,7 +35,10 @@ CREATE TABLE irrigation_logs(
 def step_networks(db, year, seed):
     """Build new irrigation channels and maintain existing ones with annual silt dredging."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=85 AND e.treasury>=28
              AND NOT EXISTS (SELECT 1 FROM irrigation_networks n WHERE n.settlement=s.id)
@@ -56,7 +59,13 @@ def step_networks(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT id,settlement,capacity,silt,condition FROM irrigation_networks
+        '''SELECT
+            id,
+            settlement,
+            capacity,
+            silt,
+            condition
+        FROM irrigation_networks
            WHERE status IN ('active','silted') ORDER BY id'''
     ).fetchall()
     for nid, site, cap, silt, cond in rows:
@@ -88,10 +97,9 @@ def step_networks(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'irrigation-enabled'):
         return
@@ -99,10 +107,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for nid, site, yr, cap, silt, cond, status in page_rows(
         db,

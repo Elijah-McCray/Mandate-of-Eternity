@@ -27,7 +27,10 @@ CREATE TABLE charity_halls(
 def step_halls(db, year, seed):
     """Open civic charity halls in larger towns and fund annual relief distributions."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=100 AND e.treasury>=25
              AND NOT EXISTS (SELECT 1 FROM charity_halls c WHERE c.settlement=s.id)
@@ -48,8 +51,13 @@ def step_halls(db, year, seed):
             )
 
     rows = db.execute(
-        '''SELECT c.id,c.settlement,c.fund,c.assisted_total,s.shortage
-           FROM charity_halls c JOIN settlements s ON s.id=c.settlement
+        '''SELECT
+            c.id,
+            c.settlement,
+            c.fund,
+            c.assisted_total,
+            s.shortage
+        FROM charity_halls c JOIN settlements s ON s.id=c.settlement
            WHERE c.status IN ('active','empty') ORDER BY c.id'''
     ).fetchall()
     for cid, site, fund, assisted, shortage in rows:
@@ -71,10 +79,9 @@ def step_halls(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'charity-halls-enabled'):
         return
@@ -82,10 +89,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for cid, site, yr, fund, assisted, lyr, status in page_rows(
         db,

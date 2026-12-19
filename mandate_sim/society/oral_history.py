@@ -95,15 +95,26 @@ def seed_traditions(db, year, seed):
 def retell_and_preserve(db, year, seed):
     """Advance living oral traditions through retelling, drift, scribe preservation, or fading."""
     rows = db.execute(
-        '''SELECT id,settlement,keeper,fidelity,retellings,last_told,title
-           FROM oral_traditions WHERE status='living' ORDER BY id LIMIT 30'''
+        '''SELECT
+            id,
+            settlement,
+            keeper,
+            fidelity,
+            retellings,
+            last_told,
+            title
+        FROM oral_traditions WHERE status='living' ORDER BY id LIMIT 30'''
     ).fetchall()
     updated = 0
     for tid, site, keeper, fidelity, retellings, last_told, title in rows:
         if year - last_told < 4:
             continue
         teller = db.execute(
-            '''SELECT p.id,f.profession,p.comprehension FROM people p
+            '''SELECT
+                p.id,
+                f.profession,
+                p.comprehension
+            FROM people p
                LEFT JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=18
                ORDER BY (f.profession='scribe') DESC,p.comprehension DESC,p.id LIMIT 1''',
@@ -126,7 +137,8 @@ def retell_and_preserve(db, year, seed):
                    VALUES(?,?,?,?,?,'copied to written chronicle')''',
                 (tid, year, teller_id, fidelity, fidelity),
             )
-            record(db, year, 'oral_history_preserved', teller_id, f'Preserved oral tradition {title} (#{tid})')
+            record(db, year, 'oral_history_preserved', teller_id,
+                   f'Preserved oral tradition {title} (#{tid})')
         else:
             drift = max(2, 10 - comp // 15 + rng.randrange(4))
             new_fid = max(0, fidelity - drift)
@@ -147,10 +159,9 @@ def retell_and_preserve(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'oral-history-enabled'):
         return
@@ -160,10 +171,9 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     for tid, title, theme, fid, cnt, status, yr, last_yr in page_rows(
         db,

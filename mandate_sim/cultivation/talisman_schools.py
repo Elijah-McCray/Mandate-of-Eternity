@@ -43,9 +43,7 @@ CREATE TABLE talisman_school_members(
 
 @dataclass(frozen=True)
 class SchoolTemplate:
-    """
-     * School template data and behavior.
-    """
+    """School template data and behavior."""
     prefix: str
     family: str
     substrate: str
@@ -76,7 +74,10 @@ def found_schools(db, year, seed):
         if rng.randrange(100) >= 15:
             continue
         founder = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND f.profession IN ('scribe','artisan')
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site,),
@@ -99,7 +100,8 @@ def found_schools(db, year, seed):
             'INSERT OR IGNORE INTO talisman_school_members VALUES(?,?,?,?,?)',
             (sid, fid, year, min(100, 30 + comp // 4), year),
         )
-        record(db, year, 'talisman_school_founded', fid, f'Founded {name} (#{sid}) at settlement #{site}')
+        record(db, year, 'talisman_school_founded', fid,
+               f'Founded {name} (#{sid}) at settlement #{site}')
         created += 1
     return created
 
@@ -107,7 +109,13 @@ def found_schools(db, year, seed):
 def advance_schools(db, year, seed):
     """Recruit local learners, advance mastery, and evolve school efficiency/durability."""
     schools = db.execute(
-        '''SELECT id,origin_site,name,efficiency,durability FROM talisman_schools
+        '''SELECT
+            id,
+            origin_site,
+            name,
+            efficiency,
+            durability
+        FROM talisman_schools
            WHERE status='active' ORDER BY id'''
     ).fetchall()
     for sid, site, _name, eff, dur in schools:
@@ -124,7 +132,10 @@ def advance_schools(db, year, seed):
                 (sid, recruit[0], year, year),
             )
         living = db.execute(
-            '''SELECT m.person,m.mastery FROM talisman_school_members m
+            '''SELECT
+                m.person,
+                m.mastery
+            FROM talisman_school_members m
                JOIN people p ON p.id=m.person WHERE m.school=? AND p.death IS NULL''',
             (sid,),
         ).fetchall()
@@ -146,10 +157,9 @@ def advance_schools(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'talisman-schools-enabled'):
         return
@@ -159,10 +169,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,name,family,substrate,efficiency,durability,members_count,status,founded_year

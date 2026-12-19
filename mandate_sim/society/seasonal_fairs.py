@@ -32,7 +32,10 @@ TROUPES = ('storytellers', 'shadow_puppets', 'acrobats', 'peddlers', 'musicians'
 def step_fairs(db, year, seed):
     """Record annual traveling-troupe visits in active, non-starving settlements."""
     sites = db.execute(
-        '''SELECT id,population FROM settlements WHERE population>=60 AND shortage=0
+        '''SELECT
+            id,
+            population
+        FROM settlements WHERE population>=60 AND shortage=0
            ORDER BY id LIMIT 12'''
     ).fetchall()
     for site, pop in sites:
@@ -55,10 +58,9 @@ def step_fairs(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'seasonal-fairs-enabled'):
         return
@@ -66,10 +68,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,settlement,year,troupe_kind,audience,coin_turnover,reception

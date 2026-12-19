@@ -30,7 +30,10 @@ CREATE INDEX sword_graves_by_site ON sword_graves(settlement,status,id DESC);
 def step_graves(db, year, seed):
     """Establish sword graves, inter retired blades, and log pilgrim visits."""
     sites = db.execute(
-        '''SELECT id,qi FROM settlements WHERE qi>=32
+        '''SELECT
+            id,
+            qi
+        FROM settlements WHERE qi>=32
              AND (SELECT count(*) FROM sword_graves g
                   WHERE g.settlement=settlements.id AND g.status<>'forgotten')<1
            ORDER BY qi DESC,id LIMIT 8'''
@@ -50,8 +53,13 @@ def step_graves(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,blades_interred,resonance,pilgrims_total
-           FROM sword_graves WHERE status<>'forgotten' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            blades_interred,
+            resonance,
+            pilgrims_total
+        FROM sword_graves WHERE status<>'forgotten' ORDER BY id'''
     ).fetchall()
     for gid, site, blades, res, pilgrims in rows:
         rng = rng_for(seed, 'sword-grave-step', gid, year)
@@ -91,10 +99,9 @@ def step_graves(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'sword-graves-enabled'):
         return
@@ -102,10 +109,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for gid, site, oid, yr, blades, res, pilg, status in page_rows(
         db,

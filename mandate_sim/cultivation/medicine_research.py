@@ -63,7 +63,10 @@ def develop_protocols(db, year, seed):
         if rng.randrange(100) >= 26:
             continue
         healer = db.execute(
-            '''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
+            '''SELECT
+                p.id,
+                p.comprehension
+            FROM people p JOIN professions f ON f.person=p.id
                WHERE p.home=? AND p.death IS NULL AND f.profession='healer'
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site,),
@@ -72,8 +75,14 @@ def develop_protocols(db, year, seed):
             continue
         hid, comp = healer
         existing = db.execute(
-            '''SELECT id,condition_name,revision,efficacy_rating,adverse_rate,trials_count
-               FROM clinical_protocols WHERE settlement=? AND status='active'
+            '''SELECT
+                id,
+                condition_name,
+                revision,
+                efficacy_rating,
+                adverse_rate,
+                trials_count
+            FROM clinical_protocols WHERE settlement=? AND status='active'
                ORDER BY id DESC LIMIT 1''',
             (site,),
         ).fetchone()
@@ -126,10 +135,9 @@ def develop_protocols(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'medicine-research-enabled'):
         return
@@ -137,10 +145,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,condition_name,revision,efficacy_rating,adverse_rate,trials_count,status,published_year

@@ -32,7 +32,10 @@ MINERALS = ('iron', 'copper', 'jade', 'slate', 'spirit_stone')
 def step_veins(db, year, seed):
     """Discover new veins during settlement expansion and extract active reserves."""
     sites = db.execute(
-        '''SELECT id,qi FROM settlements
+        '''SELECT
+            id,
+            qi
+        FROM settlements
            WHERE (SELECT count(*) FROM mineral_veins v
                   WHERE v.settlement=settlements.id AND v.status<>'exhausted')<3
            ORDER BY qi DESC,id LIMIT 8'''
@@ -52,8 +55,14 @@ def step_veins(db, year, seed):
                f'Discovered {mineral} vein #{vid} (richness {richness}) near settlement #{site}')
 
     rows = db.execute(
-        '''SELECT id,settlement,mineral,richness,reserve,extracted_total
-           FROM mineral_veins WHERE status IN ('active','low') ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            mineral,
+            richness,
+            reserve,
+            extracted_total
+        FROM mineral_veins WHERE status IN ('active','low') ORDER BY id'''
     ).fetchall()
     for vid, site, mineral, richness, reserve, ext in rows:
         rng = rng_for(seed, 'vein-ext', vid, year)
@@ -71,10 +80,9 @@ def step_veins(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'mineral-veins-enabled'):
         return
@@ -82,10 +90,9 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, site, page.
+    """Inspect.
+
+    Parameters: db, site, page.
     """
     if site is not None:
         sql = '''SELECT id,settlement,mineral,richness,reserve,extracted_total,status,discovered_year

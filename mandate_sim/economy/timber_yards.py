@@ -32,7 +32,10 @@ TIMBER_KINDS = ('cedar', 'pine', 'bamboo', 'ironwood', 'cypress')
 def step_yards(db, year, seed):
     """Open settlement timber yards and cycle annual logging and replanting."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=75 AND e.treasury>=22
              AND NOT EXISTS (SELECT 1 FROM timber_yards t WHERE t.settlement=s.id)
@@ -51,8 +54,15 @@ def step_yards(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,grove_reserve,seasoning_quality,loads_total,replanted_total,status
-           FROM timber_yards WHERE status<>'closed' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            grove_reserve,
+            seasoning_quality,
+            loads_total,
+            replanted_total,
+            status
+        FROM timber_yards WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for yid, site, reserve, qual, loads, replanted, status in rows:
         rng = rng_for(seed, 'timber-yard-step', yid, year)
@@ -66,7 +76,8 @@ def step_yards(db, year, seed):
             gain = 8 + (4 if paid else 0)
             new_res = min(100, reserve + gain)
             replanted += 1
-            new_status = 'active' if new_res >= 60 else ('replanting' if new_res >= 20 else 'depleted')
+            new_status = 'active' if new_res >= 60 else (
+                'replanting' if new_res >= 20 else 'depleted')
             db.execute(
                 '''UPDATE timber_yards SET grove_reserve=?,replanted_total=?,status=?
                    WHERE id=?''',
@@ -101,10 +112,9 @@ def step_yards(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'timber-yards-enabled'):
         return
@@ -112,10 +122,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for yid, site, yr, kind, res, qual, loads, repl, status in page_rows(
         db,

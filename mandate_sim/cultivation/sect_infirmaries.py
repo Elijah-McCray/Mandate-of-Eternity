@@ -49,10 +49,9 @@ AILMENTS = (
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -62,10 +61,9 @@ def _has_table(db, name):
 
 
 def _herb_bonus(db, settlement):
-    """
-     * Herb bonus.
-     *
-     * Parameters: db, settlement.
+    """Herb bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'herb_gardens'):
         return 0
@@ -80,7 +78,11 @@ def _herb_bonus(db, settlement):
 def step_infirmaries(db, year, seed):
     """Found sect infirmaries, replenish herbal stock, and treat annual cases."""
     orgs = db.execute(
-        '''SELECT o.id,o.home,e.treasury FROM organizations o
+        '''SELECT
+            o.id,
+            o.home,
+            e.treasury
+        FROM organizations o
            JOIN settlements s ON s.id=o.home
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE o.dissolved IS NULL AND s.population>=70 AND e.treasury>=28
@@ -103,9 +105,16 @@ def step_infirmaries(db, year, seed):
             )
 
     wards = db.execute(
-        '''SELECT i.id,i.organization,i.settlement,i.beds,i.herb_stock,i.readiness,
-                  i.patients_treated,i.recoveries
-           FROM sect_infirmaries i
+        '''SELECT
+            i.id,
+            i.organization,
+            i.settlement,
+            i.beds,
+            i.herb_stock,
+            i.readiness,
+            i.patients_treated,
+            i.recoveries
+        FROM sect_infirmaries i
            JOIN organizations o ON o.id=i.organization
            WHERE o.dissolved IS NULL AND i.status IN ('active','strained')
            ORDER BY i.id'''
@@ -123,7 +132,11 @@ def step_infirmaries(db, year, seed):
         new_ready = min(100, ready + 3) if paid else max(0, ready - 5)
 
         open_cases = db.execute(
-            '''SELECT c.id,c.person,c.severity FROM infirmary_cases c
+            '''SELECT
+                c.id,
+                c.person,
+                c.severity
+            FROM infirmary_cases c
                JOIN people p ON p.id=c.person
                WHERE c.infirmary=? AND c.outcome='admitted' AND p.death IS NULL
                ORDER BY c.id''',
@@ -192,10 +205,9 @@ def step_infirmaries(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'sect-infirmaries-enabled'):
         return
@@ -203,10 +215,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for iid, oid, site, beds, stock, ready, treated, rec, status, yr in page_rows(
         db,

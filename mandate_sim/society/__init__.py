@@ -1,3 +1,1 @@
-"""
- * Package initialization module.
-"""
+"""Package initialization module."""

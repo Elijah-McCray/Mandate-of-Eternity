@@ -38,10 +38,9 @@ DOCKETS = ('debt', 'contract', 'boundary', 'craft_defect', 'market_fraud')
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -51,10 +50,9 @@ def _has_table(db, name):
 
 
 def _has_disputed_border(db, settlement):
-    """
-     * Has disputed border.
-     *
-     * Parameters: db, settlement.
+    """Has disputed border.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'boundary_markers'):
         return False
@@ -70,7 +68,10 @@ def _has_disputed_border(db, settlement):
 def step_tribunals(db, year, seed):
     """Establish settlement tribunals and process annual docket rulings."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=85 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM tribunal_benches t WHERE t.settlement=s.id)
@@ -91,8 +92,14 @@ def step_tribunals(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,magistrate,trust,cases_heard,fines_collected
-           FROM tribunal_benches WHERE status<>'suspended' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            magistrate,
+            trust,
+            cases_heard,
+            fines_collected
+        FROM tribunal_benches WHERE status<>'suspended' ORDER BY id'''
     ).fetchall()
     for bid, site, mag, trust, heard, fines in rows:
         rng = rng_for(seed, 'tribunal-step', bid, year)
@@ -148,10 +155,9 @@ def step_tribunals(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'tribunal-records-enabled'):
         return
@@ -159,10 +165,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for bid, site, yr, mag, trust, heard, fines, status in page_rows(
         db,

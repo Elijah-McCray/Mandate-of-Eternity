@@ -44,72 +44,76 @@ def update_membership(db, year):
             OR (role='child' AND person IN (
                 SELECT id FROM people WHERE death IS NULL AND birth=?
             ))
-        ) RETURNING household''', (year,year,year-18)).fetchall()
+        ) RETURNING household''', (year, year, year - 18)).fetchall()
     for hid in sorted({row[0] for row in changed}):
-        settle_household(db,year,hid)
+        settle_household(db, year, hid)
 
 
 def settle_household(db, year, hid):
+    """Settle household.
+
+    Parameters: db, year, hid.
     """
-     * Settle household.
-     *
-     * Parameters: db, year, hid.
-    """
-    household=db.execute('''SELECT steward,savings,founder,partner
-        FROM households WHERE id=? AND dissolved IS NULL''',(hid,)).fetchone()
+    household = db.execute('''SELECT
+        steward,
+        savings,
+        founder,
+        partner
+    FROM households WHERE id=? AND dissolved IS NULL''', (hid,)).fetchone()
     if household is None:
         return
-    old_steward,savings,first,second=household
-    living=db.execute('''SELECT m.person FROM household_members m JOIN people p ON p.id=m.person
+    old_steward, savings, first, second = household
+    living = db.execute('''SELECT m.person FROM household_members m JOIN people p ON p.id=m.person
         WHERE m.household=? AND m.departed IS NULL AND p.death IS NULL
-        ORDER BY m.person=? DESC,p.birth,p.id LIMIT 1''',(hid,old_steward)).fetchone()
+        ORDER BY m.person=? DESC,p.birth,p.id LIMIT 1''', (hid, old_steward)).fetchone()
     if living:
-        if living[0]!=old_steward:
-            db.execute('UPDATE households SET steward=? WHERE id=?',(living[0],hid))
-            record(db,year,'household_succession',living[0],f'Took charge of household #{hid}')
+        if living[0] != old_steward:
+            db.execute('UPDATE households SET steward=? WHERE id=?', (living[0], hid))
+            record(db, year, 'household_succession', living[0], f'Took charge of household #{hid}')
         return
-    distribute_estate(db,year,hid,first,second,savings)
-    db.execute('UPDATE households SET steward=NULL,dissolved=?,savings=0 WHERE id=?',(year,hid))
-    record(db,year,'household_closed',old_steward,f'Household #{hid} closed')
+    distribute_estate(db, year, hid, first, second, savings)
+    db.execute('UPDATE households SET steward=NULL,dissolved=?,savings=0 WHERE id=?', (year, hid))
+    record(db, year, 'household_closed', old_steward, f'Household #{hid} closed')
 
 
 def distribute_estate(db, year, hid, first, second, savings):
-    """
-     * Distribute estate.
-     *
-     * Parameters: db, year, hid, first, second, savings.
+    """Distribute estate.
+
+    Parameters: db, year, hid, first, second, savings.
     """
     from mandate_sim.population import household_wills
 
     if not savings:
         return
-    savings=household_wills.cash_share(db,hid,year,savings)
+    savings = household_wills.cash_share(db, hid, year, savings)
     heirs = db.execute('''SELECT id FROM people WHERE death IS NULL AND id IN (
         SELECT id FROM people WHERE mother IN (?,?)
         UNION SELECT id FROM people WHERE father IN (?,?)
-    ) ORDER BY birth,id''', (first,second,first,second)).fetchall()
+    ) ORDER BY birth,id''', (first, second, first, second)).fetchall()
     if not heirs:
-        home = db.execute('SELECT home FROM households WHERE id=?',(hid,)).fetchone()[0]
+        home = db.execute('SELECT home FROM households WHERE id=?', (hid,)).fetchone()[0]
         db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-                   (savings,home))
-        record(db,year,'estate_to_town',None,f'Household #{hid} left {savings:,} coins to settlement #{home}')
+                   (savings, home))
+        record(db, year, 'estate_to_town', None,
+               f'Household #{hid} left {savings:,} coins to settlement #{home}')
         return
-    share, remainder = divmod(savings,len(heirs))
-    for position,(heir,) in enumerate(heirs):
-        amount=share+(position<remainder)
+    share, remainder = divmod(savings, len(heirs))
+    for position, (heir,) in enumerate(heirs):
+        amount = share + (position < remainder)
         if amount:
-            household_wills.pay(db,hid,heir,year,amount)
-            record(db,year,'inheritance',heir,f'Inherited {amount:,} coins from household #{hid}')
+            household_wills.pay(db, hid, heir, year, amount)
+            record(db, year, 'inheritance', heir,
+                   f'Inherited {amount:,} coins from household #{hid}')
 
 
 def close_kin(mother, father):
     """Reject parents, siblings, and first cousins with recorded ancestry."""
     first, first_mother, first_father, *first_grandparents = mother
     second, second_mother, second_father, *second_grandparents = father
-    first_parents = {first_mother,first_father}-{None}
-    second_parents = {second_mother,second_father}-{None}
-    first_family = first_parents | (set(first_grandparents)-{None})
-    second_family = second_parents | (set(second_grandparents)-{None})
+    first_parents = {first_mother, first_father} - {None}
+    second_parents = {second_mother, second_father} - {None}
+    first_family = first_parents | (set(first_grandparents) - {None})
+    second_family = second_parents | (set(second_grandparents) - {None})
     return second in first_family or first in second_family or bool(first_family & second_family)
 
 
@@ -134,38 +138,51 @@ def form_partnerships(db, year, salt):
         SELECT f.home,f.id,m.id FROM candidates f JOIN candidates m USING(home,position)
         JOIN settlements s ON s.id=f.home
         WHERE f.sex=0 AND m.sex=1 AND f.position<=max(2,s.population/42)
-    ''',(salt,year,salt))
-    pairs=db.execute('''SELECT c.home,a.id,a.mother,a.father,am.mother,am.father,af.mother,af.father,
-               b.id,b.mother,b.father,bm.mother,bm.father,bf.mother,bf.father
-        FROM courtships c JOIN people a ON a.id=c.mother JOIN people b ON b.id=c.father
+    ''', (salt, year, salt))
+    pairs = db.execute('''SELECT
+        c.home,
+        a.id,
+        a.mother,
+        a.father,
+        am.mother,
+        am.father,
+        af.mother,
+        af.father,
+        b.id,
+        b.mother,
+        b.father,
+        bm.mother,
+        bm.father,
+        bf.mother,
+        bf.father
+    FROM courtships c JOIN people a ON a.id=c.mother JOIN people b ON b.id=c.father
         LEFT JOIN people am ON am.id=a.mother LEFT JOIN people af ON af.id=a.father
         LEFT JOIN people bm ON bm.id=b.mother LEFT JOIN people bf ON bf.id=b.father
         WHERE abs(a.birth-b.birth)<=18 ORDER BY c.home,c.mother''')
     db.executemany('INSERT INTO households(home,founder,partner,steward,founded) VALUES(?,?,?,?,?)',
-                   ((home,a,b,a,year) for home,a,am,af,amm,amf,afm,aff,b,bm,bf,bmm,bmf,bfm,bff in pairs
-                    if not close_kin((a,am,af,amm,amf,afm,aff),(b,bm,bf,bmm,bmf,bfm,bff))))
+                   ((home, a, b, a, year) for home, a, am, af, amm, amf, afm, aff, b, bm, bf, bmm, bmf, bfm, bff in pairs
+                    if not close_kin((a, am, af, amm, amf, afm, aff), (b, bm, bf, bmm, bmf, bfm, bff))))
     db.execute('''INSERT INTO household_members
         SELECT id,founder,'partner',founded,NULL FROM households WHERE founded=?
         UNION ALL SELECT id,partner,'partner',founded,NULL FROM households WHERE founded=?''',
-        (year,year))
+               (year, year))
     db.execute('''WITH startup AS (
             SELECT m.household,sum(min(20,s.amount)) total FROM household_members m
             JOIN personal_savings s ON s.person=m.person
             WHERE m.joined=? AND m.role='partner' GROUP BY m.household
         ) UPDATE households SET savings=savings+x.total FROM startup x WHERE households.id=x.household''',
-        (year,))
+               (year,))
     db.execute('''UPDATE personal_savings SET amount=max(0,amount-20) WHERE person IN (
-        SELECT person FROM household_members WHERE joined=? AND role='partner')''',(year,))
+        SELECT person FROM household_members WHERE joined=? AND role='partner')''', (year,))
     db.execute('''INSERT INTO events(year,kind,person,detail)
         SELECT ?, 'household_formed',founder,'Household #'||id||' formed with person #'||partner
-        FROM households WHERE founded=? ORDER BY id''', (year,year))
+        FROM households WHERE founded=? ORDER BY id''', (year, year))
 
 
 def pair_parents(db, year, salt):
-    """
-     * Pair parents.
-     *
-     * Parameters: db, year, salt.
+    """Pair parents.
+
+    Parameters: db, year, salt.
     """
     db.execute('CREATE TEMP TABLE IF NOT EXISTS parents(mother INTEGER, father INTEGER)')
     db.execute('DELETE FROM parents')
@@ -189,97 +206,123 @@ def pair_parents(db, year, salt):
               AND NOT EXISTS (SELECT 1 FROM people c WHERE c.mother=m.id AND c.birth>=?-2)
         )
         SELECT e.founder,e.partner FROM eligible e JOIN quotas q ON q.id=e.home
-        WHERE e.position<=q.wanted''', (year,get(db,'birth-rate'),salt,year,year,year))
+        WHERE e.position<=q.wanted''', (year, get(db, 'birth-rate'), salt, year, year, year))
 
 
 def register_births(db, last_person, year):
-    """
-     * Register births.
-     *
-     * Parameters: db, last_person, year.
+    """Register births.
+
+    Parameters: db, last_person, year.
     """
     db.execute('''INSERT INTO household_members
         SELECT m.household,p.id,'child',?,NULL FROM people p
         JOIN household_members m ON m.person=p.mother AND m.departed IS NULL
-        WHERE p.id>? ORDER BY p.id''', (year,last_person))
+        WHERE p.id>? ORDER BY p.id''', (year, last_person))
 
 
 def migrate(db, year, salt):
     """Move a whole household before independent adults are considered."""
     recount(db)
-    towns = {(x,y): [sid,pop,capacity,shortage] for sid,x,y,pop,capacity,shortage in db.execute(
+    towns = {(x, y): [sid, pop, capacity, shortage] for sid, x, y, pop, capacity, shortage in db.execute(
         '''SELECT s.id,s.x,s.y,s.population,min(s.capacity,h.beds),s.shortage
            FROM settlements s JOIN settlement_lodging h ON h.settlement=s.id ORDER BY s.id''')}
-    for (x,y), town in towns.items():
+    for (x, y), town in towns.items():
         sid, pop, capacity, shortage = town
-        if not shortage and pop<=capacity:
+        if not shortage and pop <= capacity:
             continue
-        neighbors = [towns[pos] for pos in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)) if pos in towns]
+        neighbors = [towns[pos]
+                     for pos in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)) if pos in towns]
         if not neighbors:
             continue
-        destination = max(neighbors,key=lambda item: item[2]-item[1] if not item[3] else -1)
-        room = min(destination[2]-destination[1],max(3,pop//160))
-        if destination[3] or room<=0:
+        destination = max(neighbors, key=lambda item: item[2] - item[1] if not item[3] else -1)
+        room = min(destination[2] - destination[1], max(3, pop // 160))
+        if destination[3] or room <= 0:
             continue
-        candidates = db.execute('''SELECT id,steward FROM households WHERE home=? AND dissolved IS NULL
+        candidates = db.execute('''SELECT
+            id,
+            steward
+        FROM households WHERE home=? AND dissolved IS NULL
             AND NOT EXISTS (SELECT 1 FROM evacuation_placements e WHERE e.household=households.id AND e.ended IS NULL)
             AND (id*7919+?)%11=0 AND NOT EXISTS (
                 SELECT 1 FROM household_members m JOIN away_residents x ON x.person=m.person
                 WHERE m.household=households.id AND m.departed IS NULL)
-            ORDER BY id LIMIT ?''',(sid,salt,room)).fetchall()
+            ORDER BY id LIMIT ?''', (sid, salt, room)).fetchall()
         for hid, steward in candidates:
-            size=db.execute('SELECT count(*) FROM household_members WHERE household=? AND departed IS NULL',
-                            (hid,)).fetchone()[0]
-            if size>room:
+            size = db.execute('SELECT count(*) FROM household_members WHERE household=? AND departed IS NULL',
+                              (hid,)).fetchone()[0]
+            if size > room:
                 continue
-            db.execute('UPDATE households SET home=? WHERE id=?',(destination[0],hid))
+            db.execute('UPDATE households SET home=? WHERE id=?', (destination[0], hid))
             db.execute('''UPDATE people SET home=? WHERE id IN (
                 SELECT person FROM household_members WHERE household=? AND departed IS NULL
-            )''',(destination[0],hid))
-            db.execute('INSERT INTO household_moves VALUES(?,?,?,?,?)',(hid,year,sid,destination[0],size))
-            track_move(db,hid,sid,destination[0],year,'household relocation')
-            record(db,year,'household_moved',steward,
+            )''', (destination[0], hid))
+            db.execute('INSERT INTO household_moves VALUES(?,?,?,?,?)',
+                       (hid, year, sid, destination[0], size))
+            track_move(db, hid, sid, destination[0], year, 'household relocation')
+            record(db, year, 'household_moved', steward,
                    f'Household #{hid} moved {size} residents from settlement #{sid} to #{destination[0]}')
-            town[1]-=size
-            destination[1]+=size
-            room-=size
+            town[1] -= size
+            destination[1] += size
+            room -= size
 
 
 def inspect_person(db, pid):
+    """Inspect person.
+
+    Parameters: db, pid.
     """
-     * Inspect person.
-     *
-     * Parameters: db, pid.
-    """
-    for hid,role,joined,departed in db.execute('''SELECT household,role,joined,departed
-            FROM household_members WHERE person=? ORDER BY joined DESC,household DESC''',(pid,)):
-        print(f'Household #{hid} | {role} since {joined}' + (f' until {departed}' if departed else ''))
-    balance=db.execute('SELECT amount FROM personal_savings WHERE person=?',(pid,)).fetchone()
+    for hid, role, joined, departed in db.execute('''SELECT
+        household,
+        role,
+        joined,
+        departed
+    FROM household_members WHERE person=? ORDER BY joined DESC,household DESC''', (pid,)):
+        print(f'Household #{hid} | {role} since {joined}' +
+              (f' until {departed}' if departed else ''))
+    balance = db.execute('SELECT amount FROM personal_savings WHERE person=?', (pid,)).fetchone()
     if balance:
         print(f'Personal inheritance savings {balance[0]:,} coins')
 
 
 def inspect(db, hid):
+    """Inspect.
+
+    Parameters: db, hid.
     """
-     * Inspect.
-     *
-     * Parameters: db, hid.
-    """
-    row=db.execute('''SELECT h.founded,h.dissolved,h.steward,h.savings,s.name
-        FROM households h JOIN settlements s ON s.id=h.home WHERE h.id=?''',(hid,)).fetchone()
+    row = db.execute('''SELECT
+        h.founded,
+        h.dissolved,
+        h.steward,
+        h.savings,
+        s.name
+    FROM households h JOIN settlements s ON s.id=h.home WHERE h.id=?''', (hid,)).fetchone()
     if row is None:
         print('No such household.')
         return
-    founded,dissolved,steward,savings,home=row
-    print(f'Household #{hid} | {home} | formed {founded} | savings {savings:,} coins'
-          + (f' | dissolved {dissolved}' if dissolved is not None else f' | steward #{steward}'))
-    for pid,name,role,joined,departed in db.execute('''SELECT p.id,p.name,m.role,m.joined,m.departed
-            FROM household_members m JOIN people p ON p.id=m.person WHERE m.household=?
-            ORDER BY m.joined,p.id''',(hid,)):
-        print(f'  #{pid} {name} | {role} since {joined}' + (f' until {departed}' if departed else ''))
-    for year,origin,destination,size in db.execute('''SELECT year,origin,destination,members
-            FROM household_moves WHERE household=? ORDER BY year''',(hid,)):
+    founded, dissolved, steward, savings, home = row
+    print(f'Household #{hid} | {home} | formed {founded} | savings {savings:,} coins' +
+          (f' | dissolved {dissolved}' if dissolved is not None else f' | steward #{steward}'))
+    for pid, name, role, joined, departed in db.execute('''SELECT
+        p.id,
+        p.name,
+        m.role,
+        m.joined,
+        m.departed
+    FROM household_members m JOIN people p ON p.id=m.person WHERE m.household=?
+            ORDER BY m.joined,p.id''', (hid,)):
+        print(f'  #{pid} {name} | {role} since {joined}' +
+              (f' until {departed}' if departed else ''))
+    for year, origin, destination, size in db.execute('''SELECT
+        year,
+        origin,
+        destination,
+        members
+    FROM household_moves WHERE household=? ORDER BY year''', (hid,)):
         print(f'  Year {year} | moved {size} residents from settlement #{origin} to #{destination}')
-    for pid,year,amount in db.execute('''SELECT recipient,year,amount FROM household_estates
-            WHERE household=? ORDER BY recipient''',(hid,)):
+    for pid, year, amount in db.execute('''SELECT
+        recipient,
+        year,
+        amount
+    FROM household_estates
+            WHERE household=? ORDER BY recipient''', (hid,)):
         print(f'  Year {year} | person #{pid} inherited {amount:,} coins')

@@ -27,7 +27,10 @@ CREATE TABLE signal_beacons(
 def step_beacons(db, year, seed):
     """Build signal beacon towers and maintain fuel reserves and alert readiness."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM signal_beacons b WHERE b.settlement=s.id)
@@ -44,8 +47,13 @@ def step_beacons(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,fuel_stock,condition,alerts_relayed
-           FROM signal_beacons WHERE status<>'ruined' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            fuel_stock,
+            condition,
+            alerts_relayed
+        FROM signal_beacons WHERE status<>'ruined' ORDER BY id'''
     ).fetchall()
     for bid, site, fuel, cond, alerts in rows:
         rng = rng_for(seed, 'signal-beacon-step', bid, year)
@@ -76,10 +84,9 @@ def step_beacons(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'signal-beacons-enabled'):
         return
@@ -87,10 +94,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for bid, site, yr, fuel, cond, alerts, status in page_rows(
         db,

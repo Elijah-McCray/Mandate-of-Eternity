@@ -27,10 +27,9 @@ CREATE TABLE midwife_posts(
 
 
 def _has_table(db, name):
-    """
-     * Has table.
-     *
-     * Parameters: db, name.
+    """Has table.
+
+    Parameters: db, name.
     """
     return bool(
         db.execute(
@@ -40,10 +39,9 @@ def _has_table(db, name):
 
 
 def _herb_supply_bonus(db, settlement):
-    """
-     * Herb supply bonus.
-     *
-     * Parameters: db, settlement.
+    """Herb supply bonus.
+
+    Parameters: db, settlement.
     """
     if not _has_table(db, 'herb_gardens'):
         return 0
@@ -58,7 +56,10 @@ def _herb_supply_bonus(db, settlement):
 def step_midwives(db, year, seed):
     """Establish settlement midwife posts and record annual assisted births."""
     sites = db.execute(
-        '''SELECT s.id,e.treasury FROM settlements s
+        '''SELECT
+            s.id,
+            e.treasury
+        FROM settlements s
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=55 AND e.treasury>=16
              AND NOT EXISTS (SELECT 1 FROM midwife_posts m WHERE m.settlement=s.id)
@@ -75,8 +76,14 @@ def step_midwives(db, year, seed):
         )
 
     rows = db.execute(
-        '''SELECT id,settlement,skill,supplies,births_assisted,safe_outcomes
-           FROM midwife_posts WHERE status<>'inactive' ORDER BY id'''
+        '''SELECT
+            id,
+            settlement,
+            skill,
+            supplies,
+            births_assisted,
+            safe_outcomes
+        FROM midwife_posts WHERE status<>'inactive' ORDER BY id'''
     ).fetchall()
     for mid, site, skill, supplies, assisted, safe in rows:
         rng = rng_for(seed, 'midwife-step', mid, year)
@@ -95,7 +102,8 @@ def step_midwives(db, year, seed):
             if rng.randrange(100) < chance:
                 safe += 1
         new_skill = min(100, skill + int(rng.randrange(100) < 28))
-        status = 'inactive' if new_supplies == 0 else ('strained' if new_supplies < 30 else 'active')
+        status = 'inactive' if new_supplies == 0 else (
+            'strained' if new_supplies < 30 else 'active')
         db.execute(
             '''UPDATE midwife_posts
                SET skill=?,supplies=?,births_assisted=?,safe_outcomes=?,status=?
@@ -105,10 +113,9 @@ def step_midwives(db, year, seed):
 
 
 def step(world, year):
-    """
-     * Step.
-     *
-     * Parameters: world, year.
+    """Step.
+
+    Parameters: world, year.
     """
     if not rules.get(world.db, 'midwife-records-enabled'):
         return
@@ -116,10 +123,9 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    """
-     * Inspect.
-     *
-     * Parameters: db, page.
+    """Inspect.
+
+    Parameters: db, page.
     """
     for mid, site, yr, skill, sup, assisted, safe, status in page_rows(
         db,
