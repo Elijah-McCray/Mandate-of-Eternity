@@ -156,6 +156,21 @@ def site_formation(db, formation, site, year, pattern):
     if survey and score is not None:
         db.execute('INSERT INTO formation_siting VALUES(?,?,?,?,?)',
                    (formation, site, survey[0], pattern, score))
+        # A formation-anchor recommendation is advice rather than an automatic
+        # construction order.  Once a real formation is sited from its fresh
+        # survey, preserve that adoption and its concrete downstream object.
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='geomantic_recommendations'").fetchone():
+            recommendation = db.execute('''SELECT id FROM geomantic_recommendations
+                WHERE settlement=? AND recommendation_kind='formation_anchor'
+                  AND status='recommended' AND survey_year=?
+                ORDER BY score DESC,id DESC LIMIT 1''', (site, survey[0])).fetchone()
+            if recommendation:
+                db.execute("UPDATE geomantic_recommendations SET status='adopted' WHERE id=?", recommendation)
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='geomantic_recommendation_outcomes'").fetchone():
+                    db.execute('''INSERT OR IGNORE INTO geomantic_recommendation_outcomes
+                        (recommendation,outcome_year,outcome_kind,linked_id,detail) VALUES(?,?,?,?,?)''',
+                        (recommendation[0], year, 'formation_sited', formation,
+                         f'{pattern} was sited using the recommended local formation anchor'))
     return score, survey[4] if survey else None
 
 

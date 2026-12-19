@@ -70,6 +70,73 @@ CREATE TABLE puppet_service_logs(
     detail TEXT NOT NULL
 );
 CREATE INDEX puppet_logs_by_puppet ON puppet_service_logs(puppet,year DESC,id DESC);
+CREATE TABLE puppet_blueprint_versions(
+    id INTEGER PRIMARY KEY,
+    blueprint INTEGER NOT NULL REFERENCES puppet_blueprints(id),
+    revision INTEGER NOT NULL CHECK(revision>0),
+    created_year INTEGER NOT NULL,
+    task_role TEXT NOT NULL CHECK(task_role IN (
+        'workshop_assistant','field_tender','courier','sentry','archive_keeper'
+    )),
+    control_interface TEXT NOT NULL CHECK(control_interface IN ('clockwork','talismanic','spirit_guided')),
+    sensor_scope TEXT NOT NULL CHECK(sensor_scope IN ('assigned_site','assigned_route','assigned_archive')),
+    adaptive_level INTEGER NOT NULL DEFAULT 0 CHECK(adaptive_level BETWEEN 0 AND 2),
+    knowledge_slots INTEGER NOT NULL DEFAULT 0 CHECK(knowledge_slots BETWEEN 0 AND 8),
+    component_standard TEXT NOT NULL,
+    UNIQUE(blueprint,revision)
+);
+CREATE TABLE puppet_controllers(
+    id INTEGER PRIMARY KEY,
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    owner_person INTEGER REFERENCES people(id),
+    owner_org INTEGER REFERENCES organizations(id),
+    command_bandwidth INTEGER NOT NULL CHECK(command_bandwidth>0),
+    sensor_scope TEXT NOT NULL CHECK(sensor_scope IN ('assigned_site','assigned_route','assigned_archive')),
+    status TEXT NOT NULL CHECK(status IN ('active','offline')),
+    installed_year INTEGER NOT NULL,
+    CHECK(owner_person IS NOT NULL OR owner_org IS NOT NULL)
+);
+CREATE INDEX puppet_controllers_by_site ON puppet_controllers(settlement,status,id);
+CREATE TABLE puppet_assignments(
+    id INTEGER PRIMARY KEY,
+    puppet INTEGER NOT NULL REFERENCES spiritual_puppets(id),
+    controller INTEGER REFERENCES puppet_controllers(id),
+    year INTEGER NOT NULL,
+    task_role TEXT NOT NULL CHECK(task_role IN (
+        'workshop_assistant','field_tender','courier','sentry','archive_keeper'
+    )),
+    target_scope TEXT NOT NULL,
+    energy_allocated INTEGER NOT NULL CHECK(energy_allocated>=0),
+    command_slot INTEGER,
+    outcome TEXT NOT NULL CHECK(outcome IN ('assigned','waiting_bandwidth','denied_scope','completed','interrupted')),
+    detail TEXT NOT NULL,
+    UNIQUE(puppet,year)
+);
+CREATE INDEX puppet_assignments_by_controller ON puppet_assignments(controller,year,command_slot);
+CREATE TABLE puppet_knowledge_deposits(
+    id INTEGER PRIMARY KEY,
+    puppet INTEGER NOT NULL REFERENCES spiritual_puppets(id),
+    depositor INTEGER REFERENCES people(id),
+    deposited_year INTEGER NOT NULL,
+    knowledge_kind TEXT NOT NULL CHECK(knowledge_kind IN ('workshop_routine','field_calendar','route_protocol','archive_catalog')),
+    scope TEXT NOT NULL,
+    capacity_cost INTEGER NOT NULL CHECK(capacity_cost>0),
+    status TEXT NOT NULL CHECK(status IN ('active','erased')),
+    detail TEXT NOT NULL
+);
+CREATE INDEX puppet_knowledge_by_unit ON puppet_knowledge_deposits(puppet,status,id);
+CREATE TABLE puppet_component_ledger(
+    id INTEGER PRIMARY KEY,
+    puppet INTEGER NOT NULL REFERENCES spiritual_puppets(id),
+    year INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('fabricated','repair','recharge','salvage')),
+    ore_units INTEGER NOT NULL DEFAULT 0 CHECK(ore_units>=0),
+    tool_units INTEGER NOT NULL DEFAULT 0 CHECK(tool_units>=0),
+    charge_units INTEGER NOT NULL DEFAULT 0 CHECK(charge_units>=0),
+    recovered_ore INTEGER NOT NULL DEFAULT 0 CHECK(recovered_ore>=0),
+    detail TEXT NOT NULL
+);
+CREATE INDEX puppet_components_by_unit ON puppet_component_ledger(puppet,year DESC,id DESC);
 """
 
 
@@ -109,6 +176,22 @@ def install_blueprints(db):
                 spec.name, spec.role, spec.tier, spec.ore_cost, spec.tools_cost,
                 spec.coin_cost, spec.core_capacity, spec.min_skill, spec.upkeep_cost,
             ),
+        )
+    # Blueprints are versioned designs.  The instance retains its immutable
+    # material/control contract through this record instead of inheriting an
+    # unbounded maker capability at runtime.
+    for bp_id, role, tier in db.execute('SELECT id,role,tier FROM puppet_blueprints'):
+        interface = 'clockwork' if tier == 1 else 'talismanic' if tier < 4 else 'spirit_guided'
+        scope = 'assigned_archive' if role == 'archive_keeper' else (
+            'assigned_route' if role == 'courier' else 'assigned_site')
+        db.execute(
+            '''INSERT OR IGNORE INTO puppet_blueprint_versions
+               (blueprint,revision,created_year,task_role,control_interface,sensor_scope,
+                adaptive_level,knowledge_slots,component_standard)
+               VALUES(?,1,0,?,?,?,?,?,?)''',
+            (bp_id, role, interface, scope, 1 if interface == 'spirit_guided' else 0,
+             1 if role in ('archive_keeper', 'courier') else 0,
+             f'canonical-{role}-tier-{tier}'),
         )
 
 
@@ -167,6 +250,13 @@ def _fabricate_one(db, year, seed, site, org_id, maker_id, skill, bp):
         VALUES(?,?,?,'fabricated',0,0,?,?)''',
         (pid, year, site, core_cap, f'Assembled {bp_name} (quality {quality})'),
     )
+    db.execute(
+        '''INSERT INTO puppet_component_ledger
+           (puppet,year,action,ore_units,tool_units,charge_units,detail)
+           VALUES(?,?, 'fabricated',?,?,?,?)''',
+        (pid, year, ore_cost, tools_cost, core_cap,
+         f'Fabrication inputs for blueprint #{bp_id}; treasury recorded separately'),
+    )
     record(
         db, year, 'puppet_fabricated', maker_id,
         f'Fabricated {bp_name} #{pid} ({role}) at settlement #{site}, quality {quality}',
@@ -179,6 +269,83 @@ def _fabricate_one(db, year, seed, site, org_id, maker_id, skill, bp):
             witness=maker_id, lifetime=6,
         )
     return pid
+
+
+def _controller_for(db, site, owner_person, owner_org, year, required_scope):
+    """Return a local controller, creating a bounded civic one only for a valid owner."""
+    controller = db.execute(
+        '''SELECT id,command_bandwidth,sensor_scope FROM puppet_controllers
+           WHERE settlement=? AND status='active'
+             AND owner_person IS ? AND owner_org IS ? AND sensor_scope=?
+           ORDER BY id LIMIT 1''', (site, owner_person, owner_org, required_scope),
+    ).fetchone()
+    if controller:
+        return controller
+    # A controller is an actual owned installation, not a global command pool.
+    if owner_org is None and owner_person is None:
+        return None
+    cid = db.execute(
+        '''INSERT INTO puppet_controllers
+           (settlement,owner_person,owner_org,command_bandwidth,sensor_scope,status,installed_year)
+           VALUES(?,?,?,?,?,'active',?)''',
+        (site, owner_person, owner_org, 3 if owner_org else 2, required_scope, year),
+    ).lastrowid
+    return (cid, 3 if owner_org else 2, required_scope)
+
+
+def _deposit_routine(db, puppet, maker, role, year):
+    """Deposit a narrow role routine, never a copy of the maker's memories."""
+    kind = {
+        'workshop_assistant': 'workshop_routine', 'field_tender': 'field_calendar',
+        'courier': 'route_protocol', 'archive_keeper': 'archive_catalog',
+    }.get(role)
+    if not kind:
+        return
+    db.execute(
+        '''INSERT INTO puppet_knowledge_deposits
+           (puppet,depositor,deposited_year,knowledge_kind,scope,capacity_cost,status,detail)
+           SELECT ?,?, ?,?,'local role routine',1,'active',?
+           WHERE NOT EXISTS (SELECT 1 FROM puppet_knowledge_deposits
+                             WHERE puppet=? AND status='active')''',
+        (puppet, maker, year, kind, f'Deposited bounded {role} routine', puppet),
+    )
+
+
+def _assign(db, pid, site, owner_p, owner_o, maker, role, charge, year):
+    """Allocate a single permitted task after controller bandwidth and scope checks."""
+    required_scope = 'assigned_archive' if role == 'archive_keeper' else (
+        'assigned_route' if role == 'courier' else 'assigned_site')
+    controller = _controller_for(db, site, owner_p, owner_o, year, required_scope)
+    if not controller:
+        return False, 'interrupted', 'No living owner or civic custodian can authorize duty.'
+    cid, bandwidth, scope = controller
+    # Site controllers may run local devices only; a courier requires explicit
+    # route scope rather than silently surveying or travelling everywhere.
+    if required_scope != scope and not (required_scope == 'assigned_site' and scope == 'assigned_site'):
+        return False, 'denied_scope', f'Controller #{cid} lacks {required_scope} permission.'
+    used = db.execute(
+        '''SELECT count(*) FROM puppet_assignments
+           WHERE controller=? AND year=? AND outcome IN ('assigned','completed')''',
+        (cid, year),
+    ).fetchone()[0]
+    if used >= bandwidth:
+        db.execute(
+            '''INSERT INTO puppet_assignments
+               (puppet,controller,year,task_role,target_scope,energy_allocated,command_slot,outcome,detail)
+               VALUES(?,?,?,?,?,?,NULL,'waiting_bandwidth',?)''',
+            (pid, cid, year, role, required_scope, 0,
+             f'Controller bandwidth {bandwidth} already allocated'),
+        )
+        return False, 'waiting_bandwidth', f'Controller #{cid} has no command slot.'
+    _deposit_routine(db, pid, maker, role, year)
+    db.execute(
+        '''INSERT INTO puppet_assignments
+           (puppet,controller,year,task_role,target_scope,energy_allocated,command_slot,outcome,detail)
+           VALUES(?,?,?,?,?,?,?,'assigned',?)''',
+        (pid, cid, year, role, required_scope, charge, used + 1,
+         f'Bounded {role} duty at settlement #{site}'),
+    )
+    return True, 'assigned', f'Controller #{cid} command slot {used + 1}.'
 
 
 def fabricate_new(db, year, seed):
@@ -336,6 +503,11 @@ def operate_and_maintain(db, year, seed):
                    VALUES(?,?,?,'salvaged',?,?)''',
                 (pid, year, site, salvaged, f'Decommissioned; recovered {salvaged} ore'),
             )
+            db.execute(
+                '''INSERT INTO puppet_component_ledger
+                   (puppet,year,action,recovered_ore,detail) VALUES(?,?, 'salvage',?,?)''',
+                (pid, year, salvaged, 'Recovered usable chassis material at retirement'),
+            )
             continue
 
         # Repair damaged constructs if settlement can fund upkeep
@@ -359,6 +531,11 @@ def operate_and_maintain(db, year, seed):
                        VALUES(?,?,?,'repaired',?,?)''',
                     (pid, year, site, gain,
                      f'Restored {gain} integrity for {repair_cost} coin and 1 tool'),
+                )
+                db.execute(
+                    '''INSERT INTO puppet_component_ledger
+                       (puppet,year,action,tool_units,detail) VALUES(?,?, 'repair',1,?)''',
+                    (pid, year, f'Repair fitting restored {gain} integrity'),
                 )
 
         # Recharge spirit core using local ambient qi or treasury maintenance
@@ -384,9 +561,27 @@ def operate_and_maintain(db, year, seed):
                     (pid, year, site, added,
                      f'Recharged {added} core units (qi {qi_recharge}, paid {paid})'),
                 )
+                db.execute(
+                    '''INSERT INTO puppet_component_ledger
+                       (puppet,year,action,charge_units,detail) VALUES(?,?, 'recharge',?,?)''',
+                    (pid, year, added, 'Recorded ambient and treasury-backed charge restoration'),
+                )
 
         # Active operation: produce bounded domain output and incur wear/drain
+        if status == 'idle' and charge >= upkeep * 2 and not shortage:
+            # Idleness is a recoverable lack of current command capacity, not a
+            # silent permanent retirement.  Assignment still gates execution.
+            status = 'active'
+            db.execute("UPDATE spiritual_puppets SET status='active' WHERE id=?", (pid,))
         if status == 'active' and charge >= upkeep * 2 and not shortage:
+            assigned, assignment_outcome, assignment_detail = _assign(
+                db, pid, site, owner_p, owner_o, maker, role, charge, year,
+            )
+            if not assigned:
+                db.execute(
+                    "UPDATE spiritual_puppets SET status='idle' WHERE id=?", (pid,)
+                )
+                continue
             drain = max(2, upkeep * 2 + tier)
             wear = max(1, 3 + rng.randrange(4) - quality // 45)
             # Small chance of malfunction when integrity is low
@@ -422,6 +617,11 @@ def operate_and_maintain(db, year, seed):
                    (puppet,year,settlement,action,output_units,wear_delta,charge_delta,detail)
                    VALUES(?,?,?,'operated',?,?,?,?)''',
                 (pid, year, site, units, -wear, -drain, f'Performed {role} duty ({units} output)'),
+            )
+            db.execute(
+                '''UPDATE puppet_assignments SET outcome='completed',energy_allocated=?,detail=?
+                   WHERE puppet=? AND year=? AND outcome='assigned' ''',
+                (drain, f'{assignment_detail} Completed bounded {role} duty ({units} units).', pid, year),
             )
             output_summary[(site, role)] = output_summary.get((site, role), 0) + units
     return output_summary
@@ -486,3 +686,29 @@ def inspect_logs(db, puppet_id, page=1):
         print(
             f'Year {yr} [{action}] out={out_u} wear={w_d:+d} charge={c_d:+d} | {detail}'
         )
+
+
+def inspect_assignments(db, site, page=1):
+    """Show bounded controller allocation and denied/waiting work at a site."""
+    for year, pid, role, controller, scope, energy, slot, outcome, detail in page_rows(
+        db,
+        '''SELECT a.year,a.puppet,a.task_role,a.controller,a.target_scope,a.energy_allocated,
+                  a.command_slot,a.outcome,a.detail
+           FROM puppet_assignments a JOIN spiritual_puppets p ON p.id=a.puppet
+           WHERE p.settlement=? ORDER BY a.year DESC,a.id DESC''',
+        (site,), page,
+    ):
+        print(f'Year {year} puppet #{pid} {role} [{outcome}] | controller #{controller or 0} '
+              f'slot {slot or 0}, energy {energy}, scope {scope} | {detail}')
+
+
+def inspect_controllers(db, site, page=1):
+    """Show local controller bandwidth and permission scopes."""
+    for cid, person, org, band, scope, status, installed in page_rows(
+        db,
+        '''SELECT id,owner_person,owner_org,command_bandwidth,sensor_scope,status,installed_year
+           FROM puppet_controllers WHERE settlement=? ORDER BY status,id''',
+        (site,), page,
+    ):
+        owner = f'person #{person}' if person is not None else f'organization #{org}'
+        print(f'Controller #{cid} [{status}] | {owner} | bandwidth {band} | {scope} | installed yr {installed}')

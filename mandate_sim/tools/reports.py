@@ -734,6 +734,18 @@ DATASETS = {
                                      '''SELECT id,settlement,pen,started_year,duty,trust,missions_completed,status
             FROM husbandry_assignments''',
                                      'started_year', 'started_year,id'),
+    'pollution_transport_logs': Dataset('documented fictional residue transfers',
+                                        '''SELECT id,year,route,origin_settlement,destination_settlement,source_kind,
+            load_moved,loss_in_transit,arrival_load,transport_kind FROM pollution_transport_logs''',
+                                        'year', 'year,id'),
+    'pollution_transport_losses': Dataset('documented fictional residue transfer losses',
+                                        '''SELECT transfer,settlement,year,load_lost,disposition
+            FROM pollution_transport_losses''',
+                                        'year', 'year,transfer'),
+    'geomantic_recommendations': Dataset('survey-derived geomantic recommendations',
+                                        '''SELECT id,settlement,survey_year,recommendation_kind,score,confidence,status
+            FROM geomantic_recommendations''',
+                                        'survey_year', 'survey_year,id'),
     'clinical_triage_records': Dataset('spiritual medicine clinical triage records',
                                        '''SELECT id,settlement,infirmary_case,year,diagnostic_confidence,remedy_purity,efficacy_score,triage_tier
             FROM clinical_triage_records''',
@@ -746,6 +758,10 @@ DATASETS = {
                                        '''SELECT id,settlement,built_year,instrument_kind,precision,condition,calibrations_total,status
             FROM observatory_instruments''',
                                        'built_year', 'built_year,id'),
+    'instrument_observations': Dataset('bounded instrument observation records',
+                                       '''SELECT id,instrument,year,signal_kind,subject_settlement,observed_value,uncertainty,reference_kind,outcome
+            FROM instrument_observations''',
+                                       'year', 'year,id'),
     'artifact_refinements': Dataset('controlled artifact refinement attempts',
                                     '''SELECT id,artifact,material_lot,year,grade_before,grade_after,outcome
             FROM artifact_refinements''',
@@ -906,6 +922,18 @@ DATASETS = {
                                       '''SELECT id,supplier_site,buyer_site,component_kind,annual_quota,missed_streak,status
             FROM supply_chain_contracts''',
                                       'id', 'id'),
+    'supply_component_stock': Dataset('locally held converted production components',
+                                      '''SELECT settlement,component_kind,quantity,quality,produced_qty,consumed_qty
+            FROM supply_component_stock''',
+                                      'settlement', 'settlement,component_kind'),
+    'supply_component_events': Dataset('dated component conversion, movement, and downstream-use records',
+                                       '''SELECT id,settlement,component_kind,year,kind,quantity,source_lot,contract,note
+            FROM supply_component_events''',
+                                       'year', 'year,id'),
+    'everyday_object_events': Dataset('dated ordinary-object making, use, repair, and inheritance records',
+                                      '''SELECT id,object_id,year,kind,prior_owner,new_owner,condition_before,condition_after,detail
+            FROM everyday_object_events''',
+                                      'year', 'year,id'),
     'realm_definitions': Dataset('canonical cultivation realm ladder and ceiling-age defaults',
                                  '''SELECT rank_index,canonical_name,ceiling_age,gate_summary
             FROM realm_definitions''',

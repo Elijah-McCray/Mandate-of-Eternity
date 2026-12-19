@@ -74,6 +74,21 @@ def step_restoration(db, year):
                     (site, year),
                 )
 
+    if _has_table(db, 'geomantic_recommendations'):
+        for site, recommendation in db.execute('''SELECT settlement,id FROM geomantic_recommendations
+            WHERE recommendation_kind='watershed_restoration' AND status='recommended' AND confidence>=45
+            ORDER BY score DESC,id LIMIT 6''').fetchall():
+            exists = db.execute('''SELECT 1 FROM site_restoration_projects WHERE settlement=?
+                AND target_kind='watershed' AND status IN ('active','stalled')''', (site,)).fetchone()
+            if not exists:
+                project = db.execute('''INSERT INTO site_restoration_projects
+                    (settlement,target_kind,started_year,progress,funding_spent,status) VALUES(?,'watershed',?,0,0,'active')''', (site, year))
+                db.execute("UPDATE geomantic_recommendations SET status='adopted' WHERE id=?", (recommendation,))
+                db.execute('''INSERT OR IGNORE INTO geomantic_recommendation_outcomes
+                    (recommendation,outcome_year,outcome_kind,linked_id,detail) VALUES(?,?,?,?,?)''',
+                    (recommendation, year, 'restoration_opened', project.lastrowid,
+                     'survey recommendation opened a funded watershed recovery project'))
+
     active = db.execute(
         '''SELECT id,settlement,target_kind,progress,funding_spent
            FROM site_restoration_projects WHERE status IN ('active','stalled') ORDER BY id'''
@@ -107,6 +122,8 @@ def step_restoration(db, year):
                    WHERE settlement=?''',
                 (site,),
             )
+        elif kind == 'watershed' and _has_table(db, 'field_sources'):
+            db.execute('UPDATE field_sources SET condition=min(100,condition+5) WHERE site=?', (site,))
         if new_prog >= 100:
             db.execute(
                 '''UPDATE site_restoration_projects

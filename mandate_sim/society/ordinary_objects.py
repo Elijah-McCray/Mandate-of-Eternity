@@ -25,9 +25,39 @@ CREATE TABLE everyday_ritual_objects(
     status TEXT NOT NULL CHECK(status IN ('kept','worn','heirloom','broken'))
 );
 CREATE INDEX everyday_obj_by_site ON everyday_ritual_objects(settlement,status,id DESC);
+CREATE TABLE everyday_object_events(
+    id INTEGER PRIMARY KEY,
+    object_id INTEGER NOT NULL REFERENCES everyday_ritual_objects(id),
+    year INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('made','used','repaired','inherited','broken')),
+    prior_owner INTEGER REFERENCES people(id),
+    new_owner INTEGER REFERENCES people(id),
+    condition_before INTEGER NOT NULL CHECK(condition_before BETWEEN 0 AND 100),
+    condition_after INTEGER NOT NULL CHECK(condition_after BETWEEN 0 AND 100),
+    detail TEXT NOT NULL
+);
+CREATE INDEX everyday_object_event_history ON everyday_object_events(object_id,year DESC,id DESC);
 """
 
 KINDS = ('tea_set', 'bronze_bell', 'inkstone', 'family_lantern', 'altar_vessel')
+
+OBJECT_EVENTS_MIGRATION_SCHEMA = """
+CREATE TABLE IF NOT EXISTS everyday_object_events(
+    id INTEGER PRIMARY KEY, object_id INTEGER NOT NULL REFERENCES everyday_ritual_objects(id), year INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('made','used','repaired','inherited','broken')),
+    prior_owner INTEGER REFERENCES people(id), new_owner INTEGER REFERENCES people(id),
+    condition_before INTEGER NOT NULL CHECK(condition_before BETWEEN 0 AND 100),
+    condition_after INTEGER NOT NULL CHECK(condition_after BETWEEN 0 AND 100), detail TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS everyday_object_event_history ON everyday_object_events(object_id,year DESC,id DESC);
+"""
+
+
+def _event(db, object_id, year, kind, before, after, detail, prior_owner=None, new_owner=None):
+    db.execute('''INSERT INTO everyday_object_events
+                  (object_id,year,kind,prior_owner,new_owner,condition_before,condition_after,detail)
+                  VALUES(?,?,?,?,?,?,?,?)''',
+               (object_id, year, kind, prior_owner, new_owner, before, after, detail))
 
 
 def step_objects(db, year, seed):
@@ -42,12 +72,14 @@ def step_objects(db, year, seed):
             (site,),
         ).fetchone()
         kind = KINDS[rng.randrange(len(KINDS))]
-        db.execute(
+        cur = db.execute(
             '''INSERT INTO everyday_ritual_objects
                (settlement,owner_person,object_kind,made_year,condition,status)
                VALUES(?,?,?,?,90,'kept')''',
             (site, owner[0] if owner else None, kind, year),
         )
+        _event(db, cur.lastrowid, year, 'made', 90, 90, f'Local {kind} made at site #{site}.',
+               new_owner=owner[0] if owner else None)
 
     rows = db.execute(
         '''SELECT id,settlement,owner_person,made_year,condition,transfers_total,ritual_uses
@@ -55,6 +87,8 @@ def step_objects(db, year, seed):
     ).fetchall()
     for oid, site, owner, made_yr, cond, transfers, uses in rows:
         rng = rng_for(seed, 'hh-obj-step', oid, year)
+        old_owner = owner
+        inherited = False
         if owner is not None:
             alive = db.execute('SELECT 1 FROM people WHERE id=? AND death IS NULL', (owner,)).fetchone()
             if not alive:
@@ -64,11 +98,14 @@ def step_objects(db, year, seed):
                 ).fetchone()
                 owner = heir[0] if heir else None
                 transfers += 1
+                inherited = True
 
         new_cond = max(0, cond - (1 + rng.randrange(3)))
-        if rng.randrange(100) < 42:
+        used = rng.randrange(100) < 42
+        if used:
             uses += 1
-        if new_cond < 40 and rng.randrange(100) < 35:
+        repaired = new_cond < 40 and rng.randrange(100) < 35
+        if repaired:
             new_cond = min(100, new_cond + 25)
 
         if new_cond == 0:
@@ -85,6 +122,15 @@ def step_objects(db, year, seed):
                WHERE id=?''',
             (owner, new_cond, transfers, uses, status, oid),
         )
+        if inherited:
+            _event(db, oid, year, 'inherited', cond, new_cond,
+                   f'Inherited after owner #{old_owner} died.', old_owner, owner)
+        if used:
+            _event(db, oid, year, 'used', cond, new_cond, 'Recorded household or ritual use.', owner, owner)
+        if repaired:
+            _event(db, oid, year, 'repaired', cond, new_cond, 'Local repair restored worn condition.', owner, owner)
+        if status == 'broken':
+            _event(db, oid, year, 'broken', cond, 0, 'Object failed from accumulated wear.', owner, owner)
 
 
 def step(world, year):
@@ -106,3 +152,7 @@ def inspect(db, page=1):
             f'Object #{oid} {kind} [{status}] site #{site} owner #{owner or "-"} '
             f'| cond {cond}% | {trans} xfers, {uses} uses | made {yr}'
         )
+        history = db.execute('''SELECT year,kind,detail FROM everyday_object_events
+                                WHERE object_id=? ORDER BY year DESC,id DESC LIMIT 2''', (oid,)).fetchall()
+        for event_year, kind, detail in history:
+            print(f'  {event_year} {kind}: {detail}')

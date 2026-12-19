@@ -1246,6 +1246,19 @@ CHECKS = (
     Check('puppet custody integrity', '''SELECT id,owner_person,owner_org FROM spiritual_puppets
         WHERE status<>'decommissioned' AND owner_person IS NULL AND owner_org IS NULL LIMIT 5''',
           'active spiritual puppet has no custodian'),
+    Check('puppet assignment role integrity', '''SELECT a.id,a.puppet,a.task_role,p.role FROM puppet_assignments a
+        JOIN spiritual_puppets p ON p.id=a.puppet WHERE a.task_role<>p.role LIMIT 5''',
+          'puppet assignment asks the unit to execute a role outside its blueprint'),
+    Check('puppet controller bandwidth', '''SELECT controller,year,count(*) AS used,max(command_slot) AS slot
+        FROM puppet_assignments WHERE outcome IN ('assigned','completed') GROUP BY controller,year
+        HAVING controller IS NULL OR used>(SELECT command_bandwidth FROM puppet_controllers c WHERE c.id=controller)
+            OR slot>used LIMIT 5''',
+          'puppet controller allocation exceeds its finite command bandwidth'),
+    Check('puppet component recovery', '''SELECT p.id,p.status,coalesce(sum(l.recovered_ore),0),e.ore
+        FROM spiritual_puppets p JOIN puppet_component_ledger l ON l.puppet=p.id
+        JOIN settlement_economy e ON e.settlement=p.settlement WHERE l.action='salvage'
+        GROUP BY p.id HAVING p.status<>'decommissioned' LIMIT 5''',
+          'construct salvage ledger exists for a construct that was not retired'),
     Check('spiritual art bounds', '''SELECT id,remaining,quantity FROM spiritual_art_works
         WHERE remaining<0 OR remaining>quantity LIMIT 5''',
           'spiritual art work stock is out of bounds'),
@@ -1734,6 +1747,19 @@ CHECKS = (
     Check('site restoration bounds', '''SELECT id,progress,funding_spent FROM site_restoration_projects
         WHERE progress<0 OR progress>100 OR funding_spent<0 LIMIT 5''',
           'site restoration project progress or funding is out of bounds'),
+    Check('pollution transport bounds', '''SELECT id,load_moved,loss_in_transit,arrival_load
+        FROM pollution_transport_logs WHERE load_moved<1 OR load_moved>12 OR loss_in_transit<0
+           OR loss_in_transit>=load_moved OR arrival_load<>load_moved-loss_in_transit LIMIT 5''',
+          'pollution transport conservation values are out of bounds'),
+    Check('pollution transport loss linkage', '''SELECT l.transfer,l.load_lost,t.loss_in_transit
+        FROM pollution_transport_losses l JOIN pollution_transport_logs t ON t.id=l.transfer
+        WHERE l.load_lost<>t.loss_in_transit LIMIT 5''',
+          'pollution transfer loss does not match its documented transport loss'),
+    Check('geomantic recommendation outcome linkage', '''SELECT o.recommendation,o.linked_id
+        FROM geomantic_recommendation_outcomes o LEFT JOIN geomantic_recommendations r ON r.id=o.recommendation
+        WHERE r.id IS NULL OR (o.outcome_kind='restoration_opened' AND NOT EXISTS(
+            SELECT 1 FROM site_restoration_projects p WHERE p.id=o.linked_id)) LIMIT 5''',
+          'geomantic recommendation outcome lacks its source or restoration project'),
     Check('qi crop terrace bounds', '''SELECT id,soil_qi,tiers FROM qi_crop_terraces
         WHERE soil_qi<0 OR soil_qi>100 OR tiers<1 OR tiers>8 LIMIT 5''',
           'qi crop terrace soil qi or tier count is out of bounds'),
@@ -1750,6 +1776,9 @@ CHECKS = (
     Check('observatory instrument bounds', '''SELECT id,precision,condition FROM observatory_instruments
         WHERE precision<0 OR precision>100 OR condition<0 OR condition>100 LIMIT 5''',
           'observatory instrument precision or condition is out of bounds'),
+    Check('instrument observation bounds', '''SELECT id,observed_value,uncertainty FROM instrument_observations
+        WHERE observed_value<0 OR observed_value>100 OR uncertainty<1 OR uncertainty>80 LIMIT 5''',
+          'instrument observation value or uncertainty is out of bounds'),
     Check('artifact refinement bounds', '''SELECT id,grade_before,grade_after FROM artifact_refinements
         WHERE grade_before<10 OR grade_before>100 OR grade_after<10 OR grade_after>100 LIMIT 5''',
           'artifact refinement grade values are out of bounds'),
@@ -1873,6 +1902,13 @@ CHECKS = (
     Check('supply chain bounds', '''SELECT id,supplier_site,buyer_site,annual_quota FROM supply_chain_contracts
         WHERE supplier_site=buyer_site OR annual_quota<=0 LIMIT 5''',
           'supply chain contract is self-referential or quota non-positive'),
+    Check('supply component conservation', '''SELECT settlement,component_kind,quantity,produced_qty,consumed_qty
+        FROM supply_component_stock WHERE quantity<0 OR produced_qty<0 OR consumed_qty<0 OR consumed_qty>produced_qty
+        LIMIT 5''', 'supply component stock has an invalid quantity or custody total'),
+    Check('ordinary object event bounds', '''SELECT e.id FROM everyday_object_events e
+        LEFT JOIN everyday_ritual_objects o ON o.id=e.object_id
+        WHERE o.id IS NULL OR e.condition_before<0 OR e.condition_after<0 LIMIT 5''',
+          'ordinary object history has a missing object or invalid condition'),
     Check('realm ceiling age bounds', '''SELECT rank_index,ceiling_age FROM realm_definitions
         WHERE rank_index<0 OR rank_index>9 OR ceiling_age<=0 LIMIT 5''',
           'realm definition rank or ceiling age is invalid'),

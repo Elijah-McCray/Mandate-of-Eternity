@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.society.society import rng_for
+from mandate_sim.economy import labor_capacity
 from mandate_sim.world import rules
 from mandate_sim.world.civilization import record
 
@@ -59,6 +60,52 @@ CREATE TABLE spiritual_art_uses(
     effect_applied INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX art_uses_by_work ON spiritual_art_uses(work,year DESC,id DESC);
+-- Recipe inputs are deliberately fictional category requirements, rather than
+-- real-world cooking, brewing, or chemical instructions.
+CREATE TABLE spiritual_art_recipe_inputs(
+    recipe INTEGER NOT NULL REFERENCES spiritual_art_recipes(id),
+    material TEXT NOT NULL,
+    units INTEGER NOT NULL CHECK(units>0),
+    PRIMARY KEY(recipe,material)
+);
+CREATE TABLE spiritual_art_input_draws(
+    work INTEGER NOT NULL REFERENCES spiritual_art_works(id),
+    material TEXT NOT NULL,
+    units INTEGER NOT NULL CHECK(units>0),
+    source_kind TEXT NOT NULL CHECK(source_kind IN ('food_reserve','craft_stock')),
+    PRIMARY KEY(work,material)
+);
+CREATE TABLE spiritual_art_professions(
+    person INTEGER NOT NULL REFERENCES people(id),
+    discipline TEXT NOT NULL CHECK(discipline IN ('cuisine','beverage','textile','music')),
+    proficiency INTEGER NOT NULL DEFAULT 1 CHECK(proficiency BETWEEN 1 AND 100),
+    works_completed INTEGER NOT NULL DEFAULT 0 CHECK(works_completed>=0),
+    PRIMARY KEY(person,discipline)
+);
+CREATE TABLE spiritual_art_demand(
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    year INTEGER NOT NULL,
+    discipline TEXT NOT NULL CHECK(discipline IN ('cuisine','beverage','textile','music')),
+    requested INTEGER NOT NULL CHECK(requested>=0),
+    supplied INTEGER NOT NULL CHECK(supplied>=0),
+    cause TEXT NOT NULL CHECK(cause IN ('household','hospitality','festival','retreat','trade')),
+    PRIMARY KEY(settlement,year,discipline,cause)
+);
+CREATE TABLE spiritual_art_cultural_works(
+    id INTEGER PRIMARY KEY,
+    art_work INTEGER UNIQUE REFERENCES spiritual_art_works(id),
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    creator INTEGER NOT NULL REFERENCES people(id),
+    parent INTEGER REFERENCES spiritual_art_cultural_works(id),
+    created INTEGER NOT NULL,
+    medium TEXT NOT NULL CHECK(medium IN ('performance','textile_design','culinary_tradition')),
+    style TEXT NOT NULL,
+    source_note TEXT NOT NULL,
+    quality INTEGER NOT NULL CHECK(quality BETWEEN 1 AND 100),
+    status TEXT NOT NULL CHECK(status IN ('active','copied','lost','restored','disputed')),
+    audience INTEGER NOT NULL DEFAULT 0 CHECK(audience>=0)
+);
+CREATE INDEX spiritual_art_culture_site ON spiritual_art_cultural_works(settlement,created DESC,id DESC);
 """
 
 
@@ -86,6 +133,17 @@ DEFAULT_RECIPES = (
     RecipeSpec('Nine-Echo Dao Suite', 'music', 3, 10, 0, 24, 'cultivation_focus', 10),
 )
 
+RECIPE_INPUTS = {
+    'Cloud-Steam Millet Broth': (('grain', 1),),
+    'Ember-Root Feast Platter': (('red reed', 1),),
+    'Morning Dew Spirit Tea': (('cloud moss', 1),),
+    'Five-Grain Autumn Brew': (('grain', 1), ('vessel', 1)),
+    'Silver-Reed Meditation Robe': (('cloth', 1), ('fiber', 1)),
+    'Frost-Silk Ward Cloak': (('wrap', 1), ('fiber', 1)),
+    'Calm River Zither Air': (('wood', 1),),
+    'Nine-Echo Dao Suite': (('wood', 1), ('glyph', 1)),
+}
+
 
 def install_recipes(db):
     """Seed canonical spiritual-art recipes idempotently."""
@@ -99,6 +157,13 @@ def install_recipes(db):
                 spec.shelf_life, spec.effect_kind, spec.base_magnitude,
             ),
         )
+    for name, inputs in RECIPE_INPUTS.items():
+        recipe = db.execute('SELECT id FROM spiritual_art_recipes WHERE name=?', (name,)).fetchone()
+        if recipe:
+            db.executemany(
+                'INSERT OR IGNORE INTO spiritual_art_recipe_inputs(recipe,material,units) VALUES(?,?,?)',
+                ((recipe[0], material, units) for material, units in inputs),
+            )
 
 
 def _table_exists(db, name):
@@ -123,6 +188,69 @@ def _law_bonus(db, site):
         (site,),
     ).fetchone()[0]
     return min(8, cnt * 2)
+
+
+def _draw_inputs(db, recipe, site, food_cost):
+    """Consume finite fictional ingredients and retain their source ledger."""
+    draws = []
+    for material, units in db.execute(
+            'SELECT material,units FROM spiritual_art_recipe_inputs WHERE recipe=? ORDER BY material',
+            (recipe,)):
+        if material == 'grain':
+            if not db.execute('UPDATE settlements SET food=food-? WHERE id=? AND food>=?',
+                              (units, site, units)).rowcount:
+                return None
+            draws.append((material, units, 'food_reserve'))
+            continue
+        if not _table_exists(db, 'craft_stock') or not db.execute(
+                'UPDATE craft_stock SET units=units-? WHERE settlement=? AND product=? AND units>=?',
+                (units, site, material, units)).rowcount:
+            # Roll back earlier deductions in this attempt.  This is local and
+            # leaves no unrecorded partial recipe consumption.
+            for prior, amount, kind in draws:
+                if kind == 'food_reserve':
+                    db.execute('UPDATE settlements SET food=food+? WHERE id=?', (amount, site))
+                else:
+                    db.execute('UPDATE craft_stock SET units=units+? WHERE settlement=? AND product=?',
+                               (amount, site, prior))
+            return None
+        draws.append((material, units, 'craft_stock'))
+    if food_cost:
+        if not db.execute('UPDATE settlements SET food=food-? WHERE id=? AND food>=?',
+                          (food_cost, site, food_cost)).rowcount:
+            for prior, amount, kind in draws:
+                if kind == 'food_reserve':
+                    db.execute('UPDATE settlements SET food=food+? WHERE id=?', (amount, site))
+                else:
+                    db.execute('UPDATE craft_stock SET units=units+? WHERE settlement=? AND product=?',
+                               (amount, site, prior))
+            return None
+        draws.append(('household_provisions', food_cost, 'food_reserve'))
+    return draws
+
+
+def _record_demand(db, site, year, discipline, requested, supplied, cause):
+    db.execute('''INSERT INTO spiritual_art_demand(settlement,year,discipline,requested,supplied,cause)
+                  VALUES(?,?,?,?,?,?) ON CONFLICT(settlement,year,discipline,cause)
+                  DO UPDATE SET requested=requested+excluded.requested,supplied=supplied+excluded.supplied''',
+               (site, year, discipline, requested, supplied, cause))
+
+
+def _record_cultural_work(db, work, site, maker, year, discipline, quality):
+    """Give music and design-bearing goods a distinct, copyable identity."""
+    if discipline not in ('music', 'textile', 'cuisine'):
+        return
+    medium = {'music': 'performance', 'textile': 'textile_design',
+              'cuisine': 'culinary_tradition'}[discipline]
+    parent = db.execute('''SELECT id,quality FROM spiritual_art_cultural_works
+                           WHERE settlement=? AND medium=? AND status IN ('active','restored')
+                           ORDER BY quality DESC,created DESC,id DESC LIMIT 1''', (site, medium)).fetchone()
+    status = 'copied' if parent and quality < parent[1] else 'active'
+    db.execute('''INSERT INTO spiritual_art_cultural_works
+                  (art_work,settlement,creator,parent,created,medium,style,source_note,quality,status,audience)
+                  VALUES(?,?,?,?,?,?,?,?,?,?,0)''',
+               (work, site, maker, parent[0] if parent and status == 'copied' else None, year,
+                medium, f'local-{discipline}', 'recorded production lineage', quality, status))
 
 
 def produce(db, year, seed):
@@ -158,7 +286,7 @@ def produce(db, year, seed):
         rng = rng_for(seed, 'spirit-art-site', site, year)
         if rng.randrange(100) >= 45:
             continue
-        maker = db.execute(
+        makers = db.execute(
             '''SELECT
                 p.id,
                 p.comprehension,
@@ -168,10 +296,9 @@ def produce(db, year, seed):
                WHERE p.home=? AND p.death IS NULL AND f.profession IN ('artisan','scribe','healer','farmer')
                ORDER BY p.comprehension DESC,p.id LIMIT 1''',
             (site,),
-        ).fetchone()
-        if not maker:
+        ).fetchall()
+        if not makers:
             continue
-        maker_id, comp, _prof = maker
         affordable = [
             r for r in recipes
             if r[4] + 15 <= treasury and r[5] <= food
@@ -181,19 +308,29 @@ def produce(db, year, seed):
         rid, rname, disc, tier, coin_cost, food_cost, shelf, eff_kind, base_mag = affordable[
             rng.randrange(len(affordable))
         ]
+        available_makers = labor_capacity.service_slots(
+            db, year, [row[0] for row in makers], 'spiritual art production', 8)
+        if not available_makers:
+            _record_demand(db, site, year, disc, 1, 0, 'household')
+            continue
+        maker_id = available_makers[0]
+        comp = next(row[1] for row in makers if row[0] == maker_id)
         if not db.execute(
             'UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
             (coin_cost, site, coin_cost),
         ).rowcount:
             continue
-        if food_cost and not db.execute(
-            'UPDATE settlements SET food=food-? WHERE id=? AND food>=?',
-            (food_cost, site, food_cost),
-        ).rowcount:
+        draws = _draw_inputs(db, rid, site, food_cost)
+        if draws is None:
             db.execute(
                 'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (coin_cost, site))
+            _record_demand(db, site, year, disc, 1, 0, 'household')
             continue
-        quality = max(15, min(100, 30 + comp // 2 + _law_bonus(db, site) + rng.randrange(-10, 15)))
+        skill = db.execute('''SELECT proficiency FROM spiritual_art_professions
+                              WHERE person=? AND discipline=?''', (maker_id, disc)).fetchone()
+        proficiency = skill[0] if skill else 1
+        quality = max(15, min(100, 30 + comp // 2 + proficiency // 4 +
+                              _law_bonus(db, site) + rng.randrange(-10, 15)))
         qty = 2 if disc in ('cuisine', 'beverage') else 1
         magnitude = max(1, base_mag + quality // 25)
         wid = db.execute(
@@ -203,6 +340,16 @@ def produce(db, year, seed):
             (rid, site, maker_id, disc, year, year + shelf, quality, qty, qty, eff_kind, magnitude),
         ).lastrowid
         created += 1
+        db.executemany('''INSERT INTO spiritual_art_input_draws(work,material,units,source_kind)
+                          VALUES(?,?,?,?)''', ((wid, material, units, source) for material, units, source in draws))
+        db.execute('''INSERT INTO spiritual_art_professions(person,discipline,proficiency,works_completed)
+                      VALUES(?,?,?,1) ON CONFLICT(person,discipline) DO UPDATE SET
+                      proficiency=min(100,spiritual_art_professions.proficiency+1),
+                      works_completed=spiritual_art_professions.works_completed+1''',
+                   (maker_id, disc, min(100, 2 + quality // 20)))
+        labor_capacity.record_service(db, year, maker_id, 'spiritual art production', 'spiritual art', wid)
+        _record_demand(db, site, year, disc, 1, qty, 'household')
+        _record_cultural_work(db, wid, site, maker_id, year, disc, quality)
         if quality >= 75:
             record(
                 db, year, 'spiritual_art_crafted', maker_id,
@@ -243,7 +390,7 @@ def consume_and_expire(db, year):
         (year,),
     ).fetchall()
     used_count = 0
-    for wid, site, _disc, eff_kind, mag, _rem in available:
+    for wid, site, disc, eff_kind, mag, _rem in available:
         target = None
         occasion = 'household_meal'
         if eff_kind == 'strain_relief' and _table_exists(db, 'cultivation_foundations'):
@@ -308,6 +455,10 @@ def consume_and_expire(db, year):
                VALUES(?,?,?,?,?,1,?)''',
             (wid, year, site, target, occasion, mag),
         )
+        cause = 'festival' if occasion == 'festival' else 'retreat' if occasion == 'retreat_support' else 'hospitality'
+        _record_demand(db, site, year, disc, 1, 1, cause)
+        db.execute('''UPDATE spiritual_art_cultural_works SET audience=audience+1
+                      WHERE art_work=?''', (wid,))
         used_count += 1
     return used_count
 
@@ -342,3 +493,23 @@ def inspect(db, site, page=1):
             f'#{wid} {rname} ({disc}) | Q{qual} | {rem}/{qty} left | '
             f'{eff} +{mag} | yr {yr}-{exp}'
         )
+        inputs = db.execute('''SELECT material,units,source_kind FROM spiritual_art_input_draws
+                               WHERE work=? ORDER BY material''', (wid,)).fetchall()
+        if inputs:
+            print('  inputs: ' + ', '.join(f'{material} x{units} ({source})'
+                                            for material, units, source in inputs))
+    for identity, medium, creator, parent, quality, status, audience in page_rows(
+            db,
+            '''SELECT id,medium,creator,parent,quality,status,audience
+               FROM spiritual_art_cultural_works WHERE settlement=?
+               ORDER BY created DESC,id DESC''', (site,), page):
+        print(f'cultural work #{identity} | {medium} | creator #{creator} | Q{quality} '
+              f'| {status} | parent {parent or "-"} | audience {audience}')
+
+
+def inspect_professions(db, person, page=1):
+    """Show a maker's actual spiritual-art disciplines and completed work."""
+    for discipline, proficiency, completed in page_rows(
+            db, '''SELECT discipline,proficiency,works_completed FROM spiritual_art_professions
+                    WHERE person=? ORDER BY discipline''', (person,), page):
+        print(f'{discipline} | proficiency {proficiency}/100 | completed {completed}')

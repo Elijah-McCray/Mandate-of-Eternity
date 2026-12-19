@@ -96,8 +96,11 @@ def step(w, year):
         JOIN people p ON p.id=k.person
         JOIN techniques t ON t.id=k.technique
         WHERE p.death IS NULL AND k.mastery>=65
+        AND EXISTS (SELECT 1 FROM ordinary_practice op
+            WHERE op.person=k.person AND op.technique=k.technique
+              AND op.year=? AND op.outcome='practiced' AND op.days>=7)
         AND NOT EXISTS (SELECT 1 FROM personal_styles s WHERE s.founder=k.person AND s.base_technique=k.technique)
-        ORDER BY k.mastery DESC,k.person LIMIT 16'''
+        ORDER BY k.mastery DESC,k.person LIMIT 16''', (year,)
     ).fetchall()
     for pid, tid, mastery, tname, pname, strength, comp, loy, amb in candidates:
         rng = rng_for(seed, 'personal-style', pid, year)
@@ -152,8 +155,12 @@ def step(w, year):
         JOIN personal_styles ps ON ps.id=sp.style
         JOIN people p ON p.id=sp.person
         WHERE p.death IS NULL AND sp.last_practiced<?
+          AND EXISTS (SELECT 1 FROM ordinary_practice op
+              WHERE op.person=sp.person AND op.year=?
+                AND op.technique=ps.base_technique
+                AND op.outcome='practiced' AND op.days>=7)
         ORDER BY sp.style,sp.person LIMIT 40''',
-        (year,),
+        (year, year),
     ).fetchall()
     for sid, pid, prof, tid, coh, status, sname in active:
         rng = rng_for(seed, 'style-advance', sid * 31 + pid, year)
@@ -172,7 +179,7 @@ def step(w, year):
             db.execute(
                 '''INSERT INTO style_adaptations(style,person,year,trigger_kind,delta_coherence,note)
                 VALUES(?,?,?,?,?,?)''',
-                (sid, pid, year, 'practice', 8, 'stabilized personal style through repeated practice'),
+                (sid, pid, year, 'practice', new_coh - coh, 'stabilized personal style through repeated practice'),
             )
         elif status == 'established' and new_prof >= 85:
             new_coh = min(100, coh + 6)
@@ -183,7 +190,7 @@ def step(w, year):
             db.execute(
                 '''INSERT INTO style_adaptations(style,person,year,trigger_kind,delta_coherence,note)
                 VALUES(?,?,?,?,?,?)''',
-                (sid, pid, year, 'formalization', 6, f'formalized {sname} as a teachable variant'),
+                (sid, pid, year, 'formalization', new_coh - coh, f'formalized {sname} as a teachable variant'),
             )
             record(db, year, 'personal_style_formalized', pid, f'formalized {sname}')
 
@@ -192,9 +199,17 @@ def step(w, year):
             student = db.execute(
                 '''SELECT k.person FROM knowledge k JOIN people p ON p.id=k.person
                 WHERE k.source=? AND k.technique=? AND p.death IS NULL AND k.mastery>=30
+                AND k.person<>?
+                AND EXISTS (SELECT 1 FROM ordinary_practice op
+                    WHERE op.person=k.person AND op.technique=k.technique
+                      AND op.year=? AND op.outcome='practiced' AND op.days>=7
+                      AND EXISTS (SELECT 1 FROM ordinary_practice teacher
+                          WHERE teacher.person=? AND teacher.year=?
+                            AND teacher.technique=? AND teacher.outcome='practiced'
+                            AND teacher.days>=7 AND teacher.site=op.site))
                 AND NOT EXISTS (SELECT 1 FROM style_practitioners sp WHERE sp.style=? AND sp.person=k.person)
                 ORDER BY k.mastery DESC,k.person LIMIT 1''',
-                (pid, tid, sid),
+                (pid, tid, pid, year, pid, year, tid, sid),
             ).fetchone()
             if student and rng.randrange(100) < 35:
                 db.execute(
@@ -204,10 +219,23 @@ def step(w, year):
                 db.execute(
                     '''INSERT INTO style_adaptations(style,person,year,trigger_kind,delta_coherence,note)
                     VALUES(?,?,?,?,?,?)''',
-                    (sid, student[0], year, 'teaching', 1, f'transmitted from person #{pid}'),
+                    (sid, student[0], year, 'teaching', 0, f'transmitted from person #{pid}'),
                 )
+                record(db, year, 'personal_style_taught', pid,
+                       f'taught {sname} to person #{student[0]}')
 
     # 3. Mark styles with no living practitioners as dormant
+    # A dormant lineage can resume when a surviving practitioner returns to practice.
+    db.execute(
+        '''UPDATE personal_styles SET status=CASE
+            WHEN formalized_year IS NOT NULL THEN 'formalized'
+            WHEN coherence>=75 THEN 'established' ELSE 'emerging' END
+        WHERE status='dormant' AND EXISTS (
+            SELECT 1 FROM style_practitioners sp JOIN people p ON p.id=sp.person
+            WHERE sp.style=personal_styles.id AND p.death IS NULL
+              AND sp.last_practiced=?
+        )''', (year,)
+    )
     db.execute(
         '''UPDATE personal_styles SET status='dormant'
         WHERE status<>'dormant' AND NOT EXISTS (
@@ -227,7 +255,8 @@ def style_bonus(db, person, technique):
         '''SELECT
             ps.efficiency_shift,
             ps.strain_shift,
-            sp.proficiency
+            sp.proficiency,
+            ps.coherence
         FROM style_practitioners sp
         JOIN personal_styles ps ON ps.id=sp.style
         WHERE sp.person=? AND ps.base_technique=? AND ps.status<>'dormant'
@@ -236,9 +265,68 @@ def style_bonus(db, person, technique):
     ).fetchone()
     if not row:
         return 0, 0
-    eff, strain, prof = row
-    scale = max(0, min(100, prof))
-    return (eff * scale) // 100, (strain * scale) // 100
+    eff, strain, prof, coherence = row
+    # A poorly stabilized style cannot deliver its full nominal modification.
+    scale = max(0, min(100, prof)) * max(0, min(100, coherence)) // 100
+    # Truncate toward zero so a weak negative strain shift does not become a full point.
+    def scaled(value):
+        return (1 if value >= 0 else -1) * (abs(value) * scale // 100)
+
+    return scaled(eff), scaled(strain)
+
+
+def encounter_profile(db, person, technique):
+    """Return the active style's bounded encounter contribution and identity."""
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='style_practitioners'"
+    ).fetchone():
+        return None
+    row = db.execute(
+        '''SELECT ps.id,ps.specialization,ps.efficiency_shift,ps.strain_shift,
+                  sp.proficiency,ps.coherence
+           FROM style_practitioners sp JOIN personal_styles ps ON ps.id=sp.style
+           WHERE sp.person=? AND ps.base_technique=? AND ps.status<>'dormant'
+           ORDER BY sp.proficiency DESC,ps.coherence DESC,ps.id LIMIT 1''',
+        (person, technique),
+    ).fetchone()
+    if not row:
+        return None
+    sid, specialization, efficiency, strain, proficiency, coherence = row
+    scale = max(0, min(100, proficiency)) * max(0, min(100, coherence)) // 100
+    score = efficiency * scale // 100
+    # Lower strain helps an encounter, but less than direct technique efficiency.
+    score += max(0, -strain) * scale // 200
+    return sid, specialization, score, max(0, -strain) * scale // 100
+
+
+def record_encounter_adaptation(db, year, person, technique, outcome, role):
+    """Let a settled style learn from an actual encounter once per year."""
+    if technique is None:
+        return
+    profile = encounter_profile(db, person, technique)
+    if profile is None:
+        return
+    sid, specialization, _score, _relief = profile
+    winning_outcome = 'initiator_prevailed' if role == 'initiator' else 'respondent_prevailed'
+    delta = 2 if outcome == winning_outcome else (1 if outcome in ('draw', 'negotiated') else 0)
+    if specialization in ('comprehension', 'flow') and delta:
+        delta += 1
+    if not delta:
+        return
+    old = db.execute('SELECT coherence FROM personal_styles WHERE id=?', (sid,)).fetchone()
+    if not old:
+        return
+    new = min(100, old[0] + delta)
+    actual = new - old[0]
+    if not actual:
+        return
+    db.execute('UPDATE personal_styles SET coherence=? WHERE id=?', (new, sid))
+    db.execute(
+        '''INSERT INTO style_adaptations(style,person,year,trigger_kind,delta_coherence,note)
+           VALUES(?,?,?,?,?,?)''',
+        (sid, person, year, 'encounter', actual,
+         f'{role} {outcome.replace("_", " ")} refined {specialization} application'),
+    )
 
 
 def inspect(db, person, page=1):

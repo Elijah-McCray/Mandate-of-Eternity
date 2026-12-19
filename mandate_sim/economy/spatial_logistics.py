@@ -39,6 +39,31 @@ CREATE TABLE spatial_transfers(
     CHECK(origin_node<>dest_node)
 );
 CREATE INDEX spatial_transfers_by_year ON spatial_transfers(year DESC,id DESC);
+CREATE TABLE spatial_route_permissions(
+    origin_node INTEGER NOT NULL REFERENCES spatial_nodes(id),
+    dest_node INTEGER NOT NULL REFERENCES spatial_nodes(id),
+    granted_year INTEGER NOT NULL,
+    revoked_year INTEGER,
+    access TEXT NOT NULL CHECK(access IN ('public_relief','guild','private')),
+    PRIMARY KEY(origin_node,dest_node),
+    CHECK(origin_node<>dest_node),
+    CHECK(revoked_year IS NULL OR revoked_year>=granted_year)
+);
+CREATE TABLE spatial_node_operations(
+    node INTEGER NOT NULL REFERENCES spatial_nodes(id),
+    year INTEGER NOT NULL,
+    capacity_used INTEGER NOT NULL DEFAULT 0 CHECK(capacity_used>=0),
+    upkeep_paid INTEGER NOT NULL DEFAULT 0 CHECK(upkeep_paid>=0),
+    field_supported INTEGER NOT NULL CHECK(field_supported IN (0,1)),
+    PRIMARY KEY(node,year)
+);
+CREATE TABLE spatial_transfer_dispositions(
+    transfer INTEGER PRIMARY KEY REFERENCES spatial_transfers(id),
+    delivered_units INTEGER NOT NULL CHECK(delivered_units>=0),
+    lost_units INTEGER NOT NULL CHECK(lost_units>=0),
+    loss_reason TEXT NOT NULL CHECK(loss_reason IN ('none','instability','route_denied','capacity','field_failure')),
+    CHECK(delivered_units+lost_units>0)
+);
 """
 
 
@@ -98,6 +123,15 @@ def build_nodes(db, year, seed):
             VALUES(?,?,?,?,85,?,?,'active')''',
             (site, bid, tier, cap, upkeep, year),
         ).lastrowid
+        # A node starts with only a self-administered relief permission.  New
+        # links require both constructed endpoints and a recorded grant.
+        for (other,) in db.execute('SELECT id FROM spatial_nodes WHERE id<>? ORDER BY id', (nid,)):
+            db.execute('''INSERT OR IGNORE INTO spatial_route_permissions
+                          (origin_node,dest_node,granted_year,access) VALUES(?,?,?,'public_relief')''',
+                       (nid, other, year))
+            db.execute('''INSERT OR IGNORE INTO spatial_route_permissions
+                          (origin_node,dest_node,granted_year,access) VALUES(?,?,?,'public_relief')''',
+                       (other, nid, year))
         detail = f'Constructed tier-{tier} spatial relay node #{nid} at settlement #{site}'
         ev = record(db, year, 'spatial_node_built', bid, detail)
         if _table_exists(db, 'news_notices'):
@@ -133,6 +167,8 @@ def maintain_and_transfer(db, year, seed):
             'UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
             (upkeep, site, upkeep),
         ).rowcount)
+        db.execute('''INSERT OR IGNORE INTO spatial_node_operations(node,year,upkeep_paid,field_supported)
+                      VALUES(?,?,?,?)''', (nid, year, upkeep if paid else 0, int(qi >= 35)))
         if paid and qi >= 35:
             new_stab = min(100, stab + 3)
         elif paid:
@@ -159,8 +195,25 @@ def maintain_and_transfer(db, year, seed):
         r_nid, r_site, r_tier, r_cap, r_stab, _r_food, r_short = receivers[0]
         if r_site == d_site:
             continue
-        units = min(d_cap, r_cap, r_short, max(0, d_food - 40))
+        permission = db.execute('''SELECT 1 FROM spatial_route_permissions
+                                   WHERE origin_node=? AND dest_node=? AND granted_year<=?
+                                     AND (revoked_year IS NULL OR revoked_year>?)''',
+                                (d_nid, r_nid, year, year)).fetchone()
+        used_donor = db.execute('SELECT capacity_used FROM spatial_node_operations WHERE node=? AND year=?',
+                                (d_nid, year)).fetchone()[0]
+        used_receiver = db.execute('SELECT capacity_used FROM spatial_node_operations WHERE node=? AND year=?',
+                                   (r_nid, year)).fetchone()[0]
+        units = min(d_cap - used_donor, r_cap - used_receiver, r_short, max(0, d_food - 40))
         if units <= 0:
+            continue
+        if not permission:
+            # No cargo leaves custody when a route is denied; the failed
+            # transfer itself remains authoritative evidence of the request.
+            db.execute('''INSERT INTO spatial_transfers
+                (year,origin_node,dest_node,cargo,units,loss_units,fee,status)
+                VALUES(?,?,?,'food',?,0,0,'failed')''',
+                (year, d_nid, r_nid, units)).lastrowid
+            receivers.pop(0)
             continue
         if not db.execute(
             'UPDATE settlements SET food=food-? WHERE id=? AND food>=?',
@@ -178,12 +231,24 @@ def maintain_and_transfer(db, year, seed):
             loss = units
             t_status = 'failed'
         fee = max(1, units // 5)
+        # Both endpoints pay their actual share only when the relay attempts
+        # transport; a receiver without funds cannot receive free capacity.
+        if not db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
+                          (fee, r_site, fee)).rowcount:
+            db.execute('UPDATE settlements SET food=food+? WHERE id=?', (units, d_site))
+            continue
         db.execute(
             '''INSERT INTO spatial_transfers
             (year,origin_node,dest_node,cargo,units,loss_units,fee,status)
             VALUES(?,?,?,'food',?,?,?,?)''',
             (year, d_nid, r_nid, units, loss, fee, t_status),
         )
+        tid = db.execute('SELECT last_insert_rowid()').fetchone()[0]
+        db.execute('''INSERT INTO spatial_transfer_dispositions
+                      (transfer,delivered_units,lost_units,loss_reason) VALUES(?,?,?,?)''',
+                   (tid, units - loss, loss, 'none' if not loss else 'instability'))
+        db.execute('''UPDATE spatial_node_operations SET capacity_used=capacity_used+?
+                      WHERE node IN (?,?) AND year=?''', (units, d_nid, r_nid, year))
         transfers += 1
         receivers.pop(0)
     return transfers
@@ -235,3 +300,19 @@ def inspect_transfers(db, page=1):
             f'#{tid} yr {yr} node #{orig}->#{dest} | {units} {cargo} '
             f'(loss {loss}) [{status}]'
         )
+        disposition = db.execute('''SELECT delivered_units,lost_units,loss_reason
+                                    FROM spatial_transfer_dispositions WHERE transfer=?''', (tid,)).fetchone()
+        if disposition:
+            print(f'  delivered {disposition[0]} | lost {disposition[1]} | {disposition[2]}')
+
+
+def inspect_routes(db, page=1):
+    """Inspect recorded permissions and annual capacity consumption."""
+    for origin, dest, granted, revoked, access in page_rows(
+            db, '''SELECT origin_node,dest_node,granted_year,revoked_year,access
+                    FROM spatial_route_permissions ORDER BY origin_node,dest_node''', (), page):
+        print(f'node #{origin}->#{dest} | {access} | granted {granted} | revoked {revoked or "-"}')
+    for node, year, used, paid, field in page_rows(
+            db, '''SELECT node,year,capacity_used,upkeep_paid,field_supported
+                    FROM spatial_node_operations ORDER BY year DESC,node''', (), page):
+        print(f'node #{node} | yr {year} | capacity {used} used | upkeep {paid} | field {field}')

@@ -2960,7 +2960,7 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [x] **R090-L1046-6** · SOURCE IMPLEMENTED · Track time-integrated excess load with recovery and thresholds. — Evidence: `mandate_sim/world/pollution_recovery.py` `ecological_pollution_sites` tracks cumulative `pollution_load` (0–100) with `clean`/`elevated`/`polluted`/`critical` thresholds and annual `pollution_recovery_logs`.
 - [ ] **R090-L1046-7** · NOT STARTED · Example condition_next = clamp(condition + recovery*dt - damage_from_logged_stress,0,1); regen = base_regen * condi…
 - [ ] **R090-L1046-8** · NOT STARTED · Compute using historical regimes, not future changes retroactively.
-- [ ] **R090-L1046-9** · PARTIALLY IMPLEMENTED · Pollution represented as typed fictional field modifiers/residue with source, transport, decay, effect on compatibi… — Evidence: `mandate_sim/world/pollution_recovery.py` tracks typed `source_kind` (`alchemy_sludge`/`forge_ash`/`qi_exhaust`/`mixed`), natural decay, remediation, and equilibrium impact in `domain_equilibrium.py`; cross-site transport pending.
+- [x] **R090-L1046-9** · SOURCE IMPLEMENTED · Pollution is typed fictional field residue with source, bounded route transport, decay, remediation, and local equilibrium effects. — Evidence: `mandate_sim/world/pollution_recovery.py`, `pollution_transport.py` `pollution_transport_logs`, and `domain_equilibrium.py`.
 - [x] **R090-L1046-10** · SOURCE IMPLEMENTED · Do not confuse real environmental or medical hazards with these fictional quantities. _(Evidence: abstract fictional residue/equilibrium metrics in `spiritual_residues.py`, `domain_equilibrium.py`, `site_restoration.py`.)_
 - [ ] **R090-L1048-1** · NOT STARTED · A Dharma-ending age is a possible emergent state where available supply, grade and knowledge cannot maintain the pr…
 - [ ] **R090-L1048-2** · NOT STARTED · Regional collapse can occur while distant areas prosper.
@@ -3346,11 +3346,11 @@ Candidate source: `mandate_sim/world/astronomy.py`, `mandate_sim/world/geomancy.
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
 - [ ] **R103-L1138-1** · NOT STARTED · These are information professions, not free access to the world database.
-- [ ] **R103-L1138-2** · NOT STARTED · InstrumentBlueprint includes allowed signal type, range/scope, resolution, calibration, noise, energy use, sample d…
+- [x] **R103-L1138-2** · SOURCE IMPLEMENTED · Registered instruments carry allowed signal type, local scope, precision, calibration, condition, and bounded observation uncertainty. _(Evidence: `mandate_sim/world/instrument_registry.py` `observatory_instruments` and `instrument_observations`.)_
 - [ ] **R103-L1138-3** · NOT STARTED · Examples: fictional root assessor, field meter, manuscript resonance reader, celestial clock, spiritual condition r…
-- [ ] **R103-L1138-4** · NOT STARTED · An instrument measures only registered signals from reachable subjects; observation records preserve uncertainty an…
+- [x] **R103-L1138-4** · SOURCE IMPLEMENTED · Instruments observe only their own settlement through recorded calendar, climate, or geomantic references, retaining bounded uncertainty and failed/noisy outcomes. _(Evidence: `mandate_sim/world/instrument_registry.py` `_reference()`/`_observe()`.)_
 - [x] **R103-L1138-5** · SOURCE IMPLEMENTED · An operator can misread, equipment can drift, and measurement can fail. _(Evidence: `mandate_sim/world/instrument_registry.py` `status='drifting'|'broken'`, `mandate_sim/world/forecast_calibration.py` Brier error.)_
-- [ ] **R103-L1138-6** · NOT STARTED · Calibration uses actual reference sources, not observer-only hidden values.
+- [x] **R103-L1138-6** · SOURCE IMPLEMENTED · Calibration and readings use recorded observatory, climate, and geomantic records rather than observer inspection. _(Evidence: `mandate_sim/world/instrument_registry.py` `_reference()`.)_
 - [ ] **R103-L1138-7** · NOT STARTED · SurveyRecord maps observed region field, known sites, transport links and uncertainty; maps can age or contradict e…
 - [ ] **R103-L1138-8** · NOT STARTED · Geomancers assess ley-network capacity, formation suitability, environmental stability and restoration opportunitie…
 - [ ] **R103-L1138-9** · NOT STARTED · Astronomy derives calendar and celestial cycles from configured world model, with observation and forecasting; pred…
@@ -3368,7 +3368,7 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
 ## 104 — Puppets, constructs, automation and artificial spiritual life
 
-Candidate source: `mandate_sim/economy/construct_components.py`.
+Candidate source: `mandate_sim/cultivation/puppets.py`, `mandate_sim/economy/construct_components.py`.
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
@@ -3376,20 +3376,20 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [x] **R104-L1144-2** · SOURCE IMPLEMENTED · A ConstructInstance is an actual object/entity with unique ID when significant, owner/custodian, controller, charge… _(Evidence: `mandate_sim/cultivation/construct_engineering.py` `engineered_constructs` + `construct_maintenance_logs`.)_
 - [ ] **R104-L1144-3** · NOT STARTED · Examples: fictional library assistant, field survey device, transport helper, workshop assistant, cultivation facil…
 - [x] **R104-L1144-4** · SOURCE IMPLEMENTED · No real-world robotics weaponization, combat optimization or surveillance instructions. _(Evidence: civic roles `'hauling'|'guarding'|'archive_watch'|'sluice_tending'` in `construct_engineering.py`.)_
-- [ ] **R104-L1144-5** · NOT STARTED · Automation executes only registered bounded simulation actions, with allocated labor/time and energy, not arbitrary…
+- [x] **R104-L1144-5** · SOURCE IMPLEMENTED · Automation executes only registered bounded simulation actions, with allocated labor/time and energy, not arbitrary… _(Evidence: `mandate_sim/cultivation/puppets.py` `puppet_assignments` and `_assign()`.)_
 - [x] **R104-L1144-6** · SOURCE IMPLEMENTED · It can fail, wait, need maintenance or be reassigned. _(Evidence: `engineered_constructs.status` `'active'|'dormant'|'damaged'|'retired'` + `construct_maintenance_logs`.)_
-- [ ] **R104-L1144-7** · NOT STARTED · A construct cannot access information outside its sensor/permission context.
-- [ ] **R104-L1144-8** · NOT STARTED · Multiple units sharing a controller compete for finite command bandwidth and facility throughput.
+- [x] **R104-L1144-7** · SOURCE IMPLEMENTED · A construct cannot access information outside its sensor/permission context. _(Evidence: `puppet_controllers.sensor_scope`, blueprint-version scopes, and `_assign()`.)_
+- [ ] **R104-L1144-8** · PARTIAL · Multiple units sharing a controller compete for finite command bandwidth and facility throughput. _(Controller bandwidth is implemented in `puppet_controllers`; facility-throughput reconciliation remains open.)_
 - [ ] **R104-L1144-9** · NOT STARTED · Reusable production templates can reduce costs only through actual standardization, specialization and input availa…
 - [ ] **R104-L1146-1** · NOT STARTED · Separate ordinary programmed device from bounded adaptive construct, spirit-guided vessel and independent conscious…
 - [ ] **R104-L1146-2** · NOT STARTED · The last requires actual optional awakening law, origin event, distinct mind and lifecycle rights; it cannot be a m…
-- [ ] **R104-L1146-3** · NOT STARTED · A construct can inherit limited deposited knowledge, not all creator memories.
+- [x] **R104-L1146-3** · SOURCE IMPLEMENTED · A construct can inherit limited deposited knowledge, not all creator memories. _(Evidence: `puppet_knowledge_deposits` and `_deposit_routine()`.)_
 - [ ] **R104-L1146-4** · NOT STARTED · Independent agents use the same scoped perception and decision rules as other persons.
-- [ ] **R104-L1146-5** · NOT STARTED · Maintenance supply disruption may reduce automation and change employment.
-- [ ] **R104-L1146-6** · NOT STARTED · Repair, retirement, recycling and upgrades settle components and stored charge.
-- [ ] **R104-L1146-7** · NOT STARTED · A legacy workshop might continue its registered tasks after its creator dies while actual materials and permissions…
+- [ ] **R104-L1146-5** · PARTIAL · Maintenance supply disruption may reduce automation and change employment. _(Finite maintenance and controller shortages reduce operation; employment consequences remain open.)_
+- [ ] **R104-L1146-6** · PARTIAL · Repair, retirement, recycling and upgrades settle components and stored charge. _(Repair, recharge, retirement and recycling are ledgered; upgrades remain open.)_
+- [x] **R104-L1146-7** · SOURCE IMPLEMENTED · A legacy workshop might continue its registered tasks after its creator dies while actual materials and permissions… _(Evidence: dated owner-to-local-organization custody transfer and organization-owned controllers.)_
 - [ ] **R104-L1146-8** · NOT STARTED · Research focuses on reliability, repairability, service roles, energy efficiency, interfaces and cooperative workfl…
-- [ ] **R104-L1146-9** · NOT STARTED · Observer: blueprints, installed functions, active assignments, resource use, downtime, service capacity, actual age…
+- [ ] **R104-L1146-9** · PARTIAL · Observer: blueprints, installed functions, active assignments, resource use, downtime, service capacity, actual age… _(Assignments and controllers are inspectable; a complete component/resource and downtime view remains open.)_
 
 ## 105 — Spiritual cuisine, beverages, textile arts, music and other ordinary professions
 
@@ -3397,16 +3397,16 @@ Candidate source: `mandate_sim/economy/ordinary_goods.py`, `mandate_sim/society/
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R105-L1150-1** · NOT STARTED · Implement as real disciplines with the shared recipe/work/knowledge contracts; spiritual effects are optional lawfu…
-- [ ] **R105-L1150-2** · NOT STARTED · Culinary arts and brewing use fictional food categories, material properties, household demand, quality, freshness,…
+- [x] **R105-L1150-1** · SOURCE IMPLEMENTED · Cuisine, beverage, textile and music recipes produce finite, dated works through actual qualified makers, with bounded optional effects and persistent maker proficiency. _(Evidence: `spiritual_arts.py` `spiritual_art_recipes`, `spiritual_art_works`, `spiritual_art_professions`.)_
+- [x] **R105-L1150-2** · SOURCE IMPLEMENTED · Fictional recipe inputs deduct food reserves or local craft stock, preserve per-work input provenance, and retain bounded household, hospitality, festival and retreat demand. _(Evidence: `spiritual_art_recipe_inputs`, `spiritual_art_input_draws`, `spiritual_art_demand`.)_
 - [ ] **R105-L1150-3** · NOT STARTED · Ordinary food supports nutrition; rare fantasy dishes may contain bounded spiritual effects only via registered rec…
 - [ ] **R105-L1150-4** · NOT STARTED · No real chemical, medical or alcohol production procedures.
-- [ ] **R105-L1150-5** · NOT STARTED · Food spoilage, preservation, market demand, hospitality, ceremonial meals and regional food traditions affect trade…
+- [x] **R105-L1150-5** · SOURCE IMPLEMENTED · Dated works expire, consumption records the actual occasion and effects, and design-bearing cuisine/music/textiles retain local cultural lineage and audience history. _(Evidence: `spiritual_art_uses`, `spiritual_art_cultural_works`.)_
 - [ ] **R105-L1150-6** · NOT STARTED · Spiritual tailor/weaver designs clothing, materials, fit/quality, culture, durability, actual optional inscriptions…
 - [ ] **R105-L1150-7** · NOT STARTED · Shipbuilder and transport artisan use abstract blueprints, capacity, route permissions, material lots, upkeep and s…
 - [ ] **R105-L1150-8** · NOT STARTED · Furniture, housing, workshop tools and mundane craftsmanship are economically important.
 - [ ] **R105-L1150-9** · NOT STARTED · A mortal artisan may be historically famous through work even without Qi.
-- [ ] **R105-L1152-1** · NOT STARTED · Music, painting, sculpture, literature and calligraphy create CulturalWork entities with creator, medium, source id…
+- [x] **R105-L1152-1** · SOURCE IMPLEMENTED · Cultural works have creator, medium, source linkage, dated provenance, quality, parent identity, status and audience history across authored and spiritual-art records. _(Evidence: `creative_works.py` `cultural_works`; `spiritual_arts.py` `spiritual_art_cultural_works`.)_
 - [ ] **R105-L1152-2** · NOT STARTED · An artist can be a patronized professional or hobbyist; exhibitions, performances, commissions, schools, apprentice…
 - [ ] **R105-L1152-3** · NOT STARTED · Optional Dao-impression artworks carry limited compatible information or field effects; study requires perception, …
 - [ ] **R105-L1152-4** · NOT STARTED · A famous work may be copied, lost, restored, disputed or reinterpreted; replicas get new object identity.
@@ -3414,7 +3414,7 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R105-L1152-6** · NOT STARTED · Design style and aesthetics are cultural data that may influence demand or reputation but not hidden stats by thems…
 - [ ] **R105-L1152-7** · NOT STARTED · Add ordinary professions in data: carpenter, mason, librarian, scribe, accountant, clerk, teacher, cook, tailor, co…
 - [ ] **R105-L1152-8** · NOT STARTED · Each needs a real job/service output, not name-only list.
-- [ ] **R105-L1152-9** · NOT STARTED · Observer: works, portfolios, commissions, occupations, curricula, material source, audience and cultural lineage.
+- [x] **R105-L1152-9** · SOURCE IMPLEMENTED · Site art inspection exposes finite stock, material sources and cultural lineage; person inspection exposes actual spiritual-art occupations and completed works. _(Evidence: `spiritual_arts.inspect`, `inspect_professions`, `mandate.py` observer queries.)_
 
 ## 106 — Spatial engineering, architecture, logistics and service infrastructure
 
@@ -3431,16 +3431,16 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R106-L1156-7** · NOT STARTED · Repair, expansion, reuse and demolition conserve site/property and material state.
 - [ ] **R106-L1156-8** · NOT STARTED · Infrastructure lifetimes, weather, labor shortage and lost design knowledge influence operations.
 - [ ] **R106-L1158-1** · NOT STARTED · Spatial architects and domain specialists apply permitted fictional boundaries/anchor rules to storage, pocket doma…
-- [ ] **R106-L1158-2** · NOT STARTED · Capacity, topology, entry/exit, time ratio, compatible contents, environmental support, upkeep and ownership are in…
+- [x] **R106-L1158-2** · SOURCE IMPLEMENTED · Spatial relay nodes retain bounded capacity, annual capacity use, field-supported upkeep, stability, endpoint permissions and transfer dispositions. _(Evidence: `spatial_logistics.py` `spatial_nodes`, `spatial_node_operations`, `spatial_route_permissions`, `spatial_transfer_dispositions`.)_
 - [ ] **R106-L1158-3** · NOT STARTED · A storage device is not automatically a habitable world.
 - [ ] **R106-L1158-4** · NOT STARTED · Nested containers cannot cycle; no duplicate custody, stored energy or inhabitants.
 - [ ] **R106-L1158-5** · NOT STARTED · A domain's residents depend on actual supplies and access; collapse triggers valid disposition under law, not delet…
-- [ ] **R106-L1158-6** · NOT STARTED · Transport artifacts/routes have capacity, schedules, tolls, fuel/energy budget, permissions and maintenance.
-- [ ] **R106-L1158-7** · NOT STARTED · Use existing logistics accounting; cargo cannot simultaneously be at origin and destination.
+- [x] **R106-L1158-6** · SOURCE IMPLEMENTED · Relay transport applies recorded route permission, endpoint capacity, annual upkeep, field support, destination fee and dated transfer result before cargo arrives. _(Evidence: `spatial_logistics.maintain_and_transfer`.)_
+- [x] **R106-L1158-7** · SOURCE IMPLEMENTED · Food is deducted before a permitted relay attempt, returned only if the receiving endpoint cannot pay, and every actual loss/delivery has a dated disposition. _(Evidence: `spatial_transfers`, `spatial_transfer_dispositions`.)_
 - [ ] **R106-L1158-8** · NOT STARTED · Courier services carry actual messages and permitted goods, delayed by actual travel.
 - [ ] **R106-L1158-9** · NOT STARTED · Spatial expansion consumes real lawful resources, and time differences respect world scheduler.
 - [ ] **R106-L1158-10** · NOT STARTED · Research may improve service capacity, reduce loss, lower upkeep, provide accessible housing or repair old infrastr…
-- [ ] **R106-L1158-11** · NOT STARTED · Observer: facility services, booking queue, construction phase, land/access, inventory, maintenance, actual operati…
+- [x] **R106-L1158-11** · SOURCE IMPLEMENTED · Observer routes expose spatial nodes, transfer outcomes/dispositions, recorded permissions and annual capacity/upkeep operation. _(Evidence: `spatial_logistics.inspect*`, `mandate.py` `spatial-*` queries.)_
 
 ## 107 — Cross-profession invention, standards and production networks
 
@@ -3516,7 +3516,7 @@ Candidate source: `mandate_sim/runtime/dependencies.py`, `mandate_sim/world/prov
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R109-L1204-1** · NOT STARTED · Implement dependency notifications through the existing event scheduler, using affected scope indexes and idempoten…
+- [x] **R109-L1204-1** · SOURCE IMPLEMENTED · Implement dependency notifications through the existing event scheduler, using affected scope indexes and idempotent consequences. _(Evidence: `failure_propagation.py` indexes `failure_work_notices` by cascade, records versioned site-scoped notices with scheduler dedupe keys, and `notify_work()` settles only the matching active work version.)_
 - [ ] **R109-L1204-2** · NOT STARTED · A change in available materials, facility condition, discovered knowledge, law regime, worker availability, family …
 - [ ] **R109-L1204-3** · NOT STARTED · Do not create duplicate domain events for one authoritative transaction unless a distinct consequence occurs.
 - [ ] **R109-L1204-4** · NOT STARTED · Consumers reevaluate on actual changes or scheduled deadlines, not on every observation.

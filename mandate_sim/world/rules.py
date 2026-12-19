@@ -248,6 +248,8 @@ SETTINGS = {
     'personal-commitments-enabled': Setting(1, 0, 1, 'enable persistent personal goals, conflicting-obligation triage, and memory feedback'),
     'law-enforcement-enabled': Setting(1, 0, 1, 'enable recorded offenses, warrants, fine collection, and expiry'),
     'pollution-recovery-enabled': Setting(1, 0, 1, 'enable industrial pollution tracking, decay, and active remediation'),
+    'pollution-transport-enabled': Setting(1, 0, 1, 'enable route-bounded transport of fictional industrial residue'),
+    'geomantic-planning-enabled': Setting(1, 0, 1, 'enable survey-derived formation and restoration recommendations'),
     'loan-ledger-enabled': Setting(1, 0, 1, 'enable bounded integer-interest loan contracts, repayments, and defaults'),
     'anatomy-strain-enabled': Setting(1, 0, 1, 'enable persistent meridian strain accumulation, blockages, and recovery'),
     'bloodline-awakening-enabled': Setting(1, 0, 1, 'enable dormant bloodline traits, generational purity decay, and trigger awakenings'),

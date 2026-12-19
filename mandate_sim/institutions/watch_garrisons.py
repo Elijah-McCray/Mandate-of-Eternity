@@ -105,10 +105,11 @@ def step_garrisons(db, year, seed):
         if threat < 18:
             incidents = 1 + rng.randrange(2)
             from mandate_sim.economy import artifact_lifecycle
-            from mandate_sim.cultivation import construct_worklogs, formation_arrays, talisman_stocks
+            from mandate_sim.cultivation import construct_worklogs, formation_arrays, talisman_stocks, puppets
             art_bonus = artifact_lifecycle.settlement_defense_bonus(db, site)
             array_bonus = formation_arrays.settlement_ward_support(db, site)
             construct_bonus = construct_worklogs.settlement_guard_support(db, site)
+            construct_bonus += int(puppets.active_role_bonus(db, site, 'sentry'))
             talisman_bonus, talisman_id = talisman_stocks.consume_ward_charge(db, site, year)
             aux_bonus = 0
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='martial_schools'").fetchone():

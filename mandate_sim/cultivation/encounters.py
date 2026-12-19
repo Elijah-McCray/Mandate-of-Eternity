@@ -75,7 +75,29 @@ def _combat_score(db, pid, realm, strength, comp, tech_row, opp_affinity):
     if aff and opp_affinity and 0 < aff < len(ROOT_NAMES) and 0 < opp_affinity < len(ROOT_NAMES):
         s, _, _ = spiritual_laws.resonance_modifier(db, ROOT_NAMES[aff], ROOT_NAMES[opp_affinity])
         base += s // 2
+    if tid is not None:
+        from mandate_sim.cultivation import personal_styles
+        profile = personal_styles.encounter_profile(db, pid, tid)
+        if profile:
+            _sid, specialization, contribution, _relief = profile
+            base += contribution if specialization in ('precision', 'flow', 'comprehension') else contribution // 2
     return max(1, base)
+
+
+def _style_costs(db, person, technique, energy_cost, strain_cost):
+    """Apply an active style's bounded conservation/resilience benefit."""
+    if technique is None:
+        return energy_cost, strain_cost
+    from mandate_sim.cultivation import personal_styles
+    profile = personal_styles.encounter_profile(db, person, technique)
+    if not profile:
+        return energy_cost, strain_cost
+    _sid, specialization, contribution, relief = profile
+    reduction = relief + (max(0, contribution // 2) if specialization == 'conservation' else 0)
+    energy_cost = max(1, energy_cost - reduction)
+    if specialization in ('resilience', 'conservation'):
+        strain_cost = max(0, strain_cost - max(1, relief))
+    return energy_cost, strain_cost
 
 
 def step(w, year):
@@ -143,6 +165,9 @@ def step(w, year):
             outcome = 'respondent_prevailed'
             acost, bcost, astrain, bstrain = 10, 7, 4, 1
 
+        acost, astrain = _style_costs(db, aid, atech[0], acost, astrain)
+        bcost, bstrain = _style_costs(db, bid, bcost, bstrain)
+
         # Deduct finite practice progress as abstract energy expenditure without going negative
         db.execute('UPDATE people SET progress=max(0,progress-?) WHERE id=?', (acost, aid))
         db.execute('UPDATE people SET progress=max(0,progress-?) WHERE id=?', (bcost, bid))
@@ -160,6 +185,12 @@ def step(w, year):
             (site, year, kind, aid, bid, atech[0], btech[0], objective, outcome,
              acost, bcost, astrain, bstrain, ev),
         ).lastrowid
+
+        # Encounter rows are immutable; intellectual consequences live on the
+        # existing lineage adaptation history instead.
+        from mandate_sim.cultivation import personal_styles
+        personal_styles.record_encounter_adaptation(db, year, aid, atech[0], outcome, 'initiator')
+        personal_styles.record_encounter_adaptation(db, year, bid, btech[0], outcome, 'respondent')
 
         # Record bounded witness impressions (uncertain observation, not true stats)
         witnesses = db.execute(

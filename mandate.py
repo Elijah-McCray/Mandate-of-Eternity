@@ -62,7 +62,7 @@ from mandate_sim.world import rules
 from mandate_sim.world import setting_profiles
 from mandate_sim.world import spiritual_laws
 from mandate_sim.cultivation import encounters, personal_styles, frontier_realms, puppets, karma, beast_bonds, tribulation_byproducts, secret_domains, unorthodox_arts, scripture_translation, long_seclusion, ancestral_legacies, residual_wills, alchemy_lineages, talisman_schools, formation_blueprints, artifact_lineages, medicine_research, special_gifts, dao_debates, sect_scriptoria, meridian_diagrams, vessel_refining, dao_texts, sect_relics, meditation_halls, sect_infirmaries, body_tempering, dao_pavilions, pill_furnaces, sword_graves, beast_pens, incense_shrines, jade_slips, technique_compiler, breakthrough_pipeline, cognitive_state, recipe_science, formation_engineering, seclusion_scheduler, archaeology_layers, genetics_expression, anatomy_blueprints, technique_invention, domain_equilibrium, encounter_resolution, construct_engineering, identity_continuity, pocket_domain_ops, collective_insight, karma_recognition, realm_discoveries, composite_arts, spiritual_residues, talisman_engineering, energy_resonance, gift_curses, husbandry_contracts, clinical_triage, recipe_lineages, soul_lineage, sect_contributions, dao_synthesis, vessel_custody, technique_lineage_dag, anatomy_strain, bloodline_awakening, inner_world_states, legacy_wills, scripture_transmission, realm_catalog, formation_arrays, talisman_stocks, alchemy_batches, tribulation_logs, ascension_gates, sect_examinations, pill_consumption, beast_lineages, sect_tributes, meditation_retreats, karma_oaths, construct_worklogs, dao_debates_log, sect_scriptorium_copies, sect_alarms
-from mandate_sim.world import divination_records, rare_phenomena, depletion_recovery, climate_anomalies, mineral_veins, river_floods, land_surveys, spirit_springs, drought_logs, earthquake_records, star_showers, forest_fires, civic_summary, opportunity_convergence, forecast_calibration, ecology_dynamics, schema_contract, era_dynamics, failure_propagation, climate_regimes, site_restoration, instrument_registry, expedition_parties, ruin_decay, pollution_recovery, containment_custody, site_knowledge, climate_seasons, ruin_strata, market_tariffs, trade_routes, herb_foraging, mineral_quarries, water_wells, bridge_tolls
+from mandate_sim.world import divination_records, rare_phenomena, depletion_recovery, climate_anomalies, mineral_veins, river_floods, land_surveys, spirit_springs, drought_logs, earthquake_records, star_showers, forest_fires, civic_summary, opportunity_convergence, forecast_calibration, ecology_dynamics, schema_contract, era_dynamics, failure_propagation, climate_regimes, site_restoration, geomantic_planning, instrument_registry, expedition_parties, ruin_decay, pollution_recovery, pollution_transport, containment_custody, site_knowledge, climate_seasons, ruin_strata, market_tariffs, trade_routes, herb_foraging, mineral_quarries, water_wells, bridge_tolls
 from mandate_sim.economy import auctions, spiritual_arts, trade_standards, spatial_logistics, spirit_agriculture, guild_charters, merchant_caravans, public_works, courier_guilds, guild_markets, irrigation_networks, salt_and_iron, river_barges, tea_houses, paper_mills, herb_gardens, timber_yards, kiln_works, granary_ledgers, toll_bridges, artisan_apprentices, dye_works, silk_looms, quarry_sites, fish_ponds, ice_houses, material_provenance, household_ledgers, crafting_engine, artifact_lifecycle, market_clearing, specialization_index, cultural_crafts, relay_logistics, standards_compliance, profession_contracts, custody_vaults, economic_edge_cases, spirit_terraces, artifact_refinement, freight_network, auction_clearing, labor_contracts, service_bookings, asset_leases, loan_ledger, guild_escrow, currency_reform, guild_licensing, spatial_freight, production_networks, artifact_maintenance, standard_certifications, insurance_pools, harvest_ledgers, workshop_queues, guild_monopolies, guild_charters_tax, courier_dispatches, granary_reserves, caravan_escorts, dye_textiles
 from mandate_sim.institutions import sect_alliances, academies, law_codices, charity_halls, boundary_markers, watch_garrisons, tribunal_records, civic_censuses, archive_catalogs, signal_beacons, post_houses, night_watches, water_courts, org_governance, diplomacy_ledger, research_quality, institutional_traditions, territorial_charters, scripture_editions, succession_engine, treaty_enforcement, institution_charters, law_enforcement, institutional_dissolution, research_teams
 from mandate_sim.society import everyday_rituals, oral_history, martial_curricula, festivals_calendar, dialect_shifts, seasonal_fairs, local_legends, lineage_rites, craft_songs, chess_circles, lantern_guilds, book_clubs, shrine_fairs, decision_engine, ordinary_objects, combat_schools, tech_adoption, rumor_provenance, personal_commitments, relationship_ties, religion_doctrines, episodic_memory, household_care, diplomatic_envoys, public_budgets, migration_waves, archive_redactions, llm_budget_ledger, lineage_memorials, festival_attendance, apprentice_mentors, academy_enrollments, clinic_patients
@@ -278,7 +278,10 @@ DOMAINS.register(
         Query('site-auctions', 'SITE', auctions.inspect_site),
         Query('puppets', 'SITE', puppets.inspect),
         Query('puppet-logs', 'PUPPET', puppets.inspect_logs),
+        Query('puppet-assignments', 'SITE', puppets.inspect_assignments),
+        Query('puppet-controllers', 'SITE', puppets.inspect_controllers),
         Query('spiritual-arts', 'SITE', spiritual_arts.inspect),
+        Query('spiritual-art-professions', 'PERSON', spiritual_arts.inspect_professions),
         Query('rituals', 'SITE', everyday_rituals.inspect),
         Query('opportunities', 'SITE', everyday_rituals.inspect_opportunities),
         Query('karma', 'PERSON', karma.inspect),
@@ -295,6 +298,7 @@ DOMAINS.register(
         Query('unorthodox', '', unorthodox_arts.inspect, global_query=True),
         Query('spatial-nodes', '', spatial_logistics.inspect, global_query=True),
         Query('spatial-transfers', '', spatial_logistics.inspect_transfers, global_query=True),
+        Query('spatial-routes', '', spatial_logistics.inspect_routes, global_query=True),
         Query('scripture-fragments', 'SITE', scripture_translation.inspect),
         Query('fragment-translations', 'FRAGMENT', scripture_translation.inspect_translations),
         Query('deep-seclusions', 'PERSON', long_seclusion.inspect),
@@ -452,6 +456,8 @@ DOMAINS.register(
         Query('research-quality', '', research_quality.inspect, global_query=True),
         Query('world-digest', '', world_digest.inspect, global_query=True),
         Query('failure-cascades', '', failure_propagation.inspect, global_query=True),
+        Query('failure-work-notices', '', failure_propagation.inspect_work, global_query=True),
+        Query('failure-service-impacts', '', failure_propagation.inspect_impacts, global_query=True),
         Query('resolved-encounters', '', encounter_resolution.inspect, global_query=True),
         Query('npc-decisions', '', decision_engine.inspect, global_query=True),
         Query('reasoning-budgets', '', llm_replay.inspect, global_query=True),
@@ -507,6 +513,7 @@ DOMAINS.register(
         Query('personal-commitments', '', personal_commitments.inspect, global_query=True),
         Query('offense-warrants', '', law_enforcement.inspect, global_query=True),
         Query('pollution-sites', '', pollution_recovery.inspect, global_query=True),
+        Query('pollution-transfers', '', pollution_transport.inspect, global_query=True),
         Query('loan-ledger', '', loan_ledger.inspect, global_query=True),
         Query('meridian-strain', '', anatomy_strain.inspect, global_query=True),
         Query('bloodline-awakening', '', bloodline_awakening.inspect, global_query=True),
@@ -585,7 +592,8 @@ DOMAINS.register(
             'school_instructor_changed': school_tutoring.notify_school,
             'folio_loan_return': archive_loans.resolve,
             'goods_shipment_arrival': goods_shipments.resolve,
-            'work_sponsor_unavailable': institution_work.notify},
+            'work_sponsor_unavailable': institution_work.notify,
+            'failure_work_recheck': failure_propagation.notify_work},
     queries=(
         Query('anchors', 'PERSON', continuity.inspect),
         Query('gift-expression', 'PERSON', gift_expression.inspect),
@@ -694,6 +702,7 @@ DOMAINS.register(
         Query('civic-queue', 'SETTLEMENT', civic_queue.inspect),
         Query('household-civic-order', 'PROJECT', household_civic_orders.inspect, False),
         Query('dependency-notices', 'ENTITY', dependencies.inspect),
+        Query('dependency-outcomes', '', dependencies.inspect_outcomes, global_query=True),
         Query('event-links', 'EVENT', provenance.inspect),
         Query('cultural-works', 'SETTLEMENT', creative_works.inspect),
         Query('decision-advice', 'PERSON', decision_broker.inspect),
@@ -720,6 +729,7 @@ DOMAINS.register(
         Query('research-team', 'PROJECT', research_partnerships.inspect),
         Query('sky', 'SITE', astronomy.inspect),
         Query('geomancy', 'SITE', geomancy.inspect),
+        Query('geomantic-recommendations', '', geomantic_planning.inspect, global_query=True),
     ),
 )
 WORK_ACTIONS = DOMAINS.actions
@@ -831,6 +841,7 @@ FEATURE_SCHEMAS = {
     'dispensary_operations': (clinic_operations.SCHEMA,),
     'waystation_lodging': (waystation_services.SCHEMA,),
     'dependency_notifications': (dependencies.SCHEMA,),
+    'dependency_outcome_audit': (dependencies.AUDIT_SCHEMA,),
     'dependency_scope_expansion': (),
     'foundation_support_links': (foundations.SUPPORT_SCHEMA,),
     'foundation_design_research': (architecture_research.SCHEMA,),
@@ -1016,6 +1027,7 @@ FEATURE_SCHEMAS = {
     'sect_vault_access_history': (sect_vaults.ACCESS_SCHEMA,),
     'discipleship_access_history': (mentorship.ACCESS_SCHEMA,),
     'geomantic_surveys': (geomancy.SCHEMA,),
+    'geomantic_planning': (geomantic_planning.SCHEMA,),
     'research_partnerships': (research_partnerships.SCHEMA,),
     'research_partnership_history': (research_partnerships.HISTORY_SCHEMA,),
     'research_partnership_finance': (research_partnerships.FINANCE_SCHEMA,),
@@ -1212,6 +1224,7 @@ FEATURE_SCHEMAS = {
     'economic_specialization_profiles': (specialization_index.SCHEMA,),
     'research_quality_reports': (research_quality.SCHEMA,),
     'failure_cascade_propagation': (failure_propagation.SCHEMA,),
+    'failure_cascade_work_consequences': (failure_propagation.WORK_MIGRATION_SCHEMA,),
     'resolved_encounter_logs': (encounter_resolution.SCHEMA,),
     'npc_decision_engine': (decision_engine.SCHEMA,),
     'bounded_llm_replay': (llm_replay.SCHEMA,),
@@ -1227,6 +1240,7 @@ FEATURE_SCHEMAS = {
     'composite_arts_registry': (composite_arts.SCHEMA,),
     'site_spiritual_residues': (spiritual_residues.SCHEMA,),
     'household_heirloom_objects': (ordinary_objects.SCHEMA,),
+    'everyday_object_event_history': (ordinary_objects.OBJECT_EVENTS_MIGRATION_SCHEMA,),
     'shared_profession_contracts': (profession_contracts.SCHEMA,),
     'engineered_talisman_plates': (talisman_engineering.SCHEMA,),
     'spatial_custody_vaults': (custody_vaults.SCHEMA,),
@@ -1266,6 +1280,7 @@ FEATURE_SCHEMAS = {
     'personal_goal_commitments': (personal_commitments.SCHEMA,),
     'recorded_law_enforcement': (law_enforcement.SCHEMA,),
     'ecological_pollution_recovery': (pollution_recovery.SCHEMA,),
+    'ecological_pollution_transport': (pollution_transport.SCHEMA,),
     'bounded_loan_ledger': (loan_ledger.SCHEMA,),
     'meridian_strain_recovery': (anatomy_strain.SCHEMA,),
     'bloodline_expression_awakening': (bloodline_awakening.SCHEMA,),
@@ -1284,6 +1299,7 @@ FEATURE_SCHEMAS = {
     'spatial_freight_corridors': (spatial_freight.SCHEMA,),
     'episodic_memory_tiers': (episodic_memory.SCHEMA,),
     'supply_chain_networks': (production_networks.SCHEMA,),
+    'supply_component_buffers': (production_networks.BUFFER_MIGRATION_SCHEMA,),
     'canonical_realm_catalog': (realm_catalog.SCHEMA,),
     'staged_formation_arrays': (formation_arrays.SCHEMA,),
     'artifact_maintenance_ledger': (artifact_maintenance.SCHEMA,),
@@ -1710,6 +1726,7 @@ class World:
             climate.step(self, y)
             astronomy.step(self, y)
             geomancy.step(self, y)
+            geomantic_planning.step(self, y)
             imprints.erode(self.db, y)
             housing.sustain(self.db, y)
             housing.complete(self.db, y)
@@ -2076,6 +2093,7 @@ class World:
             asset_leases.step(self, y)
             personal_commitments.step(self, y)
             law_enforcement.step(self, y)
+            pollution_transport.step(self, y)
             pollution_recovery.step(self, y)
             loan_ledger.step(self, y)
             anatomy_strain.step(self, y)

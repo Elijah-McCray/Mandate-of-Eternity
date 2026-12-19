@@ -69,6 +69,7 @@ def _has_table(db, name):
 def _step_pollution(db, year, seed):
     sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 16').fetchall()
     has_restoration = _has_table(db, 'site_restoration_projects')
+    has_field_restoration = _has_table(db, 'restoration_projects')
     has_crafts = _has_table(db, 'craft_orders')
     for (site_id,) in sites:
         row = db.execute(
@@ -102,8 +103,24 @@ def _step_pollution(db, year, seed):
                     (site_id,),
                 ).fetchone()
             )
+        # The older, scheduled restoration contract is distinct from a
+        # long-running site project, but it is still real remediation once it
+        # has settled.  Do not make a completed work order invisible merely
+        # because it is no longer an "active" project.
+        field_relief = 0
+        if has_field_restoration:
+            field_row = db.execute(
+                '''SELECT field_relief FROM restoration_projects
+                   WHERE site=? AND year BETWEEN ?-2 AND ?
+                   ORDER BY year DESC,id DESC LIMIT 1''',
+                (site_id, year, year),
+            ).fetchone()
+            field_relief = field_row[0] if field_row else 0
         if remediating:
-            delta = -min(before, 6) + (emission // 2)
+            delta = -min(before, 6 + field_relief // 3) + (emission // 2)
+            cause = 'REMEDIATION'
+        elif field_relief:
+            delta = -min(before, 1 + field_relief // 3) + (emission // 2)
             cause = 'REMEDIATION'
         elif emission > 2:
             delta = emission - 2

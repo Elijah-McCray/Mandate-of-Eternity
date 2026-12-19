@@ -14,6 +14,7 @@ import hashlib
 import json
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.world import rules
 
 
@@ -40,7 +41,119 @@ CREATE TABLE failure_propagation_hops(
 );
 CREATE INDEX fail_casc_by_site ON failure_cascades(settlement,year DESC,id DESC);
 CREATE INDEX fail_hops_by_casc ON failure_propagation_hops(cascade,hop_order);
+-- A cascade is not merely a report: it may invalidate already accepted local
+-- work.  The notice stores the exact work version so an old shock can never
+-- close a subsequently revised order.
+CREATE TABLE failure_work_notices(
+    event INTEGER PRIMARY KEY REFERENCES scheduled_events(id),
+    cascade INTEGER NOT NULL REFERENCES failure_cascades(id),
+    work INTEGER NOT NULL REFERENCES work_orders(id),
+    version INTEGER NOT NULL CHECK(version>0),
+    severity INTEGER NOT NULL CHECK(severity BETWEEN 1 AND 5),
+    reason TEXT NOT NULL,
+    result TEXT,
+    UNIQUE(cascade,work,version)
+);
+CREATE INDEX failure_work_notice_history ON failure_work_notices(cascade,event DESC);
+CREATE TABLE failure_service_impacts(
+    id INTEGER PRIMARY KEY,
+    cascade INTEGER NOT NULL REFERENCES failure_cascades(id),
+    year INTEGER NOT NULL,
+    service TEXT NOT NULL,
+    impact TEXT NOT NULL CHECK(impact IN ('derated','suspended','interrupted')),
+    magnitude INTEGER NOT NULL CHECK(magnitude BETWEEN 1 AND 5),
+    detail TEXT NOT NULL,
+    UNIQUE(cascade,service,impact)
+);
+CREATE INDEX failure_service_by_cascade ON failure_service_impacts(cascade,id);
 """
+
+# Existing worlds may already have the original cascade feature marker.  Keep
+# the consequence tables in an independent, idempotent migration so saves gain
+# the new causal behavior without rebuilding their historical cascade ledger.
+WORK_MIGRATION_SCHEMA = """
+CREATE TABLE IF NOT EXISTS failure_work_notices(
+    event INTEGER PRIMARY KEY REFERENCES scheduled_events(id),
+    cascade INTEGER NOT NULL REFERENCES failure_cascades(id),
+    work INTEGER NOT NULL REFERENCES work_orders(id),
+    version INTEGER NOT NULL CHECK(version>0), severity INTEGER NOT NULL CHECK(severity BETWEEN 1 AND 5),
+    reason TEXT NOT NULL, result TEXT, UNIQUE(cascade,work,version)
+);
+CREATE INDEX IF NOT EXISTS failure_work_notice_history ON failure_work_notices(cascade,event DESC);
+CREATE TABLE IF NOT EXISTS failure_service_impacts(
+    id INTEGER PRIMARY KEY, cascade INTEGER NOT NULL REFERENCES failure_cascades(id), year INTEGER NOT NULL,
+    service TEXT NOT NULL, impact TEXT NOT NULL CHECK(impact IN ('derated','suspended','interrupted')),
+    magnitude INTEGER NOT NULL CHECK(magnitude BETWEEN 1 AND 5), detail TEXT NOT NULL,
+    UNIQUE(cascade,service,impact)
+);
+CREATE INDEX IF NOT EXISTS failure_service_by_cascade ON failure_service_impacts(cascade,id);
+"""
+
+
+# Work that relies on fixed local facilities, vulnerable supplies, or safe
+# civic conditions.  Personal reflection and ordinary study are deliberately
+# excluded: a local shock should not fabricate a world-wide interruption.
+SENSITIVE_ACTIVITIES = frozenset((
+    'construct formation', 'maintain formation', 'inscribe talismans',
+    'refine artifact', 'brew alchemy batch', 'restore habitat',
+    'produce service', 'repair civic building', 'repair household object',
+    'copy archive folio', 'write manuscript', 'give lecture',
+    'guided practice', 'reconstruct craft', 'demonstrate craft',
+))
+
+
+def _record_service_impacts(db, cascade, year, severity, hops):
+    """Materialize bounded downstream service consequences for inspection."""
+    codes = {code for _, code, _ in hops}
+    impacts = []
+    if 'SUPPLY_SCARCITY' in codes:
+        impacts.append(('material-dependent production', 'derated',
+                        'Scarce local markets constrained material-dependent services.'))
+    if 'HOUSEHOLD_DISTRESS' in codes:
+        impacts.append(('household care', 'derated',
+                        'Distressed household budgets reduced discretionary care capacity.'))
+    if 'INSTITUTIONAL_STRAIN' in codes:
+        impacts.append(('institutional administration', 'suspended',
+                        'Fragile local governance suspended nonessential administration.'))
+    if 'ECOLOGICAL_STRESS' in codes:
+        impacts.append(('resource stewardship', 'derated',
+                        'Stressed habitats reduced stewardship and harvest support.'))
+    if 'RETREAT_DISRUPTION' in codes:
+        impacts.append(('seclusion support', 'interrupted',
+                        'Existing retreat disruption removed local seclusion support.'))
+    for service, impact, detail in impacts:
+        db.execute('''INSERT OR IGNORE INTO failure_service_impacts
+                      (cascade,year,service,impact,magnitude,detail)
+                      VALUES(?,?,?,?,?,?)''',
+                   (cascade, year, service, impact, severity, detail))
+
+
+def _publish_work_notices(db, cascade, site, year, severity, origin_code):
+    """Schedule same-boundary invalidation for critical local work only."""
+    if severity < 3:
+        return
+    # A medium shock stops fragile construction/production; a severe one also
+    # stops archival and teaching services.  The cap keeps one disaster from
+    # expanding into an unbounded scheduler fan-out.
+    rows = db.execute('''SELECT id,activity,version FROM work_orders
+                         WHERE site=? AND status='active'
+                         ORDER BY id LIMIT 48''', (site,)).fetchall()
+    tick = scheduler.frontier(db)
+    for work, activity, version in rows:
+        if activity not in SENSITIVE_ACTIVITIES:
+            continue
+        if severity < 4 and activity in ('copy archive folio', 'write manuscript',
+                                          'give lecture', 'guided practice'):
+            continue
+        reason = f'{origin_code} cascade #{cascade} invalidated local service conditions'
+        event = scheduler.schedule(
+            db, due_tick=tick, created_tick=tick, phase=55,
+            kind='failure_work_recheck', subject_type='work', subject_id=work,
+            dedupe_key=f'failure-work:{cascade}:{work}:{version}')
+        db.execute('''INSERT OR IGNORE INTO failure_work_notices
+                      (event,cascade,work,version,severity,reason,result)
+                      VALUES(?,?,?,?,?,?,NULL)''',
+                   (event, cascade, work, version, severity, reason))
 
 
 def _has_table(db, name):
@@ -292,12 +405,29 @@ def step_cascades(db, year):
                            VALUES(?,?,?,?,?)''',
                         (cid, idx, target, code, detail),
                     )
+                _record_service_impacts(db, cid, year, sev, hops)
+                _publish_work_notices(db, cid, site, year, sev, origin_code)
 
 
 def step(world, year):
     if not rules.get(world.db, 'failure-propagation-enabled'):
         return
     step_cascades(world.db, year)
+
+
+def notify_work(db, event):
+    """Recheck a versioned work order after its recorded upstream cascade."""
+    row = db.execute('''SELECT work,version,reason FROM failure_work_notices
+                        WHERE event=? AND result IS NULL''', (event.id,)).fetchone()
+    if row is None:
+        return
+    work, version, reason = row
+    order = tasks.lookup(db, work)
+    result = 'work already changed'
+    if order is not None and order.version == version:
+        if tasks.interrupt(db, order, event.due_tick, reason, dispatched=True):
+            result = 'work interrupted and escrow settled'
+    db.execute('UPDATE failure_work_notices SET result=? WHERE event=?', (result, event.id))
 
 
 def inspect(db, page=1):
@@ -312,3 +442,24 @@ def inspect(db, page=1):
             f'Cascade #{cid} site #{site} yr {yr} [{status}] '
             f'| {origin_table}:{code} sev {sev}/5 | {hops} hops'
         )
+
+
+def inspect_work(db, page=1):
+    """Show actual task invalidations and their settlement outcome."""
+    for event, cascade, work, severity, reason, result in page_rows(
+        db,
+        '''SELECT event,cascade,work,severity,reason,result FROM failure_work_notices
+           ORDER BY event DESC''', (), page,
+    ):
+        print(f'Notice #{event} | cascade #{cascade} | work #{work} | severity {severity}/5 '
+              f'| {result or "pending"} | {reason}')
+
+
+def inspect_impacts(db, page=1):
+    """Show named downstream services that a cascade actually derated."""
+    for cascade, year, service, impact, magnitude, detail in page_rows(
+        db,
+        '''SELECT cascade,year,service,impact,magnitude,detail FROM failure_service_impacts
+           ORDER BY year DESC,id DESC''', (), page,
+    ):
+        print(f'Cascade #{cascade} yr {year} | {service}: {impact} ({magnitude}/5) | {detail}')

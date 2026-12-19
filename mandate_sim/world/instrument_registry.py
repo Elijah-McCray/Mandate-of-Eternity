@@ -23,9 +23,61 @@ CREATE TABLE observatory_instruments(
     status TEXT NOT NULL CHECK(status IN ('calibrated','drifting','broken'))
 );
 CREATE INDEX obs_inst_by_site ON observatory_instruments(settlement,status,id DESC);
+CREATE TABLE instrument_observations(
+    id INTEGER PRIMARY KEY,
+    instrument INTEGER NOT NULL REFERENCES observatory_instruments(id),
+    year INTEGER NOT NULL,
+    signal_kind TEXT NOT NULL CHECK(signal_kind IN ('celestial_phase','field_flow','solar_interval','rainfall_index')),
+    subject_settlement INTEGER NOT NULL REFERENCES settlements(id),
+    observed_value INTEGER NOT NULL CHECK(observed_value BETWEEN 0 AND 100),
+    uncertainty INTEGER NOT NULL CHECK(uncertainty BETWEEN 1 AND 80),
+    reference_kind TEXT NOT NULL CHECK(reference_kind IN ('calendar_record','geomantic_survey','climate_record')),
+    outcome TEXT NOT NULL CHECK(outcome IN ('measured','noisy','failed')),
+    UNIQUE(instrument,year)
+);
+CREATE INDEX instrument_observations_site ON instrument_observations(subject_settlement,year DESC,id DESC);
 """
 
 KINDS = ('armillary', 'compass_plate', 'sundial', 'rain_gauge')
+
+
+def _reference(db, site, year, kind):
+    """Return a permitted recorded reference, never an observer-only query."""
+    if kind == 'compass_plate':
+        row = db.execute('''SELECT focus_fit FROM geomantic_surveys
+            WHERE settlement=? AND year<=? ORDER BY year DESC LIMIT 1''', (site, year)).fetchone()
+        return (row[0], 'geomantic_survey') if row else None
+    if kind == 'rain_gauge':
+        row = db.execute('SELECT moisture FROM town_climate WHERE settlement=?', (site,)).fetchone()
+        return (row[0], 'climate_record') if row else None
+    if kind == 'armillary':
+        row = db.execute('''SELECT conjunction FROM sky_observations
+            WHERE settlement=? AND year<=? ORDER BY year DESC LIMIT 1''', (site, year)).fetchone()
+        return (row[0], 'calendar_record') if row else None
+    row = db.execute('''SELECT clarity FROM sky_observations
+        WHERE settlement=? AND year<=? ORDER BY year DESC LIMIT 1''', (site, year)).fetchone()
+    return (row[0], 'calendar_record') if row else None
+
+
+def _observe(db, iid, site, year, kind, precision, condition, seed):
+    reference = _reference(db, site, year, kind)
+    if not reference:
+        return
+    actual, reference_kind = reference
+    rng = rng_for(seed, 'instrument-observation', iid, year)
+    uncertainty = max(1, min(80, 100 - (precision * 2 + condition) // 3))
+    failed = condition < 18 or rng.randrange(100) < max(0, 28 - precision // 4)
+    if failed:
+        outcome, observed = 'failed', max(0, min(100, actual + rng.randrange(-20, 21)))
+    else:
+        outcome = 'noisy' if uncertainty > 32 else 'measured'
+        observed = max(0, min(100, actual + rng.randrange(-uncertainty, uncertainty + 1)))
+    signal = {'armillary': 'celestial_phase', 'compass_plate': 'field_flow',
+              'sundial': 'solar_interval', 'rain_gauge': 'rainfall_index'}[kind]
+    db.execute('''INSERT OR IGNORE INTO instrument_observations
+        (instrument,year,signal_kind,subject_settlement,observed_value,uncertainty,reference_kind,outcome)
+        VALUES(?,?,?,?,?,?,?,?)''',
+        (iid, year, signal, site, observed, uncertainty, reference_kind, outcome))
 
 
 def step_instruments(db, year, seed):
@@ -75,6 +127,9 @@ def step_instruments(db, year, seed):
                WHERE id=?''',
             (new_prec, new_cond, cals, status, iid),
         )
+        _observe(db, iid, site, year,
+                 db.execute('SELECT instrument_kind FROM observatory_instruments WHERE id=?', (iid,)).fetchone()[0],
+                 new_prec, new_cond, seed)
 
 
 def step(world, year):
@@ -96,3 +151,8 @@ def inspect(db, page=1):
             f'Inst #{iid} site #{site} {kind} [{status}] | prec {prec}% cond {cond}% '
             f'| {cals} cals | built {yr}'
         )
+    for oid, instrument, year, signal, site, value, uncertainty, reference, outcome in page_rows(
+        db, '''SELECT id,instrument,year,signal_kind,subject_settlement,observed_value,uncertainty,reference_kind,outcome
+               FROM instrument_observations ORDER BY year DESC,id DESC''', (), page):
+        print(f'  Observation #{oid} inst #{instrument} yr {year} | {signal} at #{site}: '
+              f'{value} +/-{uncertainty} ({outcome}; {reference})')

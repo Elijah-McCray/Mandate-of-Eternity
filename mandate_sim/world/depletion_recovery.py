@@ -56,6 +56,7 @@ def ensure_rows(db, year):
 def update_ecology(db, year):
     """Apply annual extraction pressure, pollution drift, and slow natural recovery."""
     ensure_rows(db, year)
+    has_site_pollution = _has_table(db, 'ecological_pollution_sites')
     rows = db.execute(
         '''SELECT
             l.settlement,
@@ -68,11 +69,20 @@ def update_ecology(db, year):
            ORDER BY l.settlement,l.resource'''
     ).fetchall()
     for site, res, reserve, poll, pop, shortage in rows:
+        # The resource ledger retains its own history, but never masks the
+        # actual fictional residue field delivered by industry or trade.
+        field_pollution = 0
+        if has_site_pollution:
+            prow = db.execute(
+                'SELECT pollution_load FROM ecological_pollution_sites WHERE settlement=?', (site,)
+            ).fetchone()
+            field_pollution = prow[0] if prow else 0
+        effective_pollution = max(poll, field_pollution)
         pressure = max(1, pop // 120 + (1 if shortage and res in ('timber', 'herb_flora') else 0))
-        recovery = 3 if (poll < 25 and pressure <= 2) else (1 if poll < 50 else 0)
+        recovery = 3 if (effective_pollution < 25 and pressure <= 2) else (1 if effective_pollution < 50 else 0)
         delta = recovery - pressure
         new_res = max(0, min(100, reserve + delta))
-        new_poll = max(0, min(100, poll + (1 if pressure >= 3 else -1)))
+        new_poll = max(0, min(100, effective_pollution + (1 if pressure >= 3 else -1)))
         if new_res >= 75:
             status = 'abundant'
         elif new_res >= 45:
