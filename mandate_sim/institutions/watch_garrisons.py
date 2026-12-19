@@ -95,7 +95,9 @@ def step_garrisons(db, year, seed):
         incidents = 0
         if threat < 18:
             incidents = 1 + rng.randrange(2)
-            defense = new_ready + new_morale // 2 + min(25, guards)
+            from mandate_sim.economy import artifact_lifecycle
+            art_bonus = artifact_lifecycle.settlement_defense_bonus(db, site)
+            defense = new_ready + new_morale // 2 + min(25, guards) + art_bonus
             if defense >= 120:
                 outcome = 'deterred'
                 resolved += incidents

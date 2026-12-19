@@ -59,10 +59,37 @@ def record_edge(db, year, child_event, subsystem, parent_event=None):
     return depth
 
 
+def _has_table(db, name):
+    return bool(
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+        ).fetchone()
+    )
+
+
 def compute_annual_digest(db, year):
-    """Compute a deterministic SHA-256 fingerprint of core world state counts."""
-    living = db.execute('SELECT count(*) FROM people WHERE death IS NULL').fetchone()[0]
-    sites = db.execute('SELECT count(*) FROM settlements').fetchone()[0]
+    """Compute a deterministic SHA-256 fingerprint of authoritative world state."""
+    living_row = db.execute(
+        '''SELECT count(*),coalesce(sum(realm),0),coalesce(sum(progress),0),
+                  coalesce(sum(lifespan),0)
+           FROM people WHERE death IS NULL'''
+    ).fetchone()
+    living, sum_realm, sum_prog, sum_life = living_row
+
+    site_row = db.execute(
+        '''SELECT count(*),coalesce(sum(population),0),coalesce(sum(food),0),
+                  coalesce(sum(qi),0),coalesce(sum(shortage),0)
+           FROM settlements'''
+    ).fetchone()
+    sites, sum_pop, sum_food, sum_qi, sum_short = site_row
+
+    econ_row = db.execute(
+        '''SELECT coalesce(sum(treasury),0),coalesce(sum(ore),0),
+                  coalesce(sum(tools),0),coalesce(sum(infrastructure),0)
+           FROM settlement_economy'''
+    ).fetchone()
+    sum_treas, sum_ore, sum_tools, sum_infra = econ_row
+
     orgs = db.execute('SELECT count(*) FROM organizations WHERE dissolved IS NULL').fetchone()[0]
     events = db.execute('SELECT count(*) FROM events WHERE year<=?', (year,)).fetchone()[0]
     max_event_id = db.execute(
@@ -82,13 +109,28 @@ def compute_annual_digest(db, year):
 
     snapshot = {
         'year': year,
-        'living': living,
-        'sites': sites,
+        'living': [living, sum_realm, sum_prog, sum_life],
+        'sites': [sites, sum_pop, sum_food, sum_qi, sum_short],
+        'econ': [sum_treas, sum_ore, sum_tools, sum_infra],
         'orgs': orgs,
-        'events': events,
-        'max_event_id': max_event_id,
-        'max_depth': max_depth,
+        'events': [events, max_event_id, max_depth],
     }
+    if _has_table(db, 'material_lots'):
+        lot = db.execute(
+            'SELECT count(*),coalesce(sum(remaining_qty),0) FROM material_lots'
+        ).fetchone()
+        snapshot['lots'] = list(lot)
+    if _has_table(db, 'household_budgets'):
+        hb = db.execute(
+            'SELECT count(*),coalesce(sum(savings),0),coalesce(sum(debt),0) FROM household_budgets'
+        ).fetchone()
+        snapshot['budgets'] = list(hb)
+    if _has_table(db, 'tracked_artifacts'):
+        ta = db.execute(
+            'SELECT count(*),coalesce(sum(integrity),0) FROM tracked_artifacts'
+        ).fetchone()
+        snapshot['artifacts'] = list(ta)
+
     digest = hashlib.sha256(
         json.dumps(snapshot, sort_keys=True, separators=(',', ':')).encode('utf-8')
     ).hexdigest()[:32]

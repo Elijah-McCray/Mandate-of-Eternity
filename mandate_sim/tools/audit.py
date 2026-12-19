@@ -1555,6 +1555,207 @@ CHECKS = (
     Check('integrity snapshot violations', '''SELECT year,violations_total FROM integrity_snapshots
         WHERE violations_total>0 LIMIT 5''',
           'integrity snapshot recorded non-zero balance violations'),
+    Check('breakthrough assessment bounds', '''SELECT id,preparation,structural_debt,success_probability,backlash_risk FROM breakthrough_assessments
+        WHERE preparation<0 OR preparation>100 OR structural_debt<0 OR structural_debt>100
+           OR success_probability<0 OR success_probability>100 OR backlash_risk<0 OR backlash_risk>100 LIMIT 5''',
+          'breakthrough assessment metrics are out of bounds'),
+    Check('cognitive profile bounds', '''SELECT person,clarity,resolve,fatigue,grief,urgency FROM cognitive_profiles
+        WHERE clarity<0 OR clarity>100 OR resolve<0 OR resolve>100 OR fatigue<0 OR fatigue>100
+           OR grief<0 OR grief>100 OR urgency<0 OR urgency>100 LIMIT 5''',
+          'cognitive profile metrics are out of bounds'),
+    Check('formula experiment bounds', '''SELECT id,purity,volatility,shelf_life_years FROM formula_experiments
+        WHERE purity<0 OR purity>100 OR volatility<0 OR volatility>100 OR shelf_life_years<1 LIMIT 5''',
+          'formula experiment purity, volatility, or shelf life is out of bounds'),
+    Check('formation network bounds', '''SELECT id,healthy_nodes,node_count,load_factor,anchor_integrity,fault_risk FROM formation_networks
+        WHERE healthy_nodes<0 OR healthy_nodes>node_count OR load_factor<0 OR load_factor>100
+           OR anchor_integrity<0 OR anchor_integrity>100 OR fault_risk<0 OR fault_risk>100 LIMIT 5''',
+          'formation network node count, load, anchor, or fault risk is out of bounds'),
+    Check('scheduled seclusion plan target bounds', '''SELECT id,start_year,target_year,progress_accumulated FROM scheduled_seclusion_plans
+        WHERE target_year<=start_year OR progress_accumulated<0 LIMIT 5''',
+          'scheduled seclusion plan dates or accumulated progress are invalid'),
+    Check('convergence lead confidence bounds', '''SELECT id,confidence,signal_count FROM convergence_leads
+        WHERE confidence<0 OR confidence>100 OR signal_count<1 LIMIT 5''',
+          'convergence lead confidence or signal count is out of bounds'),
+    Check('calibration summary bounds', '''SELECT settlement,mean_brier,resolved_count FROM calibration_summaries
+        WHERE mean_brier<0 OR mean_brier>10000 OR resolved_count<0 LIMIT 5''',
+          'forecast calibration summary metrics are out of bounds'),
+    Check('material lot conservation', '''SELECT id,initial_qty,consumed_qty,spoiled_qty,remaining_qty FROM material_lots
+        WHERE remaining_qty<>(initial_qty-consumed_qty-spoiled_qty) OR remaining_qty<0 LIMIT 5''',
+          'material lot quantities violate conservation invariant'),
+    Check('household budget bounds', '''SELECT id,savings,debt,income FROM household_budgets
+        WHERE savings<0 OR debt<0 OR income<0 LIMIT 5''',
+          'household budget savings, debt, or income is negative'),
+    Check('quality scorecard bounds', '''SELECT year,cultivation_score,civic_score,science_score,integrity_score,composite_score FROM quality_scorecards
+        WHERE cultivation_score<0 OR cultivation_score>100 OR civic_score<0 OR civic_score>100
+           OR science_score<0 OR science_score>100 OR integrity_score<0 OR integrity_score>100
+           OR composite_score<0 OR composite_score>100 LIMIT 5''',
+          'world quality scorecard values are out of bounds'),
+    Check('archive bundle verification', '''SELECT id,from_year,to_year FROM archive_bundle_manifests
+        WHERE verified=0 OR to_year<from_year LIMIT 5''',
+          'archive bundle manifest failed verification or span check'),
+    Check('craft order quality bounds', '''SELECT id,quality_score FROM craft_orders
+        WHERE quality_score IS NOT NULL AND (quality_score<0 OR quality_score>100) LIMIT 5''',
+          'craft order quality score is out of bounds'),
+    Check('demographic snapshot totals', '''SELECT settlement,year,living_total,youth_count,adult_count,elder_count FROM demographic_snapshots
+        WHERE living_total<>(youth_count+adult_count+elder_count) LIMIT 5''',
+          'demographic cohort counts do not sum to living total'),
+    Check('tracked artifact bounds', '''SELECT id,grade,integrity,attunement FROM tracked_artifacts
+        WHERE grade<10 OR grade>100 OR integrity<0 OR integrity>100 OR attunement<0 OR attunement>100 LIMIT 5''',
+          'tracked artifact grade, integrity, or attunement is out of bounds'),
+    Check('habitat zone bounds', '''SELECT id,fauna_population,carrying_capacity,forage_index,disturbance FROM habitat_zones
+        WHERE fauna_population<0 OR carrying_capacity<=0 OR forage_index<0 OR forage_index>100
+           OR disturbance<0 OR disturbance>100 LIMIT 5''',
+          'habitat zone population, forage, or disturbance is out of bounds'),
+    Check('excavation site bounds', '''SELECT id,progress,shoring_integrity FROM excavation_sites
+        WHERE progress<0 OR progress>100 OR shoring_integrity<0 OR shoring_integrity>100 LIMIT 5''',
+          'excavation site progress or shoring integrity is out of bounds'),
+    Check('schema contract violations', '''SELECT year,fk_violations,meta_ok FROM schema_contract_receipts
+        WHERE fk_violations>0 OR meta_ok=0 LIMIT 5''',
+          'schema contract receipt recorded FK or meta violation'),
+    Check('aptitude profile bounds', '''SELECT person,elasticity,comprehension,constitution,expression FROM aptitude_profiles
+        WHERE elasticity<10 OR elasticity>100 OR comprehension<10 OR comprehension>100
+           OR constitution<10 OR constitution>100 OR expression<0 OR expression>100 LIMIT 5''',
+          'aptitude profile traits or expression are out of bounds'),
+    Check('anatomy plan bounds', '''SELECT person,channels_open,channels_max,flow_capacity,integrity FROM anatomy_plans
+        WHERE channels_open<1 OR channels_open>channels_max OR flow_capacity<10 OR flow_capacity>100
+           OR integrity<0 OR integrity>100 LIMIT 5''',
+          'anatomy plan channel count, flow capacity, or integrity is out of bounds'),
+    Check('org governance bounds', '''SELECT organization,year,succession_readiness,institution_score FROM org_governance_snapshots
+        WHERE succession_readiness<0 OR succession_readiness>100
+           OR institution_score<0 OR institution_score>100 LIMIT 5''',
+          'organization governance snapshot scores are out of bounds'),
+    Check('diplomatic relation bounds', '''SELECT id,trust,first_site,second_site FROM diplomatic_relations
+        WHERE trust<0 OR trust>100 OR first_site>=second_site LIMIT 5''',
+          'diplomatic relation trust or endpoint ordering is invalid'),
+    Check('market clearing bounds', '''SELECT id,quantity,unit_price,tariff,seller_site,buyer_site FROM market_clearings
+        WHERE quantity<=0 OR unit_price<1 OR tariff<0 OR seller_site=buyer_site LIMIT 5''',
+          'market clearing quantity, price, tariff, or endpoints are invalid'),
+    Check('technique draft bounds', '''SELECT id,novelty,coherence,strain_est FROM technique_drafts
+        WHERE novelty<0 OR novelty>100 OR coherence<0 OR coherence>100 OR strain_est<0 OR strain_est>100 LIMIT 5''',
+          'technique draft novelty, coherence, or strain estimate is out of bounds'),
+    Check('domain equilibrium bounds', '''SELECT settlement,year,equilibrium_index FROM domain_equilibrium_logs
+        WHERE equilibrium_index<0 OR equilibrium_index>100 LIMIT 5''',
+          'domain equilibrium index is out of bounds'),
+    Check('spiritual tide bounds', '''SELECT year,base_wave,effective_tide FROM spiritual_tide_cycles
+        WHERE base_wave<0 OR base_wave>100 OR effective_tide<0 OR effective_tide>100 LIMIT 5''',
+          'spiritual tide wave or effective tide is out of bounds'),
+    Check('education record bounds', '''SELECT person,literacy,numeracy,trade_readiness FROM education_records
+        WHERE literacy<0 OR literacy>100 OR numeracy<0 OR numeracy>100
+           OR trade_readiness<0 OR trade_readiness>100 LIMIT 5''',
+          'education record literacy, numeracy, or trade readiness is out of bounds'),
+    Check('specialization score bounds', '''SELECT settlement,year,agrarian_score,forestry_score,mining_score,artisan_score,mercantile_score FROM specialization_profiles
+        WHERE agrarian_score<0 OR forestry_score<0 OR mining_score<0
+           OR artisan_score<0 OR mercantile_score<0 LIMIT 5''',
+          'economic specialization profile score is negative'),
+    Check('research quality bounds', '''SELECT settlement,year,rigor_score,transmission_score FROM research_quality_reports
+        WHERE rigor_score<0 OR rigor_score>100 OR transmission_score<0 OR transmission_score>100 LIMIT 5''',
+          'research quality rigor or transmission score is out of bounds'),
+    Check('failure cascade bounds', '''SELECT id,severity,hops_recorded FROM failure_cascades
+        WHERE severity<1 OR severity>5 OR hops_recorded<0 LIMIT 5''',
+          'failure cascade severity or hop count is out of bounds'),
+    Check('social value bounds', '''SELECT person,duty_weight,kinship_weight,curiosity_weight,ambition_weight FROM social_value_ties
+        WHERE duty_weight<0 OR duty_weight>100 OR kinship_weight<0 OR kinship_weight>100
+           OR curiosity_weight<0 OR curiosity_weight>100 OR ambition_weight<0 OR ambition_weight>100 LIMIT 5''',
+          'social value tie weights are out of bounds'),
+    Check('reasoning budget bounds', '''SELECT year,calls_cap,calls_used,tokens_used FROM reasoning_budgets
+        WHERE calls_cap<0 OR calls_used<0 OR tokens_used<0 LIMIT 5''',
+          'reasoning budget counters are negative'),
+    Check('engineered construct bounds', '''SELECT id,charge,integrity FROM engineered_constructs
+        WHERE charge<0 OR charge>100 OR integrity<0 OR integrity>100 LIMIT 5''',
+          'engineered construct charge or integrity is out of bounds'),
+    Check('continuity anchor bounds', '''SELECT person,continuity_score FROM continuity_anchors
+        WHERE continuity_score<0 OR continuity_score>100 LIMIT 5''',
+          'continuity anchor score is out of bounds'),
+    Check('pocket domain bounds', '''SELECT id,occupants,capacity,stability,time_ratio_x10 FROM pocket_domains
+        WHERE occupants<0 OR occupants>capacity OR stability<0 OR stability>100
+           OR time_ratio_x10<5 OR time_ratio_x10>50 LIMIT 5''',
+          'pocket domain occupancy, stability, or time ratio is out of bounds'),
+    Check('insight seminar bounds', '''SELECT id,clarity,progress_gain FROM insight_seminars
+        WHERE clarity<0 OR clarity>100 OR progress_gain<0 LIMIT 5''',
+          'insight seminar clarity or progress gain is out of bounds'),
+    Check('cultural craft bounds', '''SELECT id,craft_quality,prestige FROM cultural_craft_houses
+        WHERE craft_quality<10 OR craft_quality>100 OR prestige<0 OR prestige>100 LIMIT 5''',
+          'cultural craft house quality or prestige is out of bounds'),
+    Check('logistics dispatch bounds', '''SELECT id,quantity,delay_penalty,from_site,to_site FROM logistics_dispatches
+        WHERE quantity<=0 OR delay_penalty<0 OR from_site=to_site LIMIT 5''',
+          'logistics dispatch quantity, delay, or endpoints are invalid'),
+    Check('charter audit bounds', '''SELECT settlement,year,mean_quality,defects_flagged FROM charter_compliance_audits
+        WHERE mean_quality<0 OR mean_quality>100 OR defects_flagged<0 LIMIT 5''',
+          'charter compliance audit quality or defects are out of bounds'),
+    Check('karma account bounds', '''SELECT person,merit_points,debt_points,net_karma FROM karma_accounts
+        WHERE merit_points<0 OR debt_points<0 OR net_karma<>(merit_points-debt_points) LIMIT 5''',
+          'karma account net balance does not match merit minus debt'),
+    Check('discovered realm bounds', '''SELECT id,base_realm,target_rank,stability_index FROM discovered_realm_paths
+        WHERE target_rank<=base_realm OR stability_index<0 OR stability_index>100 LIMIT 5''',
+          'discovered realm rank ordering or stability index is invalid'),
+    Check('composite art bounds', '''SELECT id,synergy_score,complexity,practitioners FROM composite_arts
+        WHERE synergy_score<0 OR synergy_score>100 OR complexity<1 OR complexity>5 OR practitioners<0 LIMIT 5''',
+          'composite art synergy, complexity, or practitioner count is out of bounds'),
+    Check('site residue bounds', '''SELECT id,intensity,purity FROM site_spiritual_residues
+        WHERE intensity<0 OR intensity>100 OR purity<0 OR purity>100 LIMIT 5''',
+          'site spiritual residue intensity or purity is out of bounds'),
+    Check('everyday ritual object bounds', '''SELECT id,condition,transfers_total,ritual_uses FROM everyday_ritual_objects
+        WHERE condition<0 OR condition>100 OR transfers_total<0 OR ritual_uses<0 LIMIT 5''',
+          'everyday ritual object condition or usage count is out of bounds'),
+    Check('profession contract escrow balance', '''SELECT id,escrow_amount,settled_amount,refunded_amount FROM profession_contracts
+        WHERE settled_amount<0 OR refunded_amount<0 OR settled_amount+refunded_amount>escrow_amount LIMIT 5''',
+          'profession contract settlement and refund exceed escrow'),
+    Check('engineered talisman bounds', '''SELECT id,potency,charges_left,charges_max,inscribed_year,expires_year FROM engineered_talismans
+        WHERE potency<10 OR potency>100 OR charges_left<0 OR charges_left>charges_max OR expires_year<=inscribed_year LIMIT 5''',
+          'engineered talisman potency, charges, or expiry are invalid'),
+    Check('custody vault bounds', '''SELECT id,stored_items,capacity,seal_integrity,preservation_grade FROM custody_vaults
+        WHERE stored_items<0 OR stored_items>capacity OR seal_integrity<0 OR seal_integrity>100
+           OR preservation_grade<0 OR preservation_grade>100 LIMIT 5''',
+          'custody vault occupancy, seal, or preservation grade is out of bounds'),
+    Check('energy resonance bounds', '''SELECT person,harmony,dissipation_pct,overload_risk FROM energy_resonance_states
+        WHERE harmony<0 OR harmony>100 OR dissipation_pct<0 OR dissipation_pct>100 OR overload_risk<0 OR overload_risk>100 LIMIT 5''',
+          'energy resonance harmony, dissipation, or overload risk is out of bounds'),
+    Check('gift curse bounds', '''SELECT id,intensity,stability FROM personal_gifts_curses
+        WHERE intensity<1 OR intensity>100 OR stability<0 OR stability>100 LIMIT 5''',
+          'gift or curse intensity/stability is out of bounds'),
+    Check('institutional tradition bounds', '''SELECT id,adherence,streak_years FROM institutional_traditions
+        WHERE adherence<0 OR adherence>100 OR streak_years<0 LIMIT 5''',
+          'institutional tradition adherence or streak is out of bounds'),
+    Check('insolvency event bounds', '''SELECT id,amount_adjusted FROM insolvency_events
+        WHERE amount_adjusted<0 LIMIT 5''',
+          'insolvency event adjustment amount is negative'),
+    Check('territorial charter bounds', '''SELECT settlement,public_budget,authority_score,border_disputes FROM territorial_charters
+        WHERE public_budget<0 OR authority_score<0 OR authority_score>100 OR border_disputes<0 LIMIT 5''',
+          'territorial charter budget, authority, or disputes are out of bounds'),
+    Check('climate regime bounds', '''SELECT settlement,year,travel_risk,harvest_outlook FROM climate_regime_states
+        WHERE travel_risk<0 OR travel_risk>100 OR harvest_outlook<0 OR harvest_outlook>100 LIMIT 5''',
+          'climate regime travel risk or harvest outlook is out of bounds'),
+    Check('martial school bounds', '''SELECT id,tier,students,reputation FROM martial_schools
+        WHERE tier<1 OR tier>5 OR students<0 OR reputation<0 OR reputation>100 LIMIT 5''',
+          'martial school tier, students, or reputation is out of bounds'),
+    Check('tech adoption bounds', '''SELECT id,adoption_pct FROM tech_adoptions
+        WHERE adoption_pct<0 OR adoption_pct>100 LIMIT 5''',
+          'technology adoption percentage is out of bounds'),
+    Check('site restoration bounds', '''SELECT id,progress,funding_spent FROM site_restoration_projects
+        WHERE progress<0 OR progress>100 OR funding_spent<0 LIMIT 5''',
+          'site restoration project progress or funding is out of bounds'),
+    Check('qi crop terrace bounds', '''SELECT id,soil_qi,tiers FROM qi_crop_terraces
+        WHERE soil_qi<0 OR soil_qi>100 OR tiers<1 OR tiers>8 LIMIT 5''',
+          'qi crop terrace soil qi or tier count is out of bounds'),
+    Check('husbandry assignment bounds', '''SELECT id,trust,missions_completed FROM husbandry_assignments
+        WHERE trust<0 OR trust>100 OR missions_completed<0 LIMIT 5''',
+          'husbandry assignment trust or missions count is out of bounds'),
+    Check('clinical triage bounds', '''SELECT id,diagnostic_confidence,remedy_purity,efficacy_score FROM clinical_triage_records
+        WHERE diagnostic_confidence<0 OR diagnostic_confidence>100 OR remedy_purity<0 OR remedy_purity>100
+           OR efficacy_score<0 OR efficacy_score>100 LIMIT 5''',
+          'clinical triage record scores are out of bounds'),
+    Check('scripture edition bounds', '''SELECT id,fidelity,errata_count,copies_circulated FROM scripture_editions
+        WHERE fidelity<0 OR fidelity>100 OR errata_count<0 OR copies_circulated<1 LIMIT 5''',
+          'scripture edition fidelity, errata, or copy count is out of bounds'),
+    Check('observatory instrument bounds', '''SELECT id,precision,condition FROM observatory_instruments
+        WHERE precision<0 OR precision>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'observatory instrument precision or condition is out of bounds'),
+    Check('artifact refinement bounds', '''SELECT id,grade_before,grade_after FROM artifact_refinements
+        WHERE grade_before<10 OR grade_before>100 OR grade_after<10 OR grade_after>100 LIMIT 5''',
+          'artifact refinement grade values are out of bounds'),
+    Check('alchemy recipe version bounds', '''SELECT id,revision,purity FROM alchemy_recipe_versions
+        WHERE revision<1 OR purity<0 OR purity>100 LIMIT 5''',
+          'alchemy recipe version revision or purity is out of bounds'),
 )
 
 

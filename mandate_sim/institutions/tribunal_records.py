@@ -116,8 +116,24 @@ def step_tribunals(db, year, seed):
 
         if _has_disputed_border(db, site) and rng.randrange(100) < 50:
             docket = 'boundary'
+        elif (
+            _has_table(db, 'household_budgets')
+            and db.execute(
+                "SELECT 1 FROM household_budgets WHERE settlement=? AND solvency='distressed' LIMIT 1",
+                (site,),
+            ).fetchone()
+            and rng.randrange(100) < 45
+        ):
+            docket = 'debt'
         else:
             docket = DOCKETS[rng.randrange(len(DOCKETS))]
+        if _has_table(db, 'watch_garrisons'):
+            wg = db.execute(
+                "SELECT status FROM watch_garrisons WHERE settlement=? AND status='vigilant' LIMIT 1",
+                (site,),
+            ).fetchone()
+            if wg:
+                trust = min(100, trust + 1)
 
         roll = rng.randrange(100)
         fine = 0

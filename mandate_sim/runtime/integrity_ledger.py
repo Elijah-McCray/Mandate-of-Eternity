@@ -62,8 +62,16 @@ def transition(db, contract_id, target_state, year):
     return bool(cur.rowcount)
 
 
+def _has_table(db, name):
+    return bool(
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+        ).fetchone()
+    )
+
+
 def sweep_invariants(db, year, expire_after=8):
-    """Expire stale pending contracts and record annual balance invariant metrics."""
+    """Expire stale pending contracts and record cross-system invariant violations."""
     expired = db.execute(
         '''UPDATE integrity_contracts SET state='expired',resolved_year=?
            WHERE state='pending' AND ?-opened_year>=?''',
@@ -73,9 +81,27 @@ def sweep_invariants(db, year, expire_after=8):
         "SELECT count(*) FROM integrity_contracts WHERE state='pending'"
     ).fetchone()[0]
     neg_treas = db.execute(
-        'SELECT count(*) FROM settlement_economy WHERE treasury<0'
+        'SELECT count(*) FROM settlement_economy WHERE treasury<0 OR ore<0 OR tools<0'
     ).fetchone()[0]
     violations = neg_treas
+
+    if _has_table(db, 'material_lots'):
+        violations += db.execute(
+            '''SELECT count(*) FROM material_lots
+               WHERE remaining_qty<>(initial_qty-consumed_qty-spoiled_qty) OR remaining_qty<0'''
+        ).fetchone()[0]
+    if _has_table(db, 'scheduled_seclusion_plans'):
+        violations += db.execute(
+            '''SELECT count(*) FROM (
+                 SELECT person FROM scheduled_seclusion_plans
+                 WHERE status='active' GROUP BY person HAVING count(*)>1
+               )'''
+        ).fetchone()[0]
+    if _has_table(db, 'household_budgets'):
+        violations += db.execute(
+            'SELECT count(*) FROM household_budgets WHERE savings<0 OR debt<0'
+        ).fetchone()[0]
+
     db.execute(
         '''INSERT INTO integrity_snapshots
            (year,pending_count,expired_this_year,negative_treasuries,violations_total)

@@ -98,6 +98,11 @@ def attempt(db, year, seed, lifespan, candidate, *, order, gate):
     strength = initial if quality is None else quality
     pressure = strain or 0
     inner = inner_life.pressure(db, pid)
+    from mandate_sim.cultivation import breakthrough_pipeline
+    assessed = breakthrough_pipeline.latest_assessment(db, pid)
+    if assessed is not None:
+        _verdict, _debt, _backlash = assessed
+        inner = min(100, inner + (_debt // 12))
     result = trial_stages.evaluate(db, order, year, seed, candidate, gate, inner, progress)
     chance, roll, success = result.chance, result.roll, result.advanced
     assistance = result.protection
@@ -128,6 +133,9 @@ def attempt(db, year, seed, lifespan, candidate, *, order, gate):
     advancement.record_result(db, order, attempt_id, event)
     trial_stages.settle(db, order, year, attempt_id, event, result)
     imprints.form(db, seed, year, pid, result.loss)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='causal_edges'").fetchone():
+        from mandate_sim.runtime import causality_log
+        causality_log.record_edge(db, year, event, 'tribulations')
     return success
 
 
