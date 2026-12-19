@@ -115,17 +115,17 @@ def tend(db, site, year, quality):
 
 def feed(db, site, year, quality):
     row = first(db, """
-        SELECT b.id,b.beast,b.intimacy FROM beast_bonds b JOIN spirit_beasts s ON s.id=b.beast
-        JOIN people p ON p.id=b.person WHERE s.settlement=:site AND p.home=:site
-        AND b.ended IS NULL AND s.passed IS NULL AND p.death IS NULL AND b.intimacy<90
+        SELECT b.id,b.beast,b.trust FROM beast_bonds b JOIN spirit_beasts s ON s.id=b.beast
+        JOIN people p ON p.id=b.handler WHERE s.settlement=:site AND p.home=:site
+        AND b.ended_year IS NULL AND s.passed IS NULL AND p.death IS NULL AND b.trust<90
         AND NOT EXISTS(SELECT 1 FROM away_residents WHERE person=p.id)
-        ORDER BY b.intimacy,b.id LIMIT 1
+        ORDER BY b.trust,b.id LIMIT 1
     """, site, year)
     if row:
         identity, beast, intimacy = row
         gain = min(100-intimacy, 1+quality//14)
-        db.execute('UPDATE beast_bonds SET intimacy=intimacy+?,last_contact=? WHERE id=?',
-                   (gain, year, identity))
+        db.execute('UPDATE beast_bonds SET trust=min(100,trust+?) WHERE id=?',
+                   (gain, identity))
         return identity, f'beast #{beast} intimacy +{gain}'
 
 

@@ -97,6 +97,13 @@ def step(db, year):
             if issued:
                 db.execute('UPDATE settlements SET shortage=shortage-? WHERE id=?',(issued,sid))
                 record(db,year,'grain_bank_release',None,f'Settlement #{sid} released {issued} grain units from storage')
+            if shortage>issued and db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+            ).fetchone():
+                from mandate_sim.society import news
+                news.add_notice(db,year,sid,'hazard',
+                                f'Grain bank exhausted in settlement #{sid}; {shortage-issued} shortage unmet',
+                                lifetime=3)
         elif food<population//4 and opening>waste:
             issued=take(db,year,sid,max(0,population//4-food),'rotated',limit_age=5)
             if issued:

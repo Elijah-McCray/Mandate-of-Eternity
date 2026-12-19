@@ -165,17 +165,12 @@ def set_enabled(world, pack_id, enabled):
 
 
 def inspect(db, page=1):
-    rows = db.execute(
+    for pid, name, ver, fam, en, yr, h, summ in page_rows(
+        db,
         '''SELECT pack_id,name,version,family,enabled,loaded_year,content_hash,summary
-        FROM registered_packs ORDER BY family,pack_id'''
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print('No content packs registered in this save.')
-        return
-    print('Registered content packs:')
-    for pid, name, ver, fam, en, yr, h, summ in shown:
+        FROM registered_packs ORDER BY family,pack_id''',
+        (),
+        page,
+    ):
         state = 'enabled' if en else 'disabled'
         print(f'  {pid} v{ver} [{state}] ({fam}) | {name} | loaded yr {yr} | sha256 {h[:12]} | {summ}')
-    if more:
-        print(f'More content packs on page {page+1}.')

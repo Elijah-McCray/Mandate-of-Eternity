@@ -143,8 +143,25 @@ def review(db, year, seed):
         terrain = db.execute('SELECT terrain FROM settlements WHERE id=?', (site,)).fetchone()[0]
         obstruction = 12 if terrain in ('forest', 'wetland') else 0
         clarity = max(0, min(100, condition + instrument // 2 - obstruction))
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+        ).fetchone():
+            principles=db.execute(
+                'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+                (site,),
+            ).fetchone()[0]
+            if principles:
+                clarity=min(100,clarity+min(5,principles))
         db.execute('INSERT OR IGNORE INTO sky_observations VALUES(?,?,?,?,?,?,?,?)',
                    (site, year, conjunction, meteor, aurora, eclipse, clarity, recorder))
+        if (conjunction >= 85 or eclipse) and clarity >= 70 and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+        ).fetchone():
+            from mandate_sim.society import news
+            label='eclipse' if eclipse else f'strong conjunction ({conjunction})'
+            news.add_notice(db, year, site, 'discovery',
+                            f'Observatory at settlement #{site} recorded {label} (clarity {clarity})',
+                            witness=recorder, lifetime=5)
         labor_capacity.record_service(db,year,recorder,'scholarly field service','sky observation',site)
         maintained = condition < 95 and db.execute('''UPDATE settlement_economy
             SET treasury=treasury-2,tools=tools-1 WHERE settlement=? AND treasury>=2 AND tools>=1''',

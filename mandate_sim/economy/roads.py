@@ -111,7 +111,12 @@ def wear(world, year):
         db.execute('INSERT INTO road_conditions VALUES(?,?,?,?,?,?)',
                    (first,second,year,condition,int(blocked>=year),loss))
         if blocked==year+1:
-            record(db,year,'road_closed',None,f'Route #{first}–#{second} temporarily closed')
+            detail=f'Route #{first}–#{second} temporarily closed'
+            ev=record(db,year,'road_closed',None,detail)
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+                from mandate_sim.society import news
+                news.add_notice(db,year,first,'public works',detail,event=ev,lifetime=4)
+                news.add_notice(db,year,second,'public works',detail,event=None,lifetime=4)
 
 
 def proposal(surface, crossing, condition, priorities, trust):

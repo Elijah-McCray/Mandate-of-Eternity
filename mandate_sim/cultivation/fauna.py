@@ -399,8 +399,13 @@ def train_beast(db,year,bid,sid,qi,disturbance,species):
         db.execute('UPDATE spirit_beasts SET strength=strength+?,vitality=vitality+? WHERE id=?',
                    (8*stage_after,12*stage_after,bid))
         sighting(db,year,bid,sid,'advanced')
-        record(db,year,'beast_advanced',None,
+        ev=record(db,year,'beast_advanced',None,
                f'{species} #{bid} advanced to {BEAST_STAGES[stage_after]} at settlement #{sid}')
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,sid,'discovery',
+                            f'{species} #{bid} advanced to {BEAST_STAGES[stage_after]} at settlement #{sid}',
+                            event=ev,lifetime=6)
     beast_disciplines.practice(db,year,bid,sid,species,stage_after,qi,disturbance)
 
 
@@ -465,8 +470,16 @@ def migrate_habitats(world,year):
             destination_before,destination_after) VALUES(?,?,?,?,?,?,?,?,?,?,?)''',
             (species,year,source,destination,units,origin['disturbance'],target['disturbance'],
              source_before,source_after,destination_before,destination_after))
-        record(db,year,'wildlife_migrated',None,
+        ev=record(db,year,'wildlife_migrated',None,
                f'{units} {species} relocated from settlement #{source} to #{destination} under habitat disturbance')
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,source,'hazard',
+                            f'{units} {species} fled settlement #{source} due to habitat disturbance',
+                            event=ev,lifetime=5)
+            news.add_notice(db,year,destination,'discovery',
+                            f'{units} {species} arrived near settlement #{destination} from #{source}',
+                            event=None,lifetime=5)
         origin['population']=source_after
         target['population']=destination_after
         paired.add(source_key)
@@ -496,7 +509,7 @@ def inspect(db, sid, page=1):
         else:
             print(f'{material} | stock {stock} | no material-use baseline recorded yet')
     for year,material,action,units,species,artifact in db.execute('''
-        SELECT year,material,action,units,species,artifact FROM beast_material_movements
+        SELECT year,material,action,units,species,artifact FROM beast_material_movements h
         WHERE h.settlement=? ORDER BY h.year DESC,h.id DESC LIMIT 16 OFFSET ?''',
         (sid,(page-1)*15)).fetchall()[:15]:
         source=f'{species} habitat' if species else f'artifact #{artifact}'
@@ -518,7 +531,7 @@ def inspect(db, sid, page=1):
     for year,bid,species,qi,disturbance,gain,before,after,stage_before,stage_after in db.execute('''
         SELECT year,beast,b.name,qi,disturbance,qi_gain,progress_before,progress_after,stage_before,stage_after
         FROM beast_training_years h JOIN spirit_beasts b ON b.id=h.beast
-        WHERE settlement=? ORDER BY year DESC,id DESC LIMIT 16 OFFSET ?''',(sid,(page-1)*15)).fetchall()[:15]:
+        WHERE h.settlement=? ORDER BY h.year DESC,h.id DESC LIMIT 16 OFFSET ?''',(sid,(page-1)*15)).fetchall()[:15]:
         print(f'  Beast cultivation | {year} | #{bid} {species} | local qi {qi}, disturbance {disturbance} '
               f'| qi gain {gain} | progress {before}->{after} '
               f'| {BEAST_STAGES[stage_before]}->{BEAST_STAGES[stage_after]}')

@@ -120,7 +120,11 @@ def evaluate(db, year):
         if selected!=leader:
             db.execute('UPDATE organizations SET leader=? WHERE id=?',(selected,clan))
             db.execute('UPDATE ancestral_halls SET keeper=? WHERE clan=?',(selected,clan))
-            record(db,year,'clan_leader_elected',selected,f'A council in clan #{clan} selected a new leader')
+            detail=f'A council in clan #{clan} selected a new leader'
+            ev=record(db,year,'clan_leader_elected',selected,detail)
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+                from mandate_sim.society import news
+                news.add_notice(db,year,home,'clan affairs',detail,event=ev,witness=selected,lifetime=5)
 
 
 def step(db, year):

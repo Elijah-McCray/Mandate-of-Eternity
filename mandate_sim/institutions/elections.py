@@ -72,6 +72,12 @@ def score(db, sid, year, seed, nominee, voter, priority, loyalty, knowledge):
     relation=db.execute('''SELECT trust,resentment FROM relationships WHERE actor=? AND target=?''',
                         (voter,nominee.pid)).fetchone()
     confidence=(relation[0]-relation[1])//8 if relation else 0
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_judgments'"
+    ).fetchone():
+        from mandate_sim.society import beliefs
+        rep,_=beliefs.reputation(db,voter,nominee.pid,year)
+        confidence+=rep
     odds=rng_for(seed,'municipal-vote',sid,year,voter,nominee.pid).randrange(12)
     return (nominee.standing//3+nominee.loyalty//10+nominee.comprehension//11+confidence+odds
             + (20 if nominee.policy==priority else 0)

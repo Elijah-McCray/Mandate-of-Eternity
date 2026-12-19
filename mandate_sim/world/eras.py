@@ -104,6 +104,47 @@ def milestones(db, year, era, counts):
     for kind,value,threshold in thresholds:
         if value>=threshold:
             db.execute('INSERT OR IGNORE INTO era_milestones VALUES(?,?,?,?)',(era,kind,year,value))
+    optional=(
+        ('discovered_principles','first discovered principle','SELECT count(*) FROM discovered_principles',1),
+        ('discovered_principles','ten discovered principles','SELECT count(*) FROM discovered_principles',10),
+        ('personal_styles','first personal style','SELECT count(*) FROM personal_styles',1),
+        ('ascension_departures','first ascension departure','SELECT count(*) FROM ascension_departures',1),
+        ('auctions','first settled auction',"SELECT count(*) FROM auctions WHERE status='settled'",1),
+        ('restoration_projects','first habitat restoration','SELECT count(*) FROM restoration_projects',1),
+        ('inner_worlds','first inner world','SELECT count(*) FROM inner_worlds',1),
+        ('spiritual_puppets','first spiritual puppet','SELECT count(*) FROM spiritual_puppets',1),
+        ('spiritual_art_works','first spiritual art work','SELECT count(*) FROM spiritual_art_works',1),
+        ('beast_bonds','first spirit-beast bond','SELECT count(*) FROM beast_bonds',1),
+        ('technical_standards','first technical standard','SELECT count(*) FROM technical_standards',1),
+        ('secret_domains','first secret domain opened','SELECT count(*) FROM secret_domains',1),
+        ('oral_traditions','first preserved oral history',"SELECT count(*) FROM oral_traditions WHERE status='preserved'",1),
+        ('spatial_nodes','first spatial relay node','SELECT count(*) FROM spatial_nodes',1),
+        ('scripture_translations','first faithful translation',"SELECT count(*) FROM scripture_translations WHERE outcome='faithful'",1),
+        ('deep_seclusions','first deep seclusion completed',"SELECT count(*) FROM deep_seclusions WHERE outcome='completed'",1),
+        ('spirit_terraces','first spirit terrace opened','SELECT count(*) FROM spirit_terraces',1),
+        ('sect_alliances','first sect alliance signed','SELECT count(*) FROM sect_alliances',1),
+        ('guild_charters','first guild quality charter','SELECT count(*) FROM guild_charters',1),
+        ('alchemy_lineages','first alchemy lineage refined','SELECT count(*) FROM alchemy_lineages WHERE revision>1',1),
+        ('talisman_schools','first talisman school founded','SELECT count(*) FROM talisman_schools',1),
+        ('meditation_halls','first shared meditation hall opened',"SELECT count(*) FROM meditation_halls WHERE status='open'",1),
+        ('sect_infirmaries','first sect infirmary founded','SELECT count(*) FROM sect_infirmaries',1),
+        ('dao_pavilions','first Dao pavilion erected','SELECT count(*) FROM dao_pavilions',1),
+        ('pill_furnaces','first alchemy pill furnace cast','SELECT count(*) FROM pill_furnaces',1),
+        ('sword_graves','first memorial sword grave consecrated','SELECT count(*) FROM sword_graves',1),
+        ('granary_ledgers','first public granary stocked',"SELECT count(*) FROM granary_ledgers WHERE status='stocked'",1),
+        ('watch_garrisons','first local watch garrison raised','SELECT count(*) FROM watch_garrisons',1),
+        ('tribunal_benches','first local tribunal bench opened','SELECT count(*) FROM tribunal_benches',1),
+        ('archive_catalogs','first indexed archive catalog opened','SELECT count(*) FROM archive_catalogs',1),
+        ('land_surveys','first cadastral land survey completed','SELECT count(*) FROM land_surveys',1),
+        ('spirit_springs','first spirit spring discovered','SELECT count(*) FROM spirit_springs',1),
+        ('star_shower_records','first auspicious star shower observed',"SELECT count(*) FROM star_shower_records WHERE interpreted_as='auspicious'",1),
+        ('local_legends','first mythic local legend emerged',"SELECT count(*) FROM local_legends WHERE status='mythic'",1),
+    )
+    for table,kind,sql,threshold in optional:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+            value=db.execute(sql).fetchone()[0]
+            if value>=threshold:
+                db.execute('INSERT OR IGNORE INTO era_milestones VALUES(?,?,?,?)',(era,kind,year,value))
 
 
 def step(db, year):

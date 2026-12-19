@@ -133,8 +133,15 @@ def resolve(db, year, contact, rng, trust, rivalry):
     person=panel[0] if panel else None
     db.execute('UPDATE sect_disputes SET resolved=?,outcome=?,mediator=? WHERE id=?',
                (year,outcome,person,dispute[0]))
-    record(db,year,'sect_dispute_'+outcome,person,
-           f'Dispute #{dispute[0]} between sect #{contact.first} and sect #{contact.second}: {outcome}')
+    detail=f'Dispute #{dispute[0]} between sect #{contact.first} and sect #{contact.second}: {outcome}'
+    ev=record(db,year,'sect_dispute_'+outcome,person,detail)
+    if outcome in ('compromise','escalated') and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+    ).fetchone():
+        from mandate_sim.society import news
+        news.add_notice(db,year,contact.home_a,'sect affairs',detail,event=ev,witness=person,lifetime=5)
+        if contact.home_b!=contact.home_a:
+            news.add_notice(db,year,contact.home_b,'sect affairs',detail,event=None,witness=person,lifetime=5)
     return trust,rivalry,False
 
 

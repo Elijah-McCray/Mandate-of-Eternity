@@ -256,6 +256,53 @@ def compile_design(db, identity, year):
     return ((identity,name,revision,normalized,difficulty,stability,lifespan,equipment),None)
 
 
+def check_artisan_access(db, artisan, recipe_name, design_id, year):
+    """Verify profession prerequisites, recipe access, and research-backed eligibility."""
+    recipe = CATALOG.get(recipe_name)
+    if recipe is None:
+        return False, 'process is not registered in the craft catalog'
+    row = db.execute(
+        'SELECT difficulty, revision FROM process_designs WHERE id=?',
+        (design_id,),
+    ).fetchone()
+    if not row:
+        return False, 'design is missing'
+    difficulty, revision = row
+    min_expertise = max(0, (difficulty - 20) // 2)
+    if min_expertise > 0 and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='vocational_expertise'"
+    ).fetchone():
+        exp_row = db.execute(
+            'SELECT COALESCE(MAX(score), 0) FROM vocational_expertise WHERE person=? AND trade=?',
+            (artisan, recipe.profession),
+        ).fetchone()
+        if exp_row and exp_row[0] < min_expertise:
+            return False, f'artisan lacks required {recipe.profession} expertise ({exp_row[0]} < {min_expertise})'
+    if not design_licenses.permits(db, design_id, artisan, year):
+        return False, 'artisan lacks license for this process design'
+    if revision > 1:
+        has_direct = db.execute(
+            'SELECT 1 FROM process_access WHERE person=? AND design=?',
+            (artisan, design_id),
+        ).fetchone()
+        if not has_direct and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='research_projects'"
+        ).fetchone():
+            has_research = db.execute(
+                """SELECT 1 FROM research_projects
+                   WHERE state IN ('open', 'completed') AND title LIKE ? LIMIT 1""",
+                (f'%{recipe_name}%',),
+            ).fetchone()
+            has_org = db.execute(
+                """SELECT 1 FROM memberships m JOIN organizations o ON o.id=m.organization
+                   WHERE m.person=? AND o.dissolved IS NULL LIMIT 1""",
+                (artisan,),
+            ).fetchone()
+            if not has_research and not has_org:
+                return False, 'revised recipe requires research lineage, direct access, or organization access'
+    return True, 'access granted'
+
+
 def _process_lineage_problem(db,identity,name,revision,parent,created):
     if revision==1 and parent is not None:
         return 'first revision cannot have a parent'
@@ -421,7 +468,8 @@ def commission(db, site, year, design, slots):
     if not chosen:
         return False
     person, skill, known = chosen
-    if not design_licenses.permits(db,identity,person,year):
+    allowed, _ = check_artisan_access(db, person, name, identity, year)
+    if not allowed:
         return False
     if not known and (revision>1 or skill+12 < difficulty):
         return False
@@ -776,7 +824,10 @@ def design_info(db, design, page):
     print(f'{name} revision {version} | difficulty {difficulty} | stability {stability} | life {lifetime}')
     recipe=CATALOG.get(name)
     if recipe:
-        print(f'  Profession {recipe.profession} | output capacity {recipe.capacity} | '
+        min_exp=max(0,(difficulty-20)//2)
+        access_rule='research lineage, direct access, or active membership' if version>1 else 'public/licensed'
+        print(f'  Profession {recipe.profession} | min expertise {min_exp} | access: {access_rule}')
+        print(f'  output capacity {recipe.capacity} | '
               f'duration {recipe.duration} years | field minimum {recipe.field_min} | '
               f'maximum taint {recipe.taint_max} | saved reusable tools required {equipment}')
     for site,units,held_year,released_year,reason in page_rows(db, '''

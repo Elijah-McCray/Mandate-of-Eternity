@@ -59,7 +59,7 @@ EXPERIMENT_SCHEMA = """
 CREATE TABLE research_experiments(
     id INTEGER PRIMARY KEY,
     site INTEGER NOT NULL REFERENCES settlements(id),
-    discipline TEXT NOT NULL CHECK(discipline IN ('alchemy','talisman')),
+    discipline TEXT NOT NULL CHECK(discipline IN ('alchemy','talisman','environmental recovery')),
     subject TEXT NOT NULL,
     protocol TEXT NOT NULL,
     created INTEGER NOT NULL
@@ -320,6 +320,7 @@ def found_projects(db, year):
             db.execute("""
                 INSERT OR IGNORE INTO research_members VALUES(?,?, 'contributor', ?,NULL,?)
             """, (project, scholar, year, f'{name} theory {theory}, precision {precision}'))
+    opened += found_restoration_studies(db, year)
     return opened
 
 
@@ -821,6 +822,42 @@ def found_fauna_ecology_studies(db,year):
     return opened
 
 
+def found_restoration_studies(db, year):
+    """Seed observational environmental recovery studies from completed habitat restorations."""
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='restoration_projects'"
+    ).fetchone():
+        return 0
+    rows = db.execute(
+        '''SELECT r.id, r.site, r.year, r.steward, r.coins, r.wood, r.tools, r.field_relief
+           FROM restoration_projects r
+           WHERE r.year <= ?
+             AND NOT EXISTS (
+                 SELECT 1 FROM research_evidence e
+                 WHERE e.source_type='habitat restoration' AND e.source_id=r.id
+             )
+           ORDER BY r.year DESC, r.id DESC LIMIT 6''',
+        (year,),
+    ).fetchall()
+    opened = 0
+    for proj_id, site, ryear, steward, coins, wood, tools, relief in rows:
+        project = _experiment_project(db, year, site, 'environmental recovery', f'site:{site}', steward)
+        if not project:
+            continue
+        species_rows = db.execute(
+            'SELECT species, before, after FROM habitat_restorations WHERE project=? ORDER BY species',
+            (proj_id,),
+        ).fetchall()
+        summary = ', '.join(f'{sp}:{b}->{a}' for sp, b, a in species_rows[:4]) or 'no species'
+        finding = (
+            f'Restoration #{proj_id} in year {ryear} (coins={coins}, wood={wood}, tools={tools}, '
+            f'field_relief={relief}): {summary}. Observational recovery record.'
+        )
+        if evidence(db, project, steward, 'habitat restoration', proj_id, year, finding, 70):
+            opened += 1
+    return opened
+
+
 def _experiment_project(db,year,site,discipline,subject,observer):
     row=db.execute('''SELECT e.id,p.id FROM research_experiments e
         JOIN research_experiment_projects x ON x.experiment=e.id
@@ -1185,3 +1222,23 @@ def tasks_page(db, project, page):
         SELECT id,person,source_type,source_id,year,finding,confidence
         FROM research_evidence WHERE project=? ORDER BY year DESC,id DESC LIMIT 15 OFFSET ?
     """, (project, (page-1)*15)).fetchall()
+
+def upgrade_experiment_disciplines(db):
+    row=db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='research_experiments'").fetchone()
+    if not row or "'environmental recovery'" in row[0]:
+        return
+    if db.in_transaction:
+        raise RuntimeError('Experiment migration requires a committed connection')
+    db.execute('PRAGMA foreign_keys=OFF')
+    try:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute("CREATE TABLE research_experiments_new(id INTEGER PRIMARY KEY, site INTEGER NOT NULL REFERENCES settlements(id), discipline TEXT NOT NULL CHECK(discipline IN ('alchemy','talisman','environmental recovery')), subject TEXT NOT NULL, protocol TEXT NOT NULL, created INTEGER NOT NULL)")
+            db.execute('INSERT INTO research_experiments_new SELECT * FROM research_experiments')
+            db.execute('DROP TABLE research_experiments')
+            db.execute('ALTER TABLE research_experiments_new RENAME TO research_experiments')
+            db.execute('CREATE INDEX research_experiment_subject ON research_experiments(site,discipline,subject,id DESC)')
+            if db.execute('PRAGMA foreign_key_check').fetchone():
+                raise RuntimeError('Experiment migration broke foreign keys')
+    finally:
+        db.execute('PRAGMA foreign_keys=ON')

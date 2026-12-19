@@ -117,6 +117,9 @@ def practice(db, year):
             db.execute('INSERT INTO path_advances VALUES(?,?,?,?)',(person,stage,year,gain))
             record(db,year,'path_advanced',person,
                    f'Advanced to {descriptor.stages[stage]} on {descriptor.title} (+{gain} lifespan)')
+        if advances:
+            from mandate_sim.runtime import scheduler
+            scheduler.reconcile_natural_deaths(db,scheduler.year_tick(year))
 
 
 def step(world, year):

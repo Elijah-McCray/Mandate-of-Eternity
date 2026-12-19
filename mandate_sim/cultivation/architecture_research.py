@@ -141,6 +141,15 @@ def resolve(db, order):
     seed=int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
     roll=rng_for(seed,'architecture-research',order.id,order.actor).randrange(100)
     chance=min(90,max(10,20+control//3+mind//4-(100-integrity)//4))
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            chance=min(92,chance+min(12,principles*2))
     if roll>=chance:
         db.execute("UPDATE architecture_research SET closed=?,result='inconclusive' WHERE work=?",
                    (year,order.id))

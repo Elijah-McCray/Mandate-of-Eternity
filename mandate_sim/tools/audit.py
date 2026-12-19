@@ -1214,6 +1214,345 @@ CHECKS=(
     Check('lease ownership','''SELECT l.plot,l.household FROM land_leases l JOIN farm_plots p ON p.id=l.plot
         JOIN households h ON h.id=l.household
         WHERE l.ended IS NULL AND h.home<>p.settlement LIMIT 5''','an active lease belongs to a household that moved'),
+    Check('restoration research evidence','''SELECT e.project,e.source_id FROM research_evidence e
+        WHERE e.source_type='habitat restoration'
+          AND NOT EXISTS (SELECT 1 FROM restoration_projects r WHERE r.id=e.source_id) LIMIT 5''',
+          'habitat restoration research evidence references a missing restoration project'),
+    Check('settled auction integrity','''SELECT id,reserve_price,winning_bid FROM auctions
+        WHERE status='settled' AND (winner_settlement IS NULL OR winning_bid IS NULL OR winning_bid<reserve_price) LIMIT 5''',
+          'settled auction is missing winner or closed below reserve'),
+    Check('encounter witness links','''SELECT w.encounter,w.person FROM encounter_witnesses w
+        LEFT JOIN spiritual_encounters e ON e.id=w.encounter
+        WHERE e.id IS NULL LIMIT 5''',
+          'encounter witness references a missing encounter'),
+    Check('principle self equivalence','''SELECT id,independent_of FROM discovered_principles
+        WHERE independent_of=id LIMIT 5''',
+          'discovered principle marks itself as an independent equivalent'),
+    Check('style practitioner links','''SELECT sp.style,sp.person FROM style_practitioners sp
+        LEFT JOIN personal_styles ps ON ps.id=sp.style
+        WHERE ps.id IS NULL LIMIT 5''',
+          'style practitioner record references a missing personal style'),
+    Check('news event links','''SELECT n.id,n.event FROM news_notices n
+        LEFT JOIN events e ON e.id=n.event
+        WHERE n.event IS NOT NULL AND e.id IS NULL LIMIT 5''',
+          'news notice references a missing event'),
+    Check('election winner candidacy','''SELECT e.id,e.winner FROM municipal_elections e
+        WHERE e.winner IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM municipal_candidates c WHERE c.election=e.id AND c.person=e.winner
+        ) LIMIT 5''',
+          'municipal election winner is missing from its candidate slate'),
+    Check('puppet custody integrity','''SELECT id,owner_person,owner_org FROM spiritual_puppets
+        WHERE status<>'decommissioned' AND owner_person IS NULL AND owner_org IS NULL LIMIT 5''',
+          'active spiritual puppet has no custodian'),
+    Check('spiritual art bounds','''SELECT id,remaining,quantity FROM spiritual_art_works
+        WHERE remaining<0 OR remaining>quantity LIMIT 5''',
+          'spiritual art work stock is out of bounds'),
+    Check('everyday ritual host links','''SELECT r.id,r.host FROM everyday_rituals r
+        LEFT JOIN people p ON p.id=r.host WHERE p.id IS NULL LIMIT 5''',
+          'everyday ritual references a missing host'),
+    Check('karma balance consistency','''SELECT b.person,b.net,b.merit-b.burden FROM karma_balances b
+        WHERE b.net<>b.merit-b.burden LIMIT 5''',
+          'karma net balance disagrees with merit minus burden'),
+    Check('beast bond links','''SELECT x.id,x.beast,x.handler FROM beast_bonds x
+        LEFT JOIN spirit_beasts b ON b.id=x.beast
+        LEFT JOIN people p ON p.id=x.handler
+        WHERE b.id IS NULL OR p.id IS NULL LIMIT 5''',
+          'beast bond references a missing beast or handler'),
+    Check('standard adoption links','''SELECT a.standard,a.settlement FROM standard_adoptions a
+        LEFT JOIN technical_standards t ON t.id=a.standard
+        WHERE t.id IS NULL LIMIT 5''',
+          'standard adoption references a missing standard'),
+    Check('byproduct stock bounds','''SELECT id,remaining,units FROM tribulation_byproducts
+        WHERE remaining<0 OR remaining>units LIMIT 5''',
+          'tribulation byproduct remaining stock is out of bounds'),
+    Check('secret domain layer bounds','''SELECT id,layers_cleared,stability FROM secret_domains
+        WHERE layers_cleared<0 OR layers_cleared>4 OR stability<0 OR stability>100 LIMIT 5''',
+          'secret domain layer or stability value is out of bounds'),
+    Check('oral tradition fidelity bounds','''SELECT id,fidelity FROM oral_traditions
+        WHERE fidelity<0 OR fidelity>100 LIMIT 5''',
+          'oral tradition fidelity is out of bounds'),
+    Check('unorthodox taint bounds','''SELECT tradition,person,taint FROM unorthodox_practitioners
+        WHERE taint<0 OR taint>100 LIMIT 5''',
+          'unorthodox practitioner taint is out of bounds'),
+    Check('spatial node stability bounds','''SELECT id,stability FROM spatial_nodes
+        WHERE stability<0 OR stability>100 LIMIT 5''',
+          'spatial node stability is out of bounds'),
+    Check('translation accuracy bounds','''SELECT id,accuracy FROM scripture_translations
+        WHERE accuracy<10 OR accuracy>100 LIMIT 5''',
+          'scripture translation accuracy is out of bounds'),
+    Check('deep seclusion identity bounds','''SELECT id,identity_score FROM deep_seclusions
+        WHERE identity_score<0 OR identity_score>100 LIMIT 5''',
+          'deep seclusion identity score is out of bounds'),
+    Check('ancestral legacy shrine bounds','''SELECT id,shrine_condition FROM ancestral_legacies
+        WHERE shrine_condition<0 OR shrine_condition>100 LIMIT 5''',
+          'ancestral legacy shrine condition is out of bounds'),
+    Check('spirit terrace soil qi bounds','''SELECT id,soil_qi FROM spirit_terraces
+        WHERE soil_qi<0 OR soil_qi>100 LIMIT 5''',
+          'spirit terrace soil qi is out of bounds'),
+    Check('residual will cohesion bounds','''SELECT id,cohesion FROM residual_wills
+        WHERE cohesion<0 OR cohesion>100 LIMIT 5''',
+          'residual will cohesion is out of bounds'),
+    Check('sect alliance trust bounds','''SELECT id,trust FROM sect_alliances
+        WHERE trust<0 OR trust>100 LIMIT 5''',
+          'sect alliance trust is out of bounds'),
+    Check('guild charter reserve bounds','''SELECT id,guarantee_reserve,trust_rating FROM guild_charters
+        WHERE guarantee_reserve<0 OR trust_rating<0 OR trust_rating>100 LIMIT 5''',
+          'guild charter reserve or trust is out of bounds'),
+    Check('alchemy lineage bounds','''SELECT id,potency,stability FROM alchemy_lineages
+        WHERE potency<10 OR potency>100 OR stability<10 OR stability>100 LIMIT 5''',
+          'alchemy lineage potency or stability is out of bounds'),
+    Check('talisman school bounds','''SELECT id,efficiency,durability FROM talisman_schools
+        WHERE efficiency<10 OR efficiency>100 OR durability<10 OR durability>100 LIMIT 5''',
+          'talisman school efficiency or durability is out of bounds'),
+    Check('blueprint install bounds','''SELECT id,condition FROM blueprint_installations
+        WHERE condition<0 OR condition>100 LIMIT 5''',
+          'formation blueprint installation condition is out of bounds'),
+    Check('masterwork quality bounds','''SELECT id,quality,resonance FROM forged_masterworks
+        WHERE quality<1 OR quality>100 OR resonance<0 OR resonance>100 LIMIT 5''',
+          'forged masterwork quality or resonance is out of bounds'),
+    Check('clinical protocol bounds','''SELECT id,efficacy_rating,adverse_rate FROM clinical_protocols
+        WHERE efficacy_rating<10 OR efficacy_rating>100 OR adverse_rate<0 OR adverse_rate>50 LIMIT 5''',
+          'clinical protocol efficacy or adverse rate is out of bounds'),
+    Check('divination calibration bounds','''SELECT id,calibration FROM divination_instruments
+        WHERE calibration<10 OR calibration>100 LIMIT 5''',
+          'divination instrument calibration is out of bounds'),
+    Check('martial curriculum counts','''SELECT id,enrolled_total,graduated_total FROM martial_curricula
+        WHERE graduated_total>enrolled_total LIMIT 5''',
+          'martial curriculum graduated count exceeds enrolled total'),
+    Check('rare phenomenon years','''SELECT id,start_year,end_year FROM rare_phenomena
+        WHERE end_year<start_year LIMIT 5''',
+          'rare phenomenon ends before it starts'),
+    Check('merchant caravan endpoints','''SELECT id,origin,destination FROM merchant_caravans
+        WHERE origin=destination LIMIT 5''',
+          'merchant caravan has identical origin and destination'),
+    Check('innate gift expression bounds','''SELECT id,expression FROM innate_gifts
+        WHERE expression<1 OR expression>100 LIMIT 5''',
+          'innate gift expression is out of bounds'),
+    Check('public work progress bounds','''SELECT id,progress,condition FROM public_works
+        WHERE progress<0 OR progress>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'public work progress or condition is out of bounds'),
+    Check('academy prestige bounds','''SELECT id,endowment,prestige FROM scholarly_academies
+        WHERE endowment<0 OR prestige<0 OR prestige>100 LIMIT 5''',
+          'scholarly academy endowment or prestige is out of bounds'),
+    Check('dao debate speakers','''SELECT id,first_speaker,second_speaker FROM dao_debates
+        WHERE first_speaker=second_speaker LIMIT 5''',
+          'dao debate lists identical speakers'),
+    Check('ecological ledger bounds','''SELECT settlement,resource,reserve,pollution FROM ecological_ledgers
+        WHERE reserve<0 OR reserve>100 OR pollution<0 OR pollution>100 LIMIT 5''',
+          'ecological ledger reserve or pollution is out of bounds'),
+    Check('festival calendar quality','''SELECT id,quality FROM festival_calendar
+        WHERE quality<10 OR quality>100 LIMIT 5''',
+          'festival calendar quality is out of bounds'),
+    Check('family chronicle prestige','''SELECT id,prestige FROM family_chronicles
+        WHERE prestige<0 OR prestige>100 LIMIT 5''',
+          'family chronicle prestige is out of bounds'),
+    Check('law codex compliance','''SELECT id,compliance FROM law_codices
+        WHERE compliance<0 OR compliance>100 LIMIT 5''',
+          'law codex compliance is out of bounds'),
+    Check('courier relay counts','''SELECT id,dispatches_total,delivered_total FROM courier_relays
+        WHERE delivered_total>dispatches_total LIMIT 5''',
+          'courier relay delivered count exceeds dispatches'),
+    Check('scriptorium condition bounds','''SELECT id,condition FROM sect_scriptoria
+        WHERE condition<0 OR condition>100 LIMIT 5''',
+          'sect scriptorium condition is out of bounds'),
+    Check('climate anomaly years','''SELECT id,start_year,end_year FROM climate_anomalies
+        WHERE end_year<start_year LIMIT 5''',
+          'climate anomaly ends before it starts'),
+    Check('price index bounds','''SELECT settlement,year,grain_index FROM market_price_indexes
+        WHERE grain_index<20 OR grain_index>400 LIMIT 5''',
+          'market price index grain value is out of bounds'),
+    Check('meridian diagram accuracy','''SELECT id,accuracy FROM meridian_diagrams
+        WHERE accuracy<15 OR accuracy>100 LIMIT 5''',
+          'meridian diagram accuracy is out of bounds'),
+    Check('irrigation silt bounds','''SELECT id,silt,condition FROM irrigation_networks
+        WHERE silt<0 OR silt>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'irrigation network silt or condition is out of bounds'),
+    Check('dialect divergence bounds','''SELECT settlement,divergence FROM settlement_dialects
+        WHERE divergence<0 OR divergence>100 LIMIT 5''',
+          'settlement dialect divergence is out of bounds'),
+    Check('tempered vessel bounds','''SELECT person,layer,capacity,wear FROM tempered_vessels
+        WHERE capacity<1 OR capacity>200 OR wear<0 OR wear>100 LIMIT 5''',
+          'tempered vessel capacity or wear is out of bounds'),
+    Check('commodity work reserve bounds','''SELECT id,reserve FROM commodity_works
+        WHERE reserve<0 OR reserve>100 LIMIT 5''',
+          'commodity work reserve is out of bounds'),
+    Check('charity hall fund bounds','''SELECT id,fund FROM charity_halls
+        WHERE fund<0 LIMIT 5''',
+          'charity hall fund is negative'),
+    Check('dao treatise clarity bounds','''SELECT id,clarity FROM dao_treatises
+        WHERE clarity<15 OR clarity>100 LIMIT 5''',
+          'dao treatise clarity is out of bounds'),
+    Check('river barge hull bounds','''SELECT id,hull FROM river_barges
+        WHERE hull<0 OR hull>100 LIMIT 5''',
+          'river barge hull condition is out of bounds'),
+    Check('troupe visit reception bounds','''SELECT id,reception FROM traveling_troupe_visits
+        WHERE reception<1 OR reception>100 LIMIT 5''',
+          'traveling troupe visit reception is out of bounds'),
+    Check('sect relic condition bounds','''SELECT id,condition,prestige FROM sect_relics
+        WHERE condition<0 OR condition>100 OR prestige<0 OR prestige>100 LIMIT 5''',
+          'sect relic condition or prestige is out of bounds'),
+    Check('teahouse revenue bounds','''SELECT id,revenue_total FROM local_teahouses
+        WHERE revenue_total<0 LIMIT 5''',
+          'local teahouse revenue is negative'),
+    Check('mineral vein reserve bounds','''SELECT id,reserve FROM mineral_veins
+        WHERE reserve<0 OR reserve>100 LIMIT 5''',
+          'mineral vein reserve is out of bounds'),
+    Check('meditation hall condition bounds','''SELECT id,resonance,condition FROM meditation_halls
+        WHERE resonance<0 OR resonance>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'meditation hall resonance or condition is out of bounds'),
+    Check('paper mill quality bounds','''SELECT id,quality,condition FROM paper_mills
+        WHERE quality<10 OR quality>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'paper mill quality or condition is out of bounds'),
+    Check('boundary marker condition bounds','''SELECT id,condition FROM boundary_markers
+        WHERE condition<0 OR condition>100 LIMIT 5''',
+          'boundary marker condition is out of bounds'),
+    Check('sect infirmary readiness bounds','''SELECT id,herb_stock,readiness FROM sect_infirmaries
+        WHERE herb_stock<0 OR readiness<0 OR readiness>100 LIMIT 5''',
+          'sect infirmary herb stock or readiness is out of bounds'),
+    Check('herb garden fertility bounds','''SELECT id,fertility FROM herb_gardens
+        WHERE fertility<0 OR fertility>100 LIMIT 5''',
+          'herb garden fertility is out of bounds'),
+    Check('watch garrison readiness bounds','''SELECT id,readiness,morale FROM watch_garrisons
+        WHERE readiness<0 OR readiness>100 OR morale<0 OR morale>100 LIMIT 5''',
+          'watch garrison readiness or morale is out of bounds'),
+    Check('body tempering bounds','''SELECT id,stage,conditioning,strain FROM body_tempering_regimens
+        WHERE stage<1 OR stage>5 OR conditioning<0 OR conditioning>100 OR strain<0 OR strain>100 LIMIT 5''',
+          'body tempering stage, conditioning, or strain is out of bounds'),
+    Check('timber yard reserve bounds','''SELECT id,grove_reserve,seasoning_quality FROM timber_yards
+        WHERE grove_reserve<0 OR grove_reserve>100 OR seasoning_quality<10 OR seasoning_quality>100 LIMIT 5''',
+          'timber yard reserve or quality is out of bounds'),
+    Check('river flood bounds','''SELECT id,crest_level,levee_integrity FROM river_flood_events
+        WHERE crest_level<1 OR crest_level>5 OR levee_integrity<0 OR levee_integrity>100 LIMIT 5''',
+          'river flood crest or levee integrity is out of bounds'),
+    Check('dao pavilion clarity bounds','''SELECT id,stele_clarity,condition FROM dao_pavilions
+        WHERE stele_clarity<0 OR stele_clarity>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'dao pavilion clarity or condition is out of bounds'),
+    Check('kiln work integrity bounds','''SELECT id,quality,integrity FROM kiln_works
+        WHERE quality<10 OR quality>100 OR integrity<0 OR integrity>100 LIMIT 5''',
+          'kiln work quality or integrity is out of bounds'),
+    Check('tribunal trust bounds','''SELECT id,trust FROM tribunal_benches
+        WHERE trust<0 OR trust>100 LIMIT 5''',
+          'tribunal bench trust is out of bounds'),
+    Check('granary stock bounds','''SELECT id,grain_stock,capacity,spoilage_rate FROM granary_ledgers
+        WHERE grain_stock<0 OR grain_stock>capacity OR spoilage_rate<1 OR spoilage_rate>25 LIMIT 5''',
+          'granary grain stock or spoilage rate is out of bounds'),
+    Check('toll bridge condition bounds','''SELECT id,condition,toll_rate FROM toll_bridges
+        WHERE condition<0 OR condition>100 OR toll_rate<0 OR toll_rate>5 LIMIT 5''',
+          'toll bridge condition or toll rate is out of bounds'),
+    Check('apprenticeship skill bounds','''SELECT id,skill FROM artisan_apprenticeships
+        WHERE skill<0 OR skill>100 LIMIT 5''',
+          'artisan apprenticeship skill is out of bounds'),
+    Check('civic census accuracy bounds','''SELECT id,accuracy FROM civic_census_rolls
+        WHERE accuracy<20 OR accuracy>100 LIMIT 5''',
+          'civic census accuracy is out of bounds'),
+    Check('archive catalog bounds','''SELECT id,preservation,accuracy FROM archive_catalogs
+        WHERE preservation<0 OR preservation>100 OR accuracy<0 OR accuracy>100 LIMIT 5''',
+          'archive catalog preservation or accuracy is out of bounds'),
+    Check('local legend bounds','''SELECT id,renown,fidelity FROM local_legends
+        WHERE renown<0 OR renown>100 OR fidelity<0 OR fidelity>100 LIMIT 5''',
+          'local legend renown or fidelity is out of bounds'),
+    Check('lineage rite bounds','''SELECT id,observance FROM lineage_rites
+        WHERE observance<0 OR observance>100 LIMIT 5''',
+          'lineage rite observance is out of bounds'),
+    Check('craft song bounds','''SELECT id,popularity,mnemonic_value FROM craft_songs
+        WHERE popularity<0 OR popularity>100 OR mnemonic_value<0 OR mnemonic_value>100 LIMIT 5''',
+          'craft song popularity or mnemonic value is out of bounds'),
+    Check('land survey bounds','''SELECT id,arable_grade,accuracy FROM land_surveys
+        WHERE arable_grade<0 OR arable_grade>100 OR accuracy<20 OR accuracy>100 LIMIT 5''',
+          'land survey grade or accuracy is out of bounds'),
+    Check('spirit spring bounds','''SELECT id,flow_rate,purity FROM spirit_springs
+        WHERE flow_rate<0 OR flow_rate>100 OR purity<0 OR purity>100 LIMIT 5''',
+          'spirit spring flow rate or purity is out of bounds'),
+    Check('midwife post bounds','''SELECT id,skill,supplies FROM midwife_posts
+        WHERE skill<10 OR skill>100 OR supplies<0 OR supplies>100 LIMIT 5''',
+          'midwife post skill or supplies is out of bounds'),
+    Check('elder council harmony bounds','''SELECT id,harmony,seats FROM elder_councils
+        WHERE harmony<0 OR harmony>100 OR seats<3 OR seats>11 LIMIT 5''',
+          'elder council harmony or seats is out of bounds'),
+    Check('orphan ward care bounds','''SELECT id,care_quality,residents FROM orphan_wards
+        WHERE care_quality<0 OR care_quality>100 OR residents<0 LIMIT 5''',
+          'orphan ward care quality or resident count is out of bounds'),
+    Check('pill furnace bounds','''SELECT id,heat_control,integrity FROM pill_furnaces
+        WHERE heat_control<0 OR heat_control>100 OR integrity<0 OR integrity>100 LIMIT 5''',
+          'pill furnace heat control or integrity is out of bounds'),
+    Check('sword grave resonance bounds','''SELECT id,resonance FROM sword_graves
+        WHERE resonance<0 OR resonance>100 LIMIT 5''',
+          'sword grave resonance is out of bounds'),
+    Check('beast pen bounds','''SELECT id,fodder,temperament,headcount FROM beast_pens
+        WHERE fodder<0 OR fodder>100 OR temperament<0 OR temperament>100 OR headcount<0 LIMIT 5''',
+          'beast pen fodder, temperament, or headcount is out of bounds'),
+    Check('incense shrine bounds','''SELECT id,devotion,condition FROM incense_shrines
+        WHERE devotion<0 OR devotion>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'incense shrine devotion or condition is out of bounds'),
+    Check('jade slip bounds','''SELECT id,clarity,uses_remaining FROM jade_slips
+        WHERE clarity<0 OR clarity>100 OR uses_remaining<0 LIMIT 5''',
+          'jade slip clarity or remaining uses is out of bounds'),
+    Check('dye work bounds','''SELECT id,fastness,condition FROM dye_works
+        WHERE fastness<10 OR fastness>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'dye work fastness or condition is out of bounds'),
+    Check('silk loom bounds','''SELECT id,fineness,condition FROM silk_looms
+        WHERE fineness<10 OR fineness>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'silk loom fineness or condition is out of bounds'),
+    Check('quarry site bounds','''SELECT id,reserve,safety FROM quarry_sites
+        WHERE reserve<0 OR reserve>100 OR safety<0 OR safety>100 LIMIT 5''',
+          'quarry reserve or safety is out of bounds'),
+    Check('fish pond bounds','''SELECT id,stock_level,water_clarity FROM fish_ponds
+        WHERE stock_level<0 OR stock_level>100 OR water_clarity<0 OR water_clarity>100 LIMIT 5''',
+          'fish pond stock or clarity is out of bounds'),
+    Check('ice house bounds','''SELECT id,ice_stock,capacity,insulation FROM ice_houses
+        WHERE ice_stock<0 OR ice_stock>capacity OR insulation<0 OR insulation>100 LIMIT 5''',
+          'ice house stock or insulation is out of bounds'),
+    Check('signal beacon bounds','''SELECT id,fuel_stock,condition FROM signal_beacons
+        WHERE fuel_stock<0 OR fuel_stock>100 OR condition<0 OR condition>100 LIMIT 5''',
+          'signal beacon fuel stock or condition is out of bounds'),
+    Check('post house bounds','''SELECT id,mounts,readiness FROM post_houses
+        WHERE mounts<0 OR readiness<0 OR readiness>100 LIMIT 5''',
+          'post house mounts or readiness is out of bounds'),
+    Check('night watch bounds','''SELECT id,reliability FROM night_watches
+        WHERE reliability<0 OR reliability>100 LIMIT 5''',
+          'night watch reliability is out of bounds'),
+    Check('water court bounds','''SELECT id,fairness FROM water_courts
+        WHERE fairness<0 OR fairness>100 LIMIT 5''',
+          'water court fairness is out of bounds'),
+    Check('drought log bounds','''SELECT id,severity,days_dry FROM drought_logs
+        WHERE severity<1 OR severity>5 OR days_dry<=0 LIMIT 5''',
+          'drought log severity or days dry is out of bounds'),
+    Check('chess circle bounds','''SELECT id,members,renown FROM chess_circles
+        WHERE members<0 OR renown<0 OR renown>100 LIMIT 5''',
+          'chess circle members or renown is out of bounds'),
+    Check('lantern guild bounds','''SELECT id,craft FROM lantern_guilds
+        WHERE craft<10 OR craft>100 LIMIT 5''',
+          'lantern guild craft rating is out of bounds'),
+    Check('reading circle bounds','''SELECT id,members,activity FROM reading_circles
+        WHERE members<0 OR activity<0 OR activity>100 LIMIT 5''',
+          'reading circle members or activity is out of bounds'),
+    Check('earthquake magnitude bounds','''SELECT id,magnitude,aftershocks FROM earthquake_records
+        WHERE magnitude<1 OR magnitude>5 OR aftershocks<0 LIMIT 5''',
+          'earthquake magnitude or aftershock count is out of bounds'),
+    Check('star shower brilliance bounds','''SELECT id,brilliance,fragments_found FROM star_shower_records
+        WHERE brilliance<1 OR brilliance>5 OR fragments_found<0 LIMIT 5''',
+          'star shower brilliance or fragment count is out of bounds'),
+    Check('graveyard register bounds','''SELECT id,interred_count,plots_total,upkeep FROM graveyard_registers
+        WHERE interred_count<0 OR interred_count>plots_total OR upkeep<0 OR upkeep>100 LIMIT 5''',
+          'graveyard register plots or upkeep is out of bounds'),
+    Check('forest fire bounds','''SELECT id,intensity,acres_burned FROM forest_fire_logs
+        WHERE intensity<1 OR intensity>5 OR acres_burned<=0 LIMIT 5''',
+          'forest fire intensity or acres burned is out of bounds'),
+    Check('shrine fair bounds','''SELECT id,stalls,attendance,revenue FROM shrine_fairs
+        WHERE stalls<=0 OR attendance<=0 OR revenue<0 LIMIT 5''',
+          'shrine fair stalls, attendance, or revenue is out of bounds'),
+    Check('kin migration bounds','''SELECT id,households FROM kin_migrations
+        WHERE households<=0 OR from_site=to_site LIMIT 5''',
+          'kin migration household count or endpoints are invalid'),
+    Check('technique manifest bounds','''SELECT id,meridian_load,stability_score,qi_budget FROM technique_manifests
+        WHERE meridian_load<0 OR meridian_load>100 OR stability_score<0 OR stability_score>100 OR qi_budget<0 LIMIT 5''',
+          'technique manifest load, stability, or qi budget is out of bounds'),
+    Check('causal edge depth bounds','''SELECT id,depth FROM causal_edges
+        WHERE depth<1 OR depth>12 LIMIT 5''',
+          'causal edge depth is out of bounds'),
+    Check('integrity snapshot violations','''SELECT year,violations_total FROM integrity_snapshots
+        WHERE violations_total>0 LIMIT 5''',
+          'integrity snapshot recorded non-zero balance violations'),
 )
 
 

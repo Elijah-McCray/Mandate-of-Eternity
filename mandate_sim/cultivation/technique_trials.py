@@ -59,6 +59,20 @@ def resolve(db, order):
     seed=int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
     rng=rng_for(seed,'personal technique trial',order.actor,order.started,parent or 0)
     chance=min(92,30+person[7]//2+8*person[8]+literacy(db,order.actor)//12+3*notes)
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            chance=min(95,chance+min(10,principles*2))
+    if parent is not None:
+        from mandate_sim.cultivation import personal_styles
+        style_eff,_=personal_styles.style_bonus(db,order.actor,parent)
+        if style_eff:
+            chance=min(95,chance+max(0,style_eff))
     roll=rng.randrange(100)
     result=invent(db,year,person,parent,rng) if roll<chance else None
     db.execute('UPDATE technique_trials SET result=?,chance=?,roll=? WHERE work=?',(result,chance,roll,order.id))

@@ -191,27 +191,42 @@ def step(w, year):
     )
 
 
+def style_bonus(db, person, technique):
+    """Return proficiency-scaled (efficiency_shift, strain_shift) for a practitioner's best style."""
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='style_practitioners'"
+    ).fetchone():
+        return 0, 0
+    row = db.execute(
+        '''SELECT ps.efficiency_shift, ps.strain_shift, sp.proficiency
+        FROM style_practitioners sp
+        JOIN personal_styles ps ON ps.id=sp.style
+        WHERE sp.person=? AND ps.base_technique=? AND ps.status<>'dormant'
+        ORDER BY sp.proficiency DESC, ps.coherence DESC, ps.id LIMIT 1''',
+        (person, technique),
+    ).fetchone()
+    if not row:
+        return 0, 0
+    eff, strain, prof = row
+    scale = max(0, min(100, prof))
+    return (eff * scale) // 100, (strain * scale) // 100
+
+
 def inspect(db, person, page=1):
-    rows = db.execute(
+    for sid, name, spec, st, coh, eff, strn, prof, yr, src, parent in page_rows(
+        db,
         '''SELECT ps.id,ps.style_name,ps.specialization,ps.status,ps.coherence,
         ps.efficiency_shift,ps.strain_shift,sp.proficiency,sp.learned_year,sp.source_person,ps.parent_style
         FROM style_practitioners sp
         JOIN personal_styles ps ON ps.id=sp.style
         WHERE sp.person=? ORDER BY sp.proficiency DESC,ps.id''',
         (person,),
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print(f'No personal styles recorded for person #{person}.')
-        return
-    print(f'Personal styles for person #{person}:')
-    for sid, name, spec, st, coh, eff, strn, prof, yr, src, parent in shown:
+        page,
+    ):
         src_note = f'from #{src}' if src else 'original'
         p_note = f' | parent style #{parent}' if parent else ''
         print(f'  Style #{sid} {name} [{st}] ({spec}) | prof {prof}% | coh {coh} '
               f'| eff {eff:+d} strain {strn:+d} | {src_note} yr {yr}{p_note}')
-    if more:
-        print(f'More styles on page {page+1}.')
 
 
 def inspect_lineage(db, style_id, page=1):
@@ -234,13 +249,11 @@ def inspect_lineage(db, style_id, page=1):
     ).fetchall()
     if children:
         print('  Derived styles: ' + ', '.join(f'#{c[0]} {c[1]} (by #{c[2]}, yr {c[3]})' for c in children[:10]))
-    history = db.execute(
+    for yr, pid, kind, dc, note in page_rows(
+        db,
         '''SELECT year,person,trigger_kind,delta_coherence,note
         FROM style_adaptations WHERE style=? ORDER BY year DESC,id DESC''',
         (style_id,),
-    ).fetchall()
-    shown, more = page_rows(history, page)
-    for yr, pid, kind, dc, note in shown:
+        page,
+    ):
         print(f'  Year {yr} person #{pid} [{kind}] ({dc:+d} coh): {note}')
-    if more:
-        print(f'More style history on page {page+1}.')

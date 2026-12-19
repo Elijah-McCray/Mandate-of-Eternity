@@ -95,14 +95,18 @@ def settle(db,year,preset):
         base=max(0,base*days//desired-conditions.penalty(db,person,'discordant echo'))
         gain=strain=0
         if method is not None:
-            potential=1+mastery//18+power//5+int(affinity==root)*2+(coherence+efficiency)//50
+            from mandate_sim.cultivation import personal_styles
+            style_eff, style_strain = personal_styles.style_bonus(db, person, method)
+            eff_total = max(0, efficiency + style_eff)
+            stress_total = max(0, stress + style_strain)
+            potential=1+mastery//18+power//5+int(affinity==root)*2+(coherence+eff_total)//50
             gain=max(0,potential*days//desired-conditions.penalty(db,person,'method interference'))
-            strain=max(0,(stress-35)//12)*days//desired
+            strain=max(0,(stress_total-35)//12)*days//desired
             if gain:
                 db.execute("""INSERT INTO technique_practice_years
                     (person,year,technique,progress_gain,mastery,power,root,coherence,efficiency,
                      form_strain,foundation_strain,applied) VALUES(?,?,?,?,?,?,?,?,?,?,?,1)""",
-                    (person,year,method,gain,mastery,power,root,coherence,efficiency,stress,strain))
+                    (person,year,method,gain,mastery,power,root,coherence,eff_total,stress_total,strain))
         if strain:
             db.execute("""INSERT OR IGNORE INTO cultivation_foundations(person,quality)
                 SELECT id,min(93,20+aptitude/4+comprehension/5) FROM people WHERE id=?""",(person,))

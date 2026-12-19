@@ -109,7 +109,17 @@ def score(db, contest, discipline, seed, year):
         roll=rng_for(seed,'showcase',contest,pid,year).randrange(-10,15)
         profile=capability.snapshot(db,pid)
         capability.public_assessment(db,year,seed,contest,pid,profile)
-        result=profile.active*9+specialty//4+profile.method//5+dao//8+roll+2*int(physique>0 or root>=6)
+        style_edge=0
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='style_practitioners'").fetchone():
+            st_row=db.execute(
+                '''SELECT ps.coherence,sp.proficiency FROM style_practitioners sp
+                   JOIN personal_styles ps ON ps.id=sp.style
+                   WHERE sp.person=? AND ps.status<>'dormant'
+                   ORDER BY sp.proficiency DESC,ps.coherence DESC LIMIT 1''',(pid,)
+            ).fetchone()
+            if st_row:
+                style_edge=min(4,(st_row[0]*st_row[1])//2500)
+        result=profile.active*9+specialty//4+profile.method//5+dao//8+roll+2*int(physique>0 or root>=6)+style_edge
         ranks.append((pid,result))
     return sorted(ranks,key=lambda item: (-item[1],item[0]))
 

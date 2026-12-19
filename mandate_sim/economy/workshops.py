@@ -234,6 +234,15 @@ def produce(db, year):
         batches=min(annual_capacity,
                     *(stock[material]//units for material,units in craft.ingredients))
         room=max(20,pop//4)-stock[craft.product]
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='commission_market_pressure'"
+        ).fetchone():
+            deficit=db.execute(
+                'SELECT coalesce(sum(deficit),0) FROM commission_market_pressure WHERE settlement=? AND product=? AND year=?',
+                (home,craft.product,year),
+            ).fetchone()[0]
+            if deficit:
+                room+=deficit
         batches=min(batches,max(0,room//craft.yield_units))
         if batches<=0:
             continue

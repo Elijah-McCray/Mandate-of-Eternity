@@ -28,6 +28,9 @@ def step(db,year,preset):
     for person,capacity,integrity,depth in founders:
         db.execute('INSERT INTO inner_worlds VALUES(?,?,?,0,?,?)',
                    (person,year,max(10,capacity),min(100,depth*12),integrity))
+        from mandate_sim.world.civilization import record
+        record(db,year,'inner_world_founded',person,
+               f'Established inner world (capacity {max(10,capacity)}, integrity {integrity})')
     worlds=db.execute("""SELECT w.person,w.capacity,w.reserve,w.ecology,w.stability FROM inner_worlds w
         JOIN people p ON p.id=w.person WHERE p.death IS NULL ORDER BY w.person""").fetchall()
     for person,capacity,opening,ecology,stability in worlds:

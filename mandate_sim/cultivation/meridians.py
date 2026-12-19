@@ -57,7 +57,7 @@ def open_channels(world, year):
         return
     db=world.db
     seed=int(world.meta('seed'))
-    people=db.execute('''SELECT p.id,p.realm,p.root,p.bone,p.physique,p.aptitude,s.qi,
+    people=db.execute('''SELECT p.id,p.realm,p.root,p.bone,p.physique,p.aptitude,s.qi,p.home,
         coalesce((SELECT max(k.mastery) FROM knowledge k WHERE k.person=p.id),0)
         FROM people p JOIN settlements s ON s.id=p.home
         WHERE p.death IS NULL AND p.realm>=1 AND p.birth<=?-18 AND s.shortage=0
@@ -69,7 +69,7 @@ def open_channels(world, year):
           AND NOT EXISTS (SELECT 1 FROM illness_episodes e WHERE e.person=p.id AND e.resolved IS NULL)
           AND NOT EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)
         ORDER BY p.realm DESC,p.id''',(year,year*97+seed%100019,year)).fetchall()
-    for pid,realm,root,bone,physique,talent,qi,mastery in people:
+    for pid,realm,root,bone,physique,talent,qi,home,mastery in people:
         seen={name for (name,) in db.execute('SELECT channel FROM qi_channels WHERE person=?',(pid,))}
         if len(seen)>=min(4,realm+1) or (realm==1 and mastery<30):
             continue

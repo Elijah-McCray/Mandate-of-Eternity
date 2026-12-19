@@ -167,7 +167,7 @@ def inspect(db, person, page=1):
                       f'| difficulty {difficulty}, affinity {affinity}, condition {state} '
                       f'| manuscript {manuscript_source or "none"}, parent folio {parent or "none"}')
         elif kind=='sect vault':
-            access=db.execute('''SELECT access_type,age,loyalty,membership_since,comprehension,literacy,
+            access=db.execute('''SELECT access,age,loyalty,membership_since,comprehension,literacy,
                     required_difficulty,affinity,condition_before,source_manuscript
                 FROM sect_vault_access_evidence WHERE person=? AND technique=? AND year=? AND copy=?''',
                 (person,technique,learned,source_id)).fetchone()

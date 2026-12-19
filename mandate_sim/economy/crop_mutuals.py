@@ -58,6 +58,13 @@ def settle(db, year):
             db.execute('UPDATE crop_policies SET claim=?,paid=?,settled=? WHERE id=?',
                        (claim,paid,year,identity))
         db.execute('UPDATE crop_mutuals SET reserve=reserve-? WHERE settlement=?',(budget,town))
+        if total>budget and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+        ).fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,town,'hazard',
+                            f'Crop mutual shortfall in settlement #{town}: {budget}/{total} coins covered',
+                            lifetime=4)
 
 
 def enroll(db, year):

@@ -19,6 +19,8 @@ CREATE INDEX local_lesson_pupil_history ON local_technique_lessons(pupil,work DE
 
 
 def schedule(db, year, site, teacher, pupil, technique):
+    from mandate_sim.cultivation import cultivation
+
     now=scheduler.year_tick(year)
     duration=scheduler.DAYS_PER_YEAR//6
     db.execute('SAVEPOINT local_technique_lesson')
@@ -26,6 +28,17 @@ def schedule(db, year, site, teacher, pupil, technique):
         if teacher==pupil or tasks.obstacle(db,pupil,site) or db.execute(
             'SELECT 1 FROM local_technique_lessons WHERE pupil=? AND closed_tick IS NULL',(pupil,)
         ).fetchone():
+            return False
+        prereq=db.execute("""SELECT p.birth,p.root,p.physique,p.comprehension,p.bone,
+            t.affinity,t.difficulty,k.mastery FROM people p
+            JOIN techniques t ON t.id=?
+            JOIN knowledge k ON k.person=? AND k.technique=t.id
+            WHERE p.id=? AND t.lost_year IS NULL""",(technique,teacher,pupil)).fetchone()
+        if prereq is None:
+            return False
+        birth,root,physique,mind,bone,affinity,difficulty,mastery=prereq
+        if (year-birth<14 or mastery<35 or mind+mastery+bone*8<difficulty
+                or not cultivation.compatible(root,physique,affinity)):
             return False
         work=tasks.start(db,actor=teacher,site=site,activity='teach local technique',slot='instruction',
             now=now,duration=duration,context={'pupil':pupil,'technique':technique},

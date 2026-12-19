@@ -267,6 +267,15 @@ def resolve(db, order):
     signature, purpose, load, chance, current = row
     if not still_known(db, person, components(db, order.id)) or current+load > 90:
         return tasks.Outcome('lost access or insufficient strain margin', 'interrupted', 25)
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            chance=min(95,chance+min(8,principles*2))
     seed = int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
     roll = rng_for(seed, 'composite', person, order.started, signature).randrange(100)
     success = roll < chance

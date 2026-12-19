@@ -49,6 +49,9 @@ def operate(db, year):
             db.execute('INSERT INTO clinic_operations VALUES(?,?,NULL,0,0,0,?)',
                        (facility,year,reason))
             facility_history.service(db,facility,year,reason)
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dependency_versions'").fetchone():
+                from mandate_sim.runtime import dependencies, scheduler
+                dependencies.publish(db,'facility',facility,scheduler.year_tick(year),reason)
             continue
         wages=4+condition//40
         supplies=2+condition//45
@@ -58,6 +61,9 @@ def operate(db, year):
             db.execute('INSERT INTO clinic_operations VALUES(?,?,NULL,0,0,0,?)',
                        (facility,year,'clinic funds unavailable'))
             facility_history.service(db,facility,year,'clinic funds unavailable')
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dependency_versions'").fetchone():
+                from mandate_sim.runtime import dependencies, scheduler
+                dependencies.publish(db,'facility',facility,scheduler.year_tick(year),'clinic funds unavailable')
             continue
         healer,household=staff
         if household is None:

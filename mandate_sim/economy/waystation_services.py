@@ -34,7 +34,7 @@ def stay(db, journey, leg, town, year, purse):
     occupied=db.execute('SELECT count(*) FROM waystation_stays WHERE facility=? AND year=?',
                         (facility,year)).fetchone()[0]
     fee=1+condition//50
-    if occupied>=slots or purse<fee:
+    if not slots or occupied>=slots or purse<fee:
         return 0
     if not db.execute("""UPDATE study_journeys SET stipend=stipend-?
         WHERE id=? AND ended IS NULL AND stipend>=?""",(fee,journey,fee)).rowcount:

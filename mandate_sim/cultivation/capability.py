@@ -176,7 +176,7 @@ def public_assessment(db,year,seed,contest,person,profile):
         appraisal=profile.grade if rng.randrange(100)<clarity else 'apparently sound'
     event=record(db,year,'rank_appraisal',person,
                  f'Showcase #{contest} recorded public rank {published} at confidence {clarity}')
-    db.execute('INSERT INTO public_assessments VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+    db.execute('INSERT INTO public_assessments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                (contest,person,year,examiner,profile.actual,profile.active,claim,estimate,
                 published,clarity,appraisal,event))
     beliefs.observe(db,year,examiner,person,'realm signal',event,estimate*25,clarity,'direct')

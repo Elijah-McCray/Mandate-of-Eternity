@@ -22,15 +22,17 @@ def people(db, year, args):
     parser.add_argument('--town',type=int)
     parser.add_argument('--from-age',type=int)
     parser.add_argument('--to-age',type=int)
-    parser.add_argument('--realm',type=int,choices=range(5))
+    parser.add_argument('--realm',type=int,choices=range(12))
     parser.add_argument('--root',type=int,choices=range(10))
     parser.add_argument('--status',choices=('alive','deceased','all'),default='all')
     parser.add_argument('--profession',choices=('farmer','miner','artisan','merchant','healer','scribe'))
     parser.add_argument('--organization',type=int)
     parser.add_argument('--technique',type=int)
+    parser.add_argument('--style',type=int)
     parser.add_argument('--min-mastery',type=int)
     parser.add_argument('--busy',action='store_true')
     parser.add_argument('--ill',action='store_true')
+    parser.add_argument('--ascended',action='store_true')
     parser.add_argument('--sort',choices=('id','age','realm','aptitude','mastery','name'),default='id')
     filters=parse(parser,args)
     if filters.from_age is not None and filters.to_age is not None and filters.from_age>filters.to_age:
@@ -69,6 +71,13 @@ def people(db, year, args):
     elif filters.min_mastery is not None:
         where.append('EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=?)')
         values.append(filters.min_mastery)
+    if filters.style is not None:
+        if filters.style<1:
+            raise ValueError('Style id must be positive.')
+        where.append('EXISTS (SELECT 1 FROM style_practitioners sp WHERE sp.person=p.id AND sp.style=?)')
+        values.append(filters.style)
+    if filters.ascended:
+        where.append('EXISTS (SELECT 1 FROM ascension_departures ad WHERE ad.person=p.id)')
     if filters.busy:
         where.append('EXISTS (SELECT 1 FROM practice_reservations r WHERE r.person=p.id AND r.released IS NULL)')
     if filters.ill:

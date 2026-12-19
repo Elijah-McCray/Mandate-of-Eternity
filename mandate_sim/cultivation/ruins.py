@@ -34,7 +34,7 @@ DISCOVERY_EVIDENCE_SCHEMA = """
 CREATE TABLE ruin_discovery_evidence(
     ruin INTEGER NOT NULL REFERENCES ruins(id),
     source_type TEXT NOT NULL CHECK(source_type IN ('spirit site','settlement qi','geomantic survey',
-        'terrain imprint','celestial observation','legacy unknown')),
+        'terrain imprint','celestial observation','delivered news lead','legacy unknown')),
     source_id INTEGER NOT NULL,
     site INTEGER NOT NULL REFERENCES settlements(id),
     year INTEGER NOT NULL,
@@ -48,6 +48,39 @@ CREATE TABLE ruin_discovery_evidence(
 );
 CREATE INDEX ruin_basis_by_site ON ruin_discovery_evidence(site,year DESC,ruin);
 """
+
+
+def upgrade_evidence_types(db):
+    row = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='ruin_discovery_evidence'"
+    ).fetchone()
+    if not row or "'delivered news lead'" in (row[0] or ''):
+        return
+    db.execute('PRAGMA legacy_alter_table=ON')
+    db.execute('PRAGMA foreign_keys=OFF')
+    try:
+        db.execute("""CREATE TABLE ruin_discovery_evidence_new(
+            ruin INTEGER NOT NULL REFERENCES ruins(id),
+            source_type TEXT NOT NULL CHECK(source_type IN ('spirit site','settlement qi','geomantic survey',
+                'terrain imprint','celestial observation','delivered news lead','legacy unknown')),
+            source_id INTEGER NOT NULL,
+            site INTEGER NOT NULL REFERENCES settlements(id),
+            year INTEGER NOT NULL,
+            strength INTEGER NOT NULL CHECK(strength BETWEEN 0 AND 100),
+            confidence INTEGER NOT NULL CHECK(confidence BETWEEN 0 AND 100),
+            chance INTEGER NOT NULL CHECK(chance BETWEEN 0 AND 100),
+            roll INTEGER NOT NULL CHECK(roll BETWEEN 0 AND 99),
+            certainty TEXT NOT NULL CHECK(certainty IN ('recorded','reconstructed','unknown')),
+            detail TEXT NOT NULL,
+            PRIMARY KEY(ruin,source_type,source_id)
+        )""")
+        db.execute('INSERT INTO ruin_discovery_evidence_new SELECT * FROM ruin_discovery_evidence')
+        db.execute('DROP TABLE ruin_discovery_evidence')
+        db.execute('ALTER TABLE ruin_discovery_evidence_new RENAME TO ruin_discovery_evidence')
+        db.execute('CREATE INDEX ruin_basis_by_site ON ruin_discovery_evidence(site,year DESC,ruin)')
+    finally:
+        db.execute('PRAGMA foreign_keys=ON')
+        db.execute('PRAGMA legacy_alter_table=OFF')
 
 
 def install_discovery_evidence(db):
@@ -95,6 +128,14 @@ def locate(world, year):
             chance+=4
         if qi>=75:
             signals.append(('settlement qi',home,min(100,max(0,qi)),100,f'Settlement qi {qi}'))
+            chance+=2
+        remote_leads=[lead for lead in news.opportunity_leads(db,home,year,min_confidence=50)
+                      if lead[3]!=home]
+        if remote_leads:
+            upgrade_evidence_types(db)
+            lead_id,lead_subject,_,lead_origin,_,lead_conf,lead_hops=remote_leads[0]
+            signals.append(('delivered news lead',lead_id,lead_conf,lead_conf,
+                            f'{lead_subject} rumor from settlement #{lead_origin} ({lead_hops} hops)'))
             chance+=2
         chance=min(65,chance+3*max(0,len(signals)-1))
         rng=rng_for(seed,'ruin convergence',sid,year)

@@ -73,8 +73,18 @@ def resolve_build(db, order):
     identity=db.execute('''INSERT INTO formations(settlement,sect,builder,pattern,constructed,integrity,strength)
         VALUES(?,?,?,?,?,100,?)''',(order.site,sect,order.actor,pattern,year,strength)).lastrowid
     fit,_confidence=geomancy.site_formation(db,identity,order.site,year,pattern)
-    if fit is not None:
-        db.execute('UPDATE formations SET strength=strength+? WHERE id=?',(max(0,fit-55)//8,identity))
+    bonus=max(0,fit-55)//8 if fit is not None else 0
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            bonus+=min(6,principles)
+    if bonus:
+        db.execute('UPDATE formations SET strength=strength+? WHERE id=?',(bonus,identity))
     db.execute('UPDATE formation_build_work SET formation=? WHERE work=?',(identity,order.id))
     causal_effects.emit(db,'formation',identity,year,'formation_built',order.actor,
         f'Work #{order.id} completed {pattern} #{identity} in settlement #{order.site}',

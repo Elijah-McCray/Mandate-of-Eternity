@@ -46,6 +46,9 @@ def prepare(db, year):
         if not adjust(db,town,'paper',-1):
             continue
         db.execute('UPDATE school_curricula SET retired=? WHERE id=?',(year,identity))
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dependency_versions'").fetchone():
+            from mandate_sim.runtime import dependencies, scheduler
+            dependencies.publish(db,'curriculum',identity,scheduler.year_tick(year),'school curriculum retired')
         version=db.execute('''INSERT INTO school_curricula(school,revision,focus,author,adopted,basis)
             VALUES(?,?,?,?,?,?)''',(school,revision+1,desired,head,year,
                                     'council policy' if changed else 'exam review')).lastrowid

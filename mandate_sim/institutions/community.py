@@ -152,8 +152,15 @@ def deliberate(db, year):
 def resolve(db, year, cid, claimant, respondent, mediator, verdict, assessment, award):
     db.execute('''UPDATE civil_cases SET resolved=?,mediator=?,verdict=?,assessment=?,award=?
         WHERE id=?''',(year,mediator,verdict,assessment,award,cid))
-    record(db,year,'case_resolved',claimant,
+    ev=record(db,year,'case_resolved',claimant,
            f'Case #{cid} with person #{respondent} {verdict}; award {award} coins')
+    if ev and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_evidence'").fetchone():
+        from mandate_sim.society import beliefs
+        if verdict=='liable':
+            beliefs.observe(db,year,claimant,respondent,'reliability',ev,-35,90,'direct')
+        elif verdict=='settled':
+            beliefs.observe(db,year,claimant,respondent,'reliability',ev,20,85,'direct')
+            beliefs.observe(db,year,respondent,claimant,'reliability',ev,20,85,'direct')
 
 
 def household_balance(db, pid):

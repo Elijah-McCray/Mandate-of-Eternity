@@ -144,9 +144,13 @@ def resolve(db, order):
     if mind+8*bone+source_mastery<difficulty:
         return tasks.Outcome('Practitioner cannot interpret this form','interrupted',0)
     seed=int(db.execute("SELECT value FROM meta WHERE key='seed'").fetchone()[0])
-    chance=max(8,min(95,32+mind//3+source_mastery//3+coherence//5-difficulty//2-strain//6))
+    from mandate_sim.cultivation import personal_styles
+    style_eff, style_strain = personal_styles.style_bonus(db, order.actor, technique)
+    eff_total = max(0, efficiency + style_eff)
+    strain_total = max(0, strain + style_strain)
+    chance=max(8,min(95,32+mind//3+source_mastery//3+coherence//5-difficulty//2-strain_total//6))
     roll=rng_for(seed,'technique replication',project,order.actor,order.started).randrange(100)
-    gain=max(1,(efficiency+source_mastery)//18) if roll<chance else 0
+    gain=max(1,(eff_total+source_mastery)//18) if roll<chance else 0
     if gain:
         if not mastery:
             learn(db,year,order.actor,technique,source=teacher,manuscript=manuscript)

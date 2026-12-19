@@ -55,6 +55,19 @@ def resolve(db, order):
     if row is None:
         return tasks.Outcome('Sponsoring sect unavailable','interrupted',0)
     sect,inscription,power,quantity,lifetime=row
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            power=min(100,power+min(8,principles*2))
+    from mandate_sim.economy import trade_standards
+    std_bonus=trade_standards.domain_bonus(db,order.site,'rune_grid')
+    if std_bonus:
+        power=min(100,power+std_bonus)
     year=order.due//scheduler.DAYS_PER_YEAR
     batch=db.execute('''INSERT INTO talisman_batches(sect,home,scribe,inscription,made,expires,
         power,produced,remaining) VALUES(?,?,?,?,?,?,?,?,?)''',

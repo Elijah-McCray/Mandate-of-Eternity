@@ -22,6 +22,7 @@ CREATE INDEX archive_event_lookup ON history_archive_members(event,archive);
 VERSION=1
 
 MEMBER_MIGRATION = """
+DROP INDEX IF EXISTS archive_event_lookup;
 ALTER TABLE history_archive_members RENAME TO history_archive_members_legacy;
 CREATE TABLE history_archive_members(
     archive INTEGER NOT NULL REFERENCES history_archives(id),

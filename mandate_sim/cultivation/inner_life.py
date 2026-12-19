@@ -220,6 +220,14 @@ def resolve(db, order):
     if order.activity == 'reflection':
         friend = supporter(db, person)
         relief = 10+mind//6+(10 if friend else 0)
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='mortal_anchors'"
+        ).fetchone():
+            if db.execute(
+                'SELECT 1 FROM mortal_anchors WHERE person=? AND ended IS NULL LIMIT 1',
+                (person,),
+            ).fetchone():
+                relief += 5
         change(db, episode, year, -relief, 'guided reflection' if friend else 'reflection',
                supporter=friend)
         return tasks.Outcome(f'eased episode #{episode} by {min(relief, severity)}')

@@ -1,0 +1,169 @@
+"""Fast in-memory regression checks for schema, scheduling and accounting."""
+import unittest
+from contextlib import closing
+
+from mandate import World, DOMAINS
+from mandate_sim.runtime import scheduler
+from mandate_sim.economy import labor_capacity
+from mandate_sim.cultivation import beast_bonds, energy
+
+
+class RegressionMatrix(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.world = World(':memory:')
+        cls.world.initialize(100, 42, 'cultivation')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.world.close()
+
+    def setUp(self):
+        self.db = self.world.db
+        self.db.execute('SAVEPOINT regression')
+
+    def tearDown(self):
+        self.db.execute('ROLLBACK TO regression')
+        self.db.execute('RELEASE regression')
+
+    def test_foreign_keys(self):
+        self.assertEqual(self.db.execute('PRAGMA foreign_keys').fetchone()[0], 1)
+        self.assertEqual(self.db.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_registry_commands_unique(self):
+        self.assertTrue(DOMAINS.queries)
+        for name, query in DOMAINS.queries.items():
+            with self.subTest(command=name):
+                self.assertEqual(name, query.command)
+                self.assertTrue(callable(query.display))
+
+    def test_scheduler_deduplication(self):
+        first = scheduler.schedule(self.db, due_tick=50, kind='regression', dedupe_key='regression:1')
+        second = scheduler.schedule(self.db, due_tick=70, kind='regression', dedupe_key='regression:1')
+        self.assertEqual(first, second)
+        self.assertEqual(self.db.execute('SELECT due_tick FROM scheduled_events WHERE id=?',
+                                         (first,)).fetchone()[0], 50)
+
+    def test_scheduler_rejects_invalid_ticks(self):
+        for tick in (-1, -100):
+            with self.subTest(tick=tick), self.assertRaises(ValueError):
+                scheduler.schedule(self.db, due_tick=tick, kind='regression')
+
+    def test_scheduler_rejects_empty_kind(self):
+        for kind in ('', ' '):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                scheduler.schedule(self.db, due_tick=10, kind=kind)
+
+    def test_capacity_is_idempotent(self):
+        a = labor_capacity.whole_capacity(self.db, 1, 'person', 1, 'regression', 200)
+        b = labor_capacity.whole_capacity(self.db, 1, 'person', 1, 'regression', 200)
+        self.assertEqual(a, b)
+
+    def test_capacity_carries_fraction(self):
+        a = labor_capacity.whole_capacity(self.db, 1, 'person', 1, 'regression', 200)
+        b = labor_capacity.whole_capacity(self.db, 2, 'person', 1, 'regression', 200)
+        self.assertEqual(a + b, 1)
+
+    def test_capacity_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            labor_capacity.whole_capacity(self.db, 1, 'person', 1, 'regression', -1)
+
+    def test_energy_rejects_invalid_spend(self):
+        for amount in (-1, 1.5, '2'):
+            with self.subTest(amount=amount), self.assertRaises(ValueError):
+                energy.spend(self.db, 1, 1, 'regression', amount)
+
+    def test_energy_zero_spend(self):
+        self.assertEqual(energy.spend(self.db, 1, 1, 'regression', 0), 0)
+
+    def test_missing_beast_guidance(self):
+        self.assertEqual(beast_bonds.assistance(self.db, 1, 99999, 1, []), 0)
+
+
+def column_test(table, columns):
+    def test(self):
+        if table.startswith('economic_labor_'):
+            labor_capacity.capture(self.db, 1)
+        actual = {row[1] for row in self.db.execute(f'PRAGMA table_info("{table}")')}
+        self.assertTrue(actual, f'Missing table {table}')
+        self.assertTrue(set(columns) <= actual, f'{table}: missing {set(columns) - actual}')
+    return test
+
+
+# Contracts relied upon by annual phases, observer queries and save migrations.
+CONTRACTS = {
+    'people': 'id birth death home realm progress',
+    'settlements': 'id food shortage population',
+    'spirit_beasts': 'id species settlement passed vitality',
+    'beast_bonds': 'id beast handler trust resonance ended_year status',
+    'beast_bond_years': 'bond year feed_paid handler_bonus beast_bonus',
+    'expedition_beast_guides': 'expedition beast handler year bonus',
+    'beast_discipline_guidance': 'expedition beast skill bonus',
+    'public_assessments': 'tournament person year examiner actual active claimed perceived published confidence appraisal event',
+    'habitat_conditions': 'settlement year pollution pollution_known condition_model',
+    'irrigation_networks': 'settlement capacity silt condition status',
+    'scheduled_events': 'id due_tick state kind payload',
+    'research_experiments': 'id site discipline subject protocol created',
+    'economic_labor_periods': 'year person available_days reserved_days',
+    'economic_labor_claims': 'year person activity days paid',
+    'knowledge_provenance': 'person technique source_type',
+    'sect_vault_access_evidence': 'access age loyalty membership_since',
+    'artisan_apprenticeships': 'apprentice master settlement status',
+    'illness_episodes': 'id resolved outcome',
+    'qi_channels': 'person channel reserve injury',
+    'beast_material_movements': 'settlement material action units',
+    'history_archive_members': 'archive event',
+    'research_experiment_projects': 'experiment project',
+}
+
+for table, columns in CONTRACTS.items():
+    setattr(RegressionMatrix, 'test_contract_' + table, column_test(table, columns.split()))
+
+
+def capacity_boundary(numerator):
+    def test(self):
+        units = labor_capacity.whole_capacity(self.db, 1, 'person', 1, 'boundary', numerator)
+        self.assertEqual(units, numerator // 365)
+        carry = self.db.execute("""SELECT remainder FROM economic_capacity_history
+            WHERE year=1 AND owner_type='person' AND owner=1 AND activity='boundary'""").fetchone()[0]
+        self.assertEqual(carry, numerator % 365)
+    return test
+
+
+def scheduler_tick(tick):
+    def test(self):
+        event = scheduler.schedule(self.db, due_tick=tick, kind='regression-boundary')
+        row = self.db.execute('SELECT due_tick,state FROM scheduled_events WHERE id=?', (event,)).fetchone()
+        self.assertEqual(row, (tick, 'pending'))
+    return test
+
+
+for numerator in (0, 1, 2, 30, 90, 180, 200, 364, 365, 366, 400, 729, 730, 731, 1000, 3650):
+    setattr(RegressionMatrix, f'test_capacity_boundary_{numerator}', capacity_boundary(numerator))
+
+for tick in (0, 1, 2, 30, 100, 364, 365, 366, 730, 1000, 10000, 1000000):
+    setattr(RegressionMatrix, f'test_scheduler_tick_{tick}', scheduler_tick(tick))
+
+
+class WorldRegression(unittest.TestCase):
+    def test_deterministic_short_run(self):
+        results = []
+        for _ in range(2):
+            with closing(World(':memory:')) as world:
+                world.initialize(150, 123, 'cultivation')
+                for _ in range(4):
+                    world.step()
+                self.assertEqual(world.year, 4)
+                self.assertEqual(world.db.execute('PRAGMA foreign_key_check').fetchall(), [])
+                results.append(world.db.execute('SELECT * FROM people ORDER BY id').fetchall())
+        self.assertEqual(*results)
+
+    def test_dawn_has_no_initial_cultivators(self):
+        with closing(World(':memory:')) as world:
+            world.initialize(80, 7, 'dawn')
+            world.step()
+            self.assertEqual(world.db.execute('SELECT count(*) FROM people WHERE realm>0').fetchone()[0], 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

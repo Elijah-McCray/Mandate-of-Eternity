@@ -86,7 +86,11 @@ def found(db, year, pacts, members):
             VALUES(?,?,?,'commerce')''',(name,seat,year)).lastrowid
         db.executemany('INSERT INTO federation_members VALUES(?,?,?,NULL)',((league,sid,year) for sid in sorted(group)))
         members[league].update(group)
-        record(db,year,'federation_founded',None,f'{name} #{league} formed with {len(group)} towns')
+        detail=f'{name} #{league} formed with {len(group)} towns'
+        ev=record(db,year,'federation_founded',None,detail)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,seat,'government',detail,event=ev,lifetime=7)
 
 
 def reevaluate(db, year, pacts, members):
@@ -109,7 +113,11 @@ def reevaluate(db, year, pacts, members):
         db.execute('UPDATE federation_members SET left=? WHERE federation=? AND left IS NULL',(year,league))
         db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(balance,remaining))
         del members[league]
-        record(db,year,'federation_dissolved',None,f'League #{league} dissolved')
+        detail=f'League #{league} dissolved'
+        ev=record(db,year,'federation_dissolved',None,detail)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,seat,'government',detail,event=ev,lifetime=6)
 
 
 def admit(db, year, pacts, members):

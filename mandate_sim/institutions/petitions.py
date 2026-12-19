@@ -133,12 +133,20 @@ def review(db, year):
             applied=int(not binding and not emergency)
             if applied:
                 db.execute('UPDATE councils SET policy=? WHERE settlement=?',(policy,sid))
+                db.execute('UPDATE npc_state SET reputation=min(100,reputation+2) WHERE person=?',(sponsor,))
             db.execute('INSERT INTO petition_implementations VALUES(?,?,?,?,?)',
                        (identity,year,old,applied,reason))
         filed_event=db.execute('SELECT filed_event FROM resident_petitions WHERE id=?',(identity,)).fetchone()[0]
         event=provenance.record_after(db,year,'petition_'+response,sponsor,
             f'Council response to petition #{identity}: {response}',((filed_event,'council review'),))
         db.execute('UPDATE resident_petitions SET response_event=? WHERE id=?',(event,identity))
+        if response=='accepted' and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+        ).fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,sid,'government',
+                            f'Petition #{identity} accepted ({policy})',
+                            event=event,witness=leader,lifetime=5)
 
 
 def priority(db, sid, year):

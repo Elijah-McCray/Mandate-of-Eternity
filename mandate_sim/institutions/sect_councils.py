@@ -61,7 +61,11 @@ def office_merit(post, person):
 
 
 def assign_posts(db, sect, year, leader, people):
-    available={entry[0]:entry for entry in people if entry[0]!=leader}
+
+    eligible=set(labor_capacity.service_slots(db,year,[entry[0] for entry in people if entry[0]!=leader],
+                                             'sect administration',1))
+    available={entry[0]:entry for entry in people if entry[0] in eligible}
+
     existing=dict(db.execute('SELECT post,person FROM sect_offices WHERE sect=? AND relieved IS NULL',(sect,)))
     for post,person in existing.items():
         if person not in available or (sect+year)%5==0:
@@ -92,6 +96,12 @@ def choose_candidate(db, seed, sect, year, elector, options, incumbent):
         candidate,realm,standing,comprehension,rank,merit,mastery=entry
         trust=db.execute('SELECT trust,resentment FROM relationships WHERE actor=? AND target=?',(pid,candidate)).fetchone()
         regard=(trust[0]-trust[1])//4 if trust else 0
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_judgments'"
+        ).fetchone():
+            from mandate_sim.society import beliefs
+            rep,_=beliefs.reputation(db,pid,candidate,year)
+            regard+=rep
         variation=rng_for(seed,'sect-election',sect,year,pid,candidate).randrange(9)
         votes=realm*12+RANKS[rank]+min(25,merit//2)+regard+variation+standing//8+comprehension//12+mastery//10
         continuity=loyalty//10 if candidate==incumbent else 0
@@ -121,7 +131,13 @@ def elect(db, seed, sect, year, leader, people):
     db.executemany('INSERT INTO sect_elector_votes VALUES(?,?,?,?,?)',ballots)
     if winner!=leader:
         db.execute('UPDATE organizations SET leader=? WHERE id=?',(winner,sect))
-        record(db,year,'sect_elected_leader',winner,f'Elected to lead sect #{sect} over person #{leader}')
+        detail=f'Elected to lead sect #{sect} over person #{leader}'
+        ev=record(db,year,'sect_elected_leader',winner,detail)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+            town=db.execute('SELECT home FROM organizations WHERE id=?',(sect,)).fetchone()
+            if town and town[0] is not None:
+                from mandate_sim.society import news
+                news.add_notice(db,year,town[0],'sect affairs',detail,event=ev,witness=winner,lifetime=5)
     return winner
 
 

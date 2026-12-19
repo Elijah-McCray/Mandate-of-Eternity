@@ -310,6 +310,32 @@ def resolve(db, order):
             ON CONFLICT(person,way) DO UPDATE SET
                 last_year=excluded.last_year,understanding=understanding+excluded.understanding
         """, (person, way, year, year, gain))
+        if intensity >= 8 and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+        ).fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db, year, order.site, 'discovery',
+                            f'Strong {way} imprint #{attempt} studied at settlement #{order.site} (Dao +{gain})',
+                            witness=person, lifetime=7)
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+        ).fetchone():
+            principle = db.execute(
+                """SELECT d.id FROM discovered_principles d JOIN world_laws l ON l.id=d.law_id
+                   WHERE d.site=? AND (lower(l.concept_a)=lower(?) OR lower(l.concept_b)=lower(?))
+                   ORDER BY d.confidence DESC, d.id LIMIT 1""",
+                (order.site, way, way),
+            ).fetchone()
+            if principle:
+                db.execute(
+                    """INSERT INTO law_observations(principle,observer,site,year,measured_gain,measured_strain,note)
+                       VALUES(?,?,?,?,?,?,?)""",
+                    (principle[0], person, order.site, year, gain, 0, f'imprint study #{attempt} ({way})'),
+                )
+                db.execute(
+                    'UPDATE discovered_principles SET confidence=min(100,confidence+2) WHERE id=?',
+                    (principle[0],),
+                )
         result = tasks.Outcome(f'{way} insight +{gain}, residue consumed {use}')
     else:
         gain = 0

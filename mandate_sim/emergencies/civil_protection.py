@@ -64,6 +64,17 @@ def choose(db, sid, terrain, year):
     recent=dict(db.execute('''SELECT kind,sum(intensity) FROM disasters WHERE settlement=? AND began>=?
         GROUP BY kind''',(sid,year-8)))
     effective={kind:max(scores.get(kind,0),forecast.get(kind,0)) for kind in HAZARDS}
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='town_news'"
+    ).fetchone():
+        from mandate_sim.society import news
+        for _,subject,headline,origin,_,conf,_ in news.local_loss_awareness(db,sid,year,min_confidence=50):
+            if origin==sid or subject!='hazard':
+                continue
+            low=headline.lower()
+            for kind in HAZARDS:
+                if kind in low:
+                    effective[kind]=max(effective[kind],min(70,conf))
     options=[item for item in DEFENSES if item.name not in covered and
              (terrain in item.terrains or recent.get(item.hazard,0)>=65 or effective[item.hazard]>=65)]
     return max(options,key=lambda item:(effective[item.hazard],recent.get(item.hazard,0),-item.cost,item.name),

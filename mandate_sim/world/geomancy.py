@@ -83,6 +83,25 @@ def step(world, year):
         care=max(0,min(100,(stability+100-pressure+100-pollution)//3))
         confidence=max(15,min(95,comprehension//2+qualification*12+condition//5))
         method='qi flow, soil stability, water balance, and recent hazard records'
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+        ).fetchone():
+            principles=db.execute(
+                'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+                (site,),
+            ).fetchone()[0]
+            if principles:
+                confidence=min(98,confidence+min(8,principles*2))
+                method+=', local spiritual principles'
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='cosmic_local_effects'"
+        ).fetchone():
+            tide=db.execute(
+                'SELECT intensity,pressure,restoration FROM cosmic_local_effects WHERE site=? AND year<=? ORDER BY year DESC LIMIT 1',
+                (site,year),
+            ).fetchone()
+            if tide:
+                method+=f', cosmic tide {tide[0]}'
         db.execute('INSERT INTO geomantic_surveys VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                    (site,year,surveyor,qi_flow,water,stability,pressure,growth,focus,care,confidence,method))
         labor_capacity.record_service(db,year,surveyor,'scholarly field service','geomantic survey',site)

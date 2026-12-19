@@ -122,6 +122,13 @@ def settle_one(db, year, identity, tick=None):
     db.execute('UPDATE goods_shipments SET closed=?,state=?,escrow=0 WHERE id=?',(year,state,identity))
     causal_effects.emit(db,'goods shipment',identity,year,'goods_shipment_'+state,None,
         f'Shipment #{identity} {state}: {units} {product} between #{seller} and #{buyer}','shipment resolution')
+    if state=='returned' and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+    ).fetchone():
+        from mandate_sim.society import news
+        news.add_notice(db,year,buyer,'public works',
+                        f'Shipment #{identity} ({units} {product}) from #{seller} failed: route blocked',
+                        lifetime=4)
 
 
 def inspect(db, town, page=1):

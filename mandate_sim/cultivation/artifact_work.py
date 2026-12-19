@@ -84,6 +84,19 @@ def resolve(db, order):
     if row is None or not fields.suitable(db,order.id):
         return tasks.Outcome('Artifact sponsor or recipient unavailable','interrupted',0)
     sect,beneficiary,repair,model,affinity,quality=row
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            quality=min(100,quality+min(8,principles*2))
+    from mandate_sim.economy import trade_standards
+    std_bonus=trade_standards.domain_bonus(db,order.site,'alloy_grade')
+    if std_bonus:
+        quality=min(100,quality+std_bonus)
     year=order.due//scheduler.DAYS_PER_YEAR
     restored=0
     if repair is not None:

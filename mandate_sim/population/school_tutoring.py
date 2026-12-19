@@ -79,6 +79,16 @@ def resolve(db, order):
         return tasks.Outcome('Tutoring interrupted','interrupted',0)
     if facility is not None and not facility_access.decide(db,facility,'tutoring',year,order.id,pupil):
         return tasks.Outcome('Instruction access unavailable','interrupted',0)
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pupil_curricula'"
+    ).fetchone():
+        retired_curr=db.execute(
+            """SELECT 1 FROM pupil_curricula pc JOIN school_curricula sc ON sc.id=pc.curriculum
+               WHERE pc.person=? AND pc.enrollment=? AND sc.retired IS NOT NULL""",
+            (pupil,enrollment),
+        ).fetchone()
+        if retired_curr:
+            return tasks.Outcome('Assigned curriculum retired','interrupted',0)
     gain=min(10,3+mind//20)
     db.execute('UPDATE school_enrollment SET learning=learning+? WHERE person=? AND started=?',
                (gain,pupil,enrollment))

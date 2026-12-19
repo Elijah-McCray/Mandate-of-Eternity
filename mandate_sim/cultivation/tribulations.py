@@ -42,6 +42,9 @@ def basic(db, year, lifespan):
         SELECT ?,'breakthrough',id,'realm '||(realm+1) FROM people WHERE {threshold}''',(year,)).rowcount
     db.execute(f'UPDATE people SET realm=realm+1,progress=0,lifespan=lifespan+?*(realm+1) WHERE {threshold}',
                (lifespan,))
+    if advanced:
+        from mandate_sim.runtime import scheduler
+        scheduler.reconcile_natural_deaths(db,scheduler.year_tick(year))
     return advanced
 
 
@@ -92,6 +95,8 @@ def attempt(db, year, seed, lifespan, candidate, *, order, gate):
     if success:
         db.execute('UPDATE people SET realm=?,progress=0,lifespan=lifespan+? WHERE id=?',
                    (realm+1,lifespan*(realm+1),pid))
+        from mandate_sim.runtime import scheduler
+        scheduler.reconcile_natural_deaths(db,order.due)
         bonus={'perfect':12,'successful':9,'flawed':3}[result.grade]
         db.execute('''UPDATE cultivation_foundations SET quality=min(100,quality+?),strain=?,
             prepared=NULL,retry_after=0 WHERE person=?''',(bonus,12 if result.grade=='flawed' else 0,pid))

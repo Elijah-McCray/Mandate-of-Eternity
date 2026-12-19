@@ -15,7 +15,7 @@ CREATE TABLE craft_reconstructions(
     result_design INTEGER REFERENCES process_designs(id), closed INTEGER, outcome TEXT,
     CHECK(first_object<>second_object)
 );
-CREATE UNIQUE INDEX active_reconstruction ON craft_reconstructions(parent) WHERE closed IS NULL;
+CREATE UNIQUE INDEX active_craft_reconstruction ON craft_reconstructions(parent) WHERE closed IS NULL;
 """
 
 

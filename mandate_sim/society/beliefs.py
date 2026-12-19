@@ -185,6 +185,22 @@ def delivered(db, year):
     """, (year, year)).fetchall()
     for notice, event, lost, person, confidence, realm, arrived in rows:
         hear_report(db,year,notice,event,lost,person,confidence,realm,arrived)
+    asc_rows = db.execute("""
+        SELECT t.notice,n.event,e.person,r.actor,t.confidence,t.received
+        FROM town_news t JOIN news_notices n ON n.id=t.notice
+        JOIN events e ON e.id=n.event JOIN relationships r ON r.target=e.person
+        JOIN people p ON p.id=r.actor
+        WHERE n.subject='ascension' AND n.origin<>t.settlement AND t.settlement=p.home
+            AND n.expires>=? AND t.received<=? AND p.death IS NULL AND r.affection>=50
+            AND NOT EXISTS(SELECT 1 FROM away_residents WHERE person=p.id)
+            AND NOT EXISTS(SELECT 1 FROM secluded_studies WHERE person=p.id AND ended IS NULL)
+            AND NOT EXISTS(SELECT 1 FROM personal_evidence x
+                WHERE x.event=e.id AND x.observer=p.id AND x.topic='ascension')
+        ORDER BY t.received,t.notice,r.actor
+    """, (year, year)).fetchall()
+    for notice, event, departed, person, confidence, arrived in asc_rows:
+        conf = max(1, confidence-(year-arrived)*3)
+        observe(db, year, person, departed, 'ascension', event, 100, conf, 'courier', notice=notice)
 
 
 def hear_report(db,year,notice,event,lost,person,confidence,realm,arrived):

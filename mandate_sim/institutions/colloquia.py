@@ -92,6 +92,11 @@ def resolve(db, order):
     db.execute('UPDATE personal_savings SET amount=amount+? WHERE person=?',(fee,order.actor))
     db.execute("""INSERT OR IGNORE INTO personal_savings(person,amount) VALUES(?,?)""",(order.actor,fee))
     db.execute("UPDATE colloquia SET closed=?,outcome='held' WHERE work=?",(year,order.id))
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+        from mandate_sim.society import news
+        news.add_notice(db,year,order.site,'education',
+                        f'Scholarly colloquium #{order.id} compared findings on research project #{project}',
+                        witness=order.actor,lifetime=5)
     return tasks.Outcome('Compared two documented learning observations')
 
 

@@ -81,6 +81,15 @@ def resolve(db, order):
         return tasks.Outcome('Restoration site unavailable or already serviced','interrupted',0)
     condition,pollution=row
     relief=3+min(6,pollution//10+(100-condition)//15)
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            relief+=min(4,principles)
     project=db.execute('''INSERT INTO restoration_projects(site,year,steward,coins,wood,tools,field_relief)
         VALUES(?,?,?,12,3,2,?)''',(order.site,year,order.actor,relief)).lastrowid
     # Never deposit recovery in a cycle which has already been settled.

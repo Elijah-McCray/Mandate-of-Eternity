@@ -112,7 +112,15 @@ def decide(db, year):
             VALUES(?,?,?,?) ON CONFLICT(settlement) DO UPDATE SET last_year=excluded.last_year,
             affirmed=affirmed+excluded.affirmed,modified=modified+excluded.modified''',
             (venue,year,int(outcome=='upheld'),int(outcome=='reduced')))
-        record(db,year,'legal_appeal_decided',appellant,f'Case #{cid} {outcome} on review; award {new} coins')
+        detail=f'Case #{cid} {outcome} on review; award {new} coins'
+        ev=record(db,year,'legal_appeal_decided',appellant,detail)
+        if outcome in ('reduced','upheld') and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+        ).fetchone():
+            from mandate_sim.society import news
+            news.add_notice(db,year,venue,'government',detail,event=ev,witness=official,lifetime=5)
+            if home!=venue:
+                news.add_notice(db,year,home,'government',detail,event=None,witness=official,lifetime=5)
 
 
 def inspect(db, town=None):

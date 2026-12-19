@@ -1,5 +1,6 @@
 """Settlement and sect auctions with reserve prices, escrow accounting, and deterministic clearing."""
 
+from mandate_sim.society.society import rng_for
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.world.civilization import record
 from mandate_sim.world import rules
@@ -48,7 +49,7 @@ def step(world, year):
     if year < 3 or year % 3 != 0:
         return 0
 
-    rng = world.rng
+    rng = rng_for(world.meta('seed'), 'auctions', year)
     hosts = db.execute(
         '''SELECT s.id, s.name, s.qi, e.treasury, e.ore
         FROM settlements s
@@ -167,30 +168,26 @@ def step(world, year):
 
 
 def inspect(db, page=1):
-    rows = db.execute(
+    for aid, yr, host, kind, title, res, win, wname, fee, status in page_rows(
+        db,
         '''SELECT a.id, a.year, s.name, a.lot_kind, a.lot_title, a.reserve_price,
                   a.winning_bid, w.name, a.house_fee, a.status
         FROM auctions a
         JOIN settlements s ON s.id = a.settlement
         LEFT JOIN settlements w ON w.id = a.winner_settlement
-        ORDER BY a.year DESC, a.id DESC'''
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print('No auctions recorded yet.')
-        return
-    print('Recorded auctions:')
-    for aid, yr, host, kind, title, res, win, wname, fee, status in shown:
+        ORDER BY a.year DESC, a.id DESC''',
+        (),
+        page,
+    ):
         if status == 'settled':
             print(f'  #{aid} year {yr} | {title} ({kind}) | {win} coin to {wname} (reserve {res}, fee {fee})')
         else:
             print(f'  #{aid} year {yr} | {title} ({kind}) | {status} (reserve {res})')
-    if more:
-        print(f'More auctions on page {page+1}.')
 
 
 def inspect_site(db, site_id, page=1):
-    rows = db.execute(
+    for aid, yr, kind, title, res, win, wname, status in page_rows(
+        db,
         '''SELECT a.id, a.year, a.lot_kind, a.lot_title, a.reserve_price,
                   a.winning_bid, w.name, a.status
         FROM auctions a
@@ -198,14 +195,7 @@ def inspect_site(db, site_id, page=1):
         WHERE a.settlement=? OR a.winner_settlement=?
         ORDER BY a.year DESC, a.id DESC''',
         (site_id, site_id),
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print(f'No auctions involving settlement #{site_id}.')
-        return
-    print(f'Auctions involving settlement #{site_id}:')
-    for aid, yr, kind, title, res, win, wname, status in shown:
+        page,
+    ):
         detail = f'{win} coin ({wname})' if status == 'settled' else f'{status} (reserve {res})'
         print(f'  #{aid} year {yr} | {title} [{kind}] — {detail}')
-    if more:
-        print(f'More auctions on page {page+1}.')

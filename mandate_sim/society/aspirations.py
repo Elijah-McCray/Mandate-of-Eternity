@@ -146,6 +146,8 @@ def review(db, year):
                    (year,updated,progress,year if outcome else None,outcome,identity))
         if outcome:
             record(db,year,'aspiration_'+outcome,pid,f'Aspiration #{identity} to {name} was {outcome}')
+            if outcome=='achieved':
+                db.execute('UPDATE npc_state SET reputation=min(100,reputation+2) WHERE person=?',(pid,))
 
 
 def current(db, pid):

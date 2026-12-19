@@ -162,6 +162,13 @@ def famine(db, year, salt):
     deaths = db.execute("""INSERT INTO events(year,kind,person,detail)
         SELECT ?,'death',id,'food shortage' FROM famine_victims""", (year,)).rowcount
     db.execute('UPDATE people SET death=? WHERE id IN (SELECT id FROM famine_victims)', (year,))
+    if deaths and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dependency_versions'"
+    ).fetchone():
+        from mandate_sim.runtime import dependencies, scheduler
+        tick=scheduler.year_tick(year)
+        for (pid,) in db.execute('SELECT id FROM famine_victims').fetchall():
+            dependencies.publish(db,'person',pid,tick,'worker died')
     return deaths
 
 

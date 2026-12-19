@@ -177,6 +177,8 @@ def step(w, year):
             f'departed the local world through an ascension boundary from settlement #{site} (realm {realm}, Dao {dao_depth})',
         )
         db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL', (year, pid))
+        from mandate_sim.runtime import dependencies, scheduler
+        dependencies.publish(db, 'person', pid, scheduler.year_tick(year), 'ascended')
         db.execute(
             '''INSERT INTO ascension_departures
             (person,departed_year,origin_site,final_realm,dao_depth,estate_settled,boundary_event,note)
@@ -192,36 +194,26 @@ def step(w, year):
 
 
 def inspect(db, page=1):
-    rows = db.execute(
+    for rank, name, life, st, dyr, first, site, cnt in page_rows(
+        db,
         '''SELECT realm_rank,canonical_name,reference_lifespan,status,discovered_year,
         first_attainer,origin_site,reproducible_count
-        FROM realm_frontier ORDER BY realm_rank'''
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print('No realm frontier data recorded.')
-        return
-    print('Civilization cultivation frontier (reference ontology vs discovered status):')
-    for rank, name, life, st, dyr, first, site, cnt in shown:
+        FROM realm_frontier ORDER BY realm_rank''',
+        (),
+        page,
+    ):
         disc = f'year {dyr} by #{first or "-"} at site #{site or "-"}' if dyr is not None else 'undiscovered'
         print(f'  Rank {rank:2d} {name:28s} | ref life {life:6,d} | [{st:12s}] | count {cnt:,} | {disc}')
-    if more:
-        print(f'More frontier ranks on page {page+1}.')
 
 
 def inspect_ascended(db, page=1):
-    rows = db.execute(
+    for pid, name, yr, site, realm, dao, note in page_rows(
+        db,
         '''SELECT a.person,p.name,a.departed_year,a.origin_site,a.final_realm,a.dao_depth,a.note
         FROM ascension_departures a JOIN people p ON p.id=a.person
-        ORDER BY a.departed_year DESC,a.person'''
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print('No ascension departures recorded.')
-        return
-    print('Recorded ascension boundary departures:')
-    for pid, name, yr, site, realm, dao, note in shown:
+        ORDER BY a.departed_year DESC,a.person''',
+        (),
+        page,
+    ):
         print(f'  Person #{pid} {name} | departed year {yr} from site #{site or "-"} '
               f'| realm {realm} | Dao {dao} | {note}')
-    if more:
-        print(f'More ascension departures on page {page+1}.')

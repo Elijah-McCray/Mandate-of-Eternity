@@ -125,8 +125,11 @@ def flows(db, year):
         db.execute('INSERT INTO water_years VALUES(?,?,?,?,?,?,?,?,?)',
                    (sid,year,runoff,received,used,outflow,requirement,gain,shortage))
         if shortage>max(10,requirement//2) and pop>=50:
-            record(db,year,'water_shortage',None,
-                   f'Settlement #{sid} used {used:,} water units against a requirement of {requirement:,}')
+            detail=f'Settlement #{sid} used {used:,} water units against a requirement of {requirement:,}'
+            ev=record(db,year,'water_shortage',None,detail)
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'").fetchone():
+                from mandate_sim.society import news
+                news.add_notice(db,year,sid,'hazard',detail,event=ev,lifetime=4)
 
 
 def step(db, year):

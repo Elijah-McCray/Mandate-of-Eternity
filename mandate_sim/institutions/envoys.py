@@ -91,8 +91,15 @@ def conclude(db, year, mission, origin, destination, envoy, representative, meri
     db.execute('UPDATE diplomatic_missions SET completed=?,outcome=? WHERE id=?',(year,outcome,mission))
     db.execute('INSERT INTO diplomatic_notes VALUES(?,?,?,?,?,?,?)',
                (mission,year,representative,merit,trust,updated,outcome))
-    record(db,year,'envoy_'+outcome,envoy,
-           f'Diplomatic mission #{mission} {outcome} at settlement #{destination}; trust {trust} to {updated}')
+    detail=f'Diplomatic mission #{mission} {outcome} at settlement #{destination}; trust {trust} to {updated}'
+    ev=record(db,year,'envoy_'+outcome,envoy,detail)
+    if outcome in ('accepted','rejected') and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+    ).fetchone():
+        from mandate_sim.society import news
+        news.add_notice(db,year,origin,'government',detail,event=ev,witness=envoy,lifetime=5)
+        if destination!=origin:
+            news.add_notice(db,year,destination,'government',detail,event=None,witness=representative,lifetime=5)
 
 
 def hear(world, year):

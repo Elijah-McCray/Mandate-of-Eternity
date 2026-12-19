@@ -122,13 +122,19 @@ def lend(db, year):
     queue=db.execute('''SELECT id,library,person,folio FROM archive_bookings
         WHERE service='loan' AND state='queued' ORDER BY requested,id''').fetchall()
     for booking,library,person,folio in queue:
-        available=db.execute('''SELECT 1 FROM shelved_folios f JOIN libraries a ON a.id=f.library
+        available=db.execute('''SELECT a.settlement,f.technique FROM shelved_folios f JOIN libraries a ON a.id=f.library
+            JOIN techniques t ON t.id=f.technique
             JOIN people p ON p.id=? WHERE f.id=? AND a.id=? AND a.closed IS NULL AND p.death IS NULL
-              AND p.home=a.settlement AND f.expires>? AND f.condition>=15
+              AND p.home=a.settlement AND f.expires>? AND f.condition>=15 AND t.lost_year IS NULL
               AND NOT EXISTS(SELECT 1 FROM folio_loans l WHERE l.borrower=p.id AND l.closed IS NULL)''',
               (person,folio,library,year)).fetchone()
         if not available:
             archive_bookings.close(db,booking,year,'cancelled','folio or borrower unavailable')
+            continue
+        town_id=available[0]
+        still_allowed,_=written_languages.access(db,person,folio,town_id,year)
+        if not still_allowed:
+            archive_bookings.close(db,booking,year,'cancelled','language or access requirement changed')
             continue
         if archive_bookings.admit(db,booking,year):
             loan=db.execute('''INSERT INTO folio_loans(folio,borrower,borrowed,due,booking) VALUES(?,?,?,?,?)''',

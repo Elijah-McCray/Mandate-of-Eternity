@@ -72,6 +72,8 @@ def adjust_lifespan(world, person_id, delta, reason):
         before = row[0]
         after = max(1, before + delta)
         db.execute('UPDATE people SET lifespan=? WHERE id=?', (after, person_id))
+        from mandate_sim.runtime import scheduler
+        scheduler.reconcile_natural_deaths(db, world.day_tick)
         ev = record(db, world.year, 'god_intervention', person_id,
                     f'god-mode adjust_lifespan on person #{person_id}: {before}->{after} ({reason})')
         db.execute(
@@ -131,16 +133,11 @@ def command(world, args):
 
 
 def inspect(db, page=1):
-    rows = db.execute(
+    for iid, yr, tick, act, ttype, tid, before, after, reason in page_rows(
+        db,
         '''SELECT id,year,tick,action,target_type,target_id,before_value,after_value,reason
-        FROM god_interventions ORDER BY id DESC'''
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print('No god-mode interventions recorded.')
-        return
-    print('Audited god-mode interventions:')
-    for iid, yr, tick, act, ttype, tid, before, after, reason in shown:
+        FROM god_interventions ORDER BY id DESC''',
+        (),
+        page,
+    ):
         print(f'  #{iid} year {yr} (tick {tick:,}) | {act} {ttype}#{tid}: {before} -> {after} | {reason}')
-    if more:
-        print(f'More interventions on page {page+1}.')

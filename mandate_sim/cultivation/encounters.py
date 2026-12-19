@@ -152,40 +152,86 @@ def step(w, year):
                 'INSERT OR IGNORE INTO encounter_witnesses VALUES(?,?,?,?,?)',
                 (enc_id, wid, year, perceived, conf),
             )
+            if perceived is not None and db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_evidence'"
+            ).fetchone():
+                from mandate_sim.society import beliefs
+                beliefs.observe(db, year, wid, perceived, 'prowess', ev,
+                                45 if outcome == 'negotiated' else 60, conf, 'direct')
+
+        # Propagate social bond consequence from the encounter outcome
+        first_p, second_p = (aid, bid) if aid < bid else (bid, aid)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='social_bonds'").fetchone():
+            existing_bond = db.execute(
+                'SELECT kind FROM social_bonds WHERE first=? AND second=?',
+                (first_p, second_p),
+            ).fetchone()
+            new_kind = None
+            bond_reason = None
+            if outcome in ('initiator_prevailed', 'respondent_prevailed') and kind in (
+                'rivalry_clash', 'territorial_dispute',
+            ):
+                if not existing_bond:
+                    new_kind = 'rivals'
+                    bond_reason = f'{kind} #{enc_id} outcome {outcome}'
+            elif outcome == 'negotiated' and not existing_bond:
+                new_kind = 'friends'
+                bond_reason = f'negotiated {kind} #{enc_id}'
+            if new_kind:
+                db.execute(
+                    'INSERT INTO social_bonds(first,second,kind,since,evaluated) VALUES(?,?,?,?,?)',
+                    (first_p, second_p, new_kind, year, year),
+                )
+                db.execute(
+                    '''INSERT INTO bond_history(first,second,year,old_kind,new_kind,reason)
+                    VALUES(?,?,?,NULL,?,?)''',
+                    (first_p, second_p, year, new_kind, bond_reason),
+                )
+
+        # Feed empirical observation into locally discovered spiritual principles if affinities interacted
+        if (atech[3] and btech[3] and 0 < atech[3] < len(ROOT_NAMES) and 0 < btech[3] < len(ROOT_NAMES)
+                and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'").fetchone()):
+            ca, cb = ROOT_NAMES[atech[3]], ROOT_NAMES[btech[3]]
+            principle = db.execute(
+                '''SELECT d.id, d.law_id FROM discovered_principles d
+                JOIN world_laws l ON l.id=d.law_id
+                WHERE d.site=? AND ((l.concept_a=? AND l.concept_b=?)
+                                 OR (l.concept_a=? AND l.concept_b=?)) LIMIT 1''',
+                (site, ca, cb, cb, ca),
+            ).fetchone()
+            if principle:
+                strength, _, _ = spiritual_laws.resonance_modifier(db, ca, cb)
+                db.execute(
+                    '''INSERT INTO law_observations(principle,observer,site,year,measured_gain,measured_strain,note)
+                    VALUES(?,?,?,?,?,?,?)''',
+                    (principle[0], aid, site, year, strength, astrain, f'encounter #{enc_id} ({kind})'),
+                )
+                db.execute(
+                    'UPDATE discovered_principles SET confidence=min(100,confidence+2) WHERE id=?',
+                    (principle[0],),
+                )
 
 
 def inspect(db, person, page=1):
-    rows = db.execute(
+    for eid, yr, site, kind, ini, resp, out, ic, rc, istr, rstr in page_rows(
+        db,
         '''SELECT id,year,site,kind,initiator,respondent,outcome,
         initiator_cost,respondent_cost,initiator_strain,respondent_strain
         FROM spiritual_encounters
         WHERE initiator=? OR respondent=? ORDER BY year DESC,id DESC''',
         (person, person),
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print(f'No spiritual encounters recorded for person #{person}.')
-        return
-    print(f'Spiritual encounters for person #{person}:')
-    for eid, yr, site, kind, ini, resp, out, ic, rc, istr, rstr in shown:
+        page,
+    ):
         print(f'  #{eid} year {yr} site #{site} | {kind}: #{ini} vs #{resp} -> {out} '
               f'(cost {ic}/{rc}, strain {istr}/{rstr})')
-    if more:
-        print(f'More encounters on page {page+1}.')
 
 
 def inspect_site(db, site, page=1):
-    rows = db.execute(
+    for eid, yr, kind, ini, resp, out in page_rows(
+        db,
         '''SELECT id,year,kind,initiator,respondent,outcome
         FROM spiritual_encounters WHERE site=? ORDER BY year DESC,id DESC''',
         (site,),
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print(f'No spiritual encounters recorded at settlement #{site}.')
-        return
-    print(f'Spiritual encounters at settlement #{site}:')
-    for eid, yr, kind, ini, resp, out in shown:
+        page,
+    ):
         print(f'  #{eid} year {yr} | {kind}: #{ini} vs #{resp} -> {out}')
-    if more:
-        print(f'More encounters on page {page+1}.')

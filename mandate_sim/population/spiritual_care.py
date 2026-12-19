@@ -73,6 +73,15 @@ def assess(db,seed,year,case,site,signal,actual,healer,skill,qualified):
     known=field_studies.known(db,healer,site,'spiritual care',signal,year)
     if known and known[2]=='promising':
         confidence=min(97,confidence+min(10,known[3]))
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (site,),
+        ).fetchone()[0]
+        if principles:
+            confidence=min(97,confidence+min(6,principles*2))
     alternatives=[name for name,definition in conditions.FAMILIES.items()
                   if definition.signal==signal and name!=actual]
     rng=rng_for(seed,'spiritual assessment',case,healer,year)

@@ -102,6 +102,13 @@ def resolve(db, year, salt):
         db.executemany('UPDATE people SET death=? WHERE id=?',((year,pid) for (pid,) in victims))
         db.executemany('INSERT INTO events(year,kind,person,detail) VALUES(?,\'death\',?,?)',
                        ((year,pid,illness.name) for (pid,) in victims))
+        if victims and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dependency_versions'"
+        ).fetchone():
+            from mandate_sim.runtime import dependencies, scheduler
+            tick=scheduler.year_tick(year)
+            for (pid,) in victims:
+                dependencies.publish(db,'person',pid,tick,'worker died')
         deaths+=len(victims)
     return deaths,outcomes
 

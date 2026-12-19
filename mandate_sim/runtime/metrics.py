@@ -9,6 +9,7 @@ class Metric:
     unit: str
     basis: str
     sql: str
+    table: str | None = None
 
 
 PERSON = (
@@ -40,6 +41,15 @@ PERSON = (
            "SELECT count(*) FROM production_orders WHERE operator=?1 AND outcome='delivered'"),
     Metric('Teaching awards','awards','curriculum awards earned by the person',
            'SELECT count(*) FROM curriculum_awards WHERE person=?1'),
+    Metric('Spiritual encounters','encounters','recorded contests as initiator or respondent',
+           'SELECT count(*) FROM spiritual_encounters WHERE initiator=?1 OR respondent=?1',
+           table='spiritual_encounters'),
+    Metric('Personal styles founded','styles','personal styles originated by this person',
+           'SELECT count(*) FROM personal_styles WHERE founder=?1',
+           table='personal_styles'),
+    Metric('Personal styles practiced','styles','personal styles with recorded proficiency',
+           'SELECT count(*) FROM style_practitioners WHERE person=?1',
+           table='style_practitioners'),
 )
 
 ORGANIZATION = (
@@ -57,6 +67,9 @@ ORGANIZATION = (
     Metric('Open facilities','facilities','open civic facilities in the organization home, not owned assets',
            """SELECT count(*) FROM civic_facilities f JOIN organizations o ON o.home=f.settlement
               WHERE o.id=?1 AND f.closed IS NULL"""),
+    Metric('Auctions hosted','auctions','recorded auctions hosted by this organization',
+           'SELECT count(*) FROM auctions WHERE host_org=?1',
+           table='auctions'),
 )
 
 TECHNIQUE = (
@@ -76,10 +89,31 @@ TECHNIQUE = (
            'SELECT count(*) FROM manuscripts WHERE technique=?1'),
 )
 
+SETTLEMENT = (
+    Metric('Living residents','people','living people registered at this settlement',
+           'SELECT count(*) FROM people WHERE home=?1 AND death IS NULL'),
+    Metric('Open facilities','facilities','civic facilities currently open at this settlement',
+           'SELECT count(*) FROM civic_facilities WHERE settlement=?1 AND closed IS NULL'),
+    Metric('Discovered principles','principles','locally discovered spiritual principles',
+           'SELECT count(*) FROM discovered_principles WHERE site=?1',
+           table='discovered_principles'),
+    Metric('Spiritual encounters','encounters','recorded spiritual encounters at this site',
+           'SELECT count(*) FROM spiritual_encounters WHERE site=?1',
+           table='spiritual_encounters'),
+    Metric('Settled auctions','auctions','auctions hosted or won and settled by this site',
+           """SELECT count(*) FROM auctions WHERE status='settled'
+              AND (settlement=?1 OR winner_settlement=?1)""",
+           table='auctions'),
+    Metric('Habitat restorations','projects','completed habitat restoration projects at this site',
+           'SELECT count(*) FROM restoration_projects WHERE site=?1',
+           table='restoration_projects'),
+)
+
 SCOPES = {
     'person':('people',PERSON),
     'organization':('organizations',ORGANIZATION),
     'technique':('techniques',TECHNIQUE),
+    'settlement':('settlements',SETTLEMENT),
 }
 
 
@@ -90,5 +124,9 @@ def inspect(db, scope, identity):
         return
     print(f'{scope.title()} #{identity} | current retained records')
     for metric in definitions:
+        if metric.table and not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(metric.table,)
+        ).fetchone():
+            continue
         value=db.execute(metric.sql,(identity,)).fetchone()[0]
         print(f'  {metric.label}: {value:,} {metric.unit} | {metric.basis}')

@@ -67,6 +67,19 @@ def resolve(db, order):
     if row is None or not fields.suitable(db,order.id):
         return tasks.Outcome('Sponsoring sect unavailable','interrupted',0)
     sect,formula,quality,yield_count,lifetime=row
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (order.site,),
+        ).fetchone()[0]
+        if principles:
+            quality=min(100,quality+min(8,principles*2))
+    from mandate_sim.economy import trade_standards
+    std_bonus=trade_standards.domain_bonus(db,order.site,'dosage')
+    if std_bonus:
+        quality=min(100,quality+std_bonus)
     year=order.due//scheduler.DAYS_PER_YEAR
     batch=db.execute('''INSERT INTO alchemy_batches(sect,settlement,brewer,formula,made,
         expires,quality,produced,remaining) VALUES(?,?,?,?,?,?,?,?,?)''',

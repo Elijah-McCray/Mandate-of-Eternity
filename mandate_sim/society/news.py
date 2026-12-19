@@ -60,6 +60,25 @@ EVENT_SUBJECTS={
     'formation_built':'craft',
     'clan_branch_founded':'clan affairs',
     'civic_facility_opened':'public works',
+    'ascension_departure':'ascension',
+    'frontier_realm_discovered':'cultivation',
+    'curriculum_revision':'education',
+    'local_technique_lesson_completed':'education',
+    'personal_style_formalized':'cultivation',
+    'auction_settled':'economy',
+    'spiritual_encounter':'sect affairs',
+    'foundation_design_published':'cultivation',
+    'habitat_restored':'public works',
+    'observatory_founded':'public works',
+    'cultural_work_composed':'culture',
+    'public_folio_copied':'education',
+    'showcase_placement':'cultivation',
+    'guild_founded':'economy',
+    'inner_world_founded':'cultivation',
+    'organization_dissolved':'sect affairs',
+    'federation_founded':'government',
+    'federation_dissolved':'government',
+    'clan_branch_closed':'clan affairs',
 }
 
 
@@ -233,6 +252,26 @@ def concern(db, sid, year):
         AND t.confidence>=65 ORDER BY t.received DESC LIMIT 1''',(sid,sid,year)).fetchone() is not None
 
 
+def local_loss_awareness(db, sid, year, *, min_confidence=40):
+    """Return unexpired loss notices actually received by settlement `sid`."""
+    return db.execute('''SELECT n.id,n.subject,n.headline,n.origin,t.received,t.confidence,t.hops
+        FROM town_news t JOIN news_notices n ON n.id=t.notice
+        WHERE t.settlement=? AND n.expires>=? AND t.confidence>=?
+          AND (n.subject IN ('lost knowledge','infrastructure loss','hazard')
+               OR (n.subject='public works' AND (n.headline LIKE '%fail%' OR n.headline LIKE '%collaps%' OR n.headline LIKE '%lost%' OR n.headline LIKE '%damag%' OR n.headline LIKE '%clos%'))
+               OR n.headline LIKE '%lost%' OR n.headline LIKE '%failed%' OR n.headline LIKE '%collapsed%')
+        ORDER BY t.received DESC,n.id DESC LIMIT 20''',(sid,year,min_confidence)).fetchall()
+
+
+def opportunity_leads(db, sid, year, *, min_confidence=40):
+    """Return unexpired exploration/discovery leads actually received by settlement `sid`."""
+    return db.execute('''SELECT n.id,n.subject,n.headline,n.origin,t.received,t.confidence,t.hops
+        FROM town_news t JOIN news_notices n ON n.id=t.notice
+        WHERE t.settlement=? AND n.expires>=? AND t.confidence>=?
+          AND n.subject IN ('discovery','exploration','lost knowledge','cultivation','upper realm','ascension')
+        ORDER BY t.confidence DESC,t.received DESC,n.id DESC LIMIT 20''',(sid,year,min_confidence)).fetchall()
+
+
 def step(world, year):
     publish(world.db,year)
     dispatch(world,year)
@@ -258,3 +297,27 @@ def inspect(db, sid, year, page=1):
             print(f'  Retelling: {mutation}' + (f' | source version #{parent} from town #{parent_town}' if parent else ''))
     if len(rows)>30:
         print(f'More public notices on page {page+1}.')
+
+
+def inspect_losses(db, sid, year=None):
+    if year is None:
+        year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
+    rows=local_loss_awareness(db,sid,year)
+    if not rows:
+        print(f'No active delivered loss notices for settlement #{sid}.')
+        return
+    for nid,subject,headline,origin,received,conf,hops in rows:
+        print(f'#{nid} {subject} | {headline} | origin #{origin} | received {received} '
+              f'| conf {conf}% | hops {hops}')
+
+
+def inspect_leads(db, sid, year=None):
+    if year is None:
+        year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
+    rows=opportunity_leads(db,sid,year)
+    if not rows:
+        print(f'No active delivered opportunity leads for settlement #{sid}.')
+        return
+    for nid,subject,headline,origin,received,conf,hops in rows:
+        print(f'#{nid} {subject} | {headline} | origin #{origin} | received {received} '
+              f'| conf {conf}% | hops {hops}')

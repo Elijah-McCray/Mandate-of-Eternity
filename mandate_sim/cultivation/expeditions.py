@@ -86,6 +86,12 @@ def launch(db, year, seed):
         ORDER BY o.id''').fetchall()
     for sect,home,doctrine in sects:
         cadence=2 if doctrine=='expeditions' else 6 if doctrine=='seclusion' else 4
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='town_news'"
+        ).fetchone():
+            from mandate_sim.society import news
+            if news.opportunity_leads(db,home,year,min_confidence=50):
+                cadence=max(1,cadence-1)
         if rng_for(seed,'expedition-launch',sect,year).randrange(100*cadence)>=rate:
             continue
         site=db.execute('''SELECT w.id,w.danger FROM spirit_sites w WHERE w.home=? AND w.cooldown_until<=?

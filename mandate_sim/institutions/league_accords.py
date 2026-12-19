@@ -98,8 +98,15 @@ def convene(db, year, seed, first, second, goodwill, friction, frontier):
             db.execute('UPDATE regional_relations SET trust=min(100,trust+3) WHERE first=? AND second=?',(a,b))
     else:
         goodwill-=2
-    record(db,year,'league_summit_'+outcome,official[0],
-           f'Summit #{identity} between league #{first} and league #{second}: {purpose}, {outcome}')
+    detail=f'Summit #{identity} between league #{first} and league #{second}: {purpose}, {outcome}'
+    ev=record(db,year,'league_summit_'+outcome,official[0],detail)
+    if outcome in ('agreement','mediation') and db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='news_notices'"
+    ).fetchone():
+        from mandate_sim.society import news
+        news.add_notice(db,year,seat[0],'government',detail,event=ev,witness=official[0],lifetime=7)
+        if other[0]!=seat[0]:
+            news.add_notice(db,year,other[0],'government',detail,event=None,witness=official[0],lifetime=7)
     return goodwill,friction
 
 

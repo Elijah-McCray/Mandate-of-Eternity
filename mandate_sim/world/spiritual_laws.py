@@ -181,42 +181,31 @@ def step(w, year):
 
 def inspect(db, page=1):
     """Authoritative observer view of hidden world laws and independent discoveries."""
-    rows = db.execute(
+    for lid, fam, a, b, op, s, c, r, en, disc in page_rows(
+        db,
         '''SELECT l.id,l.family,l.concept_a,l.concept_b,l.operator,
         l.hidden_strength,l.hidden_cost,l.hidden_risk,l.enabled,
         (SELECT count(*) FROM discovered_principles d WHERE d.law_id=l.id)
-        FROM world_laws l ORDER BY l.id'''
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print('No spiritual laws recorded on this page.')
-        return
-    print('Authoritative world laws (hidden from NPCs):')
-    for lid, fam, a, b, op, s, c, r, en, disc in shown:
+        FROM world_laws l ORDER BY l.id''',
+        (),
+        page,
+    ):
         state = 'active' if en else 'disabled'
         print(f'  Law #{lid} [{state}] {fam}: {a} <-> {b} ({op}) | strength {s} cost {c} risk {r} | '
               f'{disc} local discoveries')
-    if more:
-        print(f'More laws on page {page+1}.')
 
 
 def inspect_site(db, site, page=1):
     """In-world discovered principles known at a specific settlement."""
-    rows = db.execute(
+    for pid, name, disc, yr, eff, conf, indep, obs in page_rows(
+        db,
         '''SELECT d.id,d.local_name,d.discoverer,d.discovered_year,d.observed_effect,
         d.confidence,d.independent_of,
         (SELECT count(*) FROM law_observations o WHERE o.principle=d.id)
         FROM discovered_principles d WHERE d.site=? ORDER BY d.discovered_year DESC,d.id DESC''',
         (site,),
-    ).fetchall()
-    shown, more = page_rows(rows, page)
-    if not shown:
-        print(f'No discovered principles recorded at settlement #{site}.')
-        return
-    print(f'Discovered principles at settlement #{site}:')
-    for pid, name, disc, yr, eff, conf, indep, obs in shown:
+        page,
+    ):
         tag = f' (observer note: equivalent to principle #{indep})' if indep else ''
         print(f'  #{pid} {name} | by person #{disc} in year {yr} | observed +{eff} '
               f'| confidence {conf}% ({obs} obs){tag}')
-    if more:
-        print(f'More principles on page {page+1}.')

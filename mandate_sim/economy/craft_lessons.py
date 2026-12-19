@@ -93,6 +93,15 @@ def resolve(db, order):
         return tasks.Outcome('Source changed','interrupted',0)
     mind=db.execute('SELECT comprehension FROM people WHERE id=?',(student,)).fetchone()[0]
     gain=min(10,max(1,quality//25+mind//25))
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_principles'"
+    ).fetchone():
+        principles=db.execute(
+            'SELECT count(*) FROM discovered_principles WHERE site=? AND confidence>=50',
+            (site,),
+        ).fetchone()[0]
+        if principles:
+            gain=min(12,gain+min(2,principles))
     db.execute("""INSERT INTO professional_skills(person,discipline,precision,theory,last_work)
         VALUES(?,?,?,?,?) ON CONFLICT(person,discipline) DO UPDATE SET
         precision=min(100,precision+excluded.precision),theory=min(100,theory+excluded.theory),
