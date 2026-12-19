@@ -59,6 +59,9 @@ CREATE INDEX farm_labor_household ON farm_labor_years(household,year DESC,plot);
 
 @dataclass(frozen=True)
 class Crop:
+    """
+     * Crop data and behavior.
+    """
     name: str
     moisture: int
     temperature: int
@@ -78,6 +81,11 @@ CROPS=(
 
 
 def register(world, year):
+    """
+     * Register.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     for sid,capacity,fertility in db.execute('''SELECT s.id,e.base_capacity,s.fertility FROM settlements s
@@ -93,6 +101,11 @@ def register(world, year):
 
 
 def lease(db, year):
+    """
+     * Lease.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE land_leases SET ended=? WHERE ended IS NULL AND (
         expires<=? OR EXISTS (SELECT 1 FROM households h JOIN farm_plots p ON p.id=land_leases.plot
          WHERE h.id=land_leases.household AND (h.dissolved IS NOT NULL OR h.home<>p.settlement)))''',(year,year))
@@ -114,6 +127,11 @@ def lease(db, year):
 
 
 def choose(moisture, temperature, soil, old, rotation, irrigation, rng, dryland_bonus=0):
+    """
+     * Choose.
+     *
+     * Parameters: moisture, temperature, soil, old, rotation, irrigation, rng, dryland_bonus.
+    """
     ranked=[]
     for crop in CROPS:
         if crop.name=='fallow':
@@ -132,6 +150,11 @@ def choose(moisture, temperature, soil, old, rotation, irrigation, rng, dryland_
 
 
 def cultivate(world, year):
+    """
+     * Cultivate.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     labor_columns={row[1] for row in db.execute("PRAGMA table_info('farm_labor_years')")}
     if 'manager' not in labor_columns:
@@ -222,12 +245,22 @@ def cultivate(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     register(world,year)
     lease(world.db,year)
     cultivate(world,year)
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for plot,area,soil,crop,tenant in db.execute('''SELECT p.id,p.area,p.soil,p.crop,l.household
         FROM farm_plots p LEFT JOIN land_leases l ON l.plot=p.id AND l.ended IS NULL
         WHERE p.settlement=? ORDER BY p.id''',(sid,)):

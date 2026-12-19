@@ -27,6 +27,11 @@ CREATE INDEX forest_fires_by_site ON forest_fire_logs(settlement,year DESC,id DE
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -35,6 +40,11 @@ def _has_table(db, name):
 
 
 def _has_alert_watch(db, settlement):
+    """
+     * Has alert watch.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'night_watches'):
         return False
     return bool(
@@ -86,12 +96,22 @@ def step_fires(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'forest-fires-enabled'):
         return
     step_fires(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for fid, site, yr, inten, acres, cont, outcome in page_rows(
         db,
         '''SELECT id,settlement,year,intensity,acres_burned,contained,outcome

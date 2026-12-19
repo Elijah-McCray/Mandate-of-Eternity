@@ -34,6 +34,11 @@ CREATE TABLE production_authorizations(
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT d.id,d.designer,g.id FROM process_designs d
         JOIN guild_members m ON m.person=d.designer AND m.left IS NULL
         JOIN guilds g ON g.id=m.guild AND g.closed IS NULL JOIN people p ON p.id=d.designer
@@ -45,6 +50,11 @@ def register(db, year):
 
 
 def negotiate(db, year):
+    """
+     * Negotiate.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT r.design,r.author,r.guild,r.fee,a.settlement,a.profession,
         b.id,b.settlement,b.treasury,b.leader,k.trust FROM design_rights r JOIN guilds a ON a.id=r.guild
         JOIN guilds b ON b.profession=a.profession AND b.id<>a.id AND b.closed IS NULL
@@ -78,6 +88,11 @@ def negotiate(db, year):
 
 
 def permits(db, design, person, year):
+    """
+     * Permits.
+     *
+     * Parameters: db, design, person, year.
+    """
     row=db.execute('''SELECT m.guild FROM guild_members m JOIN design_recognitions r ON r.guild=m.guild
         JOIN design_rights d ON d.design=r.design WHERE m.person=? AND m.left IS NULL
         AND r.design=? AND d.expires>?''',(person,design,year)).fetchone()
@@ -88,6 +103,11 @@ def permits(db, design, person, year):
 
 
 def authorize(db, work, design, person, year):
+    """
+     * Authorize.
+     *
+     * Parameters: db, work, design, person, year.
+    """
     guild=db.execute("""SELECT m.guild FROM guild_members m JOIN guilds g ON g.id=m.guild
         WHERE m.person=? AND m.left IS NULL AND g.closed IS NULL ORDER BY m.guild LIMIT 1""",
         (person,)).fetchone()
@@ -111,6 +131,11 @@ def authorize(db, work, design, person, year):
 
 
 def inspect_work(db, work):
+    """
+     * Inspect work.
+     *
+     * Parameters: db, work.
+    """
     row=db.execute("""SELECT design,operator,guild,license_begin,granted,basis
         FROM production_authorizations WHERE work=?""",(work,)).fetchone()
     if not row:
@@ -121,11 +146,21 @@ def inspect_work(db, work):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     register(db,year)
     negotiate(db,year)
 
 
 def inspect(db, design, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, design, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('SELECT author,guild,opened,expires,fee FROM design_rights WHERE design=?',(design,)).fetchone()

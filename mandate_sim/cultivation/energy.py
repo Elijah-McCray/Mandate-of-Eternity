@@ -32,6 +32,11 @@ CREATE VIEW all_energy_movements AS
 
 
 def spend(db,year,person,purpose,requested,*,floor=0,partial=False):
+    """
+     * Spend.
+     *
+     * Parameters: db, year, person, purpose, requested, floor, partial.
+    """
     if type(requested) is not int or requested<0 or type(floor) is not int or floor<0:
         raise ValueError('Invalid channel expenditure')
     if not requested:
@@ -58,6 +63,11 @@ def spend(db,year,person,purpose,requested,*,floor=0,partial=False):
 
 
 def withdraw(db,person,channel,units,floor=0,healthy=False):
+    """
+     * Withdraw.
+     *
+     * Parameters: db, person, channel, units, floor, healthy.
+    """
     if type(units) is not int or units<0 or floor<0:
         raise ValueError('Invalid energy withdrawal')
     return db.execute("""UPDATE qi_channels SET reserve=reserve-?
@@ -66,12 +76,22 @@ def withdraw(db,person,channel,units,floor=0,healthy=False):
 
 
 def limit(db,person,channel,depth,realm):
+    """
+     * Limit.
+     *
+     * Parameters: db, person, channel, depth, realm.
+    """
     from mandate_sim.cultivation import anatomy
 
     return min(100,10+depth*11+5*realm+anatomy.capacity(db,person,channel))
 
 
 def deposit(db,person,channel,units):
+    """
+     * Deposit.
+     *
+     * Parameters: db, person, channel, units.
+    """
     if type(units) is not int or units<0:
         raise ValueError('Invalid energy deposit')
     row=db.execute("""SELECT q.depth,p.realm FROM qi_channels q JOIN people p ON p.id=q.person
@@ -84,6 +104,11 @@ def deposit(db,person,channel,units):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT year,channel,kind,reference,units FROM all_energy_movements WHERE person=?

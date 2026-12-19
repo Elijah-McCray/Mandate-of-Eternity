@@ -35,10 +35,20 @@ CREATE INDEX archive_event_lookup ON history_archive_members(event,archive);
 
 
 def encode(value):
+    """
+     * Encode.
+     *
+     * Parameters: value.
+    """
     return (json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode('utf-8')
 
 
 def export(world, destination, first, last):
+    """
+     * Export.
+     *
+     * Parameters: world, destination, first, last.
+    """
     if first<0 or last<first or last>world.year:
         raise ValueError('Choose a committed, nonnegative year range.')
     if world.db.in_transaction:
@@ -86,6 +96,11 @@ def export(world, destination, first, last):
 
 
 def read(path, event=None, visit=None):
+    """
+     * Read.
+     *
+     * Parameters: path, event, visit.
+    """
     digest=hashlib.sha256()
     count=0
     header=None
@@ -121,6 +136,11 @@ def read(path, event=None, visit=None):
 
 
 def registered(db, archive, event=None, visit=None):
+    """
+     * Registered.
+     *
+     * Parameters: db, archive, event, visit.
+    """
     row=db.execute("""SELECT path,first_year,last_year,schema_version,records,checksum,world_id
         FROM history_archives WHERE id=?""",(archive,)).fetchone()
     if not row:
@@ -164,6 +184,11 @@ def search(db, first, last, text='', page=1, *, include_live=False):
     retained=set()
     needle=text.casefold()
     def collect(item, source):
+        """
+         * Collect.
+         *
+         * Parameters: item, source.
+        """
         if not first<=item['year']<=last or needle not in (item['kind']+' '+(item['detail'] or '')).casefold():
             return
         key=(item['year'],item['id'])
@@ -211,6 +236,11 @@ def search(db, first, last, text='', page=1, *, include_live=False):
 
 
 def inspect_file(path, event=None):
+    """
+     * Inspect file.
+     *
+     * Parameters: path, event.
+    """
     header,count,checksum,match=read(path,event)
     print(f'Archive v{header["version"]} | world {header["world"]} | years {header["first"]}-{header["last"]}')
     print(f'{count:,} events | SHA-256 {checksum}')
@@ -224,6 +254,11 @@ def inspect_file(path, event=None):
 
 
 def inspect(db, event, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, event, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for archive,path,first,last,checksum in db.execute("""SELECT a.id,a.path,a.first_year,a.last_year,a.checksum

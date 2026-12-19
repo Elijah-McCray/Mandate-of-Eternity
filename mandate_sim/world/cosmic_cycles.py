@@ -16,6 +16,11 @@ CREATE TABLE cosmic_local_effects(
 
 
 def step(db,year,seed):
+    """
+     * Step.
+     *
+     * Parameters: db, year, seed.
+    """
     fields.register(db,year)
     phase=(year+seed%240)%240
     tide=max(0,100-abs(phase-120)*100//120)
@@ -34,6 +39,11 @@ def step(db,year,seed):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT e.year,t.season,t.phase,e.intensity,e.pressure,e.restoration

@@ -20,6 +20,11 @@ CREATE UNIQUE INDEX active_sect_inscription ON talisman_inscription_work(sect) W
 
 
 def commission(db, year, seed, sect, site, scribe, skill, inscription):
+    """
+     * Commission.
+     *
+     * Parameters: db, year, seed, sect, site, scribe, skill, inscription.
+    """
     if db.execute('SELECT 1 FROM talisman_inscription_work WHERE sect=? AND closed_tick IS NULL',
                   (sect,)).fetchone():
         return False
@@ -48,6 +53,11 @@ def commission(db, year, seed, sect, site, scribe, skill, inscription):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     row=db.execute('''SELECT w.sect,w.inscription,w.power,w.quantity,w.lifetime
         FROM talisman_inscription_work w JOIN organizations o ON o.id=w.sect
         WHERE w.work=? AND w.closed_tick IS NULL AND o.dissolved IS NULL AND o.home=?''',
@@ -85,6 +95,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     if not db.execute('SELECT 1 FROM talisman_inscription_work WHERE work=? AND closed_tick IS NULL',
                       (order.id,)).fetchone():
         return
@@ -94,6 +109,11 @@ def close(db, order, tick, status):
 
 
 def inspect(db, sect, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect, page.
+    """
     for work,scribe,inscription,quantity,batch,state,start,due in page_rows(db,"""
         SELECT t.work,w.actor,t.inscription,t.quantity,t.batch,w.status,w.started,w.due
         FROM talisman_inscription_work t JOIN work_orders w ON w.id=t.work

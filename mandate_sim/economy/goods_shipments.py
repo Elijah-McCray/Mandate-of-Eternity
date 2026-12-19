@@ -29,6 +29,11 @@ CREATE TABLE goods_shipment_wakes(
 
 
 def schedule_arrival(db, shipment, now, due):
+    """
+     * Schedule arrival.
+     *
+     * Parameters: db, shipment, now, due.
+    """
     event=scheduler.schedule(db,kind='goods_shipment_arrival',subject_type='goods shipment',
         subject_id=shipment,created_tick=now,due_tick=due,phase=45,
         dedupe_key=f'goods-arrival:{shipment}:{due}')
@@ -37,6 +42,11 @@ def schedule_arrival(db, shipment, now, due):
 
 
 def resolve(db, event):
+    """
+     * Resolve.
+     *
+     * Parameters: db, event.
+    """
     wake=db.execute('SELECT event,due_tick FROM goods_shipment_wakes WHERE shipment=?',
                     (event.subject_id,)).fetchone()
     if wake==(event.id,event.due_tick):
@@ -44,11 +54,21 @@ def resolve(db, event):
 
 
 def incoming(db):
+    """
+     * Incoming.
+     *
+     * Parameters: db.
+    """
     return {(town,product):units for town,product,units in db.execute('''SELECT buyer,product,sum(units)
         FROM goods_shipments WHERE closed IS NULL GROUP BY buyer,product''')}
 
 
 def reserve(db, year, buyer, seller, product, units, price, toll):
+    """
+     * Reserve.
+     *
+     * Parameters: db, year, buyer, seller, product, units, price, toll.
+    """
     if min(units,price)<=0 or toll<0 or buyer==seller:
         raise ValueError('Invalid shipment')
     if db.execute('''SELECT 1 FROM goods_shipments WHERE buyer=? AND seller=? AND product=?
@@ -82,6 +102,11 @@ def reserve(db, year, buyer, seller, product, units, price, toll):
 
 
 def advance(db, year):
+    """
+     * Advance.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""SELECT g.id,w.event FROM goods_shipments g
         LEFT JOIN goods_shipment_wakes w ON w.shipment=g.id LEFT JOIN scheduled_events e ON e.id=w.event
         WHERE g.closed IS NULL AND g.due<=? AND (e.state IS NULL OR e.state IN ('failed','cancelled','processed'))
@@ -92,6 +117,11 @@ def advance(db, year):
 
 
 def settle_one(db, year, identity, tick=None):
+    """
+     * Settle one.
+     *
+     * Parameters: db, year, identity, tick.
+    """
     row=db.execute('''SELECT g.id,g.buyer,g.seller,g.product,g.units,g.price,g.toll,g.signed,g.escrow,g.delays,
         r.condition,r.blocked_until FROM goods_shipments g LEFT JOIN roads r
         ON r.first=min(g.buyer,g.seller) AND r.second=max(g.buyer,g.seller)
@@ -132,6 +162,11 @@ def settle_one(db, year, identity, tick=None):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,buyer,seller,product,units,signed,due,state,escrow,tick in db.execute('''SELECT g.id,buyer,seller,

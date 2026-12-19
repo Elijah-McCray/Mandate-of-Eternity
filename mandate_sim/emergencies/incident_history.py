@@ -2,6 +2,11 @@
 
 
 def inspect(db,disaster):
+    """
+     * Inspect.
+     *
+     * Parameters: db, disaster.
+    """
     row=db.execute('''SELECT id,settlement,kind,began,resolved,intensity FROM disasters WHERE id=?''',
                    (disaster,)).fetchone()
     if not row:

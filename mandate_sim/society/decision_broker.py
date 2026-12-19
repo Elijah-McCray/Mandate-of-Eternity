@@ -24,10 +24,18 @@ def register_provider(provider):
 
 
 def provider():
+    """
+     * Provider.
+    """
     return _provider
 
 
 def validate(raw,scores):
+    """
+     * Validate.
+     *
+     * Parameters: raw, scores.
+    """
     if not isinstance(raw,dict):
         raise ValueError('Expected action adjustments')
     result={}
@@ -40,6 +48,11 @@ def validate(raw,scores):
 
 
 def advise(db,mode,actor,target,year,scores,goal):
+    """
+     * Advise.
+     *
+     * Parameters: db, mode, actor, target, year, scores, goal.
+    """
     if mode==0:
         return
     # Only bounded action scores and a goal label are exposed to the adapter.
@@ -70,6 +83,11 @@ def advise(db,mode,actor,target,year,scores,goal):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT year,target,provider,adjustments,outcome FROM decision_advice

@@ -45,6 +45,9 @@ CREATE INDEX technique_practice_history ON technique_practice_years(technique,ye
 
 @dataclass(frozen=True)
 class Part:
+    """
+     * Part data and behavior.
+    """
     title: str
     tension: int
     flow: int
@@ -74,11 +77,21 @@ PARTS={entry.title:entry for group in FORMULA for entry in group}
 
 
 def prefer(group, affinity, rng):
+    """
+     * Prefer.
+     *
+     * Parameters: group, affinity, rng.
+    """
     matching=[part for part in group if affinity in part.affinity]
     return rng.choice(matching if matching and rng.randrange(4) else group)
 
 
 def scores(pieces, affinity, power, difficulty):
+    """
+     * Scores.
+     *
+     * Parameters: pieces, affinity, power, difficulty.
+    """
     compatible=sum(affinity in part.affinity for part in pieces)
     tension=sum(part.tension for part in pieces)
     flow=sum(part.flow for part in pieces)
@@ -89,6 +102,11 @@ def scores(pieces, affinity, power, difficulty):
 
 
 def build(db, year, seed, identity, parent, affinity, power, difficulty):
+    """
+     * Build.
+     *
+     * Parameters: db, year, seed, identity, parent, affinity, power, difficulty.
+    """
     rng=rng_for(seed,'method-form',identity)
     origin=db.execute('SELECT breathing,circulation,concentration FROM technique_forms WHERE technique=?',
                       (parent,)).fetchone() if parent else None
@@ -106,6 +124,11 @@ def build(db, year, seed, identity, parent, affinity, power, difficulty):
 
 
 def register(world, year):
+    """
+     * Register.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     methods=db.execute('''SELECT t.id,t.parent,t.affinity,t.power,t.difficulty FROM techniques t
@@ -115,6 +138,11 @@ def register(world, year):
 
 
 def reviews(world, year):
+    """
+     * Reviews.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute('''SELECT f.technique,f.coherence,f.strain,k.person,k.mastery,p.comprehension FROM technique_forms f
@@ -141,6 +169,11 @@ def reviews(world, year):
 
 
 def inspect(db, technique):
+    """
+     * Inspect.
+     *
+     * Parameters: db, technique.
+    """
     form=db.execute('''SELECT breathing,circulation,concentration,coherence,efficiency,strain
         FROM technique_forms WHERE technique=?''',(technique,)).fetchone()
     if not form:

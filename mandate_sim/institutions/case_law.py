@@ -16,11 +16,21 @@ CREATE TABLE precedent_citations(
 
 
 def subject(db, event):
+    """
+     * Subject.
+     *
+     * Parameters: db, event.
+    """
     row=db.execute('SELECT kind FROM events WHERE id=?',(event,)).fetchone()
     return row[0] if row else 'unknown'
 
 
 def publish(db, year):
+    """
+     * Publish.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT c.id,c.settlement,c.event,c.verdict,a.outcome
         FROM civil_cases c LEFT JOIN legal_appeals a ON a.case_id=c.id
         WHERE c.resolved IS NOT NULL AND c.resolved<=? AND c.verdict IN ('liable','dismissed','settled')
@@ -53,11 +63,21 @@ def consult(db, case_id, settlement, event, year):
 
 
 def cite(db, case_id, citations):
+    """
+     * Cite.
+     *
+     * Parameters: db, case_id, citations.
+    """
     db.executemany('INSERT OR IGNORE INTO precedent_citations VALUES(?,?,?)',
                    ((case_id,identity,influence) for identity,influence in citations))
 
 
 def inspect(db, settlement, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, settlement, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for cid,subject_name,year,direction,authority,source in db.execute('''SELECT case_id,subject,published,

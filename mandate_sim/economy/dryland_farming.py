@@ -25,6 +25,11 @@ DRY_CROPS=frozenset({'millet','barley'})
 
 
 def prepare(db, year):
+    """
+     * Prepare.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT s.id,s.population,s.food,e.treasury,h.score,
         coalesce(f.expected_moisture,50),coalesce(f.confidence,0)
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
@@ -54,6 +59,11 @@ def prepare(db, year):
 
 
 def allocations(db, year):
+    """
+     * Allocations.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT f.id,f.settlement,f.area,r.grain,w.moisture,coalesce(i.irrigation,0)
         FROM dryland_reserves r JOIN farm_plots f ON f.settlement=r.settlement
         JOIN town_climate w ON w.settlement=r.settlement
@@ -72,11 +82,21 @@ def allocations(db, year):
 
 
 def planted(db, year, plot, sid, seed, crop, additional_food):
+    """
+     * Planted.
+     *
+     * Parameters: db, year, plot, sid, seed, crop, additional_food.
+    """
     db.execute('INSERT INTO dryland_plantings VALUES(?,?,?,?,?,?)',
                (plot,year,sid,seed,crop,additional_food))
 
 
 def finish(db, year):
+    """
+     * Finish.
+     *
+     * Parameters: db, year.
+    """
     reserves=db.execute('''SELECT r.settlement,r.grain,coalesce(sum(p.seed),0),
         coalesce(sum(p.additional_food),0) FROM dryland_reserves r
         LEFT JOIN dryland_plantings p ON p.settlement=r.settlement AND p.year=r.year
@@ -92,6 +112,11 @@ def finish(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for year,risk,grain,funds,released,returned,gain,confidence,moisture,prior,adjusted in db.execute('''SELECT
         r.year,r.priority,r.grain,r.funds,r.released,r.returned,coalesce(sum(p.additional_food),0),
         d.confidence,d.expected_moisture,d.prior_risk,d.adjusted_risk FROM dryland_reserves r

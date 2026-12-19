@@ -51,6 +51,11 @@ CREATE INDEX ruin_basis_by_site ON ruin_discovery_evidence(site,year DESC,ruin);
 
 
 def upgrade_evidence_types(db):
+    """
+     * Upgrade evidence types.
+     *
+     * Parameters: db.
+    """
     row = db.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='ruin_discovery_evidence'"
     ).fetchone()
@@ -84,6 +89,11 @@ def upgrade_evidence_types(db):
 
 
 def install_discovery_evidence(db):
+    """
+     * Install discovery evidence.
+     *
+     * Parameters: db.
+    """
     db.execute('''INSERT OR IGNORE INTO ruin_discovery_evidence
         (ruin,source_type,source_id,site,year,strength,confidence,chance,roll,certainty,detail)
         SELECT r.id,'legacy unknown',r.id,r.settlement,r.discovered,0,0,0,0,'unknown',
@@ -93,6 +103,11 @@ def install_discovery_evidence(db):
 
 
 def locate(world, year):
+    """
+     * Locate.
+     *
+     * Parameters: world, year.
+    """
     if year<12:
         return
     db=world.db
@@ -165,6 +180,11 @@ def locate(world, year):
 
 
 def survey(db, year, expedition, team, result):
+    """
+     * Survey.
+     *
+     * Parameters: db, year, expedition, team, result.
+    """
     row=db.execute('''SELECT r.id,r.integrity,r.surveyed,r.exhausted FROM ruins r
         JOIN expeditions e ON e.site=r.site WHERE e.id=?''',(expedition,)).fetchone()
     if row is None or row[3] is not None or result<19:
@@ -193,6 +213,11 @@ def survey(db, year, expedition, team, result):
 
 
 def choose_find(db, year, expedition, identity, integrity):
+    """
+     * Choose find.
+     *
+     * Parameters: db, year, expedition, identity, integrity.
+    """
     candidate=db.execute('''SELECT a.id FROM artifacts a JOIN organizations o ON o.id=a.patron
         JOIN ruins r ON r.settlement=o.home WHERE r.id=? AND a.lost IS NOT NULL AND a.lost<?
           AND NOT EXISTS (SELECT 1 FROM ruin_findings f WHERE f.artifact=a.id)
@@ -209,6 +234,11 @@ def choose_find(db, year, expedition, identity, integrity):
 
 
 def deliver(db, year, eid, person, home):
+    """
+     * Deliver.
+     *
+     * Parameters: db, year, eid, person, home.
+    """
     finding=db.execute('''SELECT id,ruin,kind,artifact,quantity FROM ruin_findings
         WHERE expedition=? AND recovered IS NULL''',(eid,)).fetchone()
     if not finding:
@@ -228,6 +258,11 @@ def deliver(db, year, eid, person, home):
 
 
 def inspect(db, requested=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, requested.
+    """
     for rid,home,site,name,discovered,integrity,viewed,opened in db.execute('''SELECT id,settlement,site,name,
         discovered,integrity,surveyed,opened FROM ruins WHERE (? IS NULL OR id=?)
         ORDER BY discovered DESC,id DESC LIMIT 30''',(requested,requested)):

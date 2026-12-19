@@ -26,6 +26,11 @@ CREATE INDEX chronicle_reader_history ON chronicle_readings(person,year DESC);
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""WITH candidates AS (SELECT p.home,p.id,p.comprehension+coalesce(a.literacy,0) skill
         FROM people p JOIN professions f ON f.person=p.id AND f.profession='scribe'
         LEFT JOIN academic_profiles a ON a.person=p.id
@@ -68,6 +73,11 @@ def step(db,year):
 
 
 def read(db,year):
+    """
+     * Read.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.institutions import archive_storage
     archive_storage.ensure_chronicle_schema(db)
     sites=db.execute('SELECT DISTINCT site FROM local_chronicles WHERE year<=? ORDER BY site',(year,)).fetchall()
@@ -93,6 +103,11 @@ def read(db,year):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT year,event_year,author,disaster,festival,memorial,clarity FROM local_chronicles

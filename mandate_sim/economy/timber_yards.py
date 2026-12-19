@@ -101,12 +101,22 @@ def step_yards(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'timber-yards-enabled'):
         return
     step_yards(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for yid, site, yr, kind, res, qual, loads, repl, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,timber_kind,grove_reserve,seasoning_quality,

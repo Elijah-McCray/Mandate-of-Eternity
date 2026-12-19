@@ -46,6 +46,11 @@ CREATE TABLE seclusion_digests(
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -152,6 +157,11 @@ def advance_retreats(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'deep-seclusion-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -160,6 +170,11 @@ def step(world, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for did, site, entered, planned, exited, ident, prog_g, outcome, status in page_rows(
         db,
         '''SELECT id,settlement,entered_year,planned_exit,exited_year,identity_score,

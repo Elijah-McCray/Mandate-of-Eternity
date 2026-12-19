@@ -31,6 +31,11 @@ CREATE TABLE applied_conclusions(
 
 def observe(db,year,site,discipline,question,method,source_type,source_id,outcome,trades,
             *,exclude=(),required=3,duration=8):
+    """
+     * Observe.
+     *
+     * Parameters: db, year, site, discipline, question, method, source_type, source_id, outcome, trades, exclude, required, duration.
+    """
     if not trades or not 2<=required<=12 or duration<1 or not -100<=outcome<=100:
         raise ValueError('Invalid field study parameters')
     if db.execute('SELECT 1 FROM applied_observations WHERE source_type=? AND source_id=?',
@@ -78,6 +83,11 @@ def observe(db,year,site,discipline,question,method,source_type,source_id,outcom
 
 
 def conclude(db,year):
+    """
+     * Conclude.
+     *
+     * Parameters: db, year.
+    """
     for study,required in db.execute("""SELECT s.id,p.required_evidence FROM applied_studies s
             JOIN research_projects p ON p.id=s.project
             WHERE p.state='completed' AND p.closed=? AND NOT EXISTS(
@@ -110,6 +120,11 @@ def known(db,person,site,discipline,question,year):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for row in page_rows(db,"""SELECT s.id,s.discipline,s.question,s.version,s.project,s.predecessor,
         p.state,c.reviewed,c.method,c.examples,c.independent,c.mean_effect,c.spread,c.disposition
         FROM applied_studies s JOIN research_projects p ON p.id=s.project

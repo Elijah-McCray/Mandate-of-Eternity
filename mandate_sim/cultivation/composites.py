@@ -62,6 +62,9 @@ CREATE INDEX composite_children ON composite_lineage(precursor,technique);
 
 @dataclass(frozen=True)
 class Form:
+    """
+     * Form data and behavior.
+    """
     technique: int
     affinity: int
     power: int
@@ -75,11 +78,17 @@ class Form:
     recorded: int
 
     def snapshot(self):
+        """
+         * Snapshot.
+        """
         return json.dumps(asdict(self), sort_keys=True, separators=(',', ':'))
 
 
 @dataclass(frozen=True)
 class Access:
+    """
+     * Access data and behavior.
+    """
     form: Form
     learned: int
     mastery: int
@@ -88,6 +97,9 @@ class Access:
 
 @dataclass(frozen=True)
 class Proposal:
+    """
+     * Proposal data and behavior.
+    """
     mode: str
     parts: tuple
     purpose: str
@@ -99,11 +111,19 @@ class Proposal:
 
     @property
     def signature(self):
+        """
+         * Signature.
+        """
         contents = [self.mode, self.purpose, *(part.form.snapshot() for part in self.parts)]
         return sha256(json.dumps(contents).encode()).hexdigest()
 
 
 def library(db, person, limit=6):
+    """
+     * Library.
+     *
+     * Parameters: db, person, limit.
+    """
     rows = db.execute("""
         SELECT t.id,t.affinity,t.power,t.difficulty,f.breathing,f.circulation,
             f.concentration,f.coherence,f.efficiency,f.strain,f.recorded,
@@ -123,12 +143,22 @@ def library(db, person, limit=6):
 
 
 def linked(first, second):
+    """
+     * Linked.
+     *
+     * Parameters: first, second.
+    """
     outlet = technique_forms.PARTS[first.circulation]
     inlet = technique_forms.PARTS[second.breathing]
     return bool(set(outlet.affinity).intersection(inlet.affinity))
 
 
 def compile_design(parts, mode, control, realm, strain):
+    """
+     * Compile design.
+     *
+     * Parameters: parts, mode, control, realm, strain.
+    """
     if mode not in ('sequence', 'parallel') or not 2 <= len(parts) <= 4:
         return None
     forms = [item.form for item in parts]
@@ -169,6 +199,11 @@ def compile_design(parts, mode, control, realm, strain):
 
 
 def proposals(known, control, realm, strain):
+    """
+     * Proposals.
+     *
+     * Parameters: known, control, realm, strain.
+    """
     for count in range(2, min(4, realm+1, len(known))+1):
         for group in combinations(known, count):
             for ordered, mode in ((group, 'sequence'), (group[::-1], 'sequence'), (group, 'parallel')):
@@ -178,6 +213,11 @@ def proposals(known, control, realm, strain):
 
 
 def rank(proposal, injury, strain, control, ambition, familiar):
+    """
+     * Rank.
+     *
+     * Parameters: proposal, injury, strain, control, ambition, familiar.
+    """
     if proposal.purpose == 'restore channels':
         useful = min(injury, proposal.benefit)
     elif proposal.purpose == 'settle strain':
@@ -190,6 +230,11 @@ def rank(proposal, injury, strain, control, ambition, familiar):
 
 
 def begin_trial(db, year, person, home, proposal):
+    """
+     * Begin trial.
+     *
+     * Parameters: db, year, person, home, proposal.
+    """
     work = tasks.start(
         db, actor=person, site=home, slot='inner practice', activity='combine arts',
         now=scheduler.year_tick(year), duration=proposal.years*scheduler.DAYS_PER_YEAR,
@@ -210,12 +255,22 @@ def begin_trial(db, year, person, home, proposal):
 
 
 def components(db, work):
+    """
+     * Components.
+     *
+     * Parameters: db, work.
+    """
     return [Form(**json.loads(snapshot)) for snapshot, in db.execute("""
         SELECT snapshot FROM trial_components WHERE work=? ORDER BY ordinal
     """, (work,))]
 
 
 def still_known(db, person, forms):
+    """
+     * Still known.
+     *
+     * Parameters: db, person, forms.
+    """
     for form in forms:
         row = db.execute("""
             SELECT p.root,p.physique,k.mastery FROM knowledge k JOIN people p ON p.id=k.person
@@ -228,6 +283,11 @@ def still_known(db, person, forms):
 
 
 def effect(db, person, purpose, benefit):
+    """
+     * Effect.
+     *
+     * Parameters: db, person, purpose, benefit.
+    """
     if purpose == 'restore channels':
         row = db.execute("""
             SELECT channel,injury FROM qi_channels WHERE person=? AND injury>0
@@ -255,6 +315,11 @@ def effect(db, person, purpose, benefit):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     person = order.actor
     year = order.due // scheduler.DAYS_PER_YEAR
     row = db.execute("""
@@ -298,6 +363,11 @@ def resolve(db, order):
 
 
 def codify(db, order):
+    """
+     * Codify.
+     *
+     * Parameters: db, order.
+    """
     person = order.actor
     year = order.due // scheduler.DAYS_PER_YEAR
     signature = order.context['signature']
@@ -341,6 +411,11 @@ def codify(db, order):
 
 
 def plan(world, year):
+    """
+     * Plan.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     people = db.execute("""
         SELECT p.id,p.home,p.realm,p.ambition,f.control,c.strain,
@@ -384,6 +459,11 @@ def plan(world, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     rows = db.execute("""

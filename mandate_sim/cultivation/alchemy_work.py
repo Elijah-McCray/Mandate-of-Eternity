@@ -23,6 +23,11 @@ CREATE INDEX alchemy_work_history ON alchemy_brew_work(batch,work);
 
 
 def commission(db, year, sect, site, brewer, formula, quality):
+    """
+     * Commission.
+     *
+     * Parameters: db, year, sect, site, brewer, formula, quality.
+    """
     from mandate_sim.world import fields
 
     if db.execute('SELECT 1 FROM alchemy_brew_work WHERE sect=? AND closed_tick IS NULL',
@@ -58,6 +63,11 @@ def commission(db, year, sect, site, brewer, formula, quality):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.world import fields
 
     row=db.execute('''SELECT w.sect,w.formula,w.quality,w.expected_yield,w.lifetime
@@ -101,6 +111,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute('SELECT funds FROM alchemy_brew_work WHERE work=? AND closed_tick IS NULL',
                    (order.id,)).fetchone()
     if row is None:
@@ -117,6 +132,11 @@ def close(db, order, tick, status):
 
 
 def inspect(db, sect, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect, page.
+    """
     for work,brewer,formula,quality,expected,batch,paid,state,start,due in page_rows(db,"""
         SELECT a.work,w.actor,a.formula,a.quality,a.expected_yield,a.batch,a.paid,
                w.status,w.started,w.due

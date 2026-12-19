@@ -85,12 +85,22 @@ def step_barges(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'river-barges-enabled'):
         return
     step_barges(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for bid, site, name, cap, hull, voy, rev, status, yr in page_rows(
         db,
         '''SELECT id,settlement,name,capacity,hull,voyages,revenue_total,status,built_year

@@ -56,6 +56,11 @@ CREATE TABLE field_notices(
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""
         INSERT OR IGNORE INTO field_sources
         SELECT id,100,0,0,0,'clear',1,? FROM settlements
@@ -63,12 +68,22 @@ def register(db, year):
 
 
 def flux(db, site, year, issue, origin, pressure=0, taint=0, restoration=0):
+    """
+     * Flux.
+     *
+     * Parameters: db, site, year, issue, origin, pressure, taint, restoration.
+    """
     db.execute("""
         INSERT OR IGNORE INTO field_flux VALUES(?,?,?,?,?,?,?)
     """, (site, year, issue, origin, pressure, taint, restoration))
 
 
 def bind(db, work, site, minimum, maximum_taint):
+    """
+     * Bind.
+     *
+     * Parameters: db, work, site, minimum, maximum_taint.
+    """
     db.execute("""
         INSERT INTO field_dependencies SELECT ?,site,version,?,?
         FROM field_sources WHERE site=?
@@ -76,6 +91,11 @@ def bind(db, work, site, minimum, maximum_taint):
 
 
 def suitable(db, work):
+    """
+     * Suitable.
+     *
+     * Parameters: db, work.
+    """
     return not db.execute("""
         SELECT 1 FROM field_dependencies d JOIN field_sources f ON f.site=d.site
         WHERE d.work=? AND (f.condition<d.minimum OR f.pollution>d.maximum_taint)
@@ -83,6 +103,11 @@ def suitable(db, work):
 
 
 def notify(db, event):
+    """
+     * Notify.
+     *
+     * Parameters: db, event.
+    """
     from mandate_sim.runtime import tasks
     site = event.subject_id
     version = event.payload['version']
@@ -106,6 +131,11 @@ def notify(db, event):
 
 
 def collect(db, year):
+    """
+     * Collect.
+     *
+     * Parameters: db, year.
+    """
     register(db, year)
     for site, amount, stress in db.execute("""
         SELECT settlement,granted,stress FROM spirit_well_years WHERE year=? ORDER BY settlement
@@ -129,6 +159,11 @@ def collect(db, year):
 
 
 def regime(condition, taint, exposure):
+    """
+     * Regime.
+     *
+     * Parameters: condition, taint, exposure.
+    """
     if condition < 30:
         return 'degraded'
     if taint >= 55:
@@ -141,6 +176,11 @@ def regime(condition, taint, exposure):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     collect(db, year)
     rate = get(db, 'field-recovery')
     rows = db.execute("""
@@ -184,6 +224,11 @@ def settle(db, year):
 
 
 def renewal(db, site, base):
+    """
+     * Renewal.
+     *
+     * Parameters: db, site, base.
+    """
     row = db.execute('SELECT condition,pollution FROM field_sources WHERE site=?', (site,)).fetchone()
     if not row:
         return base
@@ -192,6 +237,11 @@ def renewal(db, site, base):
 
 
 def inspect(db, site, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for year, pressure, tolerance, exposure, condition, taint, state in page_rows(db, """
         SELECT year,pressure,tolerance,exposure,condition,pollution,regime
         FROM field_cycles WHERE site=? ORDER BY year DESC

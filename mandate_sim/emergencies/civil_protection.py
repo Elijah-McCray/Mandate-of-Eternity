@@ -31,6 +31,9 @@ CREATE TABLE civil_defense_actions(
 
 @dataclass(frozen=True)
 class Defense:
+    """
+     * Defense data and behavior.
+    """
     name: str
     hazard: str
     cost: int
@@ -50,6 +53,11 @@ HAZARDS={item.hazard:item for item in DEFENSES}
 
 
 def procure(db, sid, cost, tools, wood):
+    """
+     * Procure.
+     *
+     * Parameters: db, sid, cost, tools, wood.
+    """
     row=db.execute('SELECT treasury,tools FROM settlement_economy WHERE settlement=?',(sid,)).fetchone()
     if row is None or row[0]<cost or row[1]<tools or not adjust(db,sid,'wood',-wood):
         return False
@@ -58,6 +66,11 @@ def procure(db, sid, cost, tools, wood):
 
 
 def choose(db, sid, terrain, year):
+    """
+     * Choose.
+     *
+     * Parameters: db, sid, terrain, year.
+    """
     covered={kind for (kind,) in db.execute('SELECT kind FROM civil_defenses WHERE settlement=? AND retired IS NULL',(sid,))}
     scores=priorities(db,sid,year)
     forecast,conditions=forecast_signal(db,sid,year+1)
@@ -82,6 +95,11 @@ def choose(db, sid, terrain, year):
 
 
 def forecast_signal(db,sid,target_year):
+    """
+     * Forecast signal.
+     *
+     * Parameters: db, sid, target_year.
+    """
     row=db.execute('''SELECT expected_moisture,expected_temperature,confidence FROM sky_forecasts
         WHERE settlement=? AND target_year=? AND resolved IS NULL''',(sid,target_year)).fetchone()
     if row is None or row[2]<55:
@@ -97,6 +115,11 @@ def forecast_signal(db,sid,target_year):
 
 
 def build(db, year):
+    """
+     * Build.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT s.id,s.terrain,c.leader,e.infrastructure FROM settlements s
         JOIN councils c ON c.settlement=s.id JOIN settlement_economy e ON e.settlement=s.id
         WHERE s.population>=160 AND s.shortage=0 AND c.leader IS NOT NULL AND e.infrastructure>=8
@@ -122,6 +145,11 @@ def build(db, year):
 
 
 def service(db, year):
+    """
+     * Service.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
     for identity,home,kind,condition,shortage in db.execute('''SELECT d.id,d.settlement,d.kind,d.condition,s.shortage
         FROM civil_defenses d JOIN settlements s ON s.id=d.settlement WHERE d.retired IS NULL
@@ -152,6 +180,11 @@ def service(db, year):
 
 
 def protect(db, year, home, disaster, kind, intensity):
+    """
+     * Protect.
+     *
+     * Parameters: db, year, home, disaster, kind, intensity.
+    """
     descriptor=HAZARDS.get(kind)
     if descriptor is None:
         return 0
@@ -171,6 +204,11 @@ def protect(db, year, home, disaster, kind, intensity):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for identity,name,opened,condition,closed in db.execute('''SELECT id,kind,founded,condition,retired
         FROM civil_defenses WHERE settlement=? ORDER BY founded DESC,id DESC LIMIT 20''',(sid,)):
         print(f'Defense #{identity} | {name} | built {opened} | condition {condition}'

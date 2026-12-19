@@ -30,6 +30,11 @@ PRODUCTS = ('roof_tiles', 'bricks', 'celadon', 'quicklime', 'stoneware')
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -38,6 +43,11 @@ def _has_table(db, name):
 
 
 def _fuel_bonus(db, settlement):
+    """
+     * Fuel bonus.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'timber_yards'):
         return 0
     row = db.execute(
@@ -122,12 +132,22 @@ def step_kilns(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'kiln-works-enabled'):
         return
     step_kilns(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for kid, site, yr, prod, qual, integ, firings, spoiled, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,product,quality,integrity,

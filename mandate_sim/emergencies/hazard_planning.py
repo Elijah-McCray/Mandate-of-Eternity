@@ -30,6 +30,9 @@ HAZARDS=('flood','drought','wildfire','cold snap')
 
 @dataclass(frozen=True)
 class Finding:
+    """
+     * Finding data and behavior.
+    """
     kind: str
     episodes: int
     peak: int
@@ -40,6 +43,11 @@ class Finding:
 
 
 def weather_exposure(terrain, rows):
+    """
+     * Weather exposure.
+     *
+     * Parameters: terrain, rows.
+    """
     exposure=dict.fromkeys(HAZARDS,0)
     for moisture,temperature in rows:
         if terrain in ('river valley','wetland'):
@@ -52,6 +60,11 @@ def weather_exposure(terrain, rows):
 
 
 def event_losses(db, sid, since, year):
+    """
+     * Event losses.
+     *
+     * Parameters: db, sid, since, year.
+    """
     return {kind:(episodes,peak,damage,weighted) for kind,episodes,peak,damage,weighted in db.execute('''
         WITH events AS (
             SELECT d.id,d.kind,d.began,d.intensity,coalesce(sum(c.damage),0) damage
@@ -66,12 +79,22 @@ def event_losses(db, sid, since, year):
 
 
 def mitigation(db, sid, since, year):
+    """
+     * Mitigation.
+     *
+     * Parameters: db, sid, since, year.
+    """
     return dict(db.execute('''SELECT d.kind,sum(a.prevented) FROM civil_defense_actions a
         JOIN civil_defenses f ON f.id=a.defense JOIN disasters d ON d.id=a.disaster
         WHERE f.settlement=? AND a.year BETWEEN ? AND ? GROUP BY d.kind''',(sid,since,year)))
 
 
 def findings(db, sid, terrain, year):
+    """
+     * Findings.
+     *
+     * Parameters: db, sid, terrain, year.
+    """
     since=year-WINDOW+1
     weather=db.execute('''SELECT moisture,temperature FROM climate_years WHERE settlement=?
         AND year BETWEEN ? AND ?''',(sid,since,year))
@@ -87,6 +110,11 @@ def findings(db, sid, terrain, year):
 
 
 def schedule(db, year):
+    """
+     * Schedule.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT s.id,s.terrain,c.leader FROM settlements s
         JOIN councils c ON c.settlement=s.id
         WHERE s.population>=100 AND c.leader IS NOT NULL AND (s.id+?)%?=0
@@ -95,6 +123,11 @@ def schedule(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     for sid,terrain,sponsor in schedule(db,year):
         report=findings(db,sid,terrain,year)
         top=report[0]
@@ -111,12 +144,22 @@ def step(db, year):
 
 
 def priorities(db, sid, year):
+    """
+     * Priorities.
+     *
+     * Parameters: db, sid, year.
+    """
     return dict(db.execute('''SELECT kind,score FROM hazard_survey_findings WHERE settlement=?
         AND year=(SELECT max(year) FROM hazard_surveys WHERE settlement=? AND year BETWEEN ? AND ?)''',
         (sid,sid,year-INTERVAL,year)))
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     reports=db.execute('''SELECT year,priority,score,sponsor FROM hazard_surveys WHERE settlement=?
         ORDER BY year DESC LIMIT 6''',(sid,)).fetchall()
     for year,priority,score,sponsor in reports:

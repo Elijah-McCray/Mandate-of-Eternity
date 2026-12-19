@@ -19,6 +19,11 @@ CREATE INDEX visits_by_guest ON hospitality_visits(guest,year DESC);
 
 
 def choose_guest(db, host, household, town, year):
+    """
+     * Choose guest.
+     *
+     * Parameters: db, host, household, town, year.
+    """
     return db.execute('''SELECT p.id,coalesce(r.trust,40),coalesce(r.resentment,0)
         FROM people p LEFT JOIN relationships r ON r.actor=? AND r.target=p.id
         WHERE p.home=? AND p.death IS NULL AND p.id<>? AND ?-p.birth>=18
@@ -31,6 +36,11 @@ def choose_guest(db, host, household, town, year):
 
 
 def provision(db, year, household, town, food, required_dish):
+    """
+     * Provision.
+     *
+     * Parameters: db, year, household, town, food, required_dish.
+    """
     cost=food*2
     db.execute('SAVEPOINT provision_hospitality')
     try:
@@ -59,6 +69,11 @@ def provision(db, year, household, town, food, required_dish):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     customs=hospitality_packs.definitions(db)
     hosts=db.execute('''SELECT h.id,h.home,h.steward,h.savings,c.policy FROM households h
         JOIN people p ON p.id=h.steward JOIN settlements s ON s.id=h.home
@@ -101,6 +116,11 @@ def step(db, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,year,host,guest,household,food,cost,dish,quality in db.execute('''SELECT id,year,host,guest,

@@ -26,6 +26,11 @@ CREATE TABLE water_courts(
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -34,6 +39,11 @@ def _has_table(db, name):
 
 
 def _has_irrigation(db, settlement):
+    """
+     * Has irrigation.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'irrigation_networks'):
         return False
     return bool(
@@ -84,12 +94,22 @@ def step_courts(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'water-courts-enabled'):
         return
     step_courts(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for cid, site, yr, fair, setl, defd, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,fairness,disputes_settled,disputes_deferred,status

@@ -33,6 +33,11 @@ PRICES={'grain':1,'wood':2,'clay':2,'fiber':3,'cloth':5}
 
 
 def stock_change(db, home, product, delta):
+    """
+     * Stock change.
+     *
+     * Parameters: db, home, product, delta.
+    """
     if product=='grain':
         return db.execute('UPDATE settlements SET food=food+? WHERE id=? AND food+?>=0',
                           (delta,home,delta)).rowcount==1
@@ -40,6 +45,11 @@ def stock_change(db, home, product, delta):
 
 
 def build(db, year):
+    """
+     * Build.
+     *
+     * Parameters: db, year.
+    """
     towns=db.execute('''SELECT s.id,e.tools,e.treasury,h.outflow+h.inflow
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id JOIN water_years h ON h.settlement=s.id
         JOIN councils c ON c.settlement=s.id WHERE h.year=? AND s.population>=120 AND s.shortage=0
@@ -54,6 +64,11 @@ def build(db, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT d.settlement,d.condition,d.closed,g.kind,g.intensity
         FROM river_docks d LEFT JOIN climate_years y ON y.settlement=d.settlement AND y.year=?
         LEFT JOIN disasters g ON g.id=y.disaster WHERE d.built<? ORDER BY d.settlement''',(year,year)).fetchall()
@@ -75,6 +90,11 @@ def maintain(db, year):
 
 
 def reserve(db, year, buyer, seller, product, quantity):
+    """
+     * Reserve.
+     *
+     * Parameters: db, year, buyer, seller, product, quantity.
+    """
     price=PRICES[product]
     cost=quantity*price
     paid=db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
@@ -92,6 +112,11 @@ def reserve(db, year, buyer, seller, product, quantity):
 
 
 def routes(db, year):
+    """
+     * Routes.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT c.settlement,c.downstream,u.service,d.service,w.outflow
         FROM catchments c JOIN river_docks u ON u.settlement=c.settlement AND u.closed IS NULL
         JOIN river_docks d ON d.settlement=c.downstream AND d.closed IS NULL
@@ -102,6 +127,11 @@ def routes(db, year):
 
 
 def offers(db, town):
+    """
+     * Offers.
+     *
+     * Parameters: db, town.
+    """
     population,food,treasury=db.execute('''SELECT s.population,s.food,e.treasury FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id WHERE s.id=?''',(town,)).fetchone()
     goods=dict(db.execute('SELECT product,units FROM craft_stock WHERE settlement=?',(town,)))
@@ -112,6 +142,11 @@ def offers(db, town):
 
 
 def dispatch(db, year):
+    """
+     * Dispatch.
+     *
+     * Parameters: db, year.
+    """
     for upper,lower,from_slots,to_slots,flow in routes(db,year):
         if (upper+year)%2:
             continue
@@ -130,6 +165,11 @@ def dispatch(db, year):
 
 
 def close(db, year, shipment, buyer, seller, product, cargo, price, reserve_funds, result):
+    """
+     * Close.
+     *
+     * Parameters: db, year, shipment, buyer, seller, product, cargo, price, reserve_funds, result.
+    """
     destination=buyer if result=='arrived' else seller
     if cargo and not stock_change(db,destination,product,cargo):
         raise ValueError(f'Could not unload shipment #{shipment}.')
@@ -142,6 +182,11 @@ def close(db, year, shipment, buyer, seller, product, cargo, price, reserve_fund
 
 
 def arrive(world, year):
+    """
+     * Arrive.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     shipments=db.execute('''SELECT r.id,r.buyer,r.seller,r.product,r.afloat,r.unit_price,r.escrow,r.delays,
@@ -169,6 +214,11 @@ def arrive(world, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     dock=db.execute('SELECT built,condition,service,closed FROM river_docks WHERE settlement=?',(sid,)).fetchone()
     if dock:
         print(f'Dock | built {dock[0]} | condition {dock[1]} | service {dock[2]}'+(f' | closed {dock[3]}' if dock[3] else ''))

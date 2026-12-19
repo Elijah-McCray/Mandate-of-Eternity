@@ -27,6 +27,11 @@ CAPACITY_LIMIT=12
 
 
 def demand_history(db, town, shop, product, year):
+    """
+     * Demand history.
+     *
+     * Parameters: db, town, shop, product, year.
+    """
     return db.execute('''SELECT count(*) FROM goods_prices p
         JOIN workshop_orders w ON w.shop=? AND w.year=p.year
         WHERE p.settlement=? AND p.product=? AND p.year BETWEEN ?-4 AND ?
@@ -34,6 +39,11 @@ def demand_history(db, town, shop, product, year):
 
 
 def propose(db, year):
+    """
+     * Propose.
+     *
+     * Parameters: db, year.
+    """
     sites=db.execute('''SELECT a.id,a.settlement,a.craft,a.capacity,a.owner,g.id FROM artisan_shops a
         JOIN guild_members m ON m.person=a.owner AND m.left IS NULL
         JOIN guilds g ON g.id=m.guild AND g.settlement=a.settlement
@@ -63,6 +73,11 @@ def propose(db, year):
 
 
 def pay(db, year, guild, town, funds, tools, fittings):
+    """
+     * Pay.
+     *
+     * Parameters: db, year, guild, town, funds, tools, fittings.
+    """
     balance=db.execute('SELECT treasury FROM guilds WHERE id=?',(guild,)).fetchone()
     equipment=db.execute('SELECT tools FROM settlement_economy WHERE settlement=?',(town,)).fetchone()
     municipal=max(0,equipment[0]-2) if equipment is not None else 0
@@ -78,6 +93,11 @@ def pay(db, year, guild, town, funds, tools, fittings):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     queue=db.execute('''SELECT u.id,u.shop,u.guild,u.due,u.intended,u.funds,u.tools,u.fittings,
         a.owner,a.settlement,a.capacity,a.closed,g.closed,s.shortage,
         EXISTS (SELECT 1 FROM guild_members m WHERE m.guild=u.guild AND m.person=a.owner AND m.left IS NULL),
@@ -106,11 +126,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     propose(db,year)
 
 
 def inspect(db, shop):
+    """
+     * Inspect.
+     *
+     * Parameters: db, shop.
+    """
     for identity,guild,approved,due,baseline,intended,years,funds,tools,fittings,outcome,gained in db.execute('''
         SELECT id,guild,approved,due,baseline,intended,shortage_years,funds,tools,fittings,outcome,gained
         FROM workshop_upgrades WHERE shop=? ORDER BY approved DESC,id DESC LIMIT 20''',(shop,)):

@@ -87,12 +87,22 @@ def update_chronicles(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'family-chronicles-enabled'):
         return
     update_chronicles(world.db, year)
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,household,settlement,founded_year,prestige,entries_count,last_year
                  FROM family_chronicles WHERE settlement=? ORDER BY prestige DESC,id DESC'''

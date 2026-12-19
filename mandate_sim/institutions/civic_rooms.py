@@ -12,6 +12,11 @@ CREATE INDEX civic_room_load ON civic_room_bookings(facility,year,state);
 
 
 def reserve(db, town, year, service, subject, person=None):
+    """
+     * Reserve.
+     *
+     * Parameters: db, town, year, service, subject, person.
+    """
     from mandate_sim.economy import facility_operations, facility_access
     from mandate_sim.institutions import civic_queue
     if service not in ('hearing','petition','festival'):
@@ -32,6 +37,11 @@ def reserve(db, town, year, service, subject, person=None):
 
 
 def finish(db, booking, success=True, reason=None):
+    """
+     * Finish.
+     *
+     * Parameters: db, booking, success, reason.
+    """
     if booking is None or booking==-1:
         return
     db.execute('''UPDATE civic_room_bookings SET state=?,reason=? WHERE id=? AND state='reserved' ''',
@@ -41,6 +51,11 @@ def finish(db, booking, success=True, reason=None):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,facility,year,service,subject,state in db.execute('''SELECT b.id,b.facility,b.year,b.service,

@@ -129,6 +129,11 @@ def tend_and_harvest(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'spirit-agriculture-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -137,6 +142,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for tid, crop, tier, soil_qi, fallow, bank, steward, yr in page_rows(
         db,
         '''SELECT id,crop,tier,soil_qi,fallow,seed_bank,steward,created_year

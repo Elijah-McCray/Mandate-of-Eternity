@@ -35,6 +35,11 @@ CREATE TABLE sect_research_years(
 
 
 def open_projects(db, year):
+    """
+     * Open projects.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT o.id,o.leader,o.home FROM organizations o
         JOIN sect_charters c ON c.organization=o.id JOIN sect_endowments e ON e.sect=o.id
         JOIN settlements s ON s.id=o.home
@@ -64,6 +69,11 @@ def open_projects(db, year):
 
 
 def finish(db, year, identity, scholar, outcome, result=None):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, identity, scholar, outcome, result.
+    """
     db.execute('UPDATE sect_research_projects SET ended=?,outcome=?,result=? WHERE id=?',
                (year,outcome,result,identity))
     message=f'Sect research #{identity} {outcome}'
@@ -73,11 +83,21 @@ def finish(db, year, identity, scholar, outcome, result=None):
 
 
 def season(db, identity, year, status, gain=0, funds=0, paper=0):
+    """
+     * Season.
+     *
+     * Parameters: db, identity, year, status, gain, funds, paper.
+    """
     db.execute('INSERT INTO sect_research_years VALUES(?,?,?,?,?,?)',
                (identity,year,gain,funds,paper,status))
 
 
 def fund_season(db, sect, year, home, scholar, fee):
+    """
+     * Fund season.
+     *
+     * Parameters: db, sect, year, home, scholar, fee.
+    """
     balance=db.execute('SELECT balance FROM sect_endowments WHERE sect=?',(sect,)).fetchone()
     if balance is None or balance[0]<fee+5:
         return 'unfunded'
@@ -89,6 +109,11 @@ def fund_season(db, sect, year, home, scholar, fee):
 
 
 def progress(world, year):
+    """
+     * Progress.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute(f'''SELECT {PERSON_FIELDS},r.id,r.sect,r.parent,r.deadline,r.progress,
@@ -138,11 +163,21 @@ def progress(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     progress(world,year)
     open_projects(world.db,year)
 
 
 def inspect(db, sect):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect.
+    """
     for identity,scholar,parent,opened,deadline,progress,outcome,result in db.execute('''
         SELECT id,scholar,parent,opened,deadline,progress,outcome,result FROM sect_research_projects
         WHERE sect=? ORDER BY opened DESC,id DESC LIMIT 20''',(sect,)):

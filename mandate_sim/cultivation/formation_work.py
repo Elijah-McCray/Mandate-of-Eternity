@@ -31,6 +31,11 @@ CREATE UNIQUE INDEX pending_formation_site ON formation_build_work(settlement) W
 
 
 def build(db, year, sect, site, actor, pattern, strength, population):
+    """
+     * Build.
+     *
+     * Parameters: db, year, sect, site, actor, pattern, strength, population.
+    """
     if db.execute('SELECT 1 FROM formation_build_work WHERE settlement=? AND closed_tick IS NULL',
                   (site,)).fetchone():
         return False
@@ -59,6 +64,11 @@ def build(db, year, sect, site, actor, pattern, strength, population):
 
 
 def resolve_build(db, order):
+    """
+     * Resolve build.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.world import geomancy
 
     row=db.execute('''SELECT b.sect,b.pattern,b.strength FROM formation_build_work b
@@ -93,6 +103,11 @@ def resolve_build(db, order):
 
 
 def close_build(db, order, tick, status):
+    """
+     * Close build.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute('SELECT funds FROM formation_build_work WHERE work=? AND closed_tick IS NULL',
                    (order.id,)).fetchone()
     if row is None:
@@ -109,6 +124,11 @@ def close_build(db, order, tick, status):
 
 
 def inspect_builds(db, site, page=1):
+    """
+     * Inspect builds.
+     *
+     * Parameters: db, site, page.
+    """
     for work,sect,pattern,actor,formation,paid,state,start,due in page_rows(db,"""
         SELECT b.work,b.sect,b.pattern,w.actor,b.formation,b.paid,w.status,w.started,w.due
         FROM formation_build_work b JOIN work_orders w ON w.id=b.work
@@ -119,6 +139,11 @@ def inspect_builds(db, site, page=1):
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""SELECT f.id,f.settlement,f.builder FROM formations f
         JOIN organizations o ON o.id=f.sect JOIN settlements s ON s.id=f.settlement
         WHERE f.retired IS NULL AND f.integrity BETWEEN 8 AND 74 AND o.dissolved IS NULL
@@ -157,6 +182,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     row=db.execute("""SELECT f.id,f.integrity FROM formation_repair_work w
         JOIN formations f ON f.id=w.formation JOIN organizations o ON o.id=f.sect
         WHERE w.work=? AND w.closed_tick IS NULL AND f.retired IS NULL
@@ -179,6 +209,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute('SELECT funds FROM formation_repair_work WHERE work=? AND closed_tick IS NULL',
                    (order.id,)).fetchone()
     if row is None:
@@ -195,6 +230,11 @@ def close(db, order, tick, status):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for work,formation,actor,recovered,paid,status,start,due,closed,event in page_rows(db,"""
         SELECT r.work,r.formation,w.actor,r.recovered,r.paid,w.status,w.started,w.due,r.closed_tick,r.event
         FROM formation_repair_work r JOIN work_orders w ON w.id=r.work

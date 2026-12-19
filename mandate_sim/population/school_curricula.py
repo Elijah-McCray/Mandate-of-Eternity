@@ -25,6 +25,11 @@ POLICY_FOCUS = {'granaries':'natural studies','roads':'accounts','clinics':'medi
 
 
 def prepare(db, year):
+    """
+     * Prepare.
+     *
+     * Parameters: db, year.
+    """
     schools=db.execute('''SELECT s.id,s.settlement,s.head,s.curriculum,c.policy,t.shortage
         FROM schools s JOIN councils c ON c.settlement=s.settlement
         JOIN settlements t ON t.id=s.settlement WHERE s.closed IS NULL ORDER BY s.id''').fetchall()
@@ -57,6 +62,11 @@ def prepare(db, year):
 
 
 def bind(db, person, school, year):
+    """
+     * Bind.
+     *
+     * Parameters: db, person, school, year.
+    """
     row=db.execute('''SELECT e.started FROM school_enrollment e
         WHERE e.person=? AND e.school=? AND e.departed IS NULL''',(person,school)).fetchone()
     if row is None:
@@ -75,6 +85,11 @@ def bind(db, person, school, year):
 
 
 def inspect(db, school):
+    """
+     * Inspect.
+     *
+     * Parameters: db, school.
+    """
     for version,revision,focus,author,adopted,retired,basis in db.execute('''SELECT id,revision,focus,author,
         adopted,retired,basis FROM school_curricula WHERE school=? ORDER BY revision DESC LIMIT 20''',(school,)):
         pupils=db.execute('''SELECT count(*) FROM pupil_curricula p JOIN school_enrollment e

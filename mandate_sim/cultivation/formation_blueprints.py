@@ -44,6 +44,9 @@ CREATE INDEX bp_install_by_site ON blueprint_installations(settlement,status,id 
 
 @dataclass(frozen=True)
 class BlueprintDef:
+    """
+     * Blueprint def data and behavior.
+    """
     name: str
     purpose: str
     tier: int
@@ -63,6 +66,11 @@ DEFAULT_BLUEPRINTS = (
 
 
 def install_defaults(db):
+    """
+     * Install defaults.
+     *
+     * Parameters: db.
+    """
     for bp in DEFAULT_BLUEPRINTS:
         db.execute(
             '''INSERT OR IGNORE INTO formation_blueprints
@@ -136,12 +144,22 @@ def deploy_and_maintain(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'formation-blueprints-enabled'):
         return
     deploy_and_maintain(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT i.id,b.name,b.purpose,b.tier,i.condition,i.status,i.installed_year
                  FROM blueprint_installations i JOIN formation_blueprints b ON b.id=i.blueprint

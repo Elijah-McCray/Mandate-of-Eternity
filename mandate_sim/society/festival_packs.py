@@ -19,6 +19,11 @@ POLICIES=('granaries','roads','clinics','workshops')
 
 
 def validate(item):
+    """
+     * Validate.
+     *
+     * Parameters: item.
+    """
     if not isinstance(item,dict) or set(item)!={'key','name','interval','food','goods','priority'}:
         raise ValueError('Festival definitions require key, name, interval, food, goods and priority.')
     key,name=item['key'],item['name']
@@ -36,6 +41,11 @@ def validate(item):
 
 
 def load(world, path):
+    """
+     * Load.
+     *
+     * Parameters: world, path.
+    """
     source,items=content_packs.read(path,'festivals')
     rows=[validate(item) for item in items]
     if len({row[0] for row in rows})!=len(rows):
@@ -52,6 +62,11 @@ def load(world, path):
 
 
 def definitions(db, enabled_only=False):
+    """
+     * Definitions.
+     *
+     * Parameters: db, enabled_only.
+    """
     from mandate_sim.society.festivals import Festival
     sql='SELECT key,name,interval,food,goods,priority FROM festival_definitions'
     if enabled_only:
@@ -60,6 +75,11 @@ def definitions(db, enabled_only=False):
 
 
 def toggle(world, key, enabled):
+    """
+     * Toggle.
+     *
+     * Parameters: world, key, enabled.
+    """
     if enabled not in (0,1):
         raise ValueError('Enable must be 0 or 1.')
     with world.db:
@@ -72,6 +92,11 @@ def toggle(world, key, enabled):
 
 
 def inspect(db):
+    """
+     * Inspect.
+     *
+     * Parameters: db.
+    """
     for key,name,interval,food,goods,priority,enabled in db.execute("""SELECT key,name,interval,food,goods,
         priority,enabled FROM festival_definitions ORDER BY key"""):
         print(f'{key} | {name} | every {interval} years | food {food}/1000 | {goods} | {priority} | enabled {enabled}')

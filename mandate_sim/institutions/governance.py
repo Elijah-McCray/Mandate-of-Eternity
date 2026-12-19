@@ -38,14 +38,29 @@ CREATE INDEX food_shipments_recipient ON food_shipments(recipient,year);
 
 
 def register_town(db, sid, year):
+    """
+     * Register town.
+     *
+     * Parameters: db, sid, year.
+    """
     db.execute('INSERT INTO councils VALUES(?,NULL,NULL,?,\'granaries\')',(sid,year))
 
 
 def install(db, year):
+    """
+     * Install.
+     *
+     * Parameters: db, year.
+    """
     db.execute("INSERT INTO councils SELECT id,NULL,NULL,?,'granaries' FROM settlements",(year,))
 
 
 def choose_policy(db, sid, year):
+    """
+     * Choose policy.
+     *
+     * Parameters: db, sid, year.
+    """
     population, reserve, tools, infrastructure = db.execute('''SELECT s.population,s.food,e.tools,e.infrastructure
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id WHERE s.id=?''',(sid,)).fetchone()
     food_pressure = db.execute('''SELECT coalesce(sum(shortage),0) FROM settlement_years
@@ -65,6 +80,11 @@ def choose_policy(db, sid, year):
 
 
 def elect(db, year, seed):
+    """
+     * Elect.
+     *
+     * Parameters: db, year, seed.
+    """
     for sid, former in db.execute('''SELECT c.settlement,c.leader FROM councils c
             LEFT JOIN people p ON p.id=c.leader
             WHERE c.next_election<=? OR p.death IS NOT NULL OR p.home<>c.settlement
@@ -88,6 +108,11 @@ def elect(db, year, seed):
 
 
 def relations(db, year):
+    """
+     * Relations.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO regional_relations
         SELECT a.id,b.id,42,?,NULL FROM settlements a JOIN settlements b
         ON a.id<b.id AND ((a.x=b.x AND abs(a.y-b.y)=1) OR (a.y=b.y AND abs(a.x-b.x)=1))''',(year,))
@@ -117,6 +142,11 @@ def relations(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('''SELECT s.name,c.leader,p.name,c.policy,c.next_election
         FROM councils c JOIN settlements s ON s.id=c.settlement
         LEFT JOIN people p ON p.id=c.leader WHERE c.settlement=?''',(sid,)).fetchone()

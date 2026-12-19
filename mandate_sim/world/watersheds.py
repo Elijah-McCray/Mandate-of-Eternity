@@ -32,6 +32,9 @@ CREATE TABLE water_years(
 
 @dataclass(frozen=True)
 class Landscape:
+    """
+     * Landscape data and behavior.
+    """
     height: int
     retention: int
     infiltration: int
@@ -47,10 +50,20 @@ LANDSCAPES={
 
 
 def position_seed(world, x, y, terrain):
+    """
+     * Position seed.
+     *
+     * Parameters: world, x, y, terrain.
+    """
     return rng_for(int(world.meta('seed')),'catchment',x,y,terrain)
 
 
 def register(world, sid, x, y, terrain):
+    """
+     * Register.
+     *
+     * Parameters: world, sid, x, y, terrain.
+    """
     rng=position_seed(world,x,y,terrain)
     landscape=LANDSCAPES[terrain]
     elevation=landscape.height+rng.randint(-15,19)
@@ -59,6 +72,11 @@ def register(world, sid, x, y, terrain):
 
 
 def install(world):
+    """
+     * Install.
+     *
+     * Parameters: world.
+    """
     rows=world.db.execute('''SELECT s.id,s.x,s.y,s.terrain FROM settlements s LEFT JOIN catchments c
         ON c.settlement=s.id WHERE c.settlement IS NULL ORDER BY s.id''').fetchall()
     for sid,x,y,terrain in rows:
@@ -68,6 +86,11 @@ def install(world):
 
 
 def route(db):
+    """
+     * Route.
+     *
+     * Parameters: db.
+    """
     cells={(x,y):(sid,elevation) for sid,x,y,elevation in db.execute('''SELECT
         s.id,s.x,s.y,c.elevation FROM settlements s JOIN catchments c ON c.settlement=s.id''')}
     changes=[]
@@ -80,6 +103,11 @@ def route(db):
 
 
 def update_agreements(db, year):
+    """
+     * Update agreements.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE water_agreements AS a SET ended=? WHERE a.ended IS NULL AND NOT EXISTS (
           SELECT 1 FROM catchments c JOIN regional_relations r
             ON r.first=min(a.upper,a.lower) AND r.second=max(a.upper,a.lower)
@@ -96,6 +124,11 @@ def update_agreements(db, year):
 
 
 def flows(db, year):
+    """
+     * Flows.
+     *
+     * Parameters: db, year.
+    """
     towns=db.execute('''SELECT s.id,c.downstream,c.spring,s.terrain,s.population,s.capacity,
         w.moisture,w.soil,e.infrastructure,p.policy,coalesce(a.share,0)
         FROM catchments c JOIN settlements s ON s.id=c.settlement
@@ -133,11 +166,21 @@ def flows(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     update_agreements(db,year)
     flows(db,year)
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('SELECT elevation,spring,downstream FROM catchments WHERE settlement=?',(sid,)).fetchone()
     if row is None:
         print('No catchment for that settlement.')

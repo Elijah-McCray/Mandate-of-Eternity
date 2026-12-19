@@ -15,6 +15,11 @@ CREATE TABLE depot_spatial_storage(
 
 
 def equip(db,site,year):
+    """
+     * Equip.
+     *
+     * Parameters: db, site, year.
+    """
     row=db.execute("""SELECT l.id,l.quality,coalesce(f.pollution,0) FROM service_lots l
         LEFT JOIN field_sources f ON f.site=l.site WHERE l.site=? AND l.product='folded case'
           AND l.available>l.reserved AND l.created<=? AND l.expires>?
@@ -30,6 +35,11 @@ def equip(db,site,year):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT year,lot,quality,pollution,capacity FROM depot_spatial_storage

@@ -26,6 +26,11 @@ CREATE TABLE hall_grants(
 
 
 def tutor_for(db, clan, home, year):
+    """
+     * Tutor for.
+     *
+     * Parameters: db, clan, home, year.
+    """
     return db.execute('''SELECT p.id FROM memberships m JOIN people p ON p.id=m.person
       LEFT JOIN academic_profiles a ON a.person=p.id LEFT JOIN clan_pedigrees g ON g.clan=m.organization AND g.person=p.id
       WHERE m.organization=? AND p.home=? AND p.death IS NULL AND p.birth<=?-30
@@ -36,6 +41,11 @@ def tutor_for(db, clan, home, year):
 
 
 def recruit(db, year):
+    """
+     * Recruit.
+     *
+     * Parameters: db, year.
+    """
     halls=db.execute('''SELECT h.clan,h.settlement,t.balance FROM ancestral_halls h
         JOIN clan_treasuries t ON t.clan=h.clan JOIN settlements s ON s.id=h.settlement
         WHERE h.closed IS NULL AND t.balance>=10 AND s.shortage=0 AND (h.clan+?)%4=0
@@ -69,11 +79,21 @@ def recruit(db, year):
 
 
 def finish(db, year, student, person, outcome):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, student, person, outcome.
+    """
     db.execute('UPDATE hall_students SET completed=?,outcome=? WHERE id=?',(year,outcome,student))
     record(db,year,'hall_study_'+outcome,person,f'Ancestral-hall enrollment #{student} {outcome}')
 
 
 def teach(world, year):
+    """
+     * Teach.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute('''SELECT r.id,r.clan,r.person,r.tutor,r.due,r.learning,p.home,p.death,p.comprehension,
@@ -109,11 +129,21 @@ def teach(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     teach(world,year)
     recruit(world.db,year)
 
 
 def inspect(db, clan):
+    """
+     * Inspect.
+     *
+     * Parameters: db, clan.
+    """
     for identity,person,tutor,began,due,learning,outcome in db.execute('''SELECT id,person,tutor,began,due,learning,outcome
         FROM hall_students WHERE clan=? ORDER BY began DESC,id DESC LIMIT 25''',(clan,)):
         print(f'Ancestral study #{identity} | student #{person} | tutor #{tutor} | began {began} | knowledge {learning}'

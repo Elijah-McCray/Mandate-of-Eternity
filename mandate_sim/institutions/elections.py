@@ -32,6 +32,9 @@ PLATFORM_BY_TRADE={
 
 @dataclass(frozen=True)
 class Nominee:
+    """
+     * Nominee data and behavior.
+    """
     pid: int
     policy: str
     standing: int
@@ -41,6 +44,11 @@ class Nominee:
 
 
 def nominate(db, sid, year, current, preferred):
+    """
+     * Nominate.
+     *
+     * Parameters: db, sid, year, current, preferred.
+    """
     nominees=db.execute('''SELECT p.id,f.profession,p.loyalty,p.comprehension,coalesce(n.reputation,50),
         p.ambition,coalesce(a.literacy,0)
         FROM people p JOIN professions f ON f.person=p.id LEFT JOIN npc_state n ON n.person=p.id
@@ -58,6 +66,11 @@ def nominate(db, sid, year, current, preferred):
 
 
 def electors(db, sid, year, seed, cap):
+    """
+     * Electors.
+     *
+     * Parameters: db, sid, year, seed, cap.
+    """
     return db.execute('''SELECT p.id,f.profession,p.loyalty,p.comprehension
         FROM people p JOIN professions f ON f.person=p.id WHERE p.home=? AND p.death IS NULL
         AND ?-p.birth>=18 AND NOT EXISTS (
@@ -67,6 +80,11 @@ def electors(db, sid, year, seed, cap):
 
 
 def score(db, sid, year, seed, nominee, voter, priority, loyalty, knowledge):
+    """
+     * Score.
+     *
+     * Parameters: db, sid, year, seed, nominee, voter, priority, loyalty, knowledge.
+    """
     if nominee.pid==voter:
         return 112
     relation=db.execute('''SELECT trust,resentment FROM relationships WHERE actor=? AND target=?''',
@@ -85,6 +103,11 @@ def score(db, sid, year, seed, nominee, voter, priority, loyalty, knowledge):
 
 
 def run(db, sid, year, seed, former, preferred):
+    """
+     * Run.
+     *
+     * Parameters: db, sid, year, seed, former, preferred.
+    """
     choices=nominate(db,sid,year,former,preferred)
     if not choices:
         return None
@@ -112,6 +135,11 @@ def run(db, sid, year, seed, former, preferred):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for eid,year,electorate,winner,platform in db.execute('''SELECT id,year,electorate,winner,platform
         FROM municipal_elections WHERE settlement=? ORDER BY year DESC LIMIT 10''',(sid,)):
         print(f'Election #{eid} in year {year} | representative ballots {electorate} | winner #{winner} | {platform}')

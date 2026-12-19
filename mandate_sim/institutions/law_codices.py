@@ -74,12 +74,22 @@ def step_codices(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'law-codices-enabled'):
         return
     step_codices(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,domain,revision,promulgated_year,compliance,status
                  FROM law_codices WHERE settlement=? ORDER BY domain,revision DESC'''

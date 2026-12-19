@@ -35,10 +35,20 @@ CREATE TABLE IF NOT EXISTS social_yearly(year INTEGER PRIMARY KEY, decisions INT
 '''
 
 def rng_for(seed, *parts):
+    """
+     * Rng for.
+     *
+     * Parameters: seed.
+    """
     raw='|'.join(map(str,(seed,*parts))).encode()
     return random.Random(int.from_bytes(hashlib.blake2b(raw,digest_size=8).digest(),'little'))
 
 def traits(seed,pid,ambition,loyalty):
+    """
+     * Traits.
+     *
+     * Parameters: seed, pid, ambition, loyalty.
+    """
     r=rng_for(seed,'personality',pid)
     result={k:r.randrange(101) for k in ('honesty','kindness','patience','courage','greed','empathy','cunning','pride','forgiveness','curiosity','discipline','risk_tolerance','family_devotion','honor')}
     result.update(ambition=ambition,loyalty=loyalty)
@@ -47,6 +57,11 @@ def traits(seed,pid,ambition,loyalty):
 def clamp(n): return max(0,min(100,int(n)))
 
 def choose_goal(t,root,realm,age):
+    """
+     * Choose goal.
+     *
+     * Parameters: t, root, realm, age.
+    """
     scores={'cultivate': (t['ambition']+t['discipline'])/2 if root and realm<4 else -1,
             'build_relationships':(t['kindness']+t['empathy']+t['loyalty'])/3,
             'seek_knowledge':(t['curiosity']+t['patience'])/2,
@@ -57,6 +72,11 @@ def choose_goal(t,root,realm,age):
 
 def evaluate(t, goal, trust, affection, resentment, commitment, opportunity):
     # Scores are the actual factors used by the simulation, not generated prose.
+    """
+     * Evaluate.
+     *
+     * Parameters: t, goal, trust, affection, resentment, commitment, opportunity.
+    """
     factors={'trust':trust,'affection':affection,'resentment':resentment,'commitment':bool(commitment),
              'opportunity':opportunity,'ambition':t['ambition'],'loyalty':t['loyalty'],
              'honesty':t['honesty'],'honor':t['honor'],'forgiveness':t['forgiveness'],
@@ -69,12 +89,22 @@ def evaluate(t, goal, trust, affection, resentment, commitment, opportunity):
     return {k:round(v,3) for k,v in scores.items()},factors
 
 def update_edge(db,a,b,edge,y):
+    """
+     * Update edge.
+     *
+     * Parameters: db, a, b, edge, y.
+    """
     db.execute('''INSERT INTO relationships VALUES(?,?,?,?,?,?,?,?)
         ON CONFLICT(actor,target) DO UPDATE SET trust=excluded.trust,affection=excluded.affection,
         resentment=excluded.resentment,commitment=excluded.commitment,interactions=excluded.interactions,updated=excluded.updated''',
         (a,b,*edge,y))
 
 def edge_for(db,a,b):
+    """
+     * Edge for.
+     *
+     * Parameters: db, a, b.
+    """
     return list(db.execute('SELECT trust,affection,resentment,commitment,interactions FROM relationships WHERE actor=? AND target=?',(a,b)).fetchone() or (40,20,0,0,0))
 
 def remember(db, observer, other, year, forgiveness):
@@ -101,6 +131,11 @@ def remember(db, observer, other, year, forgiveness):
 
 
 def consider_memories(db, scores, factors, observer, other, year, personality):
+    """
+     * Consider memories.
+     *
+     * Parameters: db, scores, factors, observer, other, year, personality.
+    """
     warmth,caution,events=remember(db,observer,other,year,personality['forgiveness'])
     if not events:
         return
@@ -114,6 +149,11 @@ def consider_memories(db, scores, factors, observer, other, year, personality):
 
 
 def step(world,y):
+    """
+     * Step.
+     *
+     * Parameters: world, y.
+    """
     from mandate_sim.society.aspirations import current as current_aspiration
     from mandate_sim.society.philosophies import affinities
 
@@ -229,10 +269,20 @@ def step(world,y):
     return totals
 
 def install(db):
+    """
+     * Install.
+     *
+     * Parameters: db.
+    """
     db.executescript(SCHEMA)
     with db: db.execute("INSERT OR IGNORE INTO meta VALUES('full_logging','0')")
 
 def profile(world,pid):
+    """
+     * Profile.
+     *
+     * Parameters: world, pid.
+    """
     row=world.db.execute('SELECT ambition,loyalty,root,realm,birth,death FROM people WHERE id=?',(pid,)).fetchone()
     if not row: print('No such person.'); return
     a,l,root,realm,birth,death=row
@@ -242,16 +292,31 @@ def profile(world,pid):
     else: print('Initial goal:',choose_goal(traits(int(world.meta('seed')),pid,a,l),root,realm,(death if death is not None else world.year)-birth),'(not yet evaluated)')
 
 def relationships(world,pid,limit=30):
+    """
+     * Relationships.
+     *
+     * Parameters: world, pid, limit.
+    """
     for row in world.db.execute('''SELECT r.target,p.name,r.trust,r.affection,r.resentment,r.commitment,r.interactions,r.updated FROM relationships r JOIN people p ON p.id=r.target WHERE r.actor=? ORDER BY r.commitment DESC,r.updated DESC,r.target LIMIT ?''',(pid,limit)):
         print(f'#{row[0]} {row[1]} | trust {row[2]} | affection {row[3]} | resentment {row[4]} | agreement {bool(row[5])} | interactions {row[6]} | year {row[7]}')
 
 def decisions(world,pid,limit=20):
+    """
+     * Decisions.
+     *
+     * Parameters: world, pid, limit.
+    """
     for row in world.db.execute('SELECT id,year,actor,target,goal,action,scores,factors,event FROM decisions WHERE actor=? OR target=? ORDER BY year DESC,id DESC LIMIT ?',(pid,pid,limit)):
         print(f'Decision #{row[0]} year {row[1]}: #{row[2]} -> #{row[3]}: {row[5]} (goal {row[4]}; event {row[8]})')
         print('  scores:',row[6]); print('  factors:',row[7])
 
 
 def memories(world, pid, target):
+    """
+     * Memories.
+     *
+     * Parameters: world, pid, target.
+    """
     person=world.db.execute('SELECT ambition,loyalty FROM people WHERE id=?',(pid,)).fetchone()
     if person is None or not world.db.execute('SELECT 1 FROM people WHERE id=?',(target,)).fetchone():
         print('Person not found.')

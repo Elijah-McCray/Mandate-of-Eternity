@@ -18,6 +18,11 @@ CREATE INDEX unsettled_instruction_grants ON sect_instruction_grants(sect,discip
 
 
 def sponsors(db, year):
+    """
+     * Sponsors.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT o.id,o.home,c.doctrine,e.balance FROM organizations o
         JOIN sect_charters c ON c.organization=o.id
         JOIN sect_endowments e ON e.sect=o.id
@@ -30,6 +35,11 @@ def sponsors(db, year):
 
 
 def teachers(db, year, sect, home):
+    """
+     * Teachers.
+     *
+     * Parameters: db, year, sect, home.
+    """
     return db.execute('''SELECT p.id,k.technique,t.affinity,t.difficulty,k.mastery,
         (SELECT count(*) FROM knowledge x JOIN people q ON q.id=x.person
           JOIN memberships n ON n.person=q.id AND n.organization=?
@@ -46,6 +56,11 @@ def teachers(db, year, sect, home):
 
 
 def pupils(db, year, sect, home):
+    """
+     * Pupils.
+     *
+     * Parameters: db, year, sect, home.
+    """
     return db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,p.loyalty
         FROM memberships m JOIN people p ON p.id=m.person
         WHERE m.organization=? AND m.joined<? AND p.home=? AND p.death IS NULL
@@ -58,6 +73,11 @@ def pupils(db, year, sect, home):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     for sect,home,doctrine,balance in sponsors(db,year):
         students=pupils(db,year,sect,home)
         if not students:
@@ -82,6 +102,11 @@ def commission(db, year):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT g.discipleship,g.sect,d.student,d.result,d.ended,
         EXISTS (SELECT 1 FROM memberships m WHERE m.person=d.student AND m.organization=g.sect)
         FROM sect_instruction_grants g JOIN discipleships d ON d.id=g.discipleship
@@ -100,11 +125,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     commission(db,year)
 
 
 def inspect(db, sect):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect.
+    """
     for identity,year,mentor,student,technique,funds,progress,result,endorsed in db.execute('''
         SELECT d.id,g.sponsored,d.mentor,d.student,d.technique,g.funds,d.progress,d.result,g.endorsed
         FROM sect_instruction_grants g JOIN discipleships d ON d.id=g.discipleship

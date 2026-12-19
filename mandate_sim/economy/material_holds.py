@@ -33,6 +33,11 @@ CREATE INDEX municipal_hold_site ON work_municipal_holds(settlement,work DESC);
 
 
 def reserve_municipal(db, work, material, quantity):
+    """
+     * Reserve municipal.
+     *
+     * Parameters: db, work, material, quantity.
+    """
     if material not in ('ore','tools') or type(quantity) is not int or quantity<=0 or not db.in_transaction:
         raise ValueError('Invalid municipal material reservation.')
     row=db.execute("SELECT site FROM work_orders WHERE id=? AND status='active'",(work,)).fetchone()
@@ -54,6 +59,11 @@ def reserve_municipal(db, work, material, quantity):
 
 
 def settle_municipal(db, work, tick, percent):
+    """
+     * Settle municipal.
+     *
+     * Parameters: db, work, tick, percent.
+    """
     if not 0<=percent<=100:
         raise ValueError('Invalid material consumption percentage.')
     rows=db.execute('SELECT material,settlement,quantity FROM work_municipal_holds '
@@ -68,6 +78,11 @@ def settle_municipal(db, work, tick, percent):
 
 
 def adjust_source(db, site, material, quantity, source_kind):
+    """
+     * Adjust source.
+     *
+     * Parameters: db, site, material, quantity, source_kind.
+    """
     if source_kind=='workshop':
         return adjust(db,site,material,quantity)
     if source_kind=='herb storage':
@@ -78,6 +93,11 @@ def adjust_source(db, site, material, quantity, source_kind):
 
 
 def reserve(db, work, material, quantity, *, source_kind='workshop'):
+    """
+     * Reserve.
+     *
+     * Parameters: db, work, material, quantity, source_kind.
+    """
     if not db.in_transaction or quantity<=0:
         raise ValueError('Material reservations require a transaction and a positive quantity.')
     order = db.execute("SELECT site FROM work_orders WHERE id=? AND status='active'",(work,)).fetchone()
@@ -99,6 +119,11 @@ def reserve(db, work, material, quantity, *, source_kind='workshop'):
 
 
 def settle(db, work, tick, *, consume):
+    """
+     * Settle.
+     *
+     * Parameters: db, work, tick, consume.
+    """
     municipal=settle_municipal(db,work,tick,100 if consume else 0)
     rows = db.execute("""SELECT material,settlement,quantity,source_kind FROM work_material_holds
         WHERE work=? AND settled_tick IS NULL ORDER BY material""",(work,)).fetchall()
@@ -111,6 +136,11 @@ def settle(db, work, tick, *, consume):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,material,quantity,consumed,tick,source in db.execute("""

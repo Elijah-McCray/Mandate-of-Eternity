@@ -143,6 +143,9 @@ CREATE INDEX process_equipment_open ON process_equipment_holds(site,held_year) W
 
 @dataclass(frozen=True)
 class Process:
+    """
+     * Process data and behavior.
+    """
     discipline: str
     profession: str
     product: str
@@ -304,6 +307,11 @@ def check_artisan_access(db, artisan, recipe_name, design_id, year):
 
 
 def _process_lineage_problem(db,identity,name,revision,parent,created):
+    """
+     * Process lineage problem.
+     *
+     * Parameters: db, identity, name, revision, parent, created.
+    """
     if revision==1 and parent is not None:
         return 'first revision cannot have a parent'
     if revision>1 and parent is None:
@@ -329,12 +337,22 @@ def _process_lineage_problem(db,identity,name,revision,parent,created):
 
 
 def _catalog_dependency_issue(replaced,ingredients):
+    """
+     * Catalog dependency issue.
+     *
+     * Parameters: replaced, ingredients.
+    """
     graph={product:[name for name,_ in recipe.inputs if name in CATALOG]
            for product,recipe in CATALOG.items()}
     graph[replaced]=[name for name,_ in ingredients if name in CATALOG]
     visiting=set()
     visited=set()
     def visit(product):
+        """
+         * Visit.
+         *
+         * Parameters: product.
+        """
         if product in visiting:
             return True
         if product in visited:
@@ -351,6 +369,11 @@ def _catalog_dependency_issue(replaced,ingredients):
 
 
 def install(db, year):
+    """
+     * Install.
+     *
+     * Parameters: db, year.
+    """
     for key, recipe in CATALOG.items():
         if not recipe.inputs or any(units <= 0 for _, units in recipe.inputs):
             raise ValueError(f'Invalid material bill for {key}')
@@ -361,6 +384,11 @@ def install(db, year):
 
 
 def stock(db, site, name, year, *, through=None):
+    """
+     * Stock.
+     *
+     * Parameters: db, site, name, year, through.
+    """
     if name in CATALOG:
         row = db.execute("""
             SELECT sum(available-reserved) FROM service_lots
@@ -376,6 +404,11 @@ def stock(db, site, name, year, *, through=None):
 
 
 def consume(db, lot, year, purpose, subject, detail, units=1):
+    """
+     * Consume.
+     *
+     * Parameters: db, lot, year, purpose, subject, detail, units.
+    """
     if units < 1:
         raise ValueError('Service use must be positive')
     changed = db.execute("""
@@ -391,6 +424,11 @@ def consume(db, lot, year, purpose, subject, detail, units=1):
 
 
 def draw(db, work, site, year, due_year, ingredients):
+    """
+     * Draw.
+     *
+     * Parameters: db, work, site, year, due_year, ingredients.
+    """
     line = 0
     for name, quantity in ingredients:
         if name in CATALOG:
@@ -435,6 +473,11 @@ def draw(db, work, site, year, due_year, ingredients):
 
 
 def operator(db, site, process, year, design):
+    """
+     * Operator.
+     *
+     * Parameters: db, site, process, year, design.
+    """
     row = db.execute("""
         SELECT p.id,p.comprehension,r.qualified,coalesce(v.score,0),
             coalesce(k.execution,0),coalesce(k.precision,0),coalesce(k.last_work,?),
@@ -461,6 +504,11 @@ def operator(db, site, process, year, design):
 
 
 def commission(db, site, year, design, slots):
+    """
+     * Commission.
+     *
+     * Parameters: db, site, year, design, slots.
+    """
     identity, name, revision, ingredients, difficulty, stability, lifespan,equipment = design
     process = CATALOG[name]
     materials = ingredients
@@ -531,6 +579,11 @@ def commission(db, site, year, design, slots):
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     limit = get(db, 'public-commissions')
     designs = []
     for identity, in db.execute('SELECT id FROM process_designs ORDER BY process,revision DESC'):
@@ -565,6 +618,11 @@ def plan(db, year):
                     break
 
 def pay(db, work, year, earned, outcome):
+    """
+     * Pay.
+     *
+     * Parameters: db, work, year, earned, outcome.
+    """
     row = db.execute("""
         SELECT site,operator,wage FROM production_orders WHERE work=? AND settled IS NULL
     """, (work,)).fetchone()
@@ -584,6 +642,11 @@ def pay(db, work, year, earned, outcome):
 
 
 def practice(db, person, process, year, quality, success):
+    """
+     * Practice.
+     *
+     * Parameters: db, person, process, year, quality, success.
+    """
     gains = (4 if success else 1, 3 if quality>=60 else 1, 1 if success else 6, 2)
     db.execute("""
         INSERT INTO professional_skills(person,discipline,execution,precision,diagnosis,theory,last_work)
@@ -598,6 +661,11 @@ def practice(db, person, process, year, quality, success):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year = order.due//scheduler.DAYS_PER_YEAR
     row = db.execute("""
         SELECT d.id,d.process,d.revision,d.difficulty,d.stability,d.lifespan,
@@ -659,6 +727,11 @@ def resolve(db, order):
 
 
 def close(db, work, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, work, tick, status.
+    """
     year=tick//scheduler.DAYS_PER_YEAR
     consume=status in ('completed','failed')
     lot_holds.settle(db,work,tick,consume=consume)
@@ -675,6 +748,11 @@ def close(db, work, tick, status):
 
 
 def reconcile(db, year):
+    """
+     * Reconcile.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT o.work,w.closed,w.status FROM production_orders o JOIN work_orders w ON w.id=o.work
         WHERE w.status<>'active' AND (o.settled IS NULL OR EXISTS(
@@ -692,6 +770,11 @@ def reconcile(db, year):
 
 
 def research(db, year):
+    """
+     * Research.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT d.id,d.process,d.revision,d.ingredients,d.difficulty,d.stability,d.lifespan,d.equipment,
             o.operator,o.site,o.work
@@ -742,6 +825,11 @@ def research(db, year):
 
 
 def teach(db, year):
+    """
+     * Teach.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT a.mentor,a.student,x.design,d.process FROM apprenticeships a
         JOIN process_access x ON x.person=a.mentor JOIN process_designs d ON d.id=x.design
@@ -769,6 +857,11 @@ def teach(db, year):
 
 
 def inspect(db, person, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if page == 1:
         for name, execution, precision, diagnosis, theory, teaching, last in db.execute("""
             SELECT discipline,execution,precision,diagnosis,theory,instruction,last_work
@@ -788,6 +881,11 @@ def inspect(db, person, page):
 
 
 def lot_info(db, lot, page):
+    """
+     * Lot info.
+     *
+     * Parameters: db, lot, page.
+    """
     row = db.execute("""
         SELECT l.product,l.site,l.quality,l.created,l.expires,l.initial,l.available-l.reserved,l.used,
             l.discarded,l.origin,o.operator,o.design,l.reserved FROM service_lots l
@@ -813,6 +911,11 @@ def lot_info(db, lot, page):
 
 
 def design_info(db, design, page):
+    """
+     * Design info.
+     *
+     * Parameters: db, design, page.
+    """
     row = db.execute("""
         SELECT process,revision,parent,designer,year,ingredients,difficulty,stability,lifespan,equipment
         FROM process_designs WHERE id=?

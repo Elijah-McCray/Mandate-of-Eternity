@@ -56,12 +56,22 @@ def step_anomalies(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'climate-anomalies-enabled'):
         return
     step_anomalies(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,kind,start_year,end_year,severity,status
                  FROM climate_anomalies WHERE settlement=? ORDER BY start_year DESC,id DESC'''

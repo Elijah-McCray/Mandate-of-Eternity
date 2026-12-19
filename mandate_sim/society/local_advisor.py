@@ -9,6 +9,9 @@ from mandate_sim.society import decision_broker
 
 
 class LocalAdvisor:
+    """
+     * Local advisor data and behavior.
+    """
     def __init__(self, port, timeout=2.0):
         if not 1<=port<=65535 or not 0.1<=timeout<=10:
             raise ValueError('Invalid local advisor configuration')

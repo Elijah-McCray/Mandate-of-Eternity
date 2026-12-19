@@ -46,6 +46,11 @@ CREATE VIEW clinic_admissions AS
 
 
 def requests(db,year,seed):
+    """
+     * Requests.
+     *
+     * Parameters: db, year, seed.
+    """
     rows=db.execute("""SELECT c.id,c.person,p.home,c.family,c.burden,c.threshold,p.loyalty
         FROM spiritual_conditions c JOIN people p ON p.id=c.person
         WHERE c.ended IS NULL AND p.death IS NULL AND c.burden>=c.threshold
@@ -67,6 +72,11 @@ def requests(db,year,seed):
 
 
 def assess(db,seed,year,case,site,signal,actual,healer,skill,qualified):
+    """
+     * Assess.
+     *
+     * Parameters: db, seed, year, case, site, signal, actual, healer, skill, qualified.
+    """
     experience=expertise.proficiency(db,healer,'healer')
     clarity=db.execute('SELECT clarity FROM spirit_senses WHERE person=?',(healer,)).fetchone()
     confidence=min(94,30+skill//4+qualified*10+experience//5+(clarity[0]//6 if clarity else 0))
@@ -90,6 +100,11 @@ def assess(db,seed,year,case,site,signal,actual,healer,skill,qualified):
 
 
 def book(db,year,seed,case,patient,site,signal,actual):
+    """
+     * Book.
+     *
+     * Parameters: db, year, seed, case, patient, site, signal, actual.
+    """
     if tasks.obstacle(db,patient,site) or not reservations.available(db,patient,'inner practice'):
         return 'patient unavailable'
     facility=clinic_operations.facility(db,site)
@@ -142,6 +157,11 @@ def book(db,year,seed,case,patient,site,signal,actual):
 
 
 def step(world,year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     db.execute("""UPDATE spiritual_cases AS a SET ended=?,outcome='no longer seeking care',next_review=?
@@ -163,6 +183,11 @@ def step(world,year):
 
 
 def resolve(db,order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT a.case_id,a.patient,a.facility,a.hypothesis,a.confidence,c.id,
         c.family,c.burden,c.ended,b.consent,b.ended,f.closed,f.condition
@@ -197,6 +222,11 @@ def resolve(db,order):
 
 
 def close(db,order,tick,status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute("""SELECT case_id,supplies,opening,before,after FROM spiritual_appointments
         WHERE work=? AND closed IS NULL""",(order.id,)).fetchone()
     if not row:
@@ -219,6 +249,11 @@ def close(db,order,tick,status):
 
 
 def study(db,year):
+    """
+     * Study.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""SELECT a.work,a.patient,a.healer,c.site,c.signal,a.method,a.before-a.after
         FROM spiritual_appointments a JOIN spiritual_cases c ON c.id=a.case_id
         WHERE c.research_consent=1 AND a.result IN ('completed','failed')
@@ -232,6 +267,11 @@ def study(db,year):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT a.id,a.site,a.opened,a.signal,a.consent,a.research_consent,
         a.outcome,c.id,c.family,a.next_review FROM spiritual_cases a
         JOIN spiritual_conditions c ON c.id=a.condition_id WHERE a.patient=?

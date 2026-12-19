@@ -33,6 +33,11 @@ CREATE TABLE guild_grants(
 
 
 def found(db, year):
+    """
+     * Found.
+     *
+     * Parameters: db, year.
+    """
     for sid,population,policy in db.execute('''SELECT s.id,s.population,c.policy
         FROM settlements s JOIN councils c ON c.settlement=s.id
         WHERE s.population>=100 AND s.shortage=0 AND (s.id+?)%4=0 ORDER BY s.id''',(year,)).fetchall():
@@ -57,6 +62,11 @@ def found(db, year):
 
 
 def select_members(db, sid, profession, year, limit):
+    """
+     * Select members.
+     *
+     * Parameters: db, sid, profession, year, limit.
+    """
     return db.execute('''SELECT p.id,min(100,40+f.qualified*12+p.loyalty/4+p.comprehension/7)
         FROM people p JOIN professions f ON f.person=p.id WHERE p.home=? AND p.death IS NULL
           AND ?-p.birth BETWEEN 22 AND 68 AND f.profession=? AND f.qualified=1
@@ -66,6 +76,11 @@ def select_members(db, sid, profession, year, limit):
 
 
 def cleanup(db, year):
+    """
+     * Cleanup.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE guild_members SET left=? WHERE left IS NULL AND EXISTS (
         SELECT 1 FROM people p JOIN guilds g ON g.id=guild_members.guild
         WHERE p.id=guild_members.person AND (p.death IS NOT NULL OR p.home<>g.settlement OR ?-p.birth>75)
@@ -86,6 +101,11 @@ def cleanup(db, year):
 
 
 def recruit(db, year):
+    """
+     * Recruit.
+     *
+     * Parameters: db, year.
+    """
     for identity,home,profession in db.execute('SELECT id,settlement,profession FROM guilds WHERE closed IS NULL ORDER BY id').fetchall():
         if (identity+year)%2:
             continue
@@ -95,6 +115,11 @@ def recruit(db, year):
 
 
 def credentials(db, year):
+    """
+     * Credentials.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE guild_members AS m SET standing=min(100,standing+CASE WHEN
         EXISTS (SELECT 1 FROM artisan_shops s WHERE s.owner=m.person AND s.closed IS NULL)
         OR EXISTS (SELECT 1 FROM schools k WHERE k.head=m.person AND k.closed IS NULL)
@@ -108,6 +133,11 @@ def credentials(db, year):
 
 
 def capital(db, year):
+    """
+     * Capital.
+     *
+     * Parameters: db, year.
+    """
     for guild,sid,profession,treasury in db.execute('''SELECT id,settlement,profession,treasury FROM guilds
         WHERE closed IS NULL ORDER BY id''').fetchall():
         member_count=db.execute('SELECT count(*) FROM guild_members WHERE guild=? AND left IS NULL',
@@ -132,6 +162,11 @@ def capital(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     cleanup(db,year)
     found(db,year)
     credential_recognition.step(db,year)
@@ -141,6 +176,11 @@ def step(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for identity,trade,leader,formed,balance,closed,members in db.execute('''SELECT g.id,g.profession,g.leader,
         g.formed,g.treasury,g.closed,(SELECT count(*) FROM guild_members m WHERE m.guild=g.id AND m.left IS NULL)
         FROM guilds g WHERE g.settlement=? ORDER BY g.formed DESC,g.id DESC LIMIT 24''',(sid,)):

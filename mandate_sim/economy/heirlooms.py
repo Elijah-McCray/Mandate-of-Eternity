@@ -18,6 +18,11 @@ CREATE INDEX heirlooms_by_household ON household_heirlooms(household,retired);
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     objects=db.execute("""SELECT o.id,o.household,o.site,o.condition,h.home,h.dissolved
         FROM household_heirlooms o LEFT JOIN households h ON h.id=o.household
         WHERE o.retired IS NULL AND o.household IS NOT NULL ORDER BY o.id""").fetchall()
@@ -62,6 +67,11 @@ def step(db,year):
 
 
 def inspect(db,household,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, household, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT o.id,o.maker,o.material,h.year,h.action,h.condition FROM heirloom_history h

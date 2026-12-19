@@ -17,6 +17,9 @@ CREATE INDEX setting_history ON setting_changes(key,year,id);
 
 @dataclass(frozen=True)
 class Setting:
+    """
+     * Setting data and behavior.
+    """
     default: int
     minimum: int
     maximum: int
@@ -167,11 +170,21 @@ SETTINGS={
 
 
 def get(db, key):
+    """
+     * Get.
+     *
+     * Parameters: db, key.
+    """
     row=db.execute('SELECT value FROM world_settings WHERE key=?',(key,)).fetchone()
     return row[0] if row else SETTINGS[key].default
 
 
 def set_value(world, key, value):
+    """
+     * Set value.
+     *
+     * Parameters: world, key, value.
+    """
     descriptor=SETTINGS.get(key)
     if descriptor is None:
         raise ValueError('Unknown world setting. Use settings to list supported values.')
@@ -192,6 +205,11 @@ def set_value(world, key, value):
 
 
 def inspect(db, key=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, key.
+    """
     if key is not None and key not in SETTINGS:
         raise ValueError('Unknown world setting.')
     for name,rule in SETTINGS.items():

@@ -25,6 +25,11 @@ CREATE INDEX clinic_service_capacity ON clinic_service_uses(facility,year);
 
 
 def operate(db, year):
+    """
+     * Operate.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT f.id,f.settlement,f.condition FROM civic_facilities f
         WHERE f.building='Dispensary' AND f.closed IS NULL AND f.opened<? ORDER BY f.id''',
         (year,)).fetchall()
@@ -79,12 +84,22 @@ def operate(db, year):
 
 
 def facility(db, town):
+    """
+     * Facility.
+     *
+     * Parameters: db, town.
+    """
     row=db.execute('''SELECT id FROM civic_facilities WHERE settlement=?
         AND building='Dispensary' AND closed IS NULL ORDER BY condition DESC,id LIMIT 1''',(town,)).fetchone()
     return row[0] if row else None
 
 
 def slots(db, town, year, service):
+    """
+     * Slots.
+     *
+     * Parameters: db, town, year, service.
+    """
     identity=facility(db,town)
     if identity is None or facility_access.policy(db,identity,service,year)=='closed':
         return 0
@@ -96,6 +111,11 @@ def slots(db, town, year, service):
 
 
 def admit(db, town, year, service, subject, person, provider):
+    """
+     * Admit.
+     *
+     * Parameters: db, town, year, service, subject, person, provider.
+    """
     identity=facility(db,town)
     if identity is None or slots(db,town,year,service)<1:
         return False
@@ -108,6 +128,11 @@ def admit(db, town, year, service, subject, person, provider):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT o.facility,o.year,o.healer,o.wages,o.supplies,o.slots,o.reason

@@ -30,6 +30,11 @@ CREATE TABLE folio_loan_wakes(
 
 
 def schedule_return(db, loan, borrower, now, due):
+    """
+     * Schedule return.
+     *
+     * Parameters: db, loan, borrower, now, due.
+    """
     event=scheduler.schedule(db,kind='folio_loan_return',subject_type='loan',subject_id=loan,
         created_tick=now,due_tick=due,phase=46,payload={'borrower':borrower},
         dedupe_key=f'folio-loan:{loan}:{due}')
@@ -38,12 +43,22 @@ def schedule_return(db, loan, borrower, now, due):
 
 
 def resolve(db, event):
+    """
+     * Resolve.
+     *
+     * Parameters: db, event.
+    """
     row=db.execute('SELECT event,due_tick FROM folio_loan_wakes WHERE loan=?',(event.subject_id,)).fetchone()
     if row==(event.id,event.due_tick):
         return_one(db,event.due_tick//scheduler.DAYS_PER_YEAR,event.subject_id,tick=event.due_tick)
 
 
 def return_one(db, year, identity, tick=None):
+    """
+     * Return one.
+     *
+     * Parameters: db, year, identity, tick.
+    """
     row=db.execute('''SELECT l.id,l.folio,l.borrower,l.borrowed,p.death,p.home,f.technique,f.condition,
         f.expires,a.settlement,a.closed,t.affinity,t.difficulty,p.root,p.physique,p.comprehension,
         coalesce(s.literacy,0),l.booking FROM folio_loans l JOIN folios f ON f.id=l.folio
@@ -84,6 +99,11 @@ def return_one(db, year, identity, tick=None):
 def return_due(db, year):
     # Older saves contain annual loans without a scheduled return. A failed or
     # cancelled wake also falls back here so the copy cannot remain stuck.
+    """
+     * Return due.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""SELECT l.id,w.event FROM folio_loans l LEFT JOIN folio_loan_wakes w ON w.loan=l.id
         LEFT JOIN scheduled_events e ON e.id=w.event WHERE l.closed IS NULL AND l.due<=?
         AND (e.state IS NULL OR e.state IN ('failed','cancelled','processed')) ORDER BY l.due,l.id""",
@@ -94,6 +114,11 @@ def return_due(db, year):
 
 
 def lend(db, year):
+    """
+     * Lend.
+     *
+     * Parameters: db, year.
+    """
     for library,town in db.execute('''SELECT id,settlement FROM libraries WHERE closed IS NULL ORDER BY id''').fetchall():
         folios=db.execute('''SELECT f.id,f.technique,t.affinity,t.difficulty FROM shelved_folios f
             JOIN techniques t ON t.id=f.technique WHERE f.library=? AND f.expires>? AND f.condition>=35
@@ -144,6 +169,11 @@ def lend(db, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,folio,borrowed,due,closed,outcome,learned,tick in db.execute('''SELECT l.id,l.folio,l.borrowed,l.due,l.closed,

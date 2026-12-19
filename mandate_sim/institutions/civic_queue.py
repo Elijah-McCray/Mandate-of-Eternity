@@ -12,6 +12,11 @@ CREATE INDEX civic_hall_waiting ON civic_hall_requests(settlement,requested,id) 
 
 
 def sweep(db, town, year):
+    """
+     * Sweep.
+     *
+     * Parameters: db, town, year.
+    """
     db.execute("""UPDATE civic_hall_requests SET state='cancelled' WHERE settlement=? AND state='waiting'
         AND ((service='hearing' AND NOT EXISTS(SELECT 1 FROM civil_cases c WHERE c.id=subject AND c.resolved IS NULL))
           OR (service='petition' AND NOT EXISTS(SELECT 1 FROM resident_petitions p WHERE p.id=subject AND p.decided IS NULL))
@@ -19,6 +24,11 @@ def sweep(db, town, year):
 
 
 def reserve(db, town, year, service, subject, facility, capacity):
+    """
+     * Reserve.
+     *
+     * Parameters: db, town, year, service, subject, facility, capacity.
+    """
     sweep(db,town,year)
     db.execute("""INSERT OR IGNORE INTO civic_hall_requests(settlement,service,subject,requested,state)
         VALUES(?,?,?,?,'waiting')""",(town,service,subject,year))
@@ -46,11 +56,21 @@ def reserve(db, town, year, service, subject, facility, capacity):
 
 
 def finish(db, booking, success):
+    """
+     * Finish.
+     *
+     * Parameters: db, booking, success.
+    """
     db.execute("""UPDATE civic_hall_requests SET state=? WHERE booking=? AND state='booked'""",
                ('used' if success else 'cancelled',booking))
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,service,subject,year,state,booking in db.execute("""SELECT id,service,subject,requested,

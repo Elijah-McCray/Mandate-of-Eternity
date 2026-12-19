@@ -35,6 +35,9 @@ CREATE INDEX visitor_gifts_active ON visitor_gifts(expires,person);
 
 @dataclass(frozen=True)
 class Origin:
+    """
+     * Origin data and behavior.
+    """
     name: str
     interest: str
     titles: tuple
@@ -48,6 +51,11 @@ ORIGINS=(
 
 
 def arrive(world, year):
+    """
+     * Arrive.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     rate=get(db,'visitor-rate')
     if year<18 or not rate:
@@ -74,6 +82,11 @@ def arrive(world, year):
 
 def candidates(db, sid, year, vid, kind):
     # The ordering predicate comes from a fixed list of simulation interests.
+    """
+     * Candidates.
+     *
+     * Parameters: db, sid, year, vid, kind.
+    """
     preferences={
         'knowledge':'p.comprehension*2+p.aptitude+p.realm*16',
         'cultivation':'p.realm*38+p.aptitude+p.comprehension',
@@ -90,6 +103,11 @@ def candidates(db, sid, year, vid, kind):
 
 
 def share_knowledge(db, year, person, rng, visitor_id):
+    """
+     * Share knowledge.
+     *
+     * Parameters: db, year, person, rng, visitor_id.
+    """
     pid,home,_,root,_,_,_,_,_,physique=person
     if not (root or physique):
         return None
@@ -108,6 +126,11 @@ def share_knowledge(db, year, person, rng, visitor_id):
 
 
 def hold_audiences(world, year):
+    """
+     * Hold audiences.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     ready=db.execute('''SELECT v.id,v.home,v.host,v.interest,v.reputation,v.arrived,s.shortage,v.name
@@ -136,6 +159,11 @@ def hold_audiences(world, year):
 
 
 def apply_gifts(db, year, preset):
+    """
+     * Apply gifts.
+     *
+     * Parameters: db, year, preset.
+    """
     db.execute('''WITH gifts AS MATERIALIZED (
         SELECT person,max(strength) strength FROM visitor_gifts WHERE year<? AND expires>=? GROUP BY person
     ) UPDATE people SET progress=progress+g.strength FROM gifts g
@@ -148,11 +176,21 @@ def apply_gifts(db, year, preset):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     hold_audiences(world,year)
     arrive(world,year)
 
 
 def inspect(db, requested=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, requested.
+    """
     for vid,name,origin,kind,home,host,arrived,departed in db.execute('''SELECT id,name,origin,
         interest,home,host,arrived,departed FROM upper_visitors WHERE (? IS NULL OR id=?)
         ORDER BY arrived DESC,id DESC LIMIT 30''',(requested,requested)):

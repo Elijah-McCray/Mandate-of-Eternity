@@ -56,6 +56,11 @@ CREATE INDEX repayment_by_obligation ON repayment_history(obligation,id);
 
 
 def available(db, person, floor):
+    """
+     * Available.
+     *
+     * Parameters: db, person, floor.
+    """
     return db.execute("""
         SELECT channel,reserve-? AS free FROM qi_channels
         WHERE person=? AND injury<15 AND reserve>? ORDER BY free DESC,channel
@@ -63,6 +68,11 @@ def available(db, person, floor):
 
 
 def space(db, person):
+    """
+     * Space.
+     *
+     * Parameters: db, person.
+    """
     rows=db.execute("""
         SELECT q.channel,q.depth,p.realm,q.reserve
         FROM qi_channels q JOIN people p ON p.id=q.person
@@ -74,6 +84,11 @@ def space(db, person):
 
 
 def transfer(db, identity, year, giver, receiver, requested, floor):
+    """
+     * Transfer.
+     *
+     * Parameters: db, identity, year, giver, receiver, requested, floor.
+    """
     if requested <= 0 or giver == receiver:
         return 0
     present = db.execute("""
@@ -110,6 +125,11 @@ def transfer(db, identity, year, giver, receiver, requested, floor):
 
 
 def schedule_payment(db, identity, year, due):
+    """
+     * Schedule payment.
+     *
+     * Parameters: db, identity, year, due.
+    """
     event = scheduler.schedule(
         db, kind='reserve_payment', subject_type='obligation', subject_id=identity,
         phase=20, due_tick=scheduler.year_tick(due), created_tick=scheduler.year_tick(year),
@@ -119,6 +139,11 @@ def schedule_payment(db, identity, year, due):
 
 
 def regard(db, actor, other, year, trust, resentment):
+    """
+     * Regard.
+     *
+     * Parameters: db, actor, other, year, trust, resentment.
+    """
     edge = edge_for(db, actor, other)
     edge[0] = max(0, min(100, edge[0]+trust))
     edge[2] = max(0, min(100, edge[2]+resentment))
@@ -127,6 +152,11 @@ def regard(db, actor, other, year, trust, resentment):
 
 
 def offer(db, year, lender, borrower, site, trust, affection, loyalty, need):
+    """
+     * Offer.
+     *
+     * Parameters: db, year, lender, borrower, site, trust, affection, loyalty, need.
+    """
     if need <= 0:
         return False
     spare = sum(stock for _, stock in available(db, lender, 12))
@@ -167,6 +197,11 @@ def offer(db, year, lender, borrower, site, trust, affection, loyalty, need):
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db, 'qi-support-limit'):
         return
     rows = db.execute("""
@@ -196,6 +231,11 @@ def plan(db, year):
 
 
 def close(db, identity, year, status, note, *, dispatched=False):
+    """
+     * Close.
+     *
+     * Parameters: db, identity, year, status, note, dispatched.
+    """
     row = db.execute("""
         SELECT provider,beneficiary,wake,principal-repaid
         FROM spiritual_obligations WHERE id=? AND status='open'
@@ -220,6 +260,11 @@ def close(db, identity, year, status, note, *, dispatched=False):
 
 
 def payment(db, event):
+    """
+     * Payment.
+     *
+     * Parameters: db, event.
+    """
     year = event.due_tick // scheduler.DAYS_PER_YEAR
     identity = event.subject_id
     row = db.execute("""
@@ -273,6 +318,11 @@ def payment(db, event):
 
 
 def reconcile(db, year):
+    """
+     * Reconcile.
+     *
+     * Parameters: db, year.
+    """
     for identity, lost, dead, state in db.execute("""
         SELECT o.id,p.death,q.death,e.state FROM spiritual_obligations o
         JOIN people p ON p.id=o.provider JOIN people q ON q.id=o.beneficiary
@@ -285,6 +335,11 @@ def reconcile(db, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     rows = db.execute("""

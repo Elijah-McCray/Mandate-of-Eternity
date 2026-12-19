@@ -73,12 +73,22 @@ def step_mills(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'paper-mills-enabled'):
         return
     step_mills(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for mid, site, kind, yr, qual, cond, batches, status in page_rows(
         db,
         '''SELECT id,settlement,kind,opened_year,quality,condition,batches_total,status

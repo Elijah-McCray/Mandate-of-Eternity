@@ -24,6 +24,11 @@ CREATE TABLE workshop_custody_costs(
 
 
 def petition(db, year, shop, town, former):
+    """
+     * Petition.
+     *
+     * Parameters: db, year, shop, town, former.
+    """
     sponsor=db.execute('''SELECT g.id,a.capacity FROM artisan_shops a JOIN guilds g ON g.settlement=a.settlement
         WHERE a.id=? AND g.settlement=? AND g.profession='artisan' AND g.closed IS NULL AND g.treasury>=9
             AND NOT EXISTS (SELECT 1 FROM workshop_custody c WHERE c.workshop=a.id AND c.ended IS NULL)
@@ -41,6 +46,11 @@ def petition(db, year, shop, town, former):
 
 
 def preserve(db, year, identity, guild):
+    """
+     * Preserve.
+     *
+     * Parameters: db, year, identity, guild.
+    """
     if not db.execute('UPDATE guilds SET treasury=treasury-3 WHERE id=? AND treasury>=6 AND closed IS NULL',
                       (guild,)).rowcount:
         return False
@@ -49,6 +59,11 @@ def preserve(db, year, identity, guild):
 
 
 def candidate(db, year, shop, guild, town, former):
+    """
+     * Candidate.
+     *
+     * Parameters: db, year, shop, guild, town, former.
+    """
     return db.execute('''SELECT p.id,p.comprehension,m.standing FROM guild_members m
         JOIN people p ON p.id=m.person JOIN professions f ON f.person=p.id
         WHERE m.guild=? AND m.left IS NULL AND p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 23 AND 70
@@ -61,6 +76,11 @@ def candidate(db, year, shop, guild, town, former):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     queue=db.execute('''SELECT c.id,c.workshop,c.guild,c.former_owner,c.expires,c.former_capacity,
         a.settlement,g.closed,s.shortage FROM workshop_custody c JOIN artisan_shops a ON a.id=c.workshop
         JOIN guilds g ON g.id=c.guild JOIN settlements s ON s.id=a.settlement
@@ -94,6 +114,11 @@ def settle(db, year):
 
 
 def inspect(db, shop):
+    """
+     * Inspect.
+     *
+     * Parameters: db, shop.
+    """
     for identity,guild,former,opened,expires,outcome,successor in db.execute('''
         SELECT id,guild,former_owner,opened,expires,outcome,successor FROM workshop_custody
         WHERE workshop=? ORDER BY opened DESC,id DESC LIMIT 20''',(shop,)):

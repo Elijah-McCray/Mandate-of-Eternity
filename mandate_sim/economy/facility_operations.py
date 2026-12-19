@@ -16,6 +16,11 @@ CREATE INDEX facility_caretaker_year ON facility_operations(caretaker,year);
 
 
 def operate(db, year):
+    """
+     * Operate.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     facilities=db.execute("""SELECT id,settlement,building,condition FROM civic_facilities
@@ -75,12 +80,22 @@ def operate(db, year):
 
 
 def slots(db, facility, year):
+    """
+     * Slots.
+     *
+     * Parameters: db, facility, year.
+    """
     row=db.execute('SELECT slots FROM facility_operations WHERE facility=? AND year=?',
                    (facility,year)).fetchone()
     return row[0] if row else 0
 
 
 def school_facility(db, town):
+    """
+     * School facility.
+     *
+     * Parameters: db, town.
+    """
     row=db.execute("""SELECT id FROM civic_facilities WHERE settlement=?
         AND building='Trade School' AND closed IS NULL ORDER BY condition DESC,id LIMIT 1""",
         (town,)).fetchone()
@@ -88,11 +103,21 @@ def school_facility(db, town):
 
 
 def school_slots(db, town, year):
+    """
+     * School slots.
+     *
+     * Parameters: db, town, year.
+    """
     facility=school_facility(db,town)
     return slots(db,facility,year) if facility is not None else None
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for facility,building,year,caretaker,wages,supplies,places,reason in db.execute("""

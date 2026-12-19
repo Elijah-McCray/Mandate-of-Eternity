@@ -17,6 +17,11 @@ CREATE INDEX gatherings_by_guest ON family_gatherings(guest,year DESC);
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     hosts=db.execute("""SELECT h.id,h.home,h.steward,h.savings FROM households h
         JOIN people p ON p.id=h.steward JOIN settlements s ON s.id=h.home
         WHERE h.dissolved IS NULL AND h.savings>=18 AND p.death IS NULL AND p.home=h.home
@@ -65,6 +70,11 @@ def step(db, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,year,host,guest,ancestor,heirloom,cost in db.execute("""SELECT id,year,host,guest,ancestor,

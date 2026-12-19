@@ -53,6 +53,9 @@ CREATE INDEX alchemy_formula_history ON alchemy_batches(formula,made,id);
 
 @dataclass(frozen=True)
 class Formula:
+    """
+     * Formula data and behavior.
+    """
     name: str
     ingredients: tuple
     qi: int
@@ -69,6 +72,11 @@ FORMULAS=(
 
 
 def brewer_for(db, sid, year):
+    """
+     * Brewer for.
+     *
+     * Parameters: db, sid, year.
+    """
     return db.execute('''SELECT p.id,p.comprehension+f.qualified*8 FROM people p
         JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 22 AND 75
@@ -78,6 +86,11 @@ def brewer_for(db, sid, year):
 
 
 def choose_formula(qi, skill, stocks):
+    """
+     * Choose formula.
+     *
+     * Parameters: qi, skill, stocks.
+    """
     for formula in reversed(FORMULAS):
         if qi>=formula.qi and skill>=formula.skill and all(
                 stocks.get(herb,0)>=quantity for herb,quantity in formula.ingredients):
@@ -86,6 +99,11 @@ def choose_formula(qi, skill, stocks):
 
 
 def install_input_history(db):
+    """
+     * Install input history.
+     *
+     * Parameters: db.
+    """
     formulas={formula.name:formula for formula in FORMULAS}
     for batch,name,site in db.execute('''SELECT b.id,b.formula,b.settlement FROM alchemy_batches b
         WHERE NOT EXISTS(SELECT 1 FROM alchemy_batch_inputs i WHERE i.batch=b.id)
@@ -114,6 +132,11 @@ def install_expiry_history(db, year):
 
 
 def brew(world, year):
+    """
+     * Brew.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.cultivation import alchemy_work
 
     db=world.db
@@ -141,6 +164,11 @@ def brew(world, year):
 
 
 def distribute(db, year, preset):
+    """
+     * Distribute.
+     *
+     * Parameters: db, year, preset.
+    """
     descriptors={formula.name:formula for formula in FORMULAS}
     expired=db.execute('''SELECT id,brewer,remaining FROM alchemy_batches
         WHERE remaining>0 AND expires<? ORDER BY id''',(year,)).fetchall()
@@ -174,6 +202,11 @@ def distribute(db, year, preset):
 
 
 def inspect(db, sect=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     offset=(page-1)*25
@@ -209,6 +242,11 @@ def inspect(db, sect=None, page=1):
 
 
 def inspect_person(db, person):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, person.
+    """
     consumed=db.execute('''SELECT c.year,c.progress,b.id,b.formula,b.sect
         FROM tonic_consumption c JOIN alchemy_batches b ON b.id=c.batch
         WHERE c.person=? ORDER BY c.year DESC,b.id DESC LIMIT 11''',(person,)).fetchall()

@@ -120,12 +120,22 @@ def dispatch_and_settle(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'caravans-enabled'):
         return
     dispatch_and_settle(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,origin,destination,merchant,cargo,units,capital,profit,status,departed_year
                  FROM merchant_caravans WHERE origin=? OR destination=?

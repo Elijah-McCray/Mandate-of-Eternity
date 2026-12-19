@@ -37,6 +37,11 @@ CREATE INDEX episode_changes ON heart_changes(episode,year,id);
 
 
 def change(db, episode, year, delta, cause, event=None, supporter=None):
+    """
+     * Change.
+     *
+     * Parameters: db, episode, year, delta, cause, event, supporter.
+    """
     row = db.execute("""
         SELECT person,theme,severity FROM heart_trials WHERE id=? AND ended IS NULL
     """, (episode,)).fetchone()
@@ -61,6 +66,11 @@ def change(db, episode, year, delta, cause, event=None, supporter=None):
 
 
 def trigger(db, year, person, theme, amount, cause, event=None, counterpart=None):
+    """
+     * Trigger.
+     *
+     * Parameters: db, year, person, theme, amount, cause, event, counterpart.
+    """
     row = db.execute("""
         SELECT id FROM heart_trials WHERE person=? AND theme=? AND ended IS NULL
     """, (person, theme)).fetchone()
@@ -76,6 +86,11 @@ def trigger(db, year, person, theme, amount, cause, event=None, counterpart=None
 
 
 def pressure(db, person):
+    """
+     * Pressure.
+     *
+     * Parameters: db, person.
+    """
     values = db.execute("""
         SELECT severity FROM heart_trials WHERE person=? AND ended IS NULL
         ORDER BY severity DESC,id LIMIT 3
@@ -84,6 +99,11 @@ def pressure(db, person):
 
 
 def witnessed(db, year):
+    """
+     * Witnessed.
+     *
+     * Parameters: db, year.
+    """
     for person, event, kind in db.execute("""
         SELECT e.person,e.id,e.kind FROM events e JOIN people p ON p.id=e.person
         WHERE e.year=? AND e.kind IN ('tribulation_setback','breakthrough')
@@ -126,6 +146,11 @@ def witnessed(db, year):
 
 
 def mortality(db, year):
+    """
+     * Mortality.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT p.id,p.birth+p.lifespan-?,p.ambition,p.progress,p.realm
         FROM people p WHERE p.death IS NULL AND p.realm>0 AND p.birth+p.lifespan<=?+12
@@ -140,6 +165,11 @@ def mortality(db, year):
 
 
 def supporter(db, person):
+    """
+     * Supporter.
+     *
+     * Parameters: db, person.
+    """
     row = db.execute("""
         SELECT r.target FROM relationships r JOIN relationships s
             ON s.actor=r.target AND s.target=r.actor
@@ -153,6 +183,11 @@ def supporter(db, person):
 
 
 def recover(db, year):
+    """
+     * Recover.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""
         UPDATE heart_trials SET ended=?,resolution='death'
         WHERE ended IS NULL AND person IN (SELECT id FROM people WHERE death IS NOT NULL)
@@ -172,6 +207,11 @@ def recover(db, year):
 
 
 def plan(world, year):
+    """
+     * Plan.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     recover(db, year)
     witnessed(db, year)
@@ -206,6 +246,11 @@ def plan(world, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     episode = order.context['episode']
     person = order.actor
     year = order.due // scheduler.DAYS_PER_YEAR
@@ -247,6 +292,11 @@ def resolve(db, order):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     print(f'Current trial penalty {pressure(db, person)}')

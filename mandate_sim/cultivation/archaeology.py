@@ -18,6 +18,11 @@ CREATE TABLE archaeological_consultations(
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     sources=db.execute("""SELECT l.ruin,l.depth,l.preservation,r.settlement FROM excavation_layers l
         JOIN ruins r ON r.id=l.ruin WHERE l.excavated IS NOT NULL AND l.excavated<?
           AND NOT EXISTS(SELECT 1 FROM archaeological_studies s WHERE s.ruin=l.ruin AND s.depth=l.depth)
@@ -48,6 +53,11 @@ def step(db,year):
 
 
 def consult(db,year,expedition,ruin,team):
+    """
+     * Consult.
+     *
+     * Parameters: db, year, expedition, ruin, team.
+    """
     people=[member[0] for member in team]
     if not people:
         return 0
@@ -64,6 +74,11 @@ def consult(db,year,expedition,ruin,team):
 
 
 def inspect(db,ruin):
+    """
+     * Inspect.
+     *
+     * Parameters: db, ruin.
+    """
     for depth,scholar,year,confidence in db.execute("""SELECT depth,scholar,year,confidence
         FROM archaeological_studies WHERE ruin=? ORDER BY depth""",(ruin,)):
         print(f'Layer {depth} | study by #{scholar} in {year} | confidence {confidence}')

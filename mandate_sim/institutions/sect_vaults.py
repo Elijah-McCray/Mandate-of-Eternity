@@ -67,11 +67,21 @@ READABLE=20
 
 
 def keeper_available(db, year, home, leader):
+    """
+     * Keeper available.
+     *
+     * Parameters: db, year, home, leader.
+    """
     return not tasks.obstacle(db,leader,home) and bool(
         labor_capacity.service_slots(db,year,[leader],'archive services',4))
 
 
 def fund(db, sect, home, year, paper, funds, purpose, sponsor):
+    """
+     * Fund.
+     *
+     * Parameters: db, sect, home, year, paper, funds, purpose, sponsor.
+    """
     balance=db.execute('SELECT balance FROM sect_endowments WHERE sect=?',(sect,)).fetchone()
     if balance is None or balance[0]<funds+3 or not adjust(db,home,'paper',-paper):
         return False
@@ -81,6 +91,11 @@ def fund(db, sect, home, year, paper, funds, purpose, sponsor):
 
 
 def copies(db, year):
+    """
+     * Copies.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT o.id,o.home,o.leader,m.id,m.technique FROM organizations o
         JOIN sect_charters c ON c.organization=o.id
         JOIN people leader ON leader.id=o.leader
@@ -112,6 +127,11 @@ def copies(db, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT v.id,v.sect,v.condition,v.custodian,o.home,o.leader,o.dissolved,
         s.shortage,p.death FROM sect_vault_copies v JOIN organizations o ON o.id=v.sect
         JOIN settlements s ON s.id=o.home LEFT JOIN people p ON p.id=o.leader
@@ -135,6 +155,11 @@ def maintain(db, year):
 
 
 def learners(db, year, sect, home, technique, identity):
+    """
+     * Learners.
+     *
+     * Parameters: db, year, sect, home, technique, identity.
+    """
     return db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,coalesce(a.literacy,0),
             p.birth,p.loyalty,m.joined
         FROM memberships m JOIN people p ON p.id=m.person
@@ -149,6 +174,11 @@ def learners(db, year, sect, home, technique, identity):
 
 
 def study(db, year):
+    """
+     * Study.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.cultivation.cultivation import compatible, learn
 
     rows=db.execute('''SELECT v.id,v.sect,v.technique,v.condition,o.home,t.affinity,t.difficulty
@@ -191,12 +221,22 @@ def study(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     maintain(db,year)
     study(db,year)
     copies(db,year)
 
 
 def inspect(db, sect):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect.
+    """
     for identity,name,technique,source,copied,custodian,condition,retired in db.execute('''
         SELECT v.id,t.name,v.technique,v.source,v.copied,v.custodian,v.condition,v.retired
         FROM sect_vault_copies v JOIN techniques t ON t.id=v.technique

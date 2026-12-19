@@ -30,6 +30,11 @@ CRAFTS={craft.name:craft for craft in workshops.CRAFTS}
 
 
 def request(db, year):
+    """
+     * Request.
+     *
+     * Parameters: db, year.
+    """
     eligible=db.execute('''SELECT a.id,a.settlement,a.craft,a.capacity,m.guild FROM artisan_shops a
         JOIN settlements s ON s.id=a.settlement JOIN guild_members m ON m.person=a.owner AND m.left IS NULL
         JOIN guilds g ON g.id=m.guild AND g.settlement=a.settlement
@@ -55,6 +60,11 @@ def request(db, year):
 
 
 def suppliers(db, routes, town, year, product, quantity, budget):
+    """
+     * Suppliers.
+     *
+     * Parameters: db, routes, town, year, product, quantity, budget.
+    """
     options=[]
     for neighbor,load,toll in routes.get(town,()):
         stock=db.execute('''SELECT c.units,s.population,coalesce(p.price,3) FROM craft_stock c
@@ -72,6 +82,11 @@ def suppliers(db, routes, town, year, product, quantity, budget):
 
 
 def purchase(db, identity, year, guild, town, product, supplier, quantity, price):
+    """
+     * Purchase.
+     *
+     * Parameters: db, identity, year, guild, town, product, supplier, quantity, price.
+    """
     cost=quantity*price
     if not workshops.adjust(db,supplier,product,-quantity) or not workshops.adjust(db,town,product,quantity):
         raise RuntimeError(f'Workshop requisition #{identity} could not move recorded stock')
@@ -85,6 +100,11 @@ def purchase(db, identity, year, guild, town, product, supplier, quantity, price
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     queue=db.execute('''SELECT q.id,q.guild,a.settlement,q.product,q.requested-q.bought,q.expires,
         a.closed,g.closed,s.shortage,a.craft
         FROM workshop_requisitions q JOIN artisan_shops a ON a.id=q.workshop
@@ -124,6 +144,11 @@ def settle(db, year):
 
 
 def inspect(db, shop, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, shop, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     orders=db.execute('''SELECT year,product,units,operator,operator_certainty

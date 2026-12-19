@@ -53,6 +53,9 @@ CREATE INDEX workshop_input_sources ON workshop_order_inputs(source_settlement,m
 
 @dataclass(frozen=True)
 class Craft:
+    """
+     * Craft data and behavior.
+    """
     name: str
     product: str
     ingredients: tuple
@@ -71,6 +74,11 @@ CRAFTS=(
 
 
 def install_input_history(db):
+    """
+     * Install input history.
+     *
+     * Parameters: db.
+    """
     crafts={craft.name:craft for craft in CRAFTS}
     rows=db.execute('''SELECT o.shop,o.year,o.product,o.units,w.settlement,w.craft
         FROM workshop_orders o JOIN artisan_shops w ON w.id=o.shop
@@ -89,6 +97,11 @@ def install_input_history(db):
 
 
 def install_operator_history(db):
+    """
+     * Install operator history.
+     *
+     * Parameters: db.
+    """
     columns={row[1] for row in db.execute('PRAGMA table_info(workshop_orders)')}
     if 'operator' not in columns:
         db.execute('ALTER TABLE workshop_orders ADD COLUMN operator INTEGER REFERENCES people(id)')
@@ -134,16 +147,31 @@ PRODUCTS=('wood','fiber','clay',*(craft.product for craft in CRAFTS))
 
 
 def register(db):
+    """
+     * Register.
+     *
+     * Parameters: db.
+    """
     db.executemany('''INSERT OR IGNORE INTO craft_stock(settlement,product,units)
           SELECT id,?,0 FROM settlements''',((product,) for product in PRODUCTS))
 
 
 def adjust(db, sid, product, quantity):
+    """
+     * Adjust.
+     *
+     * Parameters: db, sid, product, quantity.
+    """
     return db.execute('''UPDATE craft_stock SET units=units+? WHERE settlement=? AND product=?
         AND units+?>=0''',(quantity,sid,product,quantity)).rowcount==1
 
 
 def gather(db, year):
+    """
+     * Gather.
+     *
+     * Parameters: db, year.
+    """
     reports={}
     for sid,terrain,population,shortage,farmers in db.execute('''SELECT s.id,s.terrain,s.population,s.shortage,h.workers
         FROM settlements s JOIN harvest_inputs h ON h.settlement=s.id ORDER BY s.id'''):
@@ -159,6 +187,11 @@ def gather(db, year):
 
 
 def choose_owner(db, home, year):
+    """
+     * Choose owner.
+     *
+     * Parameters: db, home, year.
+    """
     return db.execute('''SELECT p.id,p.comprehension,f.qualified FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 23 AND 70 AND f.profession='artisan'
         AND NOT EXISTS (SELECT 1 FROM artisan_shops a WHERE a.owner=p.id AND a.closed IS NULL)
@@ -167,6 +200,11 @@ def choose_owner(db, home, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     workshop_succession.settle(db,year)
     inactive=db.execute('''SELECT w.id,w.settlement,w.owner,w.craft FROM artisan_shops w
         JOIN people p ON p.id=w.owner WHERE w.closed IS NULL AND (p.death IS NOT NULL OR p.home<>w.settlement)
@@ -184,6 +222,11 @@ def maintain(db, year):
 
 
 def open_shops(db, year):
+    """
+     * Open shops.
+     *
+     * Parameters: db, year.
+    """
     sites=db.execute('''SELECT s.id,s.terrain,s.population,e.treasury,c.policy FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id JOIN councils c ON c.settlement=s.id
         WHERE s.population>=60 AND s.shortage=0 AND (s.id+?)%3=0 ORDER BY s.id''',(year,)).fetchall()
@@ -210,6 +253,11 @@ def open_shops(db, year):
 
 
 def produce(db, year):
+    """
+     * Produce.
+     *
+     * Parameters: db, year.
+    """
     labor_capacity.capture(db, year)
     crafts={craft.name:craft for craft in CRAFTS}
     production={}
@@ -268,12 +316,22 @@ def produce(db, year):
 
 
 def finish(db, year, gathered, produced):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, gathered, produced.
+    """
     db.executemany('INSERT INTO craft_years VALUES(?,?,?,?,?,?)',
         ((home,product,year,gathered.get((home,product),0),produced.get((home,product),0),stock)
          for home,product,stock in db.execute('SELECT settlement,product,units FROM craft_stock ORDER BY settlement,product')))
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     register(db)
     maintain(db,year)
     gathered=gather(db,year)
@@ -283,11 +341,21 @@ def step(db, year):
 
 
 def snapshot_balances(db, year):
+    """
+     * Snapshot balances.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE craft_years SET stock=s.units FROM craft_stock s WHERE craft_years.year=?
         AND craft_years.settlement=s.settlement AND craft_years.product=s.product''',(year,))
 
 
 def inspect(db, sid, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     for product,stock in db.execute('SELECT product,units FROM craft_stock WHERE settlement=? ORDER BY product',(sid,)):
@@ -310,6 +378,11 @@ def inspect(db, sid, page=1):
 
 
 def inspect_operator(db, person):
+    """
+     * Inspect operator.
+     *
+     * Parameters: db, person.
+    """
     for shop,year,product,units,certainty in db.execute('''SELECT shop,year,product,units,operator_certainty
         FROM workshop_orders WHERE operator=? ORDER BY year DESC,shop DESC LIMIT 10''',(person,)):
         print(f'Workshop #{shop} | year {year} | produced {units} {product} ({certainty} operator record)')

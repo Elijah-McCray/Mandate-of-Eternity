@@ -98,12 +98,22 @@ def step_pens(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'beast-pens-enabled'):
         return
     step_pens(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for pid, site, oid, yr, sp, count, fodder, temp, foals, status in page_rows(
         db,
         '''SELECT id,settlement,organization,built_year,species,headcount,

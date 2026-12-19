@@ -18,6 +18,11 @@ CREATE TABLE guild_tool_movements(
 
 
 def stock(db, year):
+    """
+     * Stock.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT g.id,g.settlement,g.closed,g.treasury,e.tools,
         coalesce(r.tools,0),s.shortage FROM guilds g
         JOIN settlement_economy e ON e.settlement=g.settlement
@@ -45,11 +50,21 @@ def stock(db, year):
 
 
 def available(db, guild):
+    """
+     * Available.
+     *
+     * Parameters: db, guild.
+    """
     row=db.execute('SELECT tools FROM guild_tool_reserves WHERE guild=?',(guild,)).fetchone()
     return row[0] if row else 0
 
 
 def draw(db, year, guild, quantity):
+    """
+     * Draw.
+     *
+     * Parameters: db, year, guild, quantity.
+    """
     if quantity<=0:
         return
     if not db.execute('UPDATE guild_tool_reserves SET tools=tools-? WHERE guild=? AND tools>=?',
@@ -60,6 +75,11 @@ def draw(db, year, guild, quantity):
 
 
 def inspect(db, guild):
+    """
+     * Inspect.
+     *
+     * Parameters: db, guild.
+    """
     print(f'Guild #{guild} tool reserve | {available(db,guild)} available')
     for year,action,tools,funds in db.execute('''SELECT year,action,tools,funds FROM guild_tool_movements
         WHERE guild=? ORDER BY year DESC,action LIMIT 20''',(guild,)):

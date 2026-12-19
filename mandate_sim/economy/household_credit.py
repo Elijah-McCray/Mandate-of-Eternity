@@ -20,6 +20,11 @@ CREATE TABLE household_credit_payments(
 
 
 def advance(db, year):
+    """
+     * Advance.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'municipal-credit'):
         return
     rows=db.execute('''SELECT h.id,h.home,h.savings,a.wages,a.dependents,
@@ -43,6 +48,11 @@ def advance(db, year):
 
 
 def collect(db, year):
+    """
+     * Collect.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT a.id,a.household,a.creditor,a.balance,h.home,h.savings,h.dissolved
         FROM household_advances a JOIN households h ON h.id=a.household WHERE a.closed IS NULL
         ORDER BY a.issued,a.id''').fetchall()
@@ -65,6 +75,11 @@ def collect(db, year):
 
 
 def inspect(db, household, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, household, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,creditor,year,principal,balance,outcome in db.execute('''SELECT id,creditor,issued,principal,balance,

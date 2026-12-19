@@ -45,6 +45,9 @@ CREATE TABLE platform_outcomes(
 
 @dataclass(frozen=True)
 class Platform:
+    """
+     * Platform data and behavior.
+    """
     name: str
     trade: tuple
     narrative: str
@@ -59,6 +62,11 @@ PLATFORMS={
 
 
 def members(db, sid, policy, year, count):
+    """
+     * Members.
+     *
+     * Parameters: db, sid, policy, year, count.
+    """
     trades=PLATFORMS[policy].trade
     return db.execute(f'''SELECT p.id,p.loyalty,p.comprehension FROM people p
         JOIN professions f ON f.person=p.id WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-69 AND ?-24
@@ -69,6 +77,11 @@ def members(db, sid, policy, year, count):
 
 
 def spawn(db, year):
+    """
+     * Spawn.
+     *
+     * Parameters: db, year.
+    """
     for sid,pop,priority in db.execute('''SELECT s.id,s.population,c.policy FROM settlements s
         JOIN councils c ON c.settlement=s.id WHERE s.population>=110 AND c.leader IS NOT NULL
         AND (s.id+?)%4=0 ORDER BY s.id''',(year,)).fetchall():
@@ -95,6 +108,11 @@ def spawn(db, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE bloc_members SET departed=? WHERE departed IS NULL AND EXISTS (
         SELECT 1 FROM people p JOIN civic_blocs c ON c.id=bloc_members.bloc
         WHERE p.id=bloc_members.person AND (p.death IS NOT NULL OR p.home<>c.settlement OR c.dissolved IS NOT NULL)
@@ -117,6 +135,11 @@ def maintain(db, year):
 
 
 def local_needs(db, sid, year):
+    """
+     * Local needs.
+     *
+     * Parameters: db, sid, year.
+    """
     population,food,shortage,tools,works,revenue=db.execute('''SELECT s.population,s.food,s.shortage,
         e.tools,e.infrastructure,e.treasury FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
         WHERE s.id=?''',(sid,)).fetchone()
@@ -133,6 +156,11 @@ def local_needs(db, sid, year):
 
 
 def floor_vote(db, year, seed, sid, blocs):
+    """
+     * Floor vote.
+     *
+     * Parameters: db, year, seed, sid, blocs.
+    """
     available=set(labor_capacity.service_slots(db,year,[row[1] for row in blocs],
                                                'civic deliberation',12))
     blocs=[row for row in blocs if row[1] in available]
@@ -170,6 +198,11 @@ def floor_vote(db, year, seed, sid, blocs):
 
 
 def commit_grant(db, sid, policy, budget):
+    """
+     * Commit grant.
+     *
+     * Parameters: db, sid, policy, budget.
+    """
     if policy=='granaries':
         donor=db.execute('''SELECT s.id,s.food-s.population/3 FROM settlements s JOIN roads r
             ON r.first=min(s.id,?) AND r.second=max(s.id,?)
@@ -207,6 +240,11 @@ def commit_grant(db, sid, policy, budget):
 
 
 def assess(db, year):
+    """
+     * Assess.
+     *
+     * Parameters: db, year.
+    """
     for motion,sid,policy in db.execute('''SELECT m.id,m.settlement,m.policy FROM civic_motions m
         WHERE m.passed=1 AND m.binding_until=? AND NOT EXISTS (
             SELECT 1 FROM platform_outcomes o WHERE o.motion=m.id)''',(year,)).fetchall():
@@ -217,6 +255,11 @@ def assess(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     maintain(db,year)
     spawn(db,year)
@@ -232,6 +275,11 @@ def step(world, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for bid,name,policy,leader,standing,founded in db.execute('''SELECT id,name,platform,leader,influence,founded
         FROM civic_blocs WHERE settlement=? AND dissolved IS NULL ORDER BY influence DESC,id''',(sid,)):
         print(f'Bloc #{bid} | {name} | {policy} | leader #{leader} | influence {standing} | founded {founded}')

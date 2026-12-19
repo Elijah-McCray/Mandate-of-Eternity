@@ -75,12 +75,22 @@ def step_relics(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'sect-relics-enabled'):
         return
     step_relics(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for rid, name, kind, oid, site, cond, prest, status, yr in page_rows(
         db,
         '''SELECT id,name,kind,organization,settlement,condition,prestige,status,created_year

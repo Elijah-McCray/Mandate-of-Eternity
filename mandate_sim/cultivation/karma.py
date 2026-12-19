@@ -54,6 +54,9 @@ CREATE INDEX omens_by_site ON heavenly_omens(settlement,year DESC,id DESC);
 
 @dataclass(frozen=True)
 class KarmaRule:
+    """
+     * Karma rule data and behavior.
+    """
     event_kind: str
     karma_kind: str
     delta: int
@@ -75,6 +78,11 @@ EVENT_KARMA_RULES = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -206,6 +214,11 @@ def tribulation_modifier(db, person):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'karma-law'):
         return
     seed = int(world.meta('seed'))
@@ -215,6 +228,11 @@ def step(world, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     bal = db.execute(
         'SELECT merit,burden,net,last_updated FROM karma_balances WHERE person=?', (person,)
     ).fetchone()
@@ -235,6 +253,11 @@ def inspect(db, person, page=1):
 
 
 def inspect_omens(db, site, page=1):
+    """
+     * Inspect omens.
+     *
+     * Parameters: db, site, page.
+    """
     for oid, yr, pid, tone, clarity, detail in page_rows(
         db,
         '''SELECT id,year,person,tone,clarity,perceived_detail FROM heavenly_omens

@@ -14,6 +14,11 @@ CREATE INDEX object_custody_chain ON object_custody_history(object,year,id);
 
 
 def change(db, obj, year, household, school, town, reason):
+    """
+     * Change.
+     *
+     * Parameters: db, obj, year, household, school, town, reason.
+    """
     previous = db.execute('SELECT household,school,settlement FROM ordinary_objects WHERE id=?',
                           (obj,)).fetchone()
     db.execute('UPDATE ordinary_objects SET household=?,school=?,settlement=? WHERE id=?',
@@ -30,6 +35,11 @@ def change(db, obj, year, household, school, town, reason):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.population import household_wills
 
     rows=db.execute('''SELECT o.id,o.household,o.school,o.settlement,h.home,h.dissolved,s.closed,
@@ -61,6 +71,11 @@ def settle(db, year):
 
 
 def reuse(db, year, town, product, household=None, school=None):
+    """
+     * Reuse.
+     *
+     * Parameters: db, year, town, product, household, school.
+    """
     obj=db.execute('''SELECT id,condition FROM ordinary_objects WHERE settlement=? AND product=?
         AND household IS NULL AND school IS NULL AND retired IS NULL AND condition>=40
         ORDER BY condition DESC,id LIMIT 1''',(town,product)).fetchone()
@@ -78,6 +93,11 @@ def reuse(db, year, town, product, household=None, school=None):
 
 
 def inspect(db, obj, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, obj, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for year,household,school,town,reason in db.execute('''SELECT year,household,school,settlement,reason

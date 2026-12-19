@@ -21,6 +21,11 @@ CREATE TABLE inner_world_years(
 
 
 def step(db,year,preset):
+    """
+     * Step.
+     *
+     * Parameters: db, year, preset.
+    """
     founders=db.execute("""SELECT p.id,f.capacity,f.integrity,d.depth FROM people p
         JOIN foundation_structures f ON f.person=p.id JOIN dao_domains d ON d.person=p.id
         WHERE p.death IS NULL AND p.realm>=3 AND f.integrity>=65 AND d.depth>=2
@@ -63,6 +68,11 @@ def step(db,year,preset):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('SELECT founded,capacity,reserve,ecology,stability FROM inner_worlds WHERE person=?',(person,)).fetchone()

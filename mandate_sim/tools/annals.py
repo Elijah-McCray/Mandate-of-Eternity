@@ -34,6 +34,11 @@ EXCLUDED=('birth','death')
 
 
 def install(db):
+    """
+     * Install.
+     *
+     * Parameters: db.
+    """
     try:
         db.execute('''CREATE VIRTUAL TABLE annal_terms USING fts5(
             narrative,kind,content='annal_entries',content_rowid='event',tokenize='unicode61'
@@ -44,14 +49,29 @@ def install(db):
 
 
 def fulltext_available(db):
+    """
+     * Fulltext available.
+     *
+     * Parameters: db.
+    """
     return db.execute("SELECT 1 FROM sqlite_master WHERE name='annal_terms' AND type='table'").fetchone() is not None
 
 
 def references(text):
+    """
+     * References.
+     *
+     * Parameters: text.
+    """
     return {(DOMAINS[label.lower()],int(identity)) for label,identity in REFERENCE.findall(text)}
 
 
 def index(db, limit=15000):
+    """
+     * Index.
+     *
+     * Parameters: db, limit.
+    """
     marker=db.execute('SELECT indexed_id FROM annal_cursor WHERE singleton=1').fetchone()[0]
     # Limit public events, while advancing over demographics with no Python work.
     rows=db.execute('''SELECT e.id,e.year,e.kind,e.person,p.home,e.detail FROM events e
@@ -73,6 +93,11 @@ def index(db, limit=15000):
 
 
 def backfill(world, batches):
+    """
+     * Backfill.
+     *
+     * Parameters: world, batches.
+    """
     if not 1<=batches<=100:
         raise ValueError('Use 1 to 100 archive batches.')
     total=0
@@ -87,6 +112,11 @@ def backfill(world, batches):
 
 
 def conditions(db, text, kind, start, end, area, entity):
+    """
+     * Conditions.
+     *
+     * Parameters: db, text, kind, start, end, area, entity.
+    """
     terms=['a.year BETWEEN ? AND ?']
     args=[start,end]
     join=''
@@ -119,6 +149,11 @@ def conditions(db, text, kind, start, end, area, entity):
 
 
 def search(db, text, kind, start, end, area, topic, page):
+    """
+     * Search.
+     *
+     * Parameters: db, text, kind, start, end, area, topic, page.
+    """
     join,where,values=conditions(db,text,kind,start,end,area,topic)
     rows=db.execute('SELECT a.event,a.year,a.kind,a.person,a.home,a.narrative FROM annal_entries a'
         +join+' WHERE '+where+' ORDER BY a.year DESC,a.event DESC LIMIT 30 OFFSET ?',
@@ -136,6 +171,11 @@ def search(db, text, kind, start, end, area, topic, page):
 
 
 def command(world, args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     fields={'kind':None,'from':-1000000,'to':world.year,'town':None,'page':1,'topic':None}
     keywords=[]
     options=iter(args)

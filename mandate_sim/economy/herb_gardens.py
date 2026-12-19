@@ -38,6 +38,11 @@ VARIETIES = (
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -46,6 +51,11 @@ def _has_table(db, name):
 
 
 def _irrigation_bonus(db, settlement):
+    """
+     * Irrigation bonus.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'irrigation_networks'):
         return 0
     row = db.execute(
@@ -145,12 +155,22 @@ def step_gardens(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'herb-gardens-enabled'):
         return
     step_gardens(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for gid, site, var, yr, plots, fert, harv, blight, status in page_rows(
         db,
         '''SELECT id,settlement,variety,planted_year,plots,fertility,harvests_total,blight_events,status

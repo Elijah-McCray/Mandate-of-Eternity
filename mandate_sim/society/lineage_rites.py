@@ -90,12 +90,22 @@ def step_rites(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'lineage-rites-enabled'):
         return
     step_rites(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for rid, site, stew, yr, kind, obs, streak, total, status in page_rows(
         db,
         '''SELECT id,settlement,steward,established_year,rite_kind,observance,

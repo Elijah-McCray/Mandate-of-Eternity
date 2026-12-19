@@ -43,6 +43,11 @@ CREATE INDEX spatial_transfers_by_year ON spatial_transfers(year DESC,id DESC);
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -166,6 +171,11 @@ def maintain_and_transfer(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'spatial-logistics-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -174,6 +184,11 @@ def step(world, year):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for nid, site, tier, cap, stab, upkeep, status, yr in page_rows(
         db,
         '''SELECT id,settlement,tier,capacity,stability,upkeep_cost,status,built_year
@@ -188,6 +203,11 @@ def inspect(db, page=1):
 
 
 def inspect_transfers(db, page=1):
+    """
+     * Inspect transfers.
+     *
+     * Parameters: db, page.
+    """
     for tid, yr, orig, dest, cargo, units, loss, status in page_rows(
         db,
         '''SELECT id,year,origin_node,dest_node,cargo,units,loss_units,status

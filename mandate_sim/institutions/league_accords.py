@@ -33,6 +33,11 @@ CREATE INDEX league_accords_second ON league_accords(second,first) WHERE ended I
 
 
 def borders(db):
+    """
+     * Borders.
+     *
+     * Parameters: db.
+    """
     links=defaultdict(list)
     for first,second,a,b,trust,pact,road in db.execute('''SELECT r.first,r.second,l.federation,m.federation,
         r.trust,r.pact_since,coalesce(d.condition,0)
@@ -46,6 +51,11 @@ def borders(db):
 
 
 def summit_support(db, year, league, purpose, seed):
+    """
+     * Summit support.
+     *
+     * Parameters: db, year, league, purpose, seed.
+    """
     ballots=db.execute('''SELECT s.id,s.shortage,s.population,c.policy,coalesce(k.cohesion,50)
         FROM federation_members m JOIN settlements s ON s.id=m.settlement JOIN councils c ON c.settlement=s.id
         LEFT JOIN settlement_cohesion k ON k.settlement=s.id
@@ -65,6 +75,11 @@ def summit_support(db, year, league, purpose, seed):
 
 
 def convene(db, year, seed, first, second, goodwill, friction, frontier):
+    """
+     * Convene.
+     *
+     * Parameters: db, year, seed, first, second, goodwill, friction, frontier.
+    """
     if (first+second+year)%5 or goodwill<35:
         return goodwill,friction
     seat=db.execute('SELECT seat,mandate FROM federations WHERE id=?',(first,)).fetchone()
@@ -111,6 +126,11 @@ def convene(db, year, seed, first, second, goodwill, friction, frontier):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     frontiers=borders(db)
@@ -137,6 +157,11 @@ def step(world, year):
 
 
 def inspect(db, league=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, league.
+    """
     for left,right,goodwill,friction,terms in db.execute('''SELECT f.first,f.second,f.goodwill,f.friction,a.condition
         FROM league_frontiers f LEFT JOIN league_accords a ON a.first=f.first AND a.second=f.second AND a.ended IS NULL
         WHERE (? IS NULL OR f.first=? OR f.second=?) ORDER BY f.goodwill DESC,f.first,f.second LIMIT 30''',

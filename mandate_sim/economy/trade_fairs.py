@@ -29,6 +29,11 @@ CREATE TABLE fair_receipts(
 
 
 def origins(db, home, year):
+    """
+     * Origins.
+     *
+     * Parameters: db, home, year.
+    """
     options={home:12}
     rows=db.execute('''SELECT CASE WHEN r.first=? THEN r.second ELSE r.first END,r.condition,
         p.trust,p.pact_since FROM roads r JOIN regional_relations p ON p.first=r.first AND p.second=r.second
@@ -40,6 +45,11 @@ def origins(db, home, year):
 
 
 def vendors(db, year, home):
+    """
+     * Vendors.
+     *
+     * Parameters: db, year, home.
+    """
     sellers=[]
     for origin,carry in sorted(origins(db,home,year).items()):
         rows=db.execute('''SELECT t.id,t.household,t.proprietor,s.product,s.amount,h.savings,
@@ -58,6 +68,11 @@ def vendors(db, year, home):
 
 
 def buyers(db, festival, year):
+    """
+     * Buyers.
+     *
+     * Parameters: db, festival, year.
+    """
     return db.execute('''SELECT DISTINCT h.id,p.home,h.savings FROM festival_attendance a
         JOIN people p ON p.id=a.person JOIN household_members m ON m.person=p.id AND m.departed IS NULL
         JOIN households h ON h.id=m.household WHERE a.festival=? AND h.savings>=12 AND h.dissolved IS NULL
@@ -65,6 +80,11 @@ def buyers(db, festival, year):
 
 
 def provision(db, year, home, festival, offerings):
+    """
+     * Provision.
+     *
+     * Parameters: db, year, home, festival, offerings.
+    """
     quoted={}
     for trade,household,owner,origin,product,stock,rent in offerings:
         paid=db.execute('UPDATE households SET savings=savings-? WHERE id=? AND savings>=?',
@@ -80,6 +100,11 @@ def provision(db, year, home, festival, offerings):
 
 
 def choose(db, household, savings, quoted):
+    """
+     * Choose.
+     *
+     * Parameters: db, household, savings, quoted.
+    """
     own={product:amount for product,amount in db.execute('SELECT product,units FROM household_goods WHERE household=?',
                                                          (household,))}
     offers=[
@@ -91,6 +116,11 @@ def choose(db, household, savings, quoted):
 
 
 def sale(db, year, festival, trade, customer, offer):
+    """
+     * Sale.
+     *
+     * Parameters: db, year, festival, trade, customer, offer.
+    """
     household,owner,product,stock,rent,price=offer
     if not db.execute('UPDATE households SET savings=savings-? WHERE id=? AND savings>=?',
                       (price,customer,price+5)).rowcount:
@@ -105,6 +135,11 @@ def sale(db, year, festival, trade, customer, offer):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     festivals=db.execute('''SELECT f.id,t.settlement,f.host FROM festivals f JOIN civic_traditions t ON t.id=f.tradition
         WHERE f.year=? AND f.success=1 AND t.kind IN ('artisans','harvest') ORDER BY f.id''',(year,)).fetchall()
     for festival,home,host in festivals:
@@ -134,6 +169,11 @@ def step(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for festival,year,stalls,transactions,turnover,rents in db.execute('''SELECT festival,year,stalls,transactions,sales,rents
         FROM trade_fairs WHERE settlement=? ORDER BY year DESC,festival DESC LIMIT 18''',(sid,)):
         print(f'Fair #{festival} | year {year} | {stalls} stalls | {transactions} purchases | turnover {turnover} | rents {rents}')

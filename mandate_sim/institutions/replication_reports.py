@@ -28,6 +28,11 @@ CREATE TABLE replication_report_readings(
 
 
 def publish(db, year):
+    """
+     * Publish.
+     *
+     * Parameters: db, year.
+    """
     projects=db.execute("""SELECT p.id,p.site,p.target,p.state,count(e.id),
         sum(CASE WHEN r.observed_gain>0 THEN 1 ELSE 0 END)
         FROM research_projects p JOIN research_evidence e ON e.project=p.id
@@ -69,6 +74,11 @@ def publish(db, year):
 
 
 def unread(db, folio, person, year):
+    """
+     * Unread.
+     *
+     * Parameters: db, folio, person, year.
+    """
     return db.execute("""SELECT r.project FROM replication_reports r
         WHERE r.folio=? AND r.published<=?
           AND NOT EXISTS(SELECT 1 FROM replication_report_readings c WHERE c.project=r.project AND c.person=?)
@@ -76,6 +86,11 @@ def unread(db, folio, person, year):
 
 
 def read(db, booking, folio, person, year):
+    """
+     * Read.
+     *
+     * Parameters: db, booking, folio, person, year.
+    """
     ready=db.execute("""SELECT 1 FROM archive_bookings WHERE id=? AND folio=? AND person=?
         AND service='reading' AND service_year=? AND state='admitted'""",(booking,folio,person,year)).fetchone()
     if ready is None:
@@ -87,6 +102,11 @@ def read(db, booking, folio, person, year):
 
 
 def inspect(db, technique, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, technique, page.
+    """
     for project,folio,archive,year,attempts,positive,verdict,event in page_rows(db,"""
         SELECT r.project,r.folio,f.library,r.published,r.attempts,r.positive,r.verdict,r.event
         FROM replication_reports r JOIN folios f ON f.id=r.folio

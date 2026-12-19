@@ -36,6 +36,11 @@ CONFLICTS={'water':'fire','fire':'metal','metal':'wood','wood':'earth','earth':'
 
 
 def open_cycle(db,year):
+    """
+     * Open cycle.
+     *
+     * Parameters: db, year.
+    """
     fields.register(db,year)
     scale=rules.get(db,'ambient-renewal')
     rows=db.execute("""SELECT s.id,s.qi,s.terrain,f.condition,f.pollution,prior.remaining,
@@ -57,6 +62,11 @@ def open_cycle(db,year):
 
 
 def conversion(source,root,purity):
+    """
+     * Conversion.
+     *
+     * Parameters: source, root, purity.
+    """
     destination=AFFINITIES[root] if 0<=root<len(AFFINITIES) else 'neutral'
     efficiency=60+purity//4
     law='neutral refinement'
@@ -103,6 +113,11 @@ def draw(db,year,site,person,root,purpose,destination,requested,*,minimum=1):
 
 
 def settle(db,year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     for site,drawn,loss,rate in db.execute("""SELECT site,drawn,lost,rate FROM ambient_cycles
             WHERE year=? AND drawn>0 ORDER BY site""",(year,)).fetchall():
         # Field pressure measures extraction relative to natural renewal.
@@ -111,6 +126,11 @@ def settle(db,year):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for row in page_rows(db,"""SELECT c.year,c.source,c.capacity,c.opening,c.renewal,c.drawn,
         c.lost,c.remaining,c.purity,c.rate,coalesce(sum(e.requested-e.retained),0),
         count(DISTINCT e.person) FROM ambient_cycles c LEFT JOIN ambient_exchanges e
@@ -122,6 +142,11 @@ def inspect(db,site,page=1):
 
 
 def inspect_person(db,person,page=1):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT e.id,e.year,e.site,e.use_kind,e.destination,c.source,
         e.energy_type,e.requested,e.consumed,e.retained,e.loss,e.law,e.efficiency
         FROM ambient_exchanges e JOIN ambient_cycles c ON c.site=e.site AND c.year=e.year

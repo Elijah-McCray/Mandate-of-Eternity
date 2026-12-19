@@ -21,18 +21,34 @@ CREATE INDEX shipments_received ON recovery_shipments(recipient,year DESC);
 
 @dataclass(frozen=True)
 class Supplies:
+    """
+     * Supplies data and behavior.
+    """
     wood: int
     tools: int
 
     def missing(self, supplied):
+        """
+         * Missing.
+         *
+         * Parameters: supplied.
+        """
         return Supplies(max(0,self.wood-supplied.wood),max(0,self.tools-supplied.tools))
 
     def for_repairs(self, material):
+        """
+         * For repairs.
+         *
+         * Parameters: material.
+        """
         return min(self.wood//material.wood,self.tools//material.tools)
 
 
 @dataclass(frozen=True)
 class Offer:
+    """
+     * Offer data and behavior.
+    """
     donor: int
     relation: str
     road: int
@@ -40,6 +56,11 @@ class Offer:
 
 
 def offers(db, year, sid):
+    """
+     * Offers.
+     *
+     * Parameters: db, year, sid.
+    """
     rows=db.execute('''WITH neighbors AS (
         SELECT r.first,r.second,CASE WHEN r.first=? THEN r.second ELSE r.first END donor,r.condition
         FROM roads r WHERE (r.first=? OR r.second=?) AND r.opened<=? AND r.blocked_until<? AND r.condition>=40
@@ -66,6 +87,11 @@ def offers(db, year, sid):
 
 
 def choose(db, year, sid, target, material, current):
+    """
+     * Choose.
+     *
+     * Parameters: db, year, sid, target, material, current.
+    """
     baseline=min(target,current.for_repairs(material))
     best=None
     best_rank=None
@@ -86,6 +112,11 @@ def choose(db, year, sid, target, material, current):
 
 
 def deliver(db, year, disaster, sid, offer, share):
+    """
+     * Deliver.
+     *
+     * Parameters: db, year, disaster, sid, offer, share.
+    """
     if share.wood:
         if not adjust(db,offer.donor,'wood',-share.wood):
             raise RuntimeError(f'Unavailable recovery wood at settlement #{offer.donor}')
@@ -101,6 +132,11 @@ def deliver(db, year, disaster, sid, offer, share):
 
 
 def request(db, year, disaster, sid, target, material, wood, tools):
+    """
+     * Request.
+     *
+     * Parameters: db, year, disaster, sid, target, material, wood, tools.
+    """
     current=Supplies(wood,tools)
     if current.for_repairs(material)>=target or db.execute(
         'SELECT 1 FROM recovery_shipments WHERE recipient=? AND year=?',(sid,year)).fetchone():
@@ -114,6 +150,11 @@ def request(db, year, disaster, sid, target, material, wood, tools):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for year,disaster,donor,recipient,wood,tools,relation in db.execute('''
         SELECT year,disaster,donor,recipient,wood,tools,relation FROM recovery_shipments
         WHERE donor=? OR recipient=? ORDER BY year DESC,id DESC LIMIT 20''',(sid,sid)):

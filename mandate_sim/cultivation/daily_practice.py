@@ -69,6 +69,11 @@ def allocate(db,year,preset):
 
 
 def settle(db,year,preset):
+    """
+     * Settle.
+     *
+     * Parameters: db, year, preset.
+    """
     rows=db.execute("""SELECT a.person,a.site,a.technique,a.days,a.desired_days,
         p.root,p.bone,p.physique,p.aptitude,s.qi,k.mastery,t.power,t.affinity,
         coalesce(v.coherence,0),coalesce(v.efficiency,0),coalesce(v.strain,0),
@@ -118,6 +123,11 @@ def settle(db,year,preset):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT year,site,technique,days,desired_days,requested,supplied,
         base_gain,method_gain,strain,outcome FROM ordinary_practice WHERE person=?
         ORDER BY year DESC""",(person,),page):

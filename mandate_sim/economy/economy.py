@@ -47,6 +47,9 @@ OCCUPATIONS = ('farmer','miner','artisan','merchant','healer','scribe')
 
 @dataclass
 class TownEconomy:
+    """
+     * Town economy data and behavior.
+    """
     sid: int
     x: int
     y: int
@@ -64,13 +67,22 @@ class TownEconomy:
 
     @property
     def ore_goal(self):
+        """
+         * Ore goal.
+        """
         return self.workers.get('artisan',0)*3
 
     @property
     def tool_goal(self):
+        """
+         * Tool goal.
+        """
         return max(1,self.population//16)
 
     def produce(self):
+        """
+         * Produce.
+        """
         productivity = {'highland': 6, 'forest': 4, 'grassland': 3,
                         'river valley': 3, 'wetland': 2}
         self.ore_mined = self.workers.get('miner',0)*productivity[self.terrain]
@@ -81,6 +93,9 @@ class TownEconomy:
         self.tools = min(self.base_capacity,self.tools+self.tools_made)
 
     def develop(self):
+        """
+         * Develop.
+        """
         usable = min(self.tools,self.tool_goal)
         self.tools -= usable
         # Tools and a treasury-funded maintenance crew protect existing works.
@@ -99,11 +114,21 @@ class TownEconomy:
 
 
 def install(db):
+    """
+     * Install.
+     *
+     * Parameters: db.
+    """
     db.execute('''INSERT INTO settlement_economy(settlement,base_capacity,treasury)
         SELECT id,capacity,population/10 FROM settlements''')
 
 
 def read_towns(db, year):
+    """
+     * Read towns.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     labor_capacity.capture(db, year)
@@ -124,6 +149,11 @@ def read_towns(db, year):
 
 
 def trade(db, year, towns):
+    """
+     * Trade.
+     *
+     * Parameters: db, year, towns.
+    """
     pacts={(first,second) for first,second in db.execute(
         'SELECT first,second FROM regional_relations WHERE pact_since IS NOT NULL')}
     leagues=dict(db.execute('SELECT settlement,federation FROM federation_members WHERE left IS NULL'))
@@ -143,10 +173,20 @@ def trade(db, year, towns):
 
 
 def trade_resource(db, year, buyer, sellers, resource, goal, shipping_limit, price, pacts):
+    """
+     * Trade resource.
+     *
+     * Parameters: db, year, buyer, sellers, resource, goal, shipping_limit, price, pacts.
+    """
     remaining = min(shipping_limit,goal(buyer)-getattr(buyer,resource))
     if remaining<=0:
         return
     def surplus(town):
+        """
+         * Surplus.
+         *
+         * Parameters: town.
+        """
         return getattr(town,resource)-goal(town)
     for seller in sorted(sellers,key=lambda town: (-surplus(town),town.sid)):
         if surplus(seller)<=0:
@@ -171,6 +211,11 @@ def trade_resource(db, year, buyer, sellers, resource, goal, shipping_limit, pri
 
 
 def prepare_harvest(db, year):
+    """
+     * Prepare harvest.
+     *
+     * Parameters: db, year.
+    """
     towns = read_towns(db,year)
     for town in towns.values():
         town.produce()
@@ -198,6 +243,11 @@ def prepare_harvest(db, year):
 
 
 def wages_and_tax(db, year):
+    """
+     * Wages and tax.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import household_credit, labor_capacity
 
     labor_capacity.capture(db, year)
@@ -243,12 +293,22 @@ def wages_and_tax(db, year):
     db.execute('INSERT INTO household_payroll_closures VALUES(?)',(year,))
 
 def snapshot_balances(db, year):
+    """
+     * Snapshot balances.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE economy_years SET treasury=e.treasury,ore=e.ore,tools=e.tools
         FROM settlement_economy e
         WHERE economy_years.year=? AND economy_years.settlement=e.settlement''',(year,))
 
 
 def inspect_person(db, pid, age):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid, age.
+    """
     from mandate_sim.economy import labor_capacity
     profession = db.execute('SELECT profession,qualified FROM professions WHERE person=?',(pid,)).fetchone()
     if profession:
@@ -258,6 +318,11 @@ def inspect_person(db, pid, age):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row = db.execute('''SELECT s.name,e.ore,e.tools,e.infrastructure,e.treasury
         FROM settlement_economy e JOIN settlements s ON s.id=e.settlement
         WHERE e.settlement=?''',(sid,)).fetchone()

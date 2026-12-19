@@ -31,6 +31,11 @@ CREATE TABLE cache_attempts(
 
 
 def named_candidate(db, creator, home):
+    """
+     * Named candidate.
+     *
+     * Parameters: db, creator, home.
+    """
     direct=db.execute('''SELECT p.id FROM people p WHERE p.home=? AND p.death IS NULL AND p.id IN (
         SELECT id FROM people WHERE mother=? UNION SELECT id FROM people WHERE father=?)
         ORDER BY p.comprehension+p.aptitude DESC,p.id LIMIT 1''',(home,creator,creator)).fetchone()
@@ -43,6 +48,11 @@ def named_candidate(db, creator, home):
 
 
 def seal(db, year):
+    """
+     * Seal.
+     *
+     * Parameters: db, year.
+    """
     owners=db.execute('''SELECT p.id,p.home,k.technique,k.mastery,t.difficulty FROM knowledge k
         JOIN people p ON p.id=k.person JOIN techniques t ON t.id=k.technique
         JOIN settlements s ON s.id=p.home WHERE p.death IS NULL AND p.realm>=2 AND p.birth<=?-65
@@ -64,6 +74,11 @@ def seal(db, year):
 
 
 def uncover(db, year, seed):
+    """
+     * Uncover.
+     *
+     * Parameters: db, year, seed.
+    """
     hidden=db.execute('''SELECT c.id,c.settlement,c.creator,c.difficulty,c.named_heir FROM legacy_caches c
         JOIN people p ON p.id=c.creator WHERE c.retired IS NULL AND c.opened IS NULL
           AND c.expires>=? AND p.death IS NOT NULL AND (c.id+?)%4=0
@@ -92,6 +107,11 @@ def uncover(db, year, seed):
 
 
 def interpret(db, year, seed):
+    """
+     * Interpret.
+     *
+     * Parameters: db, year, seed.
+    """
     readers=db.execute('''SELECT c.id,c.technique,c.difficulty,c.settlement,l.person,l.credibility,t.affinity,
         p.root,p.physique,p.comprehension,coalesce(a.literacy,0) FROM legacy_clues l
         JOIN legacy_caches c ON c.id=l.cache JOIN people origin ON origin.id=c.creator
@@ -124,6 +144,11 @@ def interpret(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     db.execute('UPDATE legacy_caches SET retired=? WHERE opened IS NULL AND retired IS NULL AND expires<?',(year,year))
@@ -133,6 +158,11 @@ def step(world, year):
 
 
 def inspect(db, home=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, home.
+    """
     for identity,person,sid,technique,sealed,expires,opened,retired in db.execute('''SELECT id,creator,settlement,technique,
         sealed,expires,opened,retired FROM legacy_caches WHERE (? IS NULL OR settlement=?)
         ORDER BY sealed DESC,id DESC LIMIT 25''',(home,home)):

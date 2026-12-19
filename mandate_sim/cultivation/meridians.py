@@ -31,6 +31,9 @@ CREATE TABLE channel_interventions(
 
 @dataclass(frozen=True)
 class Channel:
+    """
+     * Channel data and behavior.
+    """
     name: str
     realm: int
     affinity: tuple
@@ -48,11 +51,21 @@ BY_NAME={channel.name:channel for channel in CHANNELS}
 
 
 def changelog(db, pid, name, year, change, prior, value):
+    """
+     * Changelog.
+     *
+     * Parameters: db, pid, name, year, change, prior, value.
+    """
     db.execute('''INSERT INTO channel_changes(person,channel,year,change,earlier,current)
         VALUES(?,?,?,?,?,?)''',(pid,name,year,change,prior,value))
 
 
 def open_channels(world, year):
+    """
+     * Open channels.
+     *
+     * Parameters: world, year.
+    """
     if year<6:
         return
     db=world.db
@@ -91,6 +104,11 @@ def open_channels(world, year):
 
 
 def recover(db, year):
+    """
+     * Recover.
+     *
+     * Parameters: db, year.
+    """
     patients=db.execute('''SELECT q.person,q.channel,q.injury,p.home,p.physique,m.doses FROM qi_channels q
         JOIN people p ON p.id=q.person JOIN medicine_stock m ON m.settlement=p.home
         WHERE p.death IS NULL AND q.injury>0 ORDER BY q.injury DESC,q.person,q.channel''').fetchall()
@@ -108,6 +126,11 @@ def recover(db, year):
 
 
 def refine(world, year):
+    """
+     * Refine.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute('''SELECT q.person,q.channel,q.depth,q.reserve,q.injury,p.realm,p.aptitude,
@@ -145,6 +168,11 @@ def refine(world, year):
 
 
 def training_bonus(db, year, preset):
+    """
+     * Training bonus.
+     *
+     * Parameters: db, year, preset.
+    """
     rows=db.execute("""SELECT q.person,sum(max(0,q.depth+q.reserve/35-q.injury/9)),
         a.days,a.desired_days FROM qi_channels q JOIN ordinary_practice a ON a.person=q.person
         JOIN people p ON p.id=q.person WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 3
@@ -159,6 +187,11 @@ def training_bonus(db, year, preset):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     recover(world.db,year)
     open_channels(world,year)
     anatomy.establish(world.db,year)
@@ -168,6 +201,11 @@ def step(world, year):
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     for name,opened,depth,reserve,injury in db.execute('''SELECT channel,opened,depth,reserve,injury
         FROM qi_channels WHERE person=? ORDER BY depth DESC,channel''',(person,)):
         print(f'{name} | opened {opened} | depth {depth} | reserve {reserve} | injury {injury}')

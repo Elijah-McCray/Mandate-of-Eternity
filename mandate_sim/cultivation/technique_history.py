@@ -18,6 +18,9 @@ MAX_DEPTH=12
 
 @dataclass(frozen=True)
 class Filters:
+    """
+     * Filters data and behavior.
+    """
     name: str = ''
     founder: int | None = None
     affinity: int | None = None
@@ -26,6 +29,11 @@ class Filters:
 
 
 def parse(parts):
+    """
+     * Parse.
+     *
+     * Parameters: parts.
+    """
     values={}
     words=[]
     for part in parts:
@@ -45,6 +53,11 @@ def parse(parts):
 
 
 def search(db, filters):
+    """
+     * Search.
+     *
+     * Parameters: db, filters.
+    """
     text=filters.name.replace('!','!!').replace('%','!%').replace('_','!_')
     # Conditions are selected from fixed fragments. User values stay bound as parameters.
     conditions=[]
@@ -71,6 +84,11 @@ def search(db, filters):
 
 
 def print_search(db, parts):
+    """
+     * Print search.
+     *
+     * Parameters: db, parts.
+    """
     filters=parse(parts)
     rows=search(db,filters)
     if not rows:
@@ -84,6 +102,11 @@ def print_search(db, parts):
 
 
 def lineage(db, technique, ancestors):
+    """
+     * Lineage.
+     *
+     * Parameters: db, technique, ancestors.
+    """
     join='t.id=b.parent' if ancestors else 't.parent=b.id'
     return db.execute(f'''WITH RECURSIVE branch(id,parent,name,year,depth,path) AS (
         SELECT id,parent,name,year,0,printf('/%d/',id) FROM techniques WHERE id=?
@@ -98,6 +121,11 @@ def lineage(db, technique, ancestors):
 
 
 def records(db, technique, page):
+    """
+     * Records.
+     *
+     * Parameters: db, technique, page.
+    """
     args={'technique':technique,'size':PAGE_SIZE+1,'offset':(page-1)*PAGE_SIZE}
     return db.execute('''WITH timeline(year,kind,identity,actor,source,ending) AS (
         SELECT learned,'study',person,person,source,manuscript FROM knowledge WHERE technique=:technique
@@ -113,6 +141,11 @@ def records(db, technique, page):
 
 
 def accessible_copies(db, technique, year):
+    """
+     * Accessible copies.
+     *
+     * Parameters: db, technique, year.
+    """
     args={'technique':technique,'year':year,'readable':READABLE}
     return db.execute('''SELECT
         (SELECT count(*) FROM manuscripts m JOIN organizations o ON o.id=m.organization
@@ -125,6 +158,11 @@ def accessible_copies(db, technique, year):
 
 
 def describe_record(kind, identity, actor, source, ending):
+    """
+     * Describe record.
+     *
+     * Parameters: kind, identity, actor, source, ending.
+    """
     if kind=='acquisition citation':
         cited=f' record #{ending}' if ending is not None else ''
         return f'Person #{actor} acquired technique #{identity}; cited source: {source}{cited}'
@@ -144,6 +182,11 @@ def describe_record(kind, identity, actor, source, ending):
 
 
 def inspect(db, technique, year, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, technique, year, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Page must be between 1 and 1000000')
     art=db.execute('SELECT name,year FROM techniques WHERE id=?',(technique,)).fetchone()

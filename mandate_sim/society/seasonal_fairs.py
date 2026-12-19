@@ -55,12 +55,22 @@ def step_fairs(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'seasonal-fairs-enabled'):
         return
     step_fairs(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,year,troupe_kind,audience,coin_turnover,reception
                  FROM traveling_troupe_visits WHERE settlement=? ORDER BY year DESC,id DESC'''

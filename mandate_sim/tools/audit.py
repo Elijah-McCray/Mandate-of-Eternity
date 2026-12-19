@@ -6,6 +6,9 @@ from time import perf_counter
 
 @dataclass(frozen=True)
 class Check:
+    """
+     * Check data and behavior.
+    """
     name: str
     query: str
     summary: str
@@ -14,6 +17,9 @@ class Check:
 
 @dataclass(frozen=True)
 class Finding:
+    """
+     * Finding data and behavior.
+    """
     name: str
     summary: str
     examples: tuple
@@ -1560,6 +1566,11 @@ TRANSIENT={'standing leaders','lease ownership'}
 
 
 def run(db, full=False):
+    """
+     * Run.
+     *
+     * Parameters: db, full.
+    """
     findings=[]
     for check in CHECKS:
         if check.expensive and not full:
@@ -1581,6 +1592,11 @@ def run(db, full=False):
 
 
 def inspect(world, args):
+    """
+     * Inspect.
+     *
+     * Parameters: world, args.
+    """
     if args not in ([],['full']):
         raise ValueError('Use audit or audit full.')
     begin=perf_counter()

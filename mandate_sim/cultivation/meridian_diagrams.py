@@ -87,12 +87,22 @@ def step_diagrams(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'meridian-diagrams-enabled'):
         return
     step_diagrams(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,title,model_type,revision,accuracy,strain_offset,status,created_year
                  FROM meridian_diagrams WHERE settlement=? ORDER BY created_year DESC,id DESC'''

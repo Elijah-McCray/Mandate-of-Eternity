@@ -21,11 +21,21 @@ CREATE TABLE lease_payments(
 
 
 def close(db, lease, year, reason):
+    """
+     * Close.
+     *
+     * Parameters: db, lease, year, reason.
+    """
     db.execute('UPDATE housing_leases SET ended=?,reason=? WHERE id=? AND ended IS NULL',
                (year,reason,lease))
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT l.id,l.project,l.household,l.rent,l.arrears,h.home,h.savings,h.dissolved,
         p.settlement,p.closed,p.beds*p.condition/100,
         (SELECT count(*) FROM household_members m JOIN people x ON x.id=m.person
@@ -58,6 +68,11 @@ def maintain(db, year):
 
 
 def allocate(db, year):
+    """
+     * Allocate.
+     *
+     * Parameters: db, year.
+    """
     projects=db.execute('''SELECT id,settlement,beds*condition/100,condition FROM housing_projects
         WHERE finished IS NOT NULL AND closed IS NULL AND condition>=25 ORDER BY settlement,id''').fetchall()
     for project,town,beds,condition in projects:
@@ -88,11 +103,21 @@ def allocate(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     maintain(db,year)
     allocate(db,year)
 
 
 def inspect(db, settlement, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, settlement, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for lease,project,household,began,ended,reason,rent,arrears in db.execute('''SELECT l.id,l.project,l.household,

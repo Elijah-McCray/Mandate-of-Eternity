@@ -37,6 +37,9 @@ CREATE INDEX stops_for_contract ON caravan_stops(contract,year,id);
 
 @dataclass(frozen=True)
 class Freight:
+    """
+     * Freight data and behavior.
+    """
     name: str
     table: str
     column: str
@@ -54,12 +57,22 @@ FREIGHT={
 
 def adjust_stock(db, sid, freight, adjustment):
     # Table and column identifiers come only from the fixed Freight catalog.
+    """
+     * Adjust stock.
+     *
+     * Parameters: db, sid, freight, adjustment.
+    """
     command=f'''UPDATE {freight.table} SET {freight.column}={freight.column}+?
         WHERE settlement=? AND {freight.column}+?>=0'''
     return db.execute(command,(adjustment,sid,adjustment)).rowcount==1
 
 
 def treaty_network(db):
+    """
+     * Treaty network.
+     *
+     * Parameters: db.
+    """
     graph={}
     for first,second in db.execute('''SELECT first,second FROM regional_relations
         WHERE pact_since IS NOT NULL AND trust>=55 ORDER BY first,second'''):
@@ -69,6 +82,11 @@ def treaty_network(db):
 
 
 def possible_routes(graph, origin, limit=5):
+    """
+     * Possible routes.
+     *
+     * Parameters: graph, origin, limit.
+    """
     routes={}
     queue=deque([(origin,)])
     visited={origin}
@@ -88,6 +106,11 @@ def possible_routes(graph, origin, limit=5):
 
 
 def shipping_balances(db):
+    """
+     * Shipping balances.
+     *
+     * Parameters: db.
+    """
     return {
         sid:(pop,shortage,ore,tools,doses,treasury,policy)
         for sid,pop,shortage,ore,tools,doses,treasury,policy in db.execute('''SELECT
@@ -99,6 +122,11 @@ def shipping_balances(db):
 
 
 def supply_targets(town):
+    """
+     * Supply targets.
+     *
+     * Parameters: town.
+    """
     pop,shortage,_,_,_,_,policy=town
     return {
         'ore': max(6,pop//10),
@@ -108,11 +136,21 @@ def supply_targets(town):
 
 
 def stocks(town):
+    """
+     * Stocks.
+     *
+     * Parameters: town.
+    """
     _,_,ore,tools,doses,_,_=town
     return {'ore':ore,'tools':tools,'medicine':doses}
 
 
 def launch(db, year):
+    """
+     * Launch.
+     *
+     * Parameters: db, year.
+    """
     graph=treaty_network(db)
     if not graph:
         return
@@ -154,6 +192,11 @@ def launch(db, year):
 
 
 def dispatch(db, year, buyer, seller, freight, quantity, escrow, route):
+    """
+     * Dispatch.
+     *
+     * Parameters: db, year, buyer, seller, freight, quantity, escrow, route.
+    """
     paid=db.execute('''UPDATE settlement_economy SET treasury=treasury-?
         WHERE settlement=? AND treasury>=?''',(escrow,buyer,escrow)).rowcount
     if not paid:
@@ -171,11 +214,21 @@ def dispatch(db, year, buyer, seller, freight, quantity, escrow, route):
 
 
 def stop(db, year, cid, sid, event):
+    """
+     * Stop.
+     *
+     * Parameters: db, year, cid, sid, event.
+    """
     db.execute('INSERT INTO caravan_stops(contract,year,settlement,event) VALUES(?,?,?,?)',
                (cid,year,sid,event))
 
 
 def finish(db, year, cid, origin, recipient, freight, quantity, escrow, state):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, cid, origin, recipient, freight, quantity, escrow, state.
+    """
     delivered=state=='delivered'
     stock_destination, payment_destination=(recipient,origin) if delivered else (origin,recipient)
     if not adjust_stock(db,stock_destination,freight,quantity):
@@ -189,6 +242,11 @@ def finish(db, year, cid, origin, recipient, freight, quantity, escrow, state):
 
 
 def advance(world, year):
+    """
+     * Advance.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     due=db.execute('''SELECT id,buyer,seller,resource,quantity,escrow,position,delays
@@ -229,6 +287,11 @@ def advance(world, year):
 
 
 def inspect(db, cid=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, cid.
+    """
     for identity,buyer,seller,resource,quantity,escrow,departed,state in db.execute('''SELECT id,
         buyer,seller,resource,quantity,escrow,departed,state FROM caravan_contracts
         WHERE (? IS NULL OR id=?) ORDER BY departed DESC,id DESC LIMIT 40''',(cid,cid)):

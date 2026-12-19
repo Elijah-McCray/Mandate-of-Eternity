@@ -54,6 +54,11 @@ CREATE INDEX script_study_history ON script_study(person,year DESC,booking DESC)
 
 
 def language(db,site):
+    """
+     * Language.
+     *
+     * Parameters: db, site.
+    """
     row=db.execute('SELECT language FROM written_languages WHERE settlement=?',(site,)).fetchone()
     if row:
         return row[0]
@@ -64,6 +69,11 @@ def language(db,site):
 
 
 def folio_language(db,folio):
+    """
+     * Folio language.
+     *
+     * Parameters: db, folio.
+    """
     visited=set()
     chain=[]
     current=folio
@@ -92,6 +102,11 @@ def folio_language(db,folio):
 
 
 def skill(db,person,script,year):
+    """
+     * Skill.
+     *
+     * Parameters: db, person, script, year.
+    """
     row=db.execute('SELECT score FROM language_proficiency WHERE person=? AND language=?',
                    (person,script)).fetchone()
     if row:
@@ -171,6 +186,11 @@ def prepare(db,year):
 
 
 def access(db,person,folio,site,year):
+    """
+     * Access.
+     *
+     * Parameters: db, person, folio, site, year.
+    """
     script=folio_language(db,folio)
     if skill(db,person,script,year)>=45:
         return True,None
@@ -183,6 +203,11 @@ def access(db,person,folio,site,year):
 
 
 def lessons(db, person, page=1):
+    """
+     * Lessons.
+     *
+     * Parameters: db, person, page.
+    """
     for year,booking,folio,script,before,after in page_rows(db,"""SELECT s.year,s.booking,b.folio,
             s.script,s.before_score,s.after_score FROM script_study s JOIN archive_bookings b ON b.id=s.booking
             WHERE s.person=? ORDER BY s.year DESC,s.booking DESC""",(person,),page):
@@ -190,6 +215,11 @@ def lessons(db, person, page=1):
 
 
 def translations(db, folio, page=1):
+    """
+     * Translations.
+     *
+     * Parameters: db, folio, page.
+    """
     for identity,script,target,person,year,skill_score,quality,uses in page_rows(db,"""
         SELECT t.id,l.language,t.language,t.translator,t.year,t.source_skill,t.quality,
             (SELECT count(*) FROM translation_readings r WHERE r.translation=t.id)
@@ -200,6 +230,11 @@ def translations(db, folio, page=1):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for script,score,last in db.execute('SELECT language,score,last_year FROM language_proficiency WHERE person=? ORDER BY language',(person,)):

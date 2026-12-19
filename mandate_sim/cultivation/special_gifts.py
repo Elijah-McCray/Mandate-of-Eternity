@@ -98,12 +98,22 @@ def discover_and_grow(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'special-gifts-enabled'):
         return
     discover_and_grow(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, stage=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, stage, page.
+    """
     if stage:
         sql = '''SELECT id,person,gift,stage,expression,discovered_year,matured_year
                  FROM innate_gifts WHERE stage=? ORDER BY expression DESC,id DESC'''

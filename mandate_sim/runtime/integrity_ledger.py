@@ -90,12 +90,22 @@ def sweep_invariants(db, year, expire_after=8):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'integrity-ledger-enabled'):
         return
     sweep_invariants(world.db, year)
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for yr, pending, exp, neg, viol in page_rows(
         db,
         '''SELECT year,pending_count,expired_this_year,negative_treasuries,violations_total

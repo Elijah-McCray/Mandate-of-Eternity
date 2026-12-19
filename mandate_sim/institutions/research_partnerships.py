@@ -70,6 +70,11 @@ CREATE INDEX research_season_cost_history ON research_season_costs(site,year DES
 
 
 def assign(db, year):
+    """
+     * Assign.
+     *
+     * Parameters: db, year.
+    """
     projects=db.execute('''SELECT p.id,p.site,p.kind,p.target,p.title FROM research_projects p
         WHERE p.state='open' AND NOT EXISTS(SELECT 1 FROM research_partnerships x
             WHERE x.project=p.id AND x.ended IS NULL)
@@ -148,6 +153,11 @@ def assign(db, year):
 
 
 def progress(db, year):
+    """
+     * Progress.
+     *
+     * Parameters: db, year.
+    """
     season_cost=get(db,'research-season-cost')
     rows=db.execute('''SELECT p.project,p.institution,p.mentor,p.apprentice,p.apprenticeship,
             p.focus,r.site,r.state,o.dissolved,mentor.home,apprentice.home,
@@ -223,6 +233,11 @@ def progress(db, year):
 
 
 def _finish(db,year,project,result):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, project, result.
+    """
     db.execute('UPDATE research_partnerships SET ended=?,result=? WHERE project=? AND ended IS NULL',
                (year,result,project))
     mentor=db.execute('SELECT mentor FROM research_partnerships WHERE project=?',(project,)).fetchone()[0]
@@ -233,12 +248,22 @@ def _finish(db,year,project,result):
 
 
 def _release(db,year,project,mentor,apprentice,reason):
+    """
+     * Release.
+     *
+     * Parameters: db, year, project, mentor, apprentice, reason.
+    """
     tick=scheduler.year_tick(year)
     for person in (mentor,apprentice):
         reservations.release(db,person,'research','research',project,tick,reason)
 
 
 def _hold(db,year,project,mentor,apprentice):
+    """
+     * Hold.
+     *
+     * Parameters: db, year, project, mentor, apprentice.
+    """
     tick=scheduler.year_tick(year)
     due=scheduler.year_tick(year+1)
     db.execute('SAVEPOINT hold_research_time')
@@ -262,11 +287,21 @@ def _hold(db,year,project,mentor,apprentice):
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     progress(db,year)
     assign(db,year)
 
 
 def inspect(db,project,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     row=db.execute('''SELECT institution,mentor,apprentice,apprenticeship,focus,started,ended,result

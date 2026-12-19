@@ -15,6 +15,11 @@ CREATE TABLE profile_applications(
 
 
 def validate(values):
+    """
+     * Validate.
+     *
+     * Parameters: values.
+    """
     if not isinstance(values,dict) or not values:
         raise ValueError('Profile must contain settings.')
     for key,value in values.items():
@@ -25,6 +30,11 @@ def validate(values):
 
 
 def save(world,name,values=None):
+    """
+     * Save.
+     *
+     * Parameters: world, name, values.
+    """
     if not name or len(name)>64 or not all(c.isalnum() or c in '-_' for c in name):
         raise ValueError('Use a profile name of up to 64 letters, digits, hyphens or underscores.')
     if values is None:
@@ -38,6 +48,11 @@ def save(world,name,values=None):
 
 
 def load(db,name):
+    """
+     * Load.
+     *
+     * Parameters: db, name.
+    """
     row=db.execute('SELECT values_json FROM setting_profiles WHERE name=?',(name,)).fetchone()
     if not row:
         raise ValueError('Unknown profile.')
@@ -45,6 +60,11 @@ def load(db,name):
 
 
 def apply(world,name):
+    """
+     * Apply.
+     *
+     * Parameters: world, name.
+    """
     db=world.db
     values=load(db,name)
     with db:
@@ -64,6 +84,11 @@ def apply(world,name):
 
 
 def command(world,args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     if not args or args==['list']:
         for name,year in world.db.execute('SELECT name,created FROM setting_profiles ORDER BY name'):
             print(f'{name} | saved {year}')

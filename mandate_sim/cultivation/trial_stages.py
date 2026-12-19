@@ -40,11 +40,19 @@ CREATE INDEX observed_trials ON trial_signals(witness,attempt DESC);
 
 
 def bounded(value):
+    """
+     * Bounded.
+     *
+     * Parameters: value.
+    """
     return max(0,min(100,value))
 
 
 @dataclass(frozen=True)
 class Evaluation:
+    """
+     * Evaluation data and behavior.
+    """
     kind: str
     personal: int
     environmental: int
@@ -63,10 +71,18 @@ class Evaluation:
 
     @property
     def advanced(self):
+        """
+         * Advanced.
+        """
         return self.roll<self.chance
 
 
 def evaluate(db, order, year, seed, candidate, gate, inner, progress):
+    """
+     * Evaluate.
+     *
+     * Parameters: db, order, year, seed, candidate, gate, inner, progress.
+    """
     (pid,realm,aptitude,mind,bone,physique,qi,shortage,quality,strain,prepared,retry,
         mastery,artifact,tonic,dao,channels)=candidate
     integrity,control,defects,aim,condition,pollution,stability,continuity=db.execute("""
@@ -136,6 +152,11 @@ def evaluate(db, order, year, seed, candidate, gate, inner, progress):
 
 
 def settle(db,order,year,attempt,event,result):
+    """
+     * Settle.
+     *
+     * Parameters: db, order, year, attempt, event, result.
+    """
     actor=order.actor
     target=order.context['target']
     db.execute("""INSERT INTO trial_judgments VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -168,6 +189,11 @@ def settle(db,order,year,attempt,event,result):
 
 
 def retire_superseded(db,year):
+    """
+     * Retire superseded.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""UPDATE trial_milestones AS m SET ended=?,reason='structure or status changed'
         WHERE ended IS NULL AND NOT EXISTS(SELECT 1 FROM foundation_structures f
         JOIN people p ON p.id=f.person WHERE f.person=m.person AND f.design=m.design
@@ -176,6 +202,11 @@ def retire_superseded(db,year):
 
 
 def observe(db,order,year,attempt,event,result):
+    """
+     * Observe.
+     *
+     * Parameters: db, order, year, attempt, event, result.
+    """
     witnesses=db.execute("""SELECT s.person,s.clarity FROM spirit_senses s
         JOIN people p ON p.id=s.person WHERE p.home=? AND p.death IS NULL AND p.id<>?
           AND s.clarity>=25 AND NOT EXISTS(SELECT 1 FROM away_residents x WHERE x.person=p.id)
@@ -193,6 +224,11 @@ def observe(db,order,year,attempt,event,result):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT a.id,a.year,a.target,a.chance,a.roll,t.kind,t.grade,t.personal,
         t.environmental,t.protection,t.quality,t.severity,t.invested_progress,t.integrity_loss,
         t.defects_delta,t.prior_milestone,m.practice_credit,m.ended,m.reason,

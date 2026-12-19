@@ -23,6 +23,11 @@ CREATE TABLE annotation_readings(
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     for library,site,scribe in db.execute('''SELECT id,settlement,archivist FROM libraries
@@ -51,12 +56,22 @@ def step(db,year):
 
 
 def bonus(db,folio,year):
+    """
+     * Bonus.
+     *
+     * Parameters: db, folio, year.
+    """
     row=db.execute('SELECT id,clarity FROM scripture_annotations WHERE folio=? AND year<=?',
                    (folio,year)).fetchone()
     return row if row else (None,0)
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT id,folio,year,mastery,clarity FROM scripture_annotations WHERE author=?

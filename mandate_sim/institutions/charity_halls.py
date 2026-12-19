@@ -71,12 +71,22 @@ def step_halls(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'charity-halls-enabled'):
         return
     step_halls(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for cid, site, yr, fund, assisted, lyr, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,fund,assisted_total,last_year,status

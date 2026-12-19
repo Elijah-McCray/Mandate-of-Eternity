@@ -21,6 +21,11 @@ CREATE TABLE cultural_performances(
 
 
 def compose(db, year):
+    """
+     * Compose.
+     *
+     * Parameters: db, year.
+    """
     traditions=db.execute('''SELECT t.id,t.settlement,t.kind FROM civic_traditions t
         WHERE EXISTS(SELECT 1 FROM festivals f WHERE f.tradition=t.id AND f.success=1 AND f.year=?)
         ORDER BY t.id''',(year,)).fetchall()
@@ -52,6 +57,11 @@ def compose(db, year):
 
 
 def perform(db, festival, town, year):
+    """
+     * Perform.
+     *
+     * Parameters: db, festival, town, year.
+    """
     work=db.execute('''SELECT w.id,w.quality FROM cultural_works w JOIN festivals f ON f.tradition=w.tradition
         WHERE f.id=? AND w.created<? ORDER BY w.quality DESC,w.created DESC,w.id DESC LIMIT 1''',
         (festival,year)).fetchone()
@@ -75,6 +85,11 @@ def perform(db, festival, town, year):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,author,tradition,parent,year,form,quality in db.execute('''SELECT id,author,tradition,parent,

@@ -26,6 +26,9 @@ CREATE INDEX observations_by_person ON sense_observations(person,year DESC);
 
 @dataclass(frozen=True)
 class Sense:
+    """
+     * Sense data and behavior.
+    """
     name: str
     affinity: tuple
     threshold: int
@@ -43,6 +46,11 @@ CATALOG={sense.name:sense for sense in SENSES}
 
 
 def awaken(world, year):
+    """
+     * Awaken.
+     *
+     * Parameters: world, year.
+    """
     if year<8:
         return
     db=world.db
@@ -70,6 +78,11 @@ def awaken(world, year):
 
 
 def explore(world, year):
+    """
+     * Explore.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     towns={}
@@ -101,17 +114,32 @@ def explore(world, year):
 
 
 def expedition_clues(db, site, year):
+    """
+     * Expedition clues.
+     *
+     * Parameters: db, site, year.
+    """
     best=db.execute('''SELECT coalesce(max(accuracy),0) FROM sense_observations WHERE site=? AND year>=? AND year<?''',
                     (site,year-6,year)).fetchone()[0]
     return max(0,(best-50)//6)
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     awaken(world,year)
     explore(world,year)
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     sense=db.execute('SELECT sense,awakened,last_practiced,clarity,origin FROM spirit_senses WHERE person=?',
                      (person,)).fetchone()
     if sense is None:

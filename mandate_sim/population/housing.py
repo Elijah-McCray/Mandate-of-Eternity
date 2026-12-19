@@ -35,6 +35,9 @@ CREATE VIEW settlement_lodging AS
 
 @dataclass(frozen=True)
 class Design:
+    """
+     * Design data and behavior.
+    """
     style: str
     years: int
     timber: int
@@ -50,6 +53,11 @@ DESIGNS={choice.style:choice for choice in (RAISED,STONE,COURT)}
 
 
 def select_design(terrain):
+    """
+     * Select design.
+     *
+     * Parameters: terrain.
+    """
     if terrain in ('river valley','wetland'):
         return RAISED
     if terrain in ('forest','highland'):
@@ -58,6 +66,11 @@ def select_design(terrain):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     towns=db.execute('''SELECT s.id,s.terrain,s.capacity,s.population,c.leader
         FROM settlements s JOIN settlement_lodging h ON h.settlement=s.id
         JOIN councils c ON c.settlement=s.id JOIN settlement_economy e ON e.settlement=s.id
@@ -83,6 +96,11 @@ def commission(db, year):
 
 
 def complete(db, year):
+    """
+     * Complete.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE housing_projects SET due=due+1 WHERE finished IS NULL AND due<=?
         AND EXISTS (SELECT 1 FROM disasters d WHERE d.settlement=housing_projects.settlement
             AND d.resolved IS NULL AND d.kind IN ('flood','wildfire'))''',(year,))
@@ -93,6 +111,11 @@ def complete(db, year):
 
 
 def sustain(db, year):
+    """
+     * Sustain.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT h.id,h.settlement,h.style,h.condition,s.shortage,d.kind,coalesce(d.intensity,0)
         FROM housing_projects h JOIN settlements s ON s.id=h.settlement
         LEFT JOIN disasters d ON d.settlement=h.settlement AND d.resolved IS NULL
@@ -118,6 +141,11 @@ def sustain(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     totals=db.execute('SELECT beds,public_beds FROM settlement_lodging WHERE settlement=?',(sid,)).fetchone()
     if totals is None:
         print(f'Settlement #{sid} was not found.')

@@ -31,6 +31,11 @@ GIFT_BITS=((1,'spirit physique'),(2,'Dao bone'),(4,'rare spiritual root'),(8,'ex
 
 
 def observers(db, year):
+    """
+     * Observers.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT a.person,p.home,a.sense,a.clarity FROM spirit_senses a
         JOIN people p ON p.id=a.person JOIN settlements s ON s.id=p.home
         WHERE a.clarity>=46 AND a.awakened<? AND p.death IS NULL AND s.shortage=0
@@ -41,6 +46,11 @@ def observers(db, year):
 
 
 def candidates(db, home, year):
+    """
+     * Candidates.
+     *
+     * Parameters: db, home, year.
+    """
     return db.execute('''SELECT p.id,p.root,p.physique,p.bone,p.aptitude,p.comprehension
         FROM people p WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-22 AND ?-15
           AND (p.root>=6 OR p.physique>0 OR p.bone>0 OR (p.root>0 AND p.aptitude>=97))
@@ -50,6 +60,11 @@ def candidates(db, home, year):
 
 
 def assess(db, year):
+    """
+     * Assess.
+     *
+     * Parameters: db, year.
+    """
     assessed=set()
     for observer,home,name,clarity in observers(db,year):
         if home in assessed:
@@ -78,6 +93,11 @@ def assess(db, year):
 
 
 def match(db, home, year, person, root, physique, comprehension):
+    """
+     * Match.
+     *
+     * Parameters: db, home, year, person, root, physique, comprehension.
+    """
     options=db.execute('''SELECT p.id,k.technique,k.mastery,t.affinity,t.difficulty
         FROM people p JOIN knowledge k ON k.person=p.id JOIN techniques t ON t.id=k.technique
         WHERE p.home=? AND p.id<>? AND p.death IS NULL AND p.birth<=?-23 AND p.realm>=1
@@ -94,11 +114,21 @@ def match(db, home, year, person, root, physique, comprehension):
 
 
 def close(db, year, pid, outcome, discipleship=None):
+    """
+     * Close.
+     *
+     * Parameters: db, year, pid, outcome, discipleship.
+    """
     db.execute('UPDATE gift_referrals SET closed=?,outcome=?,discipleship=? WHERE person=?',
                (year,outcome,discipleship,pid))
 
 
 def place(db, year):
+    """
+     * Place.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT r.person,r.expires,a.settlement,p.home,p.death,p.birth,p.root,
         p.physique,p.comprehension,s.shortage,
         EXISTS(SELECT 1 FROM discipleships d WHERE d.student=p.id AND d.ended IS NULL),
@@ -129,11 +159,21 @@ def place(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     place(db,year)
     assess(db,year)
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     result=db.execute('''SELECT a.observer,a.settlement,a.year,a.roots,a.signs,a.sense,a.certainty,
         r.due,r.closed,r.outcome,r.discipleship FROM gift_assessments a
         JOIN gift_referrals r ON r.person=a.person WHERE a.person=?''',(pid,)).fetchone()

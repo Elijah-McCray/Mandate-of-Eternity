@@ -40,6 +40,9 @@ CREATE UNIQUE INDEX expedition_participant ON expedition_members(person) WHERE r
 
 @dataclass(frozen=True)
 class SiteType:
+    """
+     * Site type data and behavior.
+    """
     prefix: str
     terrain: tuple
     herbs: str
@@ -55,6 +58,11 @@ SITE_TYPES=(
 
 
 def discover(world, year):
+    """
+     * Discover.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     for sid,name,terrain,qi in db.execute('''SELECT id,name,terrain,qi FROM settlements s
@@ -76,6 +84,11 @@ def discover(world, year):
 
 
 def launch(db, year, seed):
+    """
+     * Launch.
+     *
+     * Parameters: db, year, seed.
+    """
     rate=get(db,'expedition-rate')
     if not rate:
         return
@@ -130,6 +143,11 @@ def launch(db, year, seed):
 
 
 def participants(db, eid, home):
+    """
+     * Participants.
+     *
+     * Parameters: db, eid, home.
+    """
     return db.execute('''SELECT p.id,p.realm,p.root,p.physique,p.comprehension,p.aptitude
         FROM expedition_members m JOIN people p ON p.id=m.person
         WHERE m.expedition=? AND m.released IS NULL AND p.death IS NULL AND p.home=?
@@ -138,6 +156,11 @@ def participants(db, eid, home):
 
 
 def find_lost_method(db, home, team):
+    """
+     * Find lost method.
+     *
+     * Parameters: db, home, team.
+    """
     lost=db.execute('''SELECT DISTINCT t.id,t.affinity FROM techniques t
         JOIN knowledge k ON k.technique=t.id JOIN people p ON p.id=k.person
         WHERE t.lost_year IS NOT NULL AND p.home=?
@@ -149,6 +172,11 @@ def find_lost_method(db, home, team):
 
 
 def survey(db, year, eid, home, danger, richness, site_type, team, rng):
+    """
+     * Survey.
+     *
+     * Parameters: db, year, eid, home, danger, richness, site_type, team, rng.
+    """
     from mandate_sim.cultivation.beast_bonds import assistance
     from mandate_sim.cultivation.spirit_senses import expedition_clues
 
@@ -178,6 +206,11 @@ def survey(db, year, eid, home, danger, richness, site_type, team, rng):
 
 
 def deliver(db, year, eid, home, rewards, team):
+    """
+     * Deliver.
+     *
+     * Parameters: db, year, eid, home, rewards, team.
+    """
     reward, technique, amount=rewards
     if reward=='ruin':
         deliver_ruin(db,year,eid,team[0][0],home)
@@ -199,6 +232,11 @@ def deliver(db, year, eid, home, rewards, team):
 
 
 def progress(world, year):
+    """
+     * Progress.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     current=db.execute('''SELECT e.id,e.phase,e.reward,e.technique,e.amount,w.id,w.home,w.danger,w.richness,w.kind
@@ -220,6 +258,11 @@ def progress(world, year):
 
 
 def close(db, year, eid, site, phase):
+    """
+     * Close.
+     *
+     * Parameters: db, year, eid, site, phase.
+    """
     db.execute('UPDATE expeditions SET phase=?,ended=? WHERE id=?',(phase,year,eid))
     members=db.execute('SELECT person FROM expedition_members WHERE expedition=? AND released IS NULL',(eid,)).fetchall()
     db.execute('UPDATE expedition_members SET released=? WHERE expedition=? AND released IS NULL',(year,eid))
@@ -230,12 +273,22 @@ def close(db, year, eid, site, phase):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     progress(world,year)
     discover(world,year)
     launch(world.db,year,int(world.meta('seed')))
 
 
 def show_sites(db, home=None):
+    """
+     * Show sites.
+     *
+     * Parameters: db, home.
+    """
     for sid,name,place,discovered,danger,richness,visits,due in db.execute('''SELECT
         id,name,home,discovered,danger,richness,visits,cooldown_until FROM spirit_sites
         WHERE (? IS NULL OR home=?) ORDER BY discovered DESC,id DESC LIMIT 40''',(home,home)):
@@ -244,6 +297,11 @@ def show_sites(db, home=None):
 
 
 def inspect(db, eid=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, eid.
+    """
     for row in db.execute('''SELECT id,sect,site,leader,started,phase,ended,reward FROM expeditions
             WHERE (? IS NULL OR id=?) ORDER BY id DESC LIMIT 35''',(eid,eid)):
         identity,sect,site,leader,started,phase,ended,reward=row

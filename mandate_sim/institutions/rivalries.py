@@ -40,6 +40,9 @@ CREATE TABLE sect_contact_history(
 
 @dataclass(frozen=True)
 class Contact:
+    """
+     * Contact data and behavior.
+    """
     first: int
     second: int
     trust: int
@@ -53,6 +56,11 @@ class Contact:
 
 
 def discover(db, year):
+    """
+     * Discover.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO sect_relations
         SELECT a.id,b.id, coalesce(r.trust,45), 24,?,?
         FROM organizations a JOIN regional_relations r ON r.first=a.home OR r.second=a.home
@@ -62,6 +70,11 @@ def discover(db, year):
 
 
 def active(db):
+    """
+     * Active.
+     *
+     * Parameters: db.
+    """
     rows=db.execute('''SELECT r.first,r.second,r.trust,r.rivalry,a.home,b.home,
         coalesce(c.doctrine,'outreach'),coalesce(d.doctrine,'outreach'),
         coalesce(t.trust,40),(s.shortage>0)+(u.shortage>0)
@@ -74,6 +87,11 @@ def active(db):
 
 
 def standing(db, sect):
+    """
+     * Standing.
+     *
+     * Parameters: db, sect.
+    """
     row=db.execute('''SELECT count(*),coalesce(sum(p.realm),0)
         FROM memberships m JOIN people p ON p.id=m.person
         WHERE m.organization=? AND p.death IS NULL''',(sect,)).fetchone()
@@ -81,6 +99,11 @@ def standing(db, sect):
 
 
 def exchanges(db, year, contact, sizes):
+    """
+     * Exchanges.
+     *
+     * Parameters: db, year, contact, sizes.
+    """
     a,b=contact.first,contact.second
     resources=db.execute('''SELECT count(*) FROM market_trades
         WHERE year=? AND ((buyer=? AND seller=?) OR (buyer=? AND seller=?))''',
@@ -103,6 +126,11 @@ def exchanges(db, year, contact, sizes):
 
 
 def mediated_by(db, contact, year):
+    """
+     * Mediated by.
+     *
+     * Parameters: db, contact, year.
+    """
     return db.execute('''SELECT c.leader,p.comprehension,s.cohesion
         FROM councils c JOIN people p ON p.id=c.leader
         JOIN settlement_cohesion s ON s.settlement=c.settlement
@@ -111,6 +139,11 @@ def mediated_by(db, contact, year):
 
 
 def resolve(db, year, contact, rng, trust, rivalry):
+    """
+     * Resolve.
+     *
+     * Parameters: db, year, contact, rng, trust, rivalry.
+    """
     dispute=db.execute('SELECT id,began FROM sect_disputes WHERE first=? AND second=? AND resolved IS NULL',
                        (contact.first,contact.second)).fetchone()
     if not dispute or year<=dispute[1]:
@@ -146,6 +179,11 @@ def resolve(db, year, contact, rng, trust, rivalry):
 
 
 def agreements(db, year, contact, trust, rivalry):
+    """
+     * Agreements.
+     *
+     * Parameters: db, year, contact, trust, rivalry.
+    """
     first,second=contact.first,contact.second
     compact=db.execute('''SELECT id,expires FROM sect_compacts
         WHERE first=? AND second=? AND ended IS NULL''',(first,second)).fetchone()
@@ -164,6 +202,11 @@ def agreements(db, year, contact, trust, rivalry):
 
 
 def close_inactive(db, year):
+    """
+     * Close inactive.
+     *
+     * Parameters: db, year.
+    """
     for table,column in (('sect_compacts','ended'),('sect_disputes','resolved')):
         extra=",outcome='expired'" if table=='sect_disputes' else ''
         db.execute(f'''UPDATE {table} SET {column}=? {extra} WHERE {column} IS NULL AND EXISTS (
@@ -172,6 +215,11 @@ def close_inactive(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     close_inactive(db,year)
@@ -204,6 +252,11 @@ def step(world, year):
 
 
 def inspect(db, sect=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect.
+    """
     for first,second,trust,rivalry,updated,purpose in db.execute('''SELECT r.first,r.second,r.trust,r.rivalry,
         r.updated,c.purpose FROM sect_relations r LEFT JOIN sect_compacts c ON c.first=r.first AND c.second=r.second
             AND c.ended IS NULL WHERE (? IS NULL OR r.first=? OR r.second=?)

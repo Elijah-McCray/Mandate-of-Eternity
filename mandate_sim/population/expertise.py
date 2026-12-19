@@ -22,6 +22,9 @@ CREATE TABLE vocational_experience(
 
 @dataclass(frozen=True)
 class Experience:
+    """
+     * Experience data and behavior.
+    """
     trade: str
     points: int
 
@@ -41,6 +44,11 @@ ACTIVITIES={
 
 
 def rank(score):
+    """
+     * Rank.
+     *
+     * Parameters: score.
+    """
     if score>=84:
         return 'master'
     if score>=62:
@@ -51,6 +59,11 @@ def rank(score):
 
 
 def credit(db, person, trade, year, activity, points):
+    """
+     * Credit.
+     *
+     * Parameters: db, person, trade, year, activity, points.
+    """
     added=db.execute('''INSERT OR IGNORE INTO vocational_experience VALUES(?,?,?,?,?)''',
                      (person,trade,year,activity,points)).rowcount
     if not added:
@@ -66,6 +79,11 @@ def credit(db, person, trade, year, activity, points):
 
 
 def record_work(db, year):
+    """
+     * Record work.
+     *
+     * Parameters: db, year.
+    """
     types=tuple(ACTIVITIES)
     for pid,kind in db.execute(f'''SELECT DISTINCT person,kind FROM events WHERE year=? AND person IS NOT NULL
         AND kind IN ({",".join("?" for _ in types)}) ORDER BY person,kind''',(year,*types)).fetchall():
@@ -84,6 +102,11 @@ def record_work(db, year):
 
 
 def practice(db, year):
+    """
+     * Practice.
+     *
+     * Parameters: db, year.
+    """
     people=db.execute('''SELECT e.person,e.trade,p.comprehension,e.score FROM vocational_expertise e
         JOIN people p ON p.id=e.person JOIN professions f ON f.person=p.id AND f.profession=e.trade
         JOIN settlements s ON s.id=p.home
@@ -100,16 +123,31 @@ def practice(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     record_work(db,year)
     practice(db,year)
 
 
 def proficiency(db, pid, trade):
+    """
+     * Proficiency.
+     *
+     * Parameters: db, pid, trade.
+    """
     outcome=db.execute('SELECT score FROM vocational_expertise WHERE person=? AND trade=?',(pid,trade)).fetchone()
     return outcome[0] if outcome else 0
 
 
 def inspect(db, pid, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     print(f'Vocational history for person #{pid}, page {page}')
@@ -129,6 +167,11 @@ def inspect(db, pid, page=1):
 
 
 def leaders(db, home, trade=None, page=1):
+    """
+     * Leaders.
+     *
+     * Parameters: db, home, trade, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT e.person,p.name,e.trade,e.score,e.rank

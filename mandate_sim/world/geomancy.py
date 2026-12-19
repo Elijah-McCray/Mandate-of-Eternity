@@ -33,6 +33,11 @@ CREATE TABLE formation_siting(
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     db=world.db
@@ -111,12 +116,22 @@ def step(world, year):
 
 
 def current(db,site,year,max_age=5):
+    """
+     * Current.
+     *
+     * Parameters: db, site, year, max_age.
+    """
     return db.execute('''SELECT year,growth_fit,focus_fit,care_fit,confidence
         FROM geomantic_surveys WHERE settlement=? AND year BETWEEN ? AND ?
         ORDER BY year DESC LIMIT 1''',(site,year-max_age,year)).fetchone()
 
 
 def fit(survey,pattern):
+    """
+     * Fit.
+     *
+     * Parameters: survey, pattern.
+    """
     if not survey:
         return None
     return {'Green Rain Array':survey[1], 'Gathering Qi Array':survey[2],
@@ -124,6 +139,11 @@ def fit(survey,pattern):
 
 
 def site_formation(db,formation,site,year,pattern):
+    """
+     * Site formation.
+     *
+     * Parameters: db, formation, site, year, pattern.
+    """
     survey=current(db,site,year)
     score=fit(survey,pattern)
     if survey and score is not None:
@@ -133,6 +153,11 @@ def site_formation(db,formation,site,year,pattern):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for year,surveyor,qi,water,soil,hazard,growth,focus,care,confidence,method in page_rows(db,'''SELECT
         year,surveyor,qi_flow,water_balance,soil_stability,hazard_pressure,growth_fit,focus_fit,
         care_fit,confidence,method FROM geomantic_surveys WHERE settlement=? ORDER BY year DESC''',

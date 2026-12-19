@@ -20,6 +20,11 @@ CREATE UNIQUE INDEX active_craft_reconstruction ON craft_reconstructions(parent)
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute("""SELECT d.id,d.process,d.revision,f.settlement,min(o.id),max(o.id)
         FROM process_designs d JOIN service_lots l ON l.origin IN (
             SELECT work FROM production_orders WHERE design=d.id AND outcome='delivered')
@@ -59,6 +64,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT r.parent,r.first_object,r.second_object,d.process,d.revision,p.comprehension
         FROM craft_reconstructions r JOIN process_designs d ON d.id=r.parent
@@ -93,11 +103,21 @@ def resolve(db, order):
 
 
 def close(db, order, year, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, year, status.
+    """
     db.execute('UPDATE craft_reconstructions SET closed=?,outcome=? WHERE work=? AND closed IS NULL',
                (year,status,order.id))
 
 
 def inspect(db, design, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, design, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,first,second,result,outcome in db.execute("""SELECT work,first_object,second_object,result_design,

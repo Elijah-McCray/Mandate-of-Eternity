@@ -26,6 +26,9 @@ CREATE TABLE regimen_practice(
 
 @dataclass(frozen=True)
 class Approach:
+    """
+     * Approach data and behavior.
+    """
     name: str
     duration: int
     minimum_realm: int
@@ -43,6 +46,11 @@ CATALOG={item.name:item for item in APPROACHES}
 
 
 def close(db, identity, person, year, name, result):
+    """
+     * Close.
+     *
+     * Parameters: db, identity, person, year, name, result.
+    """
     db.execute('UPDATE cultivation_regimens SET ended=?,result=? WHERE id=?',(year,result,identity))
     reservations.release(db,person,'inner practice','regimen',identity,
                          scheduler.year_tick(year),result)
@@ -50,6 +58,11 @@ def close(db, identity, person, year, name, result):
 
 
 def practice(world, year):
+    """
+     * Practice.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     active=db.execute('''SELECT r.id,r.person,r.approach,r.due,r.technique,r.home,r.years_practiced,
@@ -113,6 +126,11 @@ def practice(world, year):
 
 
 def choose(name, realm, ambition, loyalty, strain, technique, mastery):
+    """
+     * Choose.
+     *
+     * Parameters: name, realm, ambition, loyalty, strain, technique, mastery.
+    """
     if strain>=26:
         return CATALOG['quiet restoration']
     if realm>=2 and ambition>=78:
@@ -123,6 +141,11 @@ def choose(name, realm, ambition, loyalty, strain, technique, mastery):
 
 
 def enroll(world, year):
+    """
+     * Enroll.
+     *
+     * Parameters: world, year.
+    """
     if year<9:
         return
     db=world.db
@@ -165,11 +188,21 @@ def enroll(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     practice(world,year)
     enroll(world,year)
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     for identity,name,opened,due,completed,result,technique in db.execute('''SELECT id,approach,opened,due,
         years_practiced,result,technique FROM cultivation_regimens WHERE person=? ORDER BY opened DESC,id DESC LIMIT 12''',(person,)):
         print(f'Regimen #{identity} | {name} | started {opened} | scheduled through {due} | {completed} years practiced'

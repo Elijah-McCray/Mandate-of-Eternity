@@ -29,6 +29,11 @@ NEIGHBOR_OFFSETS = ((-1,0),(1,0),(0,-1),(0,1))
 
 
 def survey(db, seed, year):
+    """
+     * Survey.
+     *
+     * Parameters: db, seed, year.
+    """
     coordinates={(x,y) for x,y in db.execute('SELECT x,y FROM settlements')}
     known={(x,y) for x,y in db.execute('SELECT x,y FROM frontier_sites WHERE claimed IS NULL')}
     for sid,x,y in db.execute('''SELECT s.id,s.x,s.y FROM settlements s
@@ -53,6 +58,11 @@ def survey(db, seed, year):
 
 
 def sponsor_expeditions(db, seed, year):
+    """
+     * Sponsor expeditions.
+     *
+     * Parameters: db, seed, year.
+    """
     parents=db.execute('''SELECT s.id,s.population,s.food,e.treasury,e.infrastructure
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
         WHERE s.population>=260 AND s.shortage=0 AND 100*s.population>=91*s.capacity
@@ -88,6 +98,11 @@ def sponsor_expeditions(db, seed, year):
 
 
 def establish(db, year, parent, site, emigrants, residents, food, funds):
+    """
+     * Establish.
+     *
+     * Parameters: db, year, parent, site, emigrants, residents, food, funds.
+    """
     site_id,x,y,terrain,fertility,qi=site
     name=f'{NAMES[x%len(NAMES)]} {LANDMARKS[y%len(LANDMARKS)]} ({x},{y})'
     capacity=max(residents+12,residents*fertility//55)
@@ -116,6 +131,11 @@ def establish(db, year, parent, site, emigrants, residents, food, funds):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     seed=int(world.meta('seed'))
     survey(world.db,seed,year)
     if get(world.db,'frontier-enabled'):
@@ -123,6 +143,11 @@ def step(world, year):
 
 
 def inspect(db, parent=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, parent.
+    """
     for sid,x,y,terrain,fertility,qi,year,sponsor,claimed in db.execute('''SELECT *
         FROM frontier_sites WHERE (? IS NULL OR sponsor=?) ORDER BY surveyed DESC,id DESC LIMIT 40''',
         (parent,parent)):

@@ -31,6 +31,11 @@ KEPT_EVENTS=('technique_invented','dao_insight','breakthrough','sect_elected_lea
 
 
 def release(db, year, seed):
+    """
+     * Release.
+     *
+     * Parameters: db, year, seed.
+    """
     qualified=db.execute('''SELECT p.id,p.home,p.realm,p.comprehension,
         coalesce((SELECT max(i.understanding) FROM dao_insights i WHERE i.person=p.id),0)
         FROM people p WHERE p.death=? AND p.home IS NOT NULL AND p.realm>=2
@@ -46,6 +51,11 @@ def release(db, year, seed):
 
 
 def attach(db, year, seed):
+    """
+     * Attach.
+     *
+     * Parameters: db, year, seed.
+    """
     echoes=db.execute('''SELECT w.previous,w.origin,w.coherence,p.root FROM wandering_echoes w
         JOIN people p ON p.id=w.previous WHERE w.settled IS NULL AND w.released<? AND w.fades>=?
         ORDER BY w.coherence DESC,w.released,w.previous LIMIT 150''',(year,year)).fetchall()
@@ -64,6 +74,11 @@ def attach(db, year, seed):
 
 
 def restore_method(db, year, person, previous, root, physique, memory):
+    """
+     * Restore method.
+     *
+     * Parameters: db, year, person, previous, root, physique, memory.
+    """
     candidates=db.execute('''SELECT k.technique,t.affinity,k.mastery,k.learned FROM knowledge k
         JOIN techniques t ON t.id=k.technique WHERE k.person=? AND k.mastery>=45 ORDER BY k.mastery DESC,k.technique LIMIT 9''',
         (previous,)).fetchall()
@@ -80,6 +95,11 @@ def restore_method(db, year, person, previous, root, physique, memory):
 
 
 def awaken(db, year, seed, preset):
+    """
+     * Awaken.
+     *
+     * Parameters: db, year, seed, preset.
+    """
     rows=db.execute('''SELECT b.person,b.previous,p.home,p.birth,p.death,p.root,p.physique,p.comprehension,
         w.coherence,s.qi FROM rebirths b JOIN people p ON p.id=b.person JOIN wandering_echoes w ON w.previous=b.previous
         JOIN settlements s ON s.id=p.home WHERE b.resolved IS NULL ORDER BY b.person''').fetchall()
@@ -108,6 +128,11 @@ def awaken(db, year, seed, preset):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     seed=int(world.meta('seed'))
     release(world.db,year,seed)
     attach(world.db,year,seed)
@@ -115,6 +140,11 @@ def step(world, year):
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     person=db.execute('''SELECT b.previous,b.linked,b.awakened,b.resolved,b.confidence,b.technique,p.name
         FROM rebirths b JOIN people p ON p.id=b.previous WHERE b.person=?''',(pid,)).fetchone()
     if not person:

@@ -20,6 +20,11 @@ CREATE INDEX meals_by_person ON school_meal_servings(person,year);
 
 
 def participants(db, school, year):
+    """
+     * Participants.
+     *
+     * Parameters: db, school, year.
+    """
     return db.execute('''SELECT p.id FROM school_enrollment e JOIN people p ON p.id=e.person
         LEFT JOIN household_members m ON m.person=p.id AND m.departed IS NULL
         LEFT JOIN households h ON h.id=m.household
@@ -30,6 +35,11 @@ def participants(db, school, year):
 
 
 def suppliers(db, town, year):
+    """
+     * Suppliers.
+     *
+     * Parameters: db, town, year.
+    """
     return db.execute('''WITH sources(id,price,condition) AS (
         SELECT ?,1,100
         UNION ALL
@@ -47,6 +57,11 @@ def suppliers(db, town, year):
 
 
 def serve(db, school, town, year, shortage):
+    """
+     * Serve.
+     *
+     * Parameters: db, school, town, year, shortage.
+    """
     pupils=participants(db,school,year)
     if not pupils:
         return set()
@@ -74,6 +89,11 @@ def serve(db, school, town, year, shortage):
 
 
 def inspect(db, school):
+    """
+     * Inspect.
+     *
+     * Parameters: db, school.
+    """
     for year,supplier,meals,cost in db.execute('''SELECT year,supplier,meals,cost
         FROM school_meal_orders WHERE school=? ORDER BY year DESC LIMIT 20''',(school,)):
         print(f'Year {year} | {meals} meals | supplier settlement #{supplier} | {cost} funds')

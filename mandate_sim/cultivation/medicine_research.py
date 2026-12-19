@@ -126,12 +126,22 @@ def develop_protocols(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'medicine-research-enabled'):
         return
     develop_protocols(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,condition_name,revision,efficacy_rating,adverse_rate,trials_count,status,published_year
                  FROM clinical_protocols WHERE settlement=? ORDER BY id DESC'''

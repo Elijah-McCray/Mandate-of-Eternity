@@ -37,6 +37,11 @@ CREATE INDEX IF NOT EXISTS reservation_change_history ON practice_reservation_ch
 
 
 def upgrade_owner_types(db):
+    """
+     * Upgrade owner types.
+     *
+     * Parameters: db.
+    """
     row=db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='practice_reservations'").fetchone()
     if not row or "'research'" in row[0]:
         return
@@ -75,6 +80,11 @@ def upgrade_owner_types(db):
 
 
 def available(db, person, slot, owner_type=None, owner_id=None):
+    """
+     * Available.
+     *
+     * Parameters: db, person, slot, owner_type, owner_id.
+    """
     if owner_type=='seclusion':
         if db.execute("""SELECT 1 FROM practice_reservations WHERE person=? AND released IS NULL
                 AND NOT(owner_type='seclusion' AND owner_id=?)""",(person,owner_id)).fetchone():
@@ -133,6 +143,11 @@ def available(db, person, slot, owner_type=None, owner_id=None):
 
 
 def acquire(db, person, slot, owner_type, owner_id, activity, started, due):
+    """
+     * Acquire.
+     *
+     * Parameters: db, person, slot, owner_type, owner_id, activity, started, due.
+    """
     if owner_type not in ('work','regimen','seclusion','expedition','journey','research') or due<=started:
         raise ValueError('Invalid reservation owner or interval')
     if not available(db,person,slot,owner_type,owner_id):
@@ -144,12 +159,22 @@ def acquire(db, person, slot, owner_type, owner_id, activity, started, due):
 
 
 def release(db, person, slot, owner_type, owner_id, tick, reason):
+    """
+     * Release.
+     *
+     * Parameters: db, person, slot, owner_type, owner_id, tick, reason.
+    """
     return bool(db.execute('''UPDATE practice_reservations SET released=?,release_reason=?
         WHERE person=? AND slot=? AND owner_type=? AND owner_id=? AND released IS NULL''',
         (tick,reason,person,slot,owner_type,owner_id)).rowcount)
 
 
 def revise(db, person, slot, owner_type, owner_id, tick, due, reason):
+    """
+     * Revise.
+     *
+     * Parameters: db, person, slot, owner_type, owner_id, tick, due, reason.
+    """
     row=db.execute('''SELECT id,due FROM practice_reservations
         WHERE person=? AND slot=? AND owner_type=? AND owner_id=? AND released IS NULL''',
         (person,slot,owner_type,owner_id)).fetchone()
@@ -198,6 +223,11 @@ def install(db):
 
 
 def reconcile(db,tick):
+    """
+     * Reconcile.
+     *
+     * Parameters: db, tick.
+    """
     rows=db.execute('''SELECT id,person,slot,owner_type,owner_id FROM practice_reservations
         WHERE released IS NULL ORDER BY id''').fetchall()
     for identity,person,slot,kind,owner in rows:
@@ -219,6 +249,11 @@ def reconcile(db,tick):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT id,slot,owner_type,owner_id,activity,started,due,released,release_reason
@@ -237,6 +272,11 @@ def inspect(db,person,page=1):
 
 
 def inspect_all(db,page=1):
+    """
+     * Inspect all.
+     *
+     * Parameters: db, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT r.id,r.person,p.name,r.slot,r.owner_type,r.owner_id,r.activity,

@@ -22,6 +22,9 @@ CREATE TABLE anatomy_coordination(
 
 @dataclass(frozen=True)
 class Plan:
+    """
+     * Plan data and behavior.
+    """
     name: str
     favored: tuple
     bonus: int
@@ -37,6 +40,11 @@ CATALOG={p.name:p for p in PLANS}
 
 
 def establish(db,year):
+    """
+     * Establish.
+     *
+     * Parameters: db, year.
+    """
     for person,root,bone,physique,aptitude in db.execute("""SELECT DISTINCT p.id,p.root,p.bone,p.physique,p.aptitude
         FROM people p JOIN qi_channels q ON q.person=p.id LEFT JOIN spiritual_anatomies a ON a.person=p.id
         WHERE a.person IS NULL ORDER BY p.id""").fetchall():
@@ -57,6 +65,11 @@ def establish(db,year):
 
 
 def capacity(db,person,channel):
+    """
+     * Capacity.
+     *
+     * Parameters: db, person, channel.
+    """
     row=db.execute('SELECT plan FROM spiritual_anatomies WHERE person=?',(person,)).fetchone()
     if not row:
         return 0
@@ -65,6 +78,11 @@ def capacity(db,person,channel):
 
 
 def coordinate(db,year,preset):
+    """
+     * Coordinate.
+     *
+     * Parameters: db, year, preset.
+    """
     rows=db.execute("""SELECT a.person,count(*) FROM anatomy_links a
         JOIN qi_channels x ON x.person=a.person AND x.channel=a.first
         JOIN qi_channels y ON y.person=a.person AND y.channel=a.second
@@ -84,6 +102,11 @@ def coordinate(db,year,preset):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('SELECT plan,recorded,constitution FROM spiritual_anatomies WHERE person=?',(person,)).fetchone()

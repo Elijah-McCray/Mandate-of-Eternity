@@ -19,6 +19,11 @@ CREATE TABLE facility_service_events(
 
 
 def change(db, facility, year, after, reason, causes=(), tick=None):
+    """
+     * Change.
+     *
+     * Parameters: db, facility, year, after, reason, causes, tick.
+    """
     row=db.execute('SELECT condition,building,settlement,closed FROM civic_facilities WHERE id=?',
                    (facility,)).fetchone()
     if not row or row[3] is not None or not 0<=after<=100:
@@ -61,6 +66,11 @@ def change(db, facility, year, after, reason, causes=(), tick=None):
 
 
 def notify(db, event):
+    """
+     * Notify.
+     *
+     * Parameters: db, event.
+    """
     facility=event.subject_id
     row=db.execute("""SELECT f.closed FROM facility_changes c JOIN civic_facilities f ON f.id=c.facility
         WHERE c.event=? AND c.facility=? AND c.after<20 AND f.condition<20""",
@@ -82,6 +92,11 @@ def notify(db, event):
 
 
 def service(db, facility, year, reason):
+    """
+     * Service.
+     *
+     * Parameters: db, facility, year, reason.
+    """
     previous=db.execute('''SELECT c.event FROM facility_changes c WHERE c.facility=? AND c.year<=?
         ORDER BY c.id DESC LIMIT 1''',(facility,year)).fetchone()
     building,town=db.execute('SELECT building,settlement FROM civic_facilities WHERE id=?',(facility,)).fetchone()
@@ -92,6 +107,11 @@ def service(db, facility, year, reason):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for facility,year,before,after,reason,event in db.execute("""SELECT c.facility,c.year,c.before,c.after,

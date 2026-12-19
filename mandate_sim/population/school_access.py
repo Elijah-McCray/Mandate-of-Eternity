@@ -22,6 +22,11 @@ CREATE TABLE school_attendance(
 
 
 def attend(db, school, person, year, seed, *, capacity_reason=None):
+    """
+     * Attend.
+     *
+     * Parameters: db, school, person, year, seed, capacity_reason.
+    """
     row=db.execute('''SELECT e.started,p.death,p.home,s.settlement,h.death,
         EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL),
         EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id),
@@ -57,6 +62,11 @@ def attend(db, school, person, year, seed, *, capacity_reason=None):
 
 
 def apply(db, year, seed):
+    """
+     * Apply.
+     *
+     * Parameters: db, year, seed.
+    """
     db.execute('''UPDATE school_applications SET closed=?,outcome=CASE WHEN expires<? THEN 'expired'
         ELSE 'withdrawn' END WHERE closed IS NULL AND (expires<? OR EXISTS(
         SELECT 1 FROM people p JOIN schools s ON s.id=school_applications.school
@@ -81,6 +91,11 @@ def apply(db, year, seed):
 
 
 def admit(db, year, capacity):
+    """
+     * Admit.
+     *
+     * Parameters: db, year, capacity.
+    """
     from mandate_sim.economy.ordinary_goods import school_desks
 
     schools=db.execute('''SELECT d.id,s.population,coalesce(f.condition,0) FROM schools d
@@ -104,6 +119,11 @@ def admit(db, year, capacity):
 
 
 def inspect(db, school, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, school, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,person,requested,expires,closed,outcome in db.execute('''SELECT id,person,requested,expires,

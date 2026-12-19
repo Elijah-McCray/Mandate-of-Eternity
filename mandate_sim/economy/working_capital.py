@@ -22,6 +22,11 @@ CREATE TABLE working_loan_payments(
 
 
 def lender(db, sid):
+    """
+     * Lender.
+     *
+     * Parameters: db, sid.
+    """
     guild=db.execute('''SELECT id,treasury FROM guilds WHERE settlement=? AND profession='artisan'
         AND closed IS NULL AND treasury>=24 ORDER BY id LIMIT 1''',(sid,)).fetchone()
     if guild:
@@ -31,6 +36,11 @@ def lender(db, sid):
 
 
 def issue(db, year):
+    """
+     * Issue.
+     *
+     * Parameters: db, year.
+    """
     applicants=db.execute('''SELECT t.id,t.household,t.proprietor,t.settlement,h.savings,t.level
         FROM household_trades t JOIN households h ON h.id=t.household JOIN settlements s ON s.id=t.settlement
         WHERE t.closed IS NULL AND t.opened<=?-2 AND h.savings BETWEEN 3 AND 14 AND s.shortage=0
@@ -55,12 +65,22 @@ def issue(db, year):
 
 
 def payee(db, guild, sid, amount):
+    """
+     * Payee.
+     *
+     * Parameters: db, guild, sid, amount.
+    """
     if guild and db.execute('UPDATE guilds SET treasury=treasury+? WHERE id=? AND closed IS NULL',(amount,guild)).rowcount:
         return
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(amount,sid))
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     loans=db.execute('''SELECT l.id,l.settlement,l.guild,l.due,l.remaining,t.household,t.proprietor,
         t.closed,h.savings,h.dissolved FROM working_loans l JOIN household_trades t ON t.id=l.trade
         JOIN households h ON h.id=t.household WHERE l.closed IS NULL
@@ -81,11 +101,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     issue(db,year)
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for identity,trade,guild,year,due,principal,fee,left,outcome in db.execute('''SELECT id,trade,guild,issued,due,
         principal,fee,remaining,outcome FROM working_loans WHERE settlement=? ORDER BY issued DESC,id DESC LIMIT 25''',(sid,)):
         origin=f'guild #{guild}' if guild else 'town fund'

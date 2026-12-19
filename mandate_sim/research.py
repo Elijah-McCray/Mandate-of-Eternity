@@ -268,6 +268,11 @@ CREATE INDEX fauna_ecology_history ON fauna_ecology_observations(study,year DESC
 
 
 def evidence(db, project, contributor, source_type, source_id, year, finding, confidence):
+    """
+     * Evidence.
+     *
+     * Parameters: db, project, contributor, source_type, source_id, year, finding, confidence.
+    """
     if not db.execute("""
         SELECT 1 FROM research_members m JOIN research_projects p ON p.id=m.project
         WHERE m.project=? AND m.person=? AND m.joined<=? AND (m.departed IS NULL OR m.departed>=?)
@@ -284,6 +289,11 @@ def evidence(db, project, contributor, source_type, source_id, year, finding, co
 
 
 def found_projects(db, year):
+    """
+     * Found projects.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT o.site,o.design,o.operator,o.quality,o.work,d.process,d.revision
         FROM production_orders o JOIN process_designs d ON d.id=o.design
@@ -325,6 +335,11 @@ def found_projects(db, year):
 
 
 def record_technique_trial(db, work, person, site, technique, year, coherence):
+    """
+     * Record technique trial.
+     *
+     * Parameters: db, work, person, site, technique, year, coherence.
+    """
     if coherence<65:
         return
     name=db.execute('SELECT name FROM techniques WHERE id=?',(technique,)).fetchone()[0]
@@ -859,6 +874,11 @@ def found_restoration_studies(db, year):
 
 
 def _experiment_project(db,year,site,discipline,subject,observer):
+    """
+     * Experiment project.
+     *
+     * Parameters: db, year, site, discipline, subject, observer.
+    """
     row=db.execute('''SELECT e.id,p.id FROM research_experiments e
         JOIN research_experiment_projects x ON x.experiment=e.id
         JOIN research_projects p ON p.id=x.project
@@ -892,6 +912,11 @@ def _experiment_project(db,year,site,discipline,subject,observer):
 
 def _experiment_evidence(db,project,discipline,subject,site,source_type,source_id,
                          observer,year,quality,finding):
+    """
+     * Experiment evidence.
+     *
+     * Parameters: db, project, discipline, subject, site, source_type, source_id, observer, year, quality, finding.
+    """
     if not db.execute('''SELECT 1 FROM research_members m JOIN research_projects p ON p.id=m.project
         WHERE m.project=? AND m.person=? AND m.joined<=? AND (m.departed IS NULL OR m.departed>=?)
           AND p.state='open' AND p.opened<=?''',(project,observer,year,year,year)).fetchone():
@@ -911,6 +936,11 @@ def _experiment_evidence(db,project,discipline,subject,site,source_type,source_i
 
 
 def join(db, project, person, year, role, reason):
+    """
+     * Join.
+     *
+     * Parameters: db, project, person, year, role, reason.
+    """
     if role not in ('lead','contributor','apprentice'):
         raise ValueError('Research role must be lead, contributor or apprentice')
     current = db.execute("""
@@ -930,6 +960,11 @@ def join(db, project, person, year, role, reason):
 
 
 def review(db, year):
+    """
+     * Review.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     rows = db.execute("""
@@ -976,6 +1011,11 @@ def review(db, year):
 
 
 def _review_result(db,project,kind,target):
+    """
+     * Review result.
+     *
+     * Parameters: db, project, kind, target.
+    """
     if kind!='process':
         return target
     for mapping,identity in (
@@ -994,6 +1034,11 @@ def _review_result(db,project,kind,target):
 
 
 def inspect(db, project, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row = db.execute("""
@@ -1173,6 +1218,11 @@ def inspect(db, project, page):
 
 
 def inspect_site(db, site, page=1):
+    """
+     * Inspect site.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     name=db.execute('SELECT name FROM settlements WHERE id=?',(site,)).fetchone()
@@ -1216,6 +1266,11 @@ def inspect_site(db, site, page=1):
 
 
 def tasks_page(db, project, page):
+    """
+     * Tasks page.
+     *
+     * Parameters: db, project, page.
+    """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     return db.execute("""
@@ -1224,6 +1279,11 @@ def tasks_page(db, project, page):
     """, (project, (page-1)*15)).fetchall()
 
 def upgrade_experiment_disciplines(db):
+    """
+     * Upgrade experiment disciplines.
+     *
+     * Parameters: db.
+    """
     row=db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='research_experiments'").fetchone()
     if not row or "'environmental recovery'" in row[0]:
         return

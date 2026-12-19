@@ -78,6 +78,11 @@ CREATE INDEX live_signals ON heavenly_signals(site,expires);
 
 
 def register(db, person, kind, subject, year, strength):
+    """
+     * Register.
+     *
+     * Parameters: db, person, kind, subject, year, strength.
+    """
     prior = db.execute("""
         SELECT 1 FROM identity_anchors WHERE person=? AND kind=? AND subject=?
         AND (ended IS NULL OR ended>?) LIMIT 1
@@ -92,6 +97,11 @@ def register(db, person, kind, subject, year, strength):
 
 
 def recruit(db, year):
+    """
+     * Recruit.
+     *
+     * Parameters: db, year.
+    """
     for person, home in db.execute("""
         SELECT p.id,p.home FROM people p WHERE p.death IS NULL
         AND (p.realm>=2 OR EXISTS(SELECT 1 FROM rebirths b WHERE b.person=p.id AND b.awakened IS NOT NULL))
@@ -127,6 +137,11 @@ def recruit(db, year):
 
 
 def access(db, person, home, kind, subject, year):
+    """
+     * Access.
+     *
+     * Parameters: db, person, home, kind, subject, year.
+    """
     if kind == 'home':
         return (home==subject, False, 'residence')
     if kind == 'household':
@@ -157,6 +172,11 @@ def access(db, person, home, kind, subject, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT a.id,a.person,a.kind,a.subject,a.strength,p.home,p.death,
             EXISTS(SELECT 1 FROM away_residents WHERE person=a.person),
@@ -184,6 +204,11 @@ def maintain(db, year):
 
 
 def support(db, person):
+    """
+     * Support.
+     *
+     * Parameters: db, person.
+    """
     anchors = db.execute("""
         SELECT coalesce(sum(strength),0) FROM (
             SELECT max(strength) AS strength FROM identity_anchors
@@ -193,6 +218,11 @@ def support(db, person):
 
 
 def assimilate(db, year):
+    """
+     * Assimilate.
+     *
+     * Parameters: db, year.
+    """
     if not get(db, 'dao-assimilation'):
         return
     rows = db.execute("""
@@ -233,6 +263,11 @@ def assimilate(db, year):
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db, 'dao-assimilation'):
         return
     rows = db.execute("""
@@ -256,6 +291,11 @@ def plan(db, year):
 
 
 def renew(db, order):
+    """
+     * Renew.
+     *
+     * Parameters: db, order.
+    """
     year = order.due//scheduler.DAYS_PER_YEAR
     anchor = order.context['anchor']
     row = db.execute("""
@@ -276,6 +316,11 @@ def renew(db, order):
 
 
 def karma(db, year):
+    """
+     * Karma.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""
         UPDATE karma_edges SET settled=?,reason='expired' WHERE settled IS NULL AND expires<=?
     """, (year, year))
@@ -306,6 +351,11 @@ def karma(db, year):
 
 
 def resonance(db, person, year):
+    """
+     * Resonance.
+     *
+     * Parameters: db, person, year.
+    """
     if not get(db, 'karma-law'):
         return 0
     row = db.execute("""
@@ -317,6 +367,11 @@ def resonance(db, person, year):
 
 
 def recognition(db, year):
+    """
+     * Recognition.
+     *
+     * Parameters: db, year.
+    """
     if not get(db, 'heavenly-signals'):
         return
     for event, person, site, integrity, taint in db.execute("""
@@ -353,6 +408,11 @@ def recognition(db, year):
 
 
 def inspect(db, person, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     state = db.execute("""
         SELECT principle,exposure,stress,adaptation,continuity FROM assimilation WHERE person=?
     """, (person,)).fetchone()
@@ -367,6 +427,11 @@ def inspect(db, person, page):
 
 
 def relations(db, person, page):
+    """
+     * Relations.
+     *
+     * Parameters: db, person, page.
+    """
     for identity, actor, other, kind, origin, formed, expires, weight, end, reason in page_rows(db, """
         SELECT id,actor,other,kind,origin,formed,expires,weight,settled,reason FROM karma_edges
         WHERE actor=? OR other=? ORDER BY formed DESC,id DESC
@@ -376,6 +441,11 @@ def relations(db, person, page):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     maintain(db, year)
     recruit(db, year)
     assimilate(db, year)

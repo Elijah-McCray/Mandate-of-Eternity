@@ -25,6 +25,11 @@ TASKS={
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""SELECT a.id,a.person,a.goal,a.chosen,s.stage FROM aspirations a
         LEFT JOIN intention_stages s ON s.aspiration=a.id WHERE a.resolved IS NULL ORDER BY a.id""").fetchall()
     for identity,person,goal,chosen,prior in rows:
@@ -42,6 +47,11 @@ def step(db,year):
 
 
 def preference(db,person,task):
+    """
+     * Preference.
+     *
+     * Parameters: db, person, task.
+    """
     row=db.execute("""SELECT s.stage,s.task,a.drive FROM intention_stages s JOIN aspirations a ON a.id=s.aspiration
         WHERE a.person=? AND a.resolved IS NULL""",(person,)).fetchone()
     if not row or row[1]!=task or row[0]=='completion':
@@ -50,6 +60,11 @@ def preference(db,person,task):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT t.year,a.goal,t.stage,t.task,t.progress,t.evidence FROM intention_transitions t

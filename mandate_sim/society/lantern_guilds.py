@@ -67,12 +67,22 @@ def step_guilds(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'lantern-guilds-enabled'):
         return
     step_guilds(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for gid, site, yr, style, craft, fest, status in page_rows(
         db,
         '''SELECT id,settlement,founded_year,style,craft,festivals_supplied,status

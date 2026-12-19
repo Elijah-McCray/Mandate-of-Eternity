@@ -24,6 +24,11 @@ CREATE TABLE colloquium_findings(
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'documentary-colloquia'):
         return
     projects=db.execute("""SELECT r.id,r.site,r.target,c.sect FROM research_projects r
@@ -64,6 +69,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT q.project,q.peer,q.sponsor,q.fee,r.target,r.state,s.closed
         FROM colloquia q JOIN research_projects r ON r.id=q.project JOIN schools s ON s.id=q.school
@@ -101,6 +111,11 @@ def resolve(db, order):
 
 
 def close(db, order, year, status, tick):
+    """
+     * Close.
+     *
+     * Parameters: db, order, year, status, tick.
+    """
     row=db.execute('SELECT peer,sponsor,fee FROM colloquia WHERE work=? AND closed IS NULL',
                    (order.id,)).fetchone()
     if not row:
@@ -116,6 +131,11 @@ def close(db, order, year, status, tick):
 
 
 def inspect(db, project, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,peer,school,closed,outcome in db.execute("""SELECT work,peer,school,closed,outcome

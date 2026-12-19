@@ -25,6 +25,11 @@ CREATE INDEX relocation_household_history ON relocation_plans(household,offered 
 
 
 def destinations(db, year):
+    """
+     * Destinations.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT s.id,c.policy FROM settlements s JOIN councils c ON c.settlement=s.id
         JOIN settlement_economy e ON e.settlement=s.id JOIN settlement_lodging l ON l.settlement=s.id
         WHERE s.population>=80 AND s.shortage=0 AND s.food>=s.population/5
@@ -35,6 +40,11 @@ def destinations(db, year):
 
 
 def origins(db, year, destination):
+    """
+     * Origins.
+     *
+     * Parameters: db, year, destination.
+    """
     return db.execute('''WITH neighbors AS (
         SELECT CASE WHEN first=? THEN second ELSE first END origin,condition FROM roads
         WHERE (first=? OR second=?) AND opened<=? AND condition>=45 AND blocked_until<?
@@ -47,6 +57,11 @@ def origins(db, year, destination):
 
 
 def applicants(db, year, origin, trade):
+    """
+     * Applicants.
+     *
+     * Parameters: db, year, origin, trade.
+    """
     return db.execute('''SELECT h.id,p.id,count(a.person) FROM households h
         JOIN people p ON p.id=h.steward JOIN professions f ON f.person=p.id
         JOIN household_members a ON a.household=h.id AND a.departed IS NULL
@@ -63,6 +78,11 @@ def applicants(db, year, origin, trade):
 
 
 def available_beds(db, destination, excluding=None):
+    """
+     * Available beds.
+     *
+     * Parameters: db, destination, excluding.
+    """
     row=db.execute('''SELECT min(l.beds,s.capacity)-s.population-coalesce((
         SELECT sum(p.reserved) FROM relocation_plans p
         WHERE p.destination=s.id AND p.closed IS NULL AND (? IS NULL OR p.id<>?)),0)
@@ -74,6 +94,11 @@ def available_beds(db, destination, excluding=None):
 
 
 def offer(db, year, destination, origin, trade, hid, worker, size):
+    """
+     * Offer.
+     *
+     * Parameters: db, year, destination, origin, trade, hid, worker, size.
+    """
     stipend=4+size*2
     if not db.execute('''UPDATE settlement_economy SET treasury=treasury-?
         WHERE settlement=? AND treasury>=?''',(stipend,destination,stipend+10)).rowcount:
@@ -88,6 +113,11 @@ def offer(db, year, destination, origin, trade, hid, worker, size):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     for destination,policy in destinations(db,year):
         trade=PRIORITIES[policy]
         room=available_beds(db,destination)
@@ -98,6 +128,11 @@ def commission(db, year):
 
 
 def validate(db, hid, worker, origin, trade):
+    """
+     * Validate.
+     *
+     * Parameters: db, hid, worker, origin, trade.
+    """
     return db.execute('''SELECT 1 FROM households h JOIN people p ON p.id=?
         JOIN professions f ON f.person=p.id
         WHERE h.id=? AND h.home=? AND h.dissolved IS NULL AND p.death IS NULL AND p.home=h.home
@@ -107,6 +142,11 @@ def validate(db, hid, worker, origin, trade):
 
 
 def ready(db, year, hid, origin, destination):
+    """
+     * Ready.
+     *
+     * Parameters: db, year, hid, origin, destination.
+    """
     road=db.execute('''SELECT 1 FROM roads WHERE first=min(?,?) AND second=max(?,?)
         AND opened<=? AND blocked_until<? AND condition>=35''',
         (origin,destination,origin,destination,year,year)).fetchone()
@@ -124,12 +164,22 @@ def ready(db, year, hid, origin, destination):
 
 
 def close(db, year, identity, worker, outcome, reason):
+    """
+     * Close.
+     *
+     * Parameters: db, year, identity, worker, outcome, reason.
+    """
     db.execute('UPDATE relocation_plans SET closed=?,outcome=?,reason=? WHERE id=?',
                (year,outcome,reason,identity))
     record(db,year,'relocation_'+outcome,worker,f'Relocation plan #{identity} {outcome}: {reason}')
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     plans=db.execute('''SELECT id,household,worker,origin,destination,profession,expires,stipend
         FROM relocation_plans WHERE closed IS NULL AND due<=? ORDER BY due,id''',(year,)).fetchall()
     for identity,hid,worker,origin,destination,trade,expires,stipend in plans:
@@ -156,11 +206,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     commission(db,year)
 
 
 def inspect(db, hid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, hid.
+    """
     for identity,worker,origin,destination,trade,offered,due,expires,stipend,reserved,outcome,reason in db.execute('''
         SELECT id,worker,origin,destination,profession,offered,due,expires,stipend,reserved,outcome,reason
         FROM relocation_plans WHERE household=? ORDER BY offered DESC,id DESC LIMIT 20''',(hid,)):

@@ -35,6 +35,11 @@ CREATE TABLE architecture_lessons(
 
 
 def design(db, name):
+    """
+     * Design.
+     *
+     * Parameters: db, name.
+    """
     from mandate_sim.cultivation import foundations
 
     if name in foundations.DESIGNS:
@@ -47,11 +52,21 @@ def design(db, name):
 
 
 def known(db, person):
+    """
+     * Known.
+     *
+     * Parameters: db, person.
+    """
     return [design(db,name) for name, in db.execute(
         'SELECT name FROM architecture_access WHERE person=? ORDER BY learned,name',(person,))]
 
 
 def transmit(db, year):
+    """
+     * Transmit.
+     *
+     * Parameters: db, year.
+    """
     pairs=db.execute("""SELECT a.name,a.person,p.id FROM architecture_access a
         JOIN people t ON t.id=a.person JOIN people p ON p.home=t.home
         JOIN foundation_structures f ON f.person=p.id
@@ -88,6 +103,11 @@ def transmit(db, year):
 
 
 def teach(db, order):
+    """
+     * Teach.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT name,student FROM architecture_lessons WHERE work=? AND closed IS NULL""",
                    (order.id,)).fetchone()
@@ -103,6 +123,11 @@ def teach(db, order):
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'foundation-research'):
         return
     transmit(db,year)
@@ -127,6 +152,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.cultivation import foundations
 
     year=order.due//scheduler.DAYS_PER_YEAR
@@ -168,6 +198,11 @@ def resolve(db, order):
 
 
 def can_support(family, support):
+    """
+     * Can support.
+     *
+     * Parameters: family, support.
+    """
     if family=='external vessel':
         return bool(support.get('artifact'))
     if family=='formation lattice':
@@ -178,6 +213,11 @@ def can_support(family, support):
 
 
 def plan_adoptions(db, year):
+    """
+     * Plan adoptions.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.cultivation import foundations
 
     if not get(db,'foundation-research'):
@@ -210,6 +250,11 @@ def plan_adoptions(db, year):
 
 
 def adopt(db, order):
+    """
+     * Adopt.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.cultivation import foundations, structure_work
 
     year=order.due//scheduler.DAYS_PER_YEAR
@@ -243,6 +288,11 @@ def adopt(db, order):
 
 
 def close(db, order, year, status, tick):
+    """
+     * Close.
+     *
+     * Parameters: db, order, year, status, tick.
+    """
     if order.activity=='teach architecture':
         row=db.execute('SELECT student FROM architecture_lessons WHERE work=?',(order.id,)).fetchone()
         if row:
@@ -257,6 +307,11 @@ def close(db, order, year, status, tick):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for name,parent,revision,year,capacity,complexity,upkeep in db.execute("""SELECT v.name,v.parent,

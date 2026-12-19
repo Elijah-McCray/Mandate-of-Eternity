@@ -33,6 +33,11 @@ CREATE TABLE spirit_well_restorations(
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     for home,qi in db.execute('''SELECT s.id,s.qi FROM settlements s WHERE s.qi>=59 AND s.population>=100
         AND NOT EXISTS (SELECT 1 FROM spirit_wells x WHERE x.settlement=s.id)
         ORDER BY s.id''').fetchall():
@@ -42,6 +47,11 @@ def register(db, year):
 
 
 def restore(db, home, year, stress):
+    """
+     * Restore.
+     *
+     * Parameters: db, home, year, stress.
+    """
     if stress<34:
         return 0
     keeper=db.execute('''SELECT o.id FROM organizations o JOIN sect_endowments e ON e.sect=o.id
@@ -58,6 +68,11 @@ def restore(db, home, year, stress):
 
 
 def recipients(db, home, year, preset, limit):
+    """
+     * Recipients.
+     *
+     * Parameters: db, home, year, preset, limit.
+    """
     return db.execute('''SELECT p.id,p.realm,p.bone,coalesce(f.strain,0) FROM cultivation_regimens r
         JOIN people p ON p.id=r.person LEFT JOIN cultivation_foundations f ON f.person=p.id
         WHERE r.home=? AND r.ended IS NULL AND r.opened<? AND p.home=r.home AND p.death IS NULL AND p.realm BETWEEN 1 AND 3
@@ -69,6 +84,11 @@ def recipients(db, home, year, preset, limit):
 
 
 def pulse(world, year):
+    """
+     * Pulse.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     preset=world.meta('preset')
     for home,capacity,start,stress,qi,shortage,irrigation in db.execute('''SELECT w.settlement,w.capacity,w.available,w.stress,
@@ -100,11 +120,21 @@ def pulse(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     register(world.db,year)
     pulse(world,year)
 
 
 def inspect(db, home):
+    """
+     * Inspect.
+     *
+     * Parameters: db, home.
+    """
     well=db.execute('SELECT opened,available,capacity,stress FROM spirit_wells WHERE settlement=?',(home,)).fetchone()
     if well is None:
         print('No spirit well is recorded in that settlement.')

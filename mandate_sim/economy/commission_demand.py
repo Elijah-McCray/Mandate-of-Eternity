@@ -26,6 +26,11 @@ CREATE TABLE commission_market_pressure(
 
 
 def record(db, site, design, year, due_year, shortages):
+    """
+     * Record.
+     *
+     * Parameters: db, site, design, year, due_year, shortages.
+    """
     db.executemany("""INSERT INTO commission_shortages VALUES(?,?,?,?,?,?,?)
         ON CONFLICT(settlement,design,year,material) DO UPDATE
         SET needed=excluded.needed,free=excluded.free,due_year=excluded.due_year""",
@@ -35,6 +40,11 @@ def record(db, site, design, year, due_year, shortages):
 def priorities(db, site, year):
     # Several versioned designs may express the same need. Count the largest
     # deficit per downstream product before combining independent demands.
+    """
+     * Priorities.
+     *
+     * Parameters: db, site, year.
+    """
     return dict(db.execute("""SELECT material,sum(deficit) FROM (
         SELECT q.material,d.process,max(q.needed-q.free) AS deficit
         FROM commission_shortages q JOIN process_designs d ON d.id=q.design
@@ -43,6 +53,11 @@ def priorities(db, site, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for year,process,revision,material,needed,free,due in page_rows(db,"""
         SELECT q.year,d.process,d.revision,q.material,q.needed,q.free,q.due_year
         FROM commission_shortages q JOIN process_designs d ON d.id=q.design
@@ -52,6 +67,11 @@ def inspect(db, site, page=1):
 
 
 def market_history(db, site, page=1):
+    """
+     * Market history.
+     *
+     * Parameters: db, site, page.
+    """
     for year,product,deficit,applied,stock,desired,price in page_rows(db,"""
         SELECT p.year,p.product,p.deficit,p.applied,g.available,g.desired,g.price
         FROM commission_market_pressure p JOIN goods_prices g USING(settlement,product,year)

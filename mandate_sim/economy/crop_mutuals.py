@@ -27,6 +27,11 @@ CREATE TABLE crop_mutual_accounts(
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     pools=db.execute('SELECT settlement,reserve FROM crop_mutuals ORDER BY settlement').fetchall()
     for town,reserve in pools:
         policies=db.execute('''SELECT p.id,p.household,p.covered,h.estimated_food
@@ -68,6 +73,11 @@ def settle(db, year):
 
 
 def enroll(db, year):
+    """
+     * Enroll.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT p.settlement,p.id,p.area,l.household,h.savings
         FROM farm_plots p JOIN land_leases l ON l.plot=p.id AND l.ended IS NULL
         JOIN households h ON h.id=l.household WHERE h.dissolved IS NULL AND h.home=p.settlement
@@ -87,6 +97,11 @@ def enroll(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     opening=dict(db.execute('SELECT settlement,reserve FROM crop_mutuals'))
     settle(db,year)
     enroll(db,year)
@@ -100,6 +115,11 @@ def step(db, year):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     pool=db.execute('SELECT reserve FROM crop_mutuals WHERE settlement=?',(town,)).fetchone()

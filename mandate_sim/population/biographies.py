@@ -21,6 +21,9 @@ CREATE INDEX artifacts_by_maker ON artifacts(maker);
 
 @dataclass(frozen=True)
 class Contribution:
+    """
+     * Contribution data and behavior.
+    """
     label: str
     query: str
     weight: int = 1
@@ -41,6 +44,11 @@ CONTRIBUTIONS=(
 
 
 def summaries(db, person):
+    """
+     * Summaries.
+     *
+     * Parameters: db, person.
+    """
     return [
         (record_type.label,db.execute(record_type.query,(person,)*record_type.query.count('?')).fetchone()[0],
          record_type.weight)
@@ -49,12 +57,22 @@ def summaries(db, person):
 
 
 def distinctions(db, pid, realm):
+    """
+     * Distinctions.
+     *
+     * Parameters: db, pid, realm.
+    """
     contribution=summaries(db,pid)
     first,count,_=max(contribution,key=lambda marker: marker[1]*marker[2])
     return (f'{first}: {count}' if count else f'Attained cultivation realm {realm}'),contribution
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     notable=db.execute('''SELECT p.id,p.home,p.death-p.birth,p.realm FROM people p WHERE p.death=? AND (
         p.realm>=2 OR EXISTS (SELECT 1 FROM council_terms c WHERE c.leader=p.id)
         OR EXISTS (SELECT 1 FROM techniques t WHERE t.founder=p.id)
@@ -71,6 +89,11 @@ def step(db, year):
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     identity=db.execute('''SELECT p.name,p.birth,p.death,p.realm,p.home,s.name FROM people p
         LEFT JOIN settlements s ON s.id=p.home WHERE p.id=?''',(person,)).fetchone()
     if not identity:
@@ -93,6 +116,11 @@ def inspect(db, person):
 
 
 def memorials(db, home=None, page=1):
+    """
+     * Memorials.
+     *
+     * Parameters: db, home, page.
+    """
     for pid,name,year,place,mark,age,realm in db.execute('''SELECT a.person,p.name,a.year,a.settlement,
         a.distinction,a.age,a.realm FROM memorials a JOIN people p ON p.id=a.person
         WHERE (? IS NULL OR a.settlement=?) ORDER BY a.year DESC,a.person LIMIT 30 OFFSET ?''',
@@ -102,6 +130,11 @@ def memorials(db, home=None, page=1):
 
 
 def list_command(db, args):
+    """
+     * List command.
+     *
+     * Parameters: db, args.
+    """
     if len(args)>2:
         raise ValueError('Use memorials [SETTLEMENT_ID] [PAGE].')
     home=int(args[0]) if args else None

@@ -101,12 +101,22 @@ def step_apprenticeships(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'artisan-apprentices-enabled'):
         return
     step_apprenticeships(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for aid, pid, mid, site, trade, yr, skill, yrs, status in page_rows(
         db,
         '''SELECT id,apprentice,master,settlement,trade,started_year,skill,years_served,status

@@ -20,6 +20,11 @@ CREATE TABLE civic_fitting_installations(
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute("""SELECT q.project,q.trade,q.quantity,q.price,q.escrow,q.due,p.state,p.settlement,
         t.closed,t.household,t.settlement,coalesce(s.amount,0)
         FROM household_civic_orders q JOIN civic_projects p ON p.id=q.project
@@ -50,6 +55,11 @@ def settle(db, year):
 
 
 def request(db, year):
+    """
+     * Request.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'household-civic-supply'):
         return
     rows=db.execute("""SELECT p.id,p.settlement,t.id,coalesce(s.amount,0),t.level
@@ -76,11 +86,21 @@ def request(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     request(db,year)
 
 
 def inspect(db, project):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project.
+    """
     row=db.execute("""SELECT trade,opened,due,quantity,price,escrow,closed,result
         FROM household_civic_orders WHERE project=?""",(project,)).fetchone()
     if row:

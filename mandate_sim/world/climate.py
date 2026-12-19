@@ -30,6 +30,9 @@ CREATE TABLE climate_years(
 
 @dataclass(frozen=True)
 class TerrainClimate:
+    """
+     * Terrain climate data and behavior.
+    """
     moisture: int
     temperature: int
     soil: int
@@ -45,17 +48,32 @@ TERRAIN={
 
 
 def register(db, sid, terrain, year):
+    """
+     * Register.
+     *
+     * Parameters: db, sid, terrain, year.
+    """
     normal=TERRAIN[terrain]
     db.execute('INSERT INTO town_climate VALUES(?,?,?,?,?)',
                (sid,normal.moisture,normal.temperature,normal.soil,year))
 
 
 def install(db, year):
+    """
+     * Install.
+     *
+     * Parameters: db, year.
+    """
     for sid,terrain in db.execute('SELECT id,terrain FROM settlements ORDER BY id').fetchall():
         register(db,sid,terrain,year)
 
 
 def severity(moisture, temperature, terrain, rng):
+    """
+     * Severity.
+     *
+     * Parameters: moisture, temperature, terrain, rng.
+    """
     if moisture<25:
         return 'drought',30+(25-moisture)*2
     if moisture>85 and terrain in ('river valley','wetland'):
@@ -68,6 +86,11 @@ def severity(moisture, temperature, terrain, rng):
 
 
 def begin(db, year, sid, kind, strength):
+    """
+     * Begin.
+     *
+     * Parameters: db, year, sid, kind, strength.
+    """
     intensity=max(1,min(100,strength))
     duration=2 if kind in ('drought','cold snap') and intensity>=45 else 1
     did=db.execute('INSERT INTO disasters(settlement,kind,began,duration,intensity) VALUES(?,?,?,?,?)',
@@ -77,12 +100,22 @@ def begin(db, year, sid, kind, strength):
 
 
 def recover(db, year):
+    """
+     * Recover.
+     *
+     * Parameters: db, year.
+    """
     for did,sid,kind in db.execute('''UPDATE disasters SET resolved=?
             WHERE resolved IS NULL AND began+duration<=? RETURNING id,settlement,kind''',(year,year)).fetchall():
         record(db,year,'disaster_ended',None,f'{kind.capitalize()} #{did} ended at settlement #{sid}')
 
 
 def district_weather(db, seed, year, nation):
+    """
+     * District weather.
+     *
+     * Parameters: db, seed, year, nation.
+    """
     prior={(x,y):(moisture,temperature) for x,y,moisture,temperature in db.execute('''SELECT
         s.x,s.y,c.moisture,c.temperature FROM town_climate c JOIN settlements s ON s.id=c.settlement''')}
     for sid,x,y,terrain,moisture,temperature,soil,infrastructure,treasury,policy,pop in db.execute('''SELECT
@@ -100,6 +133,11 @@ def district_weather(db, seed, year, nation):
 
 
 def mitigate(db, year, sid, kind, strength, infrastructure, treasury, policy, population):
+    """
+     * Mitigate.
+     *
+     * Parameters: db, year, sid, kind, strength, infrastructure, treasury, policy, population.
+    """
     if kind not in ('flood','wildfire') or infrastructure<=0:
         return 0,0
     loss=min(infrastructure,max(0,strength//12))
@@ -117,6 +155,11 @@ def mitigate(db, year, sid, kind, strength, infrastructure, treasury, policy, po
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.emergencies.civil_protection import protect
 
     db=world.db
@@ -150,6 +193,11 @@ def step(world, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     state=db.execute('SELECT moisture,temperature,soil,last_year FROM town_climate WHERE settlement=?',
                      (sid,)).fetchone()
     if state is None:

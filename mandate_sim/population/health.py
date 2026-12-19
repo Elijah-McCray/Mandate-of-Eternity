@@ -25,6 +25,9 @@ CREATE TABLE health_years(
 
 @dataclass(frozen=True)
 class Illness:
+    """
+     * Illness data and behavior.
+    """
     name: str
     exposure: int
     severity: int
@@ -68,6 +71,11 @@ def seed_pressure(db, year, salt):
 
 
 def resolve(db, year, salt):
+    """
+     * Resolve.
+     *
+     * Parameters: db, year, salt.
+    """
     outcomes = {}
     deaths = 0
     if not db.execute('SELECT 1 FROM illness_episodes WHERE resolved IS NULL LIMIT 1').fetchone():
@@ -114,6 +122,11 @@ def resolve(db, year, salt):
 
 
 def expose(db, year, salt, pressures, outcomes):
+    """
+     * Expose.
+     *
+     * Parameters: db, year, salt, pressures, outcomes.
+    """
     for sid,illness,pressure in pressures:
         new = db.execute('''INSERT INTO illness_episodes(person,origin,illness,began)
             SELECT p.id,p.home,?,? FROM people p WHERE p.home=? AND p.death IS NULL
@@ -131,6 +144,11 @@ def expose(db, year, salt, pressures, outcomes):
 
 
 def step(db, year, salt):
+    """
+     * Step.
+     *
+     * Parameters: db, year, salt.
+    """
     pressure = seed_pressure(db,year,salt)
     deaths,outcomes = resolve(db,year,salt)
     expose(db,year,salt,pressure,outcomes)
@@ -140,6 +158,11 @@ def step(db, year, salt):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     if not db.execute('SELECT 1 FROM settlements WHERE id=?',(sid,)).fetchone():
         print('No such settlement.')
         return
@@ -152,6 +175,11 @@ def inspect(db, sid):
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     for illness,began,resolved,outcome,treated,settlement,healer in db.execute('''SELECT e.illness,e.began,
             e.resolved,e.outcome,t.year,t.settlement,t.healer FROM illness_episodes e
             LEFT JOIN treatments t ON t.episode=e.id WHERE e.person=? ORDER BY e.began DESC LIMIT 10''',(pid,)):

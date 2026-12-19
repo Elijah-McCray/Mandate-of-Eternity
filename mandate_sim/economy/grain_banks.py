@@ -29,6 +29,11 @@ CREATE TABLE grain_bank_years(
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     ready=db.execute('''SELECT s.id,s.capacity,e.treasury FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id JOIN councils c ON c.settlement=s.id
         WHERE s.population>=100 AND s.shortage=0 AND e.treasury>=30
@@ -43,11 +48,21 @@ def register(db, year):
 
 
 def adjust_lot(db, year, identity, amount, action):
+    """
+     * Adjust lot.
+     *
+     * Parameters: db, year, identity, amount, action.
+    """
     db.execute('UPDATE grain_lots SET remaining=remaining-? WHERE id=?',(amount,identity))
     db.execute('INSERT INTO grain_movements VALUES(?,?,?,?)',(identity,year,action,amount))
 
 
 def degrade(db, year, sid, wet, protection):
+    """
+     * Degrade.
+     *
+     * Parameters: db, year, sid, wet, protection.
+    """
     aged=db.execute('''SELECT id,deposited,remaining FROM grain_lots WHERE bank=? AND remaining>0
         AND deposited<=?-2 ORDER BY deposited,id''',(sid,year)).fetchall()
     spoiled=0
@@ -62,6 +77,11 @@ def degrade(db, year, sid, wet, protection):
 
 
 def take(db, year, sid, expected, purpose, limit_age=None):
+    """
+     * Take.
+     *
+     * Parameters: db, year, sid, expected, purpose, limit_age.
+    """
     released=0
     for identity,origin,volume in db.execute('''SELECT id,deposited,remaining FROM grain_lots
         WHERE bank=? AND remaining>0 AND (? IS NULL OR deposited<=?-?)
@@ -75,6 +95,11 @@ def take(db, year, sid, expected, purpose, limit_age=None):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     register(db,year)
     banks=db.execute('''SELECT b.settlement,b.capacity,s.food,s.shortage,s.population,s.capacity,c.policy,
         coalesce(w.moisture,45),CASE WHEN o.slots>0 THEN g.condition ELSE 0 END,g.id
@@ -122,6 +147,11 @@ def step(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('SELECT opened,capacity,last_year FROM grain_banks WHERE settlement=?',(sid,)).fetchone()
     if not row:
         print('No grain bank for that settlement.')

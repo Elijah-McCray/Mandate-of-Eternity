@@ -32,6 +32,11 @@ CREATE UNIQUE INDEX active_restoration_site ON restoration_work(site) WHERE clos
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     fields.register(db,year)
     sites=db.execute("""SELECT f.site,f.condition,f.pollution,e.treasury,e.tools
         FROM field_sources f JOIN settlement_economy e ON e.settlement=f.site
@@ -72,6 +77,11 @@ def step(db,year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute('''SELECT f.condition,f.pollution FROM restoration_work w
         JOIN field_sources f ON f.site=w.site WHERE w.work=? AND w.closed_tick IS NULL
@@ -110,6 +120,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute('SELECT funds FROM restoration_work WHERE work=? AND closed_tick IS NULL',
                    (order.id,)).fetchone()
     if row is None:
@@ -126,6 +141,11 @@ def close(db, order, tick, status):
 
 
 def inspect_work(db, site, page=1):
+    """
+     * Inspect work.
+     *
+     * Parameters: db, site, page.
+    """
     for work,actor,project,field_year,state,paid,start,due in page_rows(db,"""
         SELECT r.work,w.actor,r.project,r.field_year,w.status,r.paid,w.started,w.due
         FROM restoration_work r JOIN work_orders w ON w.id=r.work WHERE r.site=? ORDER BY r.work DESC
@@ -135,6 +155,11 @@ def inspect_work(db, site, page=1):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT id,year,steward,field_relief FROM restoration_projects WHERE site=?

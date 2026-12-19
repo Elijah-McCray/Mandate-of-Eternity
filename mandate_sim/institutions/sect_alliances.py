@@ -46,6 +46,11 @@ CHARTERS = ('mutual_defense', 'shared_archive', 'joint_expedition', 'trade_pact'
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -162,6 +167,11 @@ def step_alliances(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'sect-alliances-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -170,6 +180,11 @@ def step(world, year):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for aid, name, s1, s2, charter, trust, signed, exp_yr, status in page_rows(
         db,
         '''SELECT id,name,first_sect,second_sect,charter,trust,signed_year,expires_year,status

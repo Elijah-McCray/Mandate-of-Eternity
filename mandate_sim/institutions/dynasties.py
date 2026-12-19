@@ -32,6 +32,11 @@ CREATE TABLE clan_council_votes(
 
 
 def link(db, year):
+    """
+     * Link.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO clan_pedigrees
         SELECT id,founder,NULL,0,? FROM organizations WHERE kind='clan' AND founder IS NOT NULL''',(year,))
     db.execute('''WITH descendants AS (
@@ -48,6 +53,11 @@ def link(db, year):
 
 
 def install_halls(db, year):
+    """
+     * Install halls.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT o.id,o.home,o.leader,t.balance FROM organizations o
         JOIN clan_treasuries t ON t.clan=o.id WHERE o.kind='clan' AND o.dissolved IS NULL AND o.leader IS NOT NULL
           AND t.balance>=18 AND (o.id+?)%3=0 AND NOT EXISTS(SELECT 1 FROM ancestral_halls a WHERE a.clan=o.id)
@@ -59,6 +69,11 @@ def install_halls(db, year):
 
 
 def maintain_halls(db, year):
+    """
+     * Maintain halls.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE ancestral_halls SET closed=? WHERE closed IS NULL AND EXISTS (
         SELECT 1 FROM organizations o WHERE o.id=ancestral_halls.clan AND o.dissolved IS NOT NULL)''',(year,))
     db.execute('''UPDATE ancestral_halls SET keeper=o.leader FROM organizations o
@@ -84,6 +99,11 @@ def maintain_halls(db, year):
 
 
 def vote_for(db, adviser, options, leader):
+    """
+     * Vote for.
+     *
+     * Parameters: db, adviser, options, leader.
+    """
     attitudes=dict((target,(trust,resentment)) for target,trust,resentment in db.execute(
         'SELECT target,trust,resentment FROM relationships WHERE actor=?',(adviser,)))
     ranked=[]
@@ -98,6 +118,11 @@ def vote_for(db, adviser, options, leader):
 
 
 def evaluate(db, year):
+    """
+     * Evaluate.
+     *
+     * Parameters: db, year.
+    """
     for clan,home,leader in db.execute('''SELECT o.id,o.home,o.leader FROM organizations o
         JOIN ancestral_halls h ON h.clan=o.id AND h.closed IS NULL
         WHERE o.kind='clan' AND o.dissolved IS NULL AND (o.id+?)%9=0 ORDER BY o.id''',(year,)).fetchall():
@@ -128,6 +153,11 @@ def evaluate(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     link(db,year)
     install_halls(db,year)
     maintain_halls(db,year)
@@ -135,6 +165,11 @@ def step(db, year):
 
 
 def inspect(db, clan):
+    """
+     * Inspect.
+     *
+     * Parameters: db, clan.
+    """
     row=db.execute('SELECT settlement,keeper,opened,closed FROM ancestral_halls WHERE clan=?',(clan,)).fetchone()
     if row:
         home,person,opened,closed=row

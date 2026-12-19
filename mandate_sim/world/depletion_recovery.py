@@ -37,6 +37,11 @@ RESOURCES = ('timber', 'ore_vein', 'qi_bed', 'herb_flora')
 
 
 def ensure_rows(db, year):
+    """
+     * Ensure rows.
+     *
+     * Parameters: db, year.
+    """
     sites = db.execute('SELECT id,qi FROM settlements ORDER BY id').fetchall()
     for site, qi in sites:
         for res in RESOURCES:
@@ -85,12 +90,22 @@ def update_ecology(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'depletion-tracking-enabled'):
         return
     update_ecology(world.db, year)
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT settlement,resource,reserve,pollution,status,last_year
                  FROM ecological_ledgers WHERE settlement=? ORDER BY resource'''

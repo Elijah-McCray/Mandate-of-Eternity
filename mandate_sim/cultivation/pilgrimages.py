@@ -37,10 +37,20 @@ CREATE VIEW away_residents AS
 
 
 def milestone(db, year, trip, stage, location, note):
+    """
+     * Milestone.
+     *
+     * Parameters: db, year, trip, stage, location, note.
+    """
     db.execute('INSERT INTO journey_milestones VALUES(?,?,?,?,?)',(trip,year,stage,location,note))
 
 
 def destinations(db, year):
+    """
+     * Destinations.
+     *
+     * Parameters: db, year.
+    """
     result={}
     for first,second,condition in db.execute('''SELECT r.first,r.second,d.condition
         FROM regional_relations r JOIN roads d ON d.first=r.first AND d.second=r.second
@@ -57,6 +67,11 @@ def destinations(db, year):
 
 
 def launch(world, year):
+    """
+     * Launch.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     accessible=destinations(db,year)
@@ -112,6 +127,11 @@ def launch(world, year):
 
 
 def host_lesson(db, year, pid, destination, root, physique, comprehension, trip):
+    """
+     * Host lesson.
+     *
+     * Parameters: db, year, pid, destination, root, physique, comprehension, trip.
+    """
     for technique,teacher,mastery,affinity,difficulty,manuscript in local_sources(db,destination,year):
         if teacher==pid or manuscript is not None or mastery<38:
             continue
@@ -123,6 +143,11 @@ def host_lesson(db, year, pid, destination, root, physique, comprehension, trip)
 
 
 def settle(db, year, trip, pid, origin, destination, stipend, outcome):
+    """
+     * Settle.
+     *
+     * Parameters: db, year, trip, pid, origin, destination, stipend, outcome.
+    """
     received=outcome=='completed'
     town=destination if received else origin
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(stipend,town))
@@ -133,6 +158,11 @@ def settle(db, year, trip, pid, origin, destination, stipend, outcome):
 
 
 def progress(db, year):
+    """
+     * Progress.
+     *
+     * Parameters: db, year.
+    """
     journeys=db.execute('''SELECT j.id,j.person,j.origin,j.destination,j.stage,j.stipend,j.delay,
         p.root,p.physique,p.comprehension,p.death,p.home,o.dissolved
         FROM study_journeys j JOIN people p ON p.id=j.person JOIN organizations o ON o.id=j.host
@@ -176,11 +206,21 @@ def progress(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     progress(world.db,year)
     launch(world,year)
 
 
 def inspect(db, person=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     for trip,pid,origin,target,year,stage,knowledge in db.execute('''SELECT id,person,origin,destination,began,
         stage,knowledge FROM study_journeys WHERE (? IS NULL OR person=?)
         ORDER BY began DESC,id DESC LIMIT 35''',(person,person)):

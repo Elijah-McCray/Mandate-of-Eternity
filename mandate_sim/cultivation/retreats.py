@@ -33,6 +33,11 @@ CREATE TABLE seclusion_mail(
 
 
 def vacancy(db,site,year):
+    """
+     * Vacancy.
+     *
+     * Parameters: db, site, year.
+    """
     row=db.execute("""SELECT f.condition,f.pollution,(SELECT count(*) FROM secluded_studies s
         WHERE s.settlement=f.site AND s.ended IS NULL) FROM field_sources f WHERE f.site=?""",
         (site,)).fetchone()
@@ -42,6 +47,11 @@ def vacancy(db,site,year):
 
 
 def book(db,study,person,home,year,duration,food,realm):
+    """
+     * Book.
+     *
+     * Parameters: db, study, person, home, year, duration, food, realm.
+    """
     method=db.execute("""SELECT k.technique,k.mastery FROM knowledge k JOIN techniques t ON t.id=k.technique
         JOIN people p ON p.id=k.person WHERE k.person=? AND k.mastery>=15
           AND (t.affinity IN (0,p.root) OR p.physique>0)
@@ -64,6 +74,11 @@ def book(db,study,person,home,year,duration,food,realm):
 
 
 def supply(db,year):
+    """
+     * Supply.
+     *
+     * Parameters: db, year.
+    """
     tick=scheduler.year_tick(year)
     rows=db.execute("""SELECT d.id,d.person,d.settlement,d.finish,d.remaining,a.goal,a.technique,
         a.sponsor,a.max_end,a.food-a.used,a.last_tick,p.root,p.home,p.death,f.version,
@@ -113,6 +128,11 @@ def supply(db,year):
 
 
 def apply(db,study,person,year):
+    """
+     * Apply.
+     *
+     * Parameters: db, study, person, year.
+    """
     row=db.execute("""SELECT a.goal,a.technique,p.result FROM seclusion_plans a
         LEFT JOIN seclusion_periods p ON p.study=a.study AND p.year=? WHERE a.study=?""",
         (year,study)).fetchone()
@@ -142,6 +162,11 @@ def apply(db,study,person,year):
 
 
 def file_notices(db,year):
+    """
+     * File notices.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""INSERT OR IGNORE INTO seclusion_mail(study,notice,filed,confidence,expires)
         SELECT d.id,n.id,?,t.confidence,n.expires FROM secluded_studies d
         JOIN town_news t ON t.settlement=d.settlement JOIN news_notices n ON n.id=t.notice
@@ -154,6 +179,11 @@ def file_notices(db,year):
 
 
 def close(db,study,person,year,reason):
+    """
+     * Close.
+     *
+     * Parameters: db, study, person, year, reason.
+    """
     from mandate_sim.society import beliefs
 
     row=db.execute("""SELECT d.settlement,a.food-a.used FROM seclusion_plans a
@@ -180,6 +210,11 @@ def close(db,study,person,year,reason):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT d.id,d.settlement,d.way,d.began,d.finish,d.outcome,
         a.goal,a.technique,a.sponsor,a.food,a.used,a.returned,a.reason,a.last_tick,a.max_end
         FROM secluded_studies d LEFT JOIN seclusion_plans a ON a.study=d.id WHERE d.person=?
@@ -195,6 +230,11 @@ def inspect(db,person,page=1):
 
 
 def periods(db,study,page=1):
+    """
+     * Periods.
+     *
+     * Parameters: db, study, page.
+    """
     for row in page_rows(db,"""SELECT year,from_tick,to_tick,field_version,food,requested,received,
         result,benefit FROM seclusion_periods WHERE study=? ORDER BY year DESC""",(study,),page):
         year,start,finish,version,food,asked,granted,result,benefit=row

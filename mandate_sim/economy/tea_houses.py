@@ -68,12 +68,22 @@ def step_teahouses(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'teahouses-enabled'):
         return
     step_teahouses(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for tid, site, name, yr, pat, rum, rev, status in page_rows(
         db,
         '''SELECT id,settlement,name,opened_year,patrons_avg,rumors_shared,revenue_total,status

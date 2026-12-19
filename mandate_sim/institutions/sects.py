@@ -42,6 +42,11 @@ MERIT_VALUES={
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO sect_charters
         SELECT id,'outreach',?,1 FROM organizations WHERE kind='sect' AND dissolved IS NULL''',(year,))
     db.execute('''INSERT OR IGNORE INTO sect_responsibilities(organization,person,rank,changed)
@@ -51,6 +56,11 @@ def register(db, year):
 
 
 def credit(db, oid, pid, year, kind, amount):
+    """
+     * Credit.
+     *
+     * Parameters: db, oid, pid, year, kind, amount.
+    """
     added=db.execute('''INSERT OR IGNORE INTO sect_contributions VALUES(?,?,?,?,?)''',
                      (oid,pid,year,kind,amount)).rowcount
     if added:
@@ -59,6 +69,11 @@ def credit(db, oid, pid, year, kind, amount):
 
 
 def recognize_work(db, year):
+    """
+     * Recognize work.
+     *
+     * Parameters: db, year.
+    """
     kinds=tuple(MERIT_VALUES)
     rows=db.execute(f'''SELECT DISTINCT m.organization,e.person,e.kind FROM events e
         JOIN memberships m ON m.person=e.person AND m.kind='sect'
@@ -70,6 +85,11 @@ def recognize_work(db, year):
 
 
 def doctrine(db, year):
+    """
+     * Doctrine.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT o.id,o.leader,o.home,k.doctrine,s.shortage,s.qi
         FROM sect_charters k JOIN organizations o ON o.id=k.organization
         JOIN settlements s ON s.id=o.home WHERE o.dissolved IS NULL AND (o.id+?)%6=0
@@ -99,6 +119,11 @@ def doctrine(db, year):
 
 
 def yearly_trials(world, year):
+    """
+     * Yearly trials.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     hosts=db.execute('''SELECT o.id,o.home,o.leader,c.doctrine FROM organizations o
@@ -135,6 +160,11 @@ def yearly_trials(world, year):
 
 
 def promote(db, year):
+    """
+     * Promote.
+     *
+     * Parameters: db, year.
+    """
     scores=db.execute('''SELECT r.organization,r.person,r.rank,r.merit,p.realm,
             coalesce((SELECT max(k.mastery) FROM knowledge k WHERE k.person=p.id),0)
         FROM sect_responsibilities r JOIN people p ON p.id=r.person JOIN organizations o ON o.id=r.organization
@@ -158,6 +188,11 @@ def promote(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     register(world.db,year)
     recognize_work(world.db,year)
     doctrine(world.db,year)
@@ -166,6 +201,11 @@ def step(world, year):
 
 
 def inspect(db, oid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, oid.
+    """
     charter=db.execute('SELECT doctrine,changed,revision FROM sect_charters WHERE organization=?',(oid,)).fetchone()
     if charter is None:
         print('No sect charter has been recorded for that organization.')

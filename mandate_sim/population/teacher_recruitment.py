@@ -38,6 +38,11 @@ AVAILABLE = """
 
 
 def vacancies(db, year):
+    """
+     * Vacancies.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT d.id,s.id,s.population FROM schools d JOIN settlements s ON s.id=d.settlement
         JOIN settlement_economy e ON e.settlement=s.id JOIN settlement_lodging l ON l.settlement=s.id
         WHERE d.closed BETWEEN ?-5 AND ? AND s.shortage=0 AND s.population>=90
@@ -49,6 +54,11 @@ def vacancies(db, year):
 
 
 def candidate(db, year, town):
+    """
+     * Candidate.
+     *
+     * Parameters: db, year, town.
+    """
     return db.execute(f'''WITH neighbors AS (
         SELECT CASE WHEN first=? THEN second ELSE first END origin,condition
         FROM roads WHERE (first=? OR second=?) AND opened<=? AND blocked_until<? AND condition>=40
@@ -64,6 +74,11 @@ def candidate(db, year, town):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     for vacancy,town,population in vacancies(db,year):
         selected=candidate(db,year,town)
         if selected is None:
@@ -79,12 +94,22 @@ def commission(db, year):
 
 
 def available(db, year, teacher, origin):
+    """
+     * Available.
+     *
+     * Parameters: db, year, teacher, origin.
+    """
     return db.execute(f'''SELECT 1 FROM people p JOIN professions f ON f.person=p.id
         WHERE p.id=? AND p.home=? AND p.death IS NULL AND f.profession='scribe'
           AND ?-p.birth<=72 {AVAILABLE}''',(teacher,origin,year,year,year)).fetchone() is not None
 
 
 def reachable(db, year, origin, town):
+    """
+     * Reachable.
+     *
+     * Parameters: db, year, origin, town.
+    """
     return db.execute('''SELECT 1 FROM roads r JOIN settlements s ON s.id=?
         JOIN settlement_lodging l ON l.settlement=s.id
         WHERE r.first=min(?,s.id) AND r.second=max(?,s.id) AND r.opened<=?
@@ -95,6 +120,11 @@ def reachable(db, year, origin, town):
 
 
 def appoint(db, year, teacher, origin, town, curriculum, stipend):
+    """
+     * Appoint.
+     *
+     * Parameters: db, year, teacher, origin, town, curriculum, stipend.
+    """
     db.execute('UPDATE people SET home=? WHERE id=?',(town,teacher))
     db.executemany('UPDATE settlements SET population=population+? WHERE id=?',((-1,origin),(1,town)))
     db.execute('''INSERT INTO personal_savings(person,amount) VALUES(?,?) ON CONFLICT(person)
@@ -105,6 +135,11 @@ def appoint(db, year, teacher, origin, town, curriculum, stipend):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     offers=db.execute('''SELECT o.id,o.teacher,o.origin,d.settlement,d.curriculum,o.stipend,o.expires
         FROM teaching_offers o JOIN schools d ON d.id=o.vacancy
         WHERE o.closed IS NULL AND o.due<=? ORDER BY o.due,o.id''',(year,)).fetchall()
@@ -132,11 +167,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     commission(db,year)
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for identity,pid,origin,vacancy,offered,expires,stipend,outcome,reopened in db.execute('''
         SELECT o.id,o.teacher,o.origin,o.vacancy,o.offered,o.expires,o.stipend,o.outcome,o.reopened
         FROM teaching_offers o JOIN schools d ON d.id=o.vacancy WHERE d.settlement=?

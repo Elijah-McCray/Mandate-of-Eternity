@@ -24,6 +24,11 @@ CREATE INDEX review_schedule ON guild_credential_reviews(due,id) WHERE settled I
 
 
 def applicants(db, guild, town, trade, year):
+    """
+     * Applicants.
+     *
+     * Parameters: db, guild, town, trade, year.
+    """
     return db.execute('''SELECT p.id,c.guild,x.id,c.merit FROM resident_moves x
         JOIN people p ON p.id=x.person JOIN professions f ON f.person=p.id
         JOIN guild_certifications c ON c.person=p.id AND c.profession=f.profession
@@ -38,6 +43,11 @@ def applicants(db, guild, town, trade, year):
 
 
 def request(db, year):
+    """
+     * Request.
+     *
+     * Parameters: db, year.
+    """
     guilds=db.execute('''SELECT g.id,g.settlement,g.profession FROM guilds g
         JOIN settlements s ON s.id=g.settlement WHERE g.closed IS NULL AND s.shortage=0
           AND (SELECT count(*) FROM guild_credential_reviews q
@@ -54,6 +64,11 @@ def request(db, year):
 
 
 def review_queue(db, year):
+    """
+     * Review queue.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT q.id,q.person,q.destination,q.due,p.home,p.death,g.settlement,g.closed,g.leader,s.shortage,
         f.profession=g.profession AND f.qualified,c.merit,g0.settlement,
         coalesce(b.amount,0)
@@ -66,12 +81,22 @@ def review_queue(db, year):
 
 
 def close(db, year, identity, pid, outcome, fee=0, standing=None):
+    """
+     * Close.
+     *
+     * Parameters: db, year, identity, pid, outcome, fee, standing.
+    """
     db.execute('UPDATE guild_credential_reviews SET settled=?,outcome=?,fee=?,standing=? WHERE id=?',
                (year,outcome,fee,standing,identity))
     record(db,year,'guild_credential_'+outcome,pid,f'Guild credential review #{identity} {outcome}')
 
 
 def recognize(db, year, identity, guild, pid, merit, fee):
+    """
+     * Recognize.
+     *
+     * Parameters: db, year, identity, guild, pid, merit, fee.
+    """
     if fee:
         db.execute('UPDATE personal_savings SET amount=amount-? WHERE person=?',(fee,pid))
         db.execute('UPDATE guilds SET treasury=treasury+? WHERE id=?',(fee,guild))
@@ -82,6 +107,11 @@ def recognize(db, year, identity, guild, pid, merit, fee):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     for identity,pid,guild,due,home,death,town,closed,leader,shortage,qualified,merit,origin,wealth in review_queue(db,year):
         other=db.execute('SELECT 1 FROM guild_members WHERE person=? AND left IS NULL',(pid,)).fetchone()
         if death is not None or home!=town or closed is not None or not qualified or other:
@@ -101,11 +131,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     request(db,year)
 
 
 def inspect(db, guild):
+    """
+     * Inspect.
+     *
+     * Parameters: db, guild.
+    """
     for identity,pid,source,year,due,settled,outcome,fee,standing in db.execute('''
         SELECT id,person,source,requested,due,settled,outcome,fee,standing FROM guild_credential_reviews
         WHERE destination=? ORDER BY requested DESC,id DESC LIMIT 20''',(guild,)):

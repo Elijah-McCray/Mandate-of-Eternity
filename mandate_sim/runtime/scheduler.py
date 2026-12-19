@@ -53,6 +53,11 @@ CREATE INDEX schedule_intervention_event ON schedule_interventions(event,id DESC
 
 
 def intervention(db, identity, action, prior):
+    """
+     * Intervention.
+     *
+     * Parameters: db, identity, action, prior.
+    """
     changed=db.execute("""INSERT INTO schedule_interventions(tick,event,action,prior,current,attempt,due_tick)
         SELECT ?,id,?,?,state,attempts,due_tick FROM scheduled_events WHERE id=?""",
         (frontier(db),action,prior,identity)).rowcount
@@ -61,6 +66,11 @@ def intervention(db, identity, action, prior):
 
 
 def inspect_interventions(db, page=1):
+    """
+     * Inspect interventions.
+     *
+     * Parameters: db, page.
+    """
     from mandate_sim.runtime.registry import page_rows
     for identity,tick,event,kind,action,prior,current,attempt,due in page_rows(db,"""
         SELECT i.id,i.tick,i.event,e.kind,i.action,i.prior,i.current,i.attempt,i.due_tick
@@ -71,17 +81,32 @@ def inspect_interventions(db, page=1):
 
 
 def checked_tick(value):
+    """
+     * Checked tick.
+     *
+     * Parameters: value.
+    """
     if type(value) is not int or not 0 <= value <= MAX_TICK:
         raise ValueError('Time outside signed 64-bit world clock')
     return value
 
 
 def frontier(db):
+    """
+     * Frontier.
+     *
+     * Parameters: db.
+    """
     row = db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
     return int(row[0]) if row else 0
 
 
 def causal_time(db, due, created, phase):
+    """
+     * Causal time.
+     *
+     * Parameters: db, due, created, phase.
+    """
     checked_tick(due)
     checked_tick(created)
     if due < created:
@@ -110,6 +135,11 @@ def causal_time(db, due, created, phase):
 
 
 def invoke(db, event, handler):
+    """
+     * Invoke.
+     *
+     * Parameters: db, event, handler.
+    """
     row = db.execute('SELECT depth FROM event_causes WHERE event=?', (event.id,)).fetchone()
     token = _current.set((db, event, row[0] if row else 0, 0))
     try:
@@ -173,6 +203,9 @@ CREATE INDEX event_series_state ON event_series(state,next_due_tick,id);
 
 @dataclass(frozen=True)
 class ScheduledEvent:
+    """
+     * Scheduled event data and behavior.
+    """
     id: int
     due_tick: int
     phase: int
@@ -205,6 +238,11 @@ def install_recurring(db: sqlite3.Connection) -> None:
 
 
 def _payload(value: dict[str, Any] | None) -> str:
+    """
+     * Payload.
+     *
+     * Parameters: value.
+    """
     return json.dumps(value or {}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
@@ -308,6 +346,11 @@ def cancel_series(db: sqlite3.Connection, series_id: int) -> bool:
 
 
 def _complete_series(db: sqlite3.Connection, event: ScheduledEvent) -> None:
+    """
+     * Complete series.
+     *
+     * Parameters: db, event.
+    """
     if event.series_id is None:
         return
     series=db.execute(
@@ -518,6 +561,11 @@ def dispatch(
 
 
 def record_run(db: sqlite3.Connection, from_tick: int, through_tick: int, processed: int, failed: int = 0) -> int:
+    """
+     * Record run.
+     *
+     * Parameters: db, from_tick, through_tick, processed, failed.
+    """
     cur = db.execute(
         "INSERT INTO scheduler_runs(from_tick,through_tick,processed,failed) VALUES(?,?,?,?)",
         (from_tick, through_tick, processed, failed),
@@ -632,6 +680,11 @@ def drain(db, *, through_tick, handlers, batch_size=100000):
 
 
 def trace(db, identity, depth=20):
+    """
+     * Trace.
+     *
+     * Parameters: db, identity, depth.
+    """
     if not 1 <= depth <= 100:
         raise ValueError('Choose a trace depth from 1 to 100')
     seen = set()
@@ -677,6 +730,11 @@ def trace(db, identity, depth=20):
 
 
 def failures(db, page=1):
+    """
+     * Failures.
+     *
+     * Parameters: db, page.
+    """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     rows = db.execute("""

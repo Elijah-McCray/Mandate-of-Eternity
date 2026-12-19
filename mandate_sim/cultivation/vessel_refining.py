@@ -68,12 +68,22 @@ def step_tempering(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'vessel-refining-enabled'):
         return
     step_tempering(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, person=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if person is not None:
         sql = '''SELECT person,layer,capacity,wear,sessions,last_year
                  FROM tempered_vessels WHERE person=? ORDER BY layer'''

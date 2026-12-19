@@ -76,12 +76,22 @@ def step_beacons(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'signal-beacons-enabled'):
         return
     step_beacons(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for bid, site, yr, fuel, cond, alerts, status in page_rows(
         db,
         '''SELECT id,settlement,built_year,fuel_stock,condition,alerts_relayed,status

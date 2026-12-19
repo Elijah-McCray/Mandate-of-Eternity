@@ -31,6 +31,9 @@ CREATE TABLE ordinary_care(
 
 @dataclass(frozen=True)
 class Goods:
+    """
+     * Goods data and behavior.
+    """
     price: int
     wear: int
     repair: str
@@ -44,6 +47,11 @@ CATALOG={
 
 
 def acquire(db, year, town, product, household=None, school=None):
+    """
+     * Acquire.
+     *
+     * Parameters: db, year, town, product, household, school.
+    """
     descriptor=CATALOG[product]
     if product!='building tile' and (household is not None or school is not None):
         if object_custody.reuse(db,year,town,product,household,school):
@@ -76,6 +84,11 @@ def acquire(db, year, town, product, household=None, school=None):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     warranties.expire(db,year)
     for obj,product,household,town,before in db.execute('''SELECT id,product,household,settlement,condition
         FROM ordinary_objects WHERE retired IS NULL AND acquired<? ORDER BY id''',(year,)).fetchall():
@@ -100,11 +113,21 @@ def maintain(db, year):
 
 
 def school_desks(db, school):
+    """
+     * School desks.
+     *
+     * Parameters: db, school.
+    """
     return db.execute('''SELECT count(*) FROM ordinary_objects WHERE school=? AND product='writing desk'
         AND condition>=40 AND retired IS NULL''',(school,)).fetchone()[0]
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     object_custody.settle(db,year)
     maintain(db,year)
     for school,town in db.execute('''SELECT id,settlement FROM schools WHERE closed IS NULL ORDER BY id''').fetchall():
@@ -132,6 +155,11 @@ def step(db, year):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,product,maker,household,school,year,condition,retired in db.execute('''SELECT id,product,maker,

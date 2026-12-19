@@ -19,6 +19,11 @@ CREATE INDEX pending_civic_fittings ON civic_fitting_orders(requested,project) W
 
 
 def request(db, year):
+    """
+     * Request.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT p.id,w.id,g.id,p.tools,coalesce(v.price,6)
         FROM civic_projects p JOIN artisan_shops w ON w.settlement=p.settlement
         JOIN guild_members m ON m.person=w.owner AND m.left IS NULL
@@ -42,6 +47,11 @@ def request(db, year):
 
 
 def deliver(db, town, guild, quantity, price):
+    """
+     * Deliver.
+     *
+     * Parameters: db, town, guild, quantity, price.
+    """
     cost=quantity*price
     cash=db.execute('SELECT treasury FROM settlement_economy WHERE settlement=?',(town,)).fetchone()
     if not cash or cash[0]<cost+12 or not adjust(db,town,'fittings',-quantity):
@@ -52,6 +62,11 @@ def deliver(db, town, guild, quantity, price):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     orders=db.execute('''SELECT q.project,q.workshop,q.guild,q.quantity,q.unit_price,
         p.settlement,p.due,p.state,w.closed,g.closed,s.shortage,
         EXISTS (SELECT 1 FROM guild_members m WHERE m.person=w.owner AND m.guild=g.id AND m.left IS NULL),
@@ -76,6 +91,11 @@ def settle(db, year):
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for project,shop,year,quantity,price,outcome in db.execute('''SELECT q.project,q.workshop,q.requested,
         q.quantity,q.unit_price,q.outcome FROM civic_fitting_orders q JOIN civic_projects p ON p.id=q.project
         WHERE p.settlement=? ORDER BY q.requested DESC,q.project DESC LIMIT 20''',(town,)):

@@ -35,6 +35,11 @@ TRADE_POLICY={'farmer':'granaries','miner':'workshops','artisan':'workshops',
 
 
 def needs(db, sid, year):
+    """
+     * Needs.
+     *
+     * Parameters: db, sid, year.
+    """
     row=db.execute('''SELECT s.population,s.food,e.tools,e.infrastructure,
         coalesce((SELECT sum(new_cases) FROM health_years WHERE settlement=s.id AND year>=?),0),
         coalesce((SELECT sum(shortage) FROM settlement_years WHERE settlement=s.id AND year>=?),0)
@@ -51,6 +56,11 @@ def needs(db, sid, year):
 
 
 def file_petitions(db, year):
+    """
+     * File petitions.
+     *
+     * Parameters: db, year.
+    """
     for (sid,) in db.execute('SELECT id FROM settlements ORDER BY id').fetchall():
         pressures=needs(db,sid,year)
         if not pressures:
@@ -91,6 +101,11 @@ def file_petitions(db, year):
 
 
 def review(db, year):
+    """
+     * Review.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT p.id,p.settlement,p.sponsor,p.policy,p.evidence,p.filed,c.leader,
         l.death,l.home,(SELECT count(*) FROM petition_signatures s JOIN people x ON x.id=s.person
             WHERE s.petition=p.id AND x.death IS NULL AND x.home=p.settlement)
@@ -150,6 +165,11 @@ def review(db, year):
 
 
 def priority(db, sid, year):
+    """
+     * Priority.
+     *
+     * Parameters: db, sid, year.
+    """
     row=db.execute('''SELECT policy FROM resident_petitions WHERE settlement=? AND response='accepted'
         AND effective_until>? ORDER BY decided DESC,evidence DESC,id DESC LIMIT 1''',(sid,year)).fetchone()
     if row:
@@ -160,11 +180,21 @@ def priority(db, sid, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     review(db,year)
     file_petitions(db,year)
 
 
 def inspect(db, sid, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT p.id,p.sponsor,p.policy,p.filed,p.response,p.effective_until,

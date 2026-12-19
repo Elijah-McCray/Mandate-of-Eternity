@@ -116,12 +116,22 @@ def step_log(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'causality-log-enabled'):
         return
     step_log(world.db, year)
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for yr, living, sites, orgs, events, depth, digest, mono in page_rows(
         db,
         '''SELECT year,living_people,settlements_count,organizations_count,

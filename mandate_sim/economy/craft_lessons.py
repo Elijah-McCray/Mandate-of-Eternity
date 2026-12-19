@@ -33,6 +33,11 @@ RELATED = {
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'craft-mentoring'):
         return
     for product,discipline in DISCIPLINES.items():
@@ -79,6 +84,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT l.student,l.target,o.operator,o.site,o.quality,d.process
         FROM craft_lessons l JOIN production_orders o ON o.work=l.source_work
@@ -115,6 +125,11 @@ def resolve(db, order):
 
 
 def close(db, order, year, status, tick):
+    """
+     * Close.
+     *
+     * Parameters: db, order, year, status, tick.
+    """
     row=db.execute('SELECT student FROM craft_lessons WHERE work=?',(order.id,)).fetchone()
     if row:
         reservations.release(db,row[0],'instruction','work',order.id,tick,status)
@@ -123,6 +138,11 @@ def close(db, order, year, status, tick):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,student,source,target,outcome,gain in db.execute("""SELECT l.work,l.student,l.source_work,

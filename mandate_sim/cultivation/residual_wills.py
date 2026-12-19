@@ -47,6 +47,11 @@ FOCUSES = ('cultivation', 'technique', 'craft', 'stewardship', 'warning')
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -131,6 +136,11 @@ def commune_and_decay(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'residual-wills-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -139,6 +149,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for wid, origin, realm_d, focus, coh, pot, comms, status, formed in page_rows(
         db,
         '''SELECT id,origin_person,realm_at_death,focus,cohesion,potency,communions,status,formed_year

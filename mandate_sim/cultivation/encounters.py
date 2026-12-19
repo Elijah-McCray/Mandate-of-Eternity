@@ -46,6 +46,11 @@ KINDS = ('formal_duel','ward_contest','rivalry_clash','perception_test','territo
 
 
 def _best_technique(db, pid):
+    """
+     * Best technique.
+     *
+     * Parameters: db, pid.
+    """
     row = db.execute(
         '''SELECT k.technique,k.mastery,t.power,t.affinity FROM knowledge k
         JOIN techniques t ON t.id=k.technique
@@ -56,6 +61,11 @@ def _best_technique(db, pid):
 
 
 def _combat_score(db, pid, realm, strength, comp, tech_row, opp_affinity):
+    """
+     * Combat score.
+     *
+     * Parameters: db, pid, realm, strength, comp, tech_row, opp_affinity.
+    """
     tid, mastery, power, aff = tech_row
     base = realm * 22 + strength // 3 + comp // 4 + mastery // 2 + power // 3
     if aff and opp_affinity and 0 < aff < len(ROOT_NAMES) and 0 < opp_affinity < len(ROOT_NAMES):
@@ -65,6 +75,11 @@ def _combat_score(db, pid, realm, strength, comp, tech_row, opp_affinity):
 
 
 def step(w, year):
+    """
+     * Step.
+     *
+     * Parameters: w, year.
+    """
     db = w.db
     if not rules.get(db, 'encounters-enabled'):
         return
@@ -213,6 +228,11 @@ def step(w, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for eid, yr, site, kind, ini, resp, out, ic, rc, istr, rstr in page_rows(
         db,
         '''SELECT id,year,site,kind,initiator,respondent,outcome,
@@ -227,6 +247,11 @@ def inspect(db, person, page=1):
 
 
 def inspect_site(db, site, page=1):
+    """
+     * Inspect site.
+     *
+     * Parameters: db, site, page.
+    """
     for eid, yr, kind, ini, resp, out in page_rows(
         db,
         '''SELECT id,year,kind,initiator,respondent,outcome

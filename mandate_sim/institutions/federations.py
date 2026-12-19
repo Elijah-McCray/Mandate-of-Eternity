@@ -33,6 +33,11 @@ CREATE TABLE federal_transfers(
 
 
 def map_pacts(db):
+    """
+     * Map pacts.
+     *
+     * Parameters: db.
+    """
     pacts=defaultdict(dict)
     for first,second,trust in db.execute('''SELECT first,second,trust FROM regional_relations
         WHERE pact_since IS NOT NULL AND trust>=54 ORDER BY first,second'''):
@@ -42,6 +47,11 @@ def map_pacts(db):
 
 
 def components(pacts, eligible, minimum):
+    """
+     * Components.
+     *
+     * Parameters: pacts, eligible, minimum.
+    """
     remaining=set(eligible)
     while remaining:
         origin=min(remaining)
@@ -59,6 +69,11 @@ def components(pacts, eligible, minimum):
 
 
 def active(db):
+    """
+     * Active.
+     *
+     * Parameters: db.
+    """
     members=defaultdict(set)
     for league,town in db.execute('''SELECT federation,settlement FROM federation_members
         WHERE left IS NULL ORDER BY federation,settlement'''):
@@ -67,6 +82,11 @@ def active(db):
 
 
 def found(db, year, pacts, members):
+    """
+     * Found.
+     *
+     * Parameters: db, year, pacts, members.
+    """
     if year<12:
         return
     attached={member for group in members.values() for member in group}
@@ -94,6 +114,11 @@ def found(db, year, pacts, members):
 
 
 def reevaluate(db, year, pacts, members):
+    """
+     * Reevaluate.
+     *
+     * Parameters: db, year, pacts, members.
+    """
     departures=[]
     for league,group in members.items():
         for town in sorted(group):
@@ -121,6 +146,11 @@ def reevaluate(db, year, pacts, members):
 
 
 def admit(db, year, pacts, members):
+    """
+     * Admit.
+     *
+     * Parameters: db, year, pacts, members.
+    """
     attached={town for group in members.values() for town in group}
     for town,cohesion in db.execute('''SELECT s.id,k.cohesion FROM settlements s
         JOIN settlement_cohesion k ON k.settlement=s.id WHERE s.population>=85 AND s.shortage=0
@@ -141,6 +171,11 @@ def admit(db, year, pacts, members):
 
 
 def summaries(db, league):
+    """
+     * Summaries.
+     *
+     * Parameters: db, league.
+    """
     return db.execute('''SELECT s.id,s.population,s.shortage,c.policy,e.treasury,e.infrastructure
         FROM federation_members m JOIN settlements s ON s.id=m.settlement
         JOIN councils c ON c.settlement=s.id JOIN settlement_economy e ON e.settlement=s.id
@@ -148,6 +183,11 @@ def summaries(db, league):
 
 
 def deliberate(db, year, league, seat, members):
+    """
+     * Deliberate.
+     *
+     * Parameters: db, year, league, seat, members.
+    """
     leader=db.execute('SELECT leader FROM councils WHERE settlement=?',(seat,)).fetchone()
     if not leader or not labor_capacity.service_slots(db,year,[leader[0]],'regional administration',4):
         return
@@ -171,6 +211,11 @@ def deliberate(db, year, league, seat, members):
 
 
 def move_funds(db, league, town, year, kind, amount):
+    """
+     * Move funds.
+     *
+     * Parameters: db, league, town, year, kind, amount.
+    """
     if amount<=0:
         return
     debit=amount if kind=='dues' else -amount
@@ -180,6 +225,11 @@ def move_funds(db, league, town, year, kind, amount):
 
 
 def budget(db, year, league, members):
+    """
+     * Budget.
+     *
+     * Parameters: db, year, league, members.
+    """
     for town,population,shortage,_,funds,_ in members:
         if not shortage:
             move_funds(db,league,town,year,'dues',max(0,min(funds//18,population//60)))
@@ -203,6 +253,11 @@ def budget(db, year, league, members):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     pacts=map_pacts(db)
     members=active(db)
     reevaluate(db,year,pacts,members)
@@ -216,6 +271,11 @@ def step(db, year):
 
 
 def inspect(db, requested=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, requested.
+    """
     for identity,name,seat,year,closed,money,mandate in db.execute('''SELECT id,name,seat,founded,dissolved,
         treasury,mandate FROM federations WHERE (? IS NULL OR id=?) ORDER BY founded DESC,id DESC LIMIT 25''',
         (requested,requested)):

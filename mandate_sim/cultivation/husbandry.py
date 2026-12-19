@@ -26,6 +26,11 @@ CREATE INDEX beast_care_keeper_history ON beast_care_years(keeper,year DESC,id D
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     beasts=db.execute('''SELECT b.id,b.settlement,b.name,b.vitality FROM spirit_beasts b
         JOIN settlements s ON s.id=b.settlement WHERE b.passed IS NULL AND s.shortage=0
@@ -69,6 +74,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT h.year,h.beast,b.name,h.keeper,p.name,h.skill,h.vitality_before,

@@ -35,6 +35,11 @@ CREATE TABLE group_assessments(
 
 
 def enroll(db,work,organization,method,objective,capacity,minimum,candidates,*,qi=0):
+    """
+     * Enroll.
+     *
+     * Parameters: db, work, organization, method, objective, capacity, minimum, candidates, qi.
+    """
     order=tasks.lookup(db,work)
     if not order:
         raise ValueError('Cannot enroll participants in inactive work')
@@ -78,6 +83,11 @@ def enroll(db,work,organization,method,objective,capacity,minimum,candidates,*,q
 
 
 def depart(db,order,person,tick,reason):
+    """
+     * Depart.
+     *
+     * Parameters: db, order, person, tick, reason.
+    """
     row=db.execute("""SELECT a.minimum FROM practice_groups a JOIN group_places p ON p.work=a.work
         WHERE a.work=? AND p.person=? AND p.accepted=1 AND p.ended IS NULL""",
         (order.id,person)).fetchone()
@@ -98,6 +108,11 @@ def depart(db,order,person,tick,reason):
 
 
 def close(db,order,tick,status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     material_holds.settle(db,order.id,tick,consume=status in ('completed','failed'))
     db.execute('UPDATE practice_groups SET closed=? WHERE work=? AND closed IS NULL',(tick,order.id))
     db.execute("""UPDATE group_places AS p SET ended=?,result=CASE WHEN EXISTS(
@@ -107,6 +122,11 @@ def close(db,order,tick,status):
 
 
 def learning_context(db,order):
+    """
+     * Learning context.
+     *
+     * Parameters: db, order.
+    """
     row=db.execute("""SELECT g.script,g.notes,p.comprehension,
         (SELECT count(*) FROM teaching_sessions s JOIN work_orders w ON w.id=s.work
             WHERE w.actor=p.id AND s.result='held') FROM practice_groups g
@@ -118,6 +138,11 @@ def learning_context(db,order):
 
 
 def assess(db,order,person,year,context,mind,roll,gain):
+    """
+     * Assess.
+     *
+     * Parameters: db, order, person, year, context, mind, roll, gain.
+    """
     script,notes,teaching=context
     proficiency=written_languages.skill(db,person,script,year)
     question='unresolved principle' if not gain and mind>=55 else None
@@ -126,6 +151,11 @@ def assess(db,order,person,year,context,mind,roll,gain):
 
 
 def inspect(db,work,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, work, page.
+    """
     row=db.execute("""SELECT g.organization,g.method,g.objective,g.capacity,g.minimum,g.script,
         g.notes,w.actor,w.started,w.due,w.status FROM practice_groups g
         JOIN work_orders w ON w.id=g.work WHERE g.work=?""",(work,)).fetchone()
@@ -145,6 +175,11 @@ def inspect(db,work,page=1):
 
 
 def plan(db,year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     seats=rules.get(db,'group-practice-seats')
     if not seats:
         return
@@ -184,6 +219,11 @@ def plan(db,year):
 
 
 def resolve(db,order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     sect,method=order.context['sect'],order.context['method']
     teacher=db.execute("""SELECT k.mastery,coalesce(f.coherence,40),p.comprehension
@@ -230,6 +270,11 @@ def resolve(db,order):
 
 
 def backed(db,work,person,amount):
+    """
+     * Backed.
+     *
+     * Parameters: db, work, person, amount.
+    """
     return db.execute("""SELECT coalesce(sum(e.quantity),0) FROM channel_escrow e
         JOIN qi_channels q ON q.person=e.person AND q.channel=e.channel
         WHERE e.work=? AND e.person=? AND e.released IS NULL AND q.injury<15""",
@@ -237,6 +282,11 @@ def backed(db,work,person,amount):
 
 
 def questions(db,year):
+    """
+     * Questions.
+     *
+     * Parameters: db, year.
+    """
     for work,site,method,teacher,person,benefit,style in db.execute("""SELECT g.work,w.site,g.method,
             w.actor,a.person,(SELECT sum(CASE WHEN b.insight>0 THEN 1 ELSE -1 END)
             FROM group_assessments b WHERE b.work=g.work),g.objective FROM group_assessments a

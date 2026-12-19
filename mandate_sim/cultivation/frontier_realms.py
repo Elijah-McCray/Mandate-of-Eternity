@@ -62,6 +62,11 @@ LOCAL_REALM_ALIASES = {
 
 
 def install(db, year, preset='mortals'):
+    """
+     * Install.
+     *
+     * Parameters: db, year, preset.
+    """
     if db.execute('SELECT 1 FROM realm_frontier LIMIT 1').fetchone():
         return
     max_present = db.execute('SELECT coalesce(max(realm),0) FROM people').fetchone()[0]
@@ -91,6 +96,11 @@ def install(db, year, preset='mortals'):
 
 
 def step(w, year):
+    """
+     * Step.
+     *
+     * Parameters: w, year.
+    """
     db = w.db
     preset = w.meta('preset')
     seed = int(w.meta('seed'))
@@ -194,6 +204,11 @@ def step(w, year):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for rank, name, life, st, dyr, first, site, cnt in page_rows(
         db,
         '''SELECT realm_rank,canonical_name,reference_lifespan,status,discovered_year,
@@ -207,6 +222,11 @@ def inspect(db, page=1):
 
 
 def inspect_ascended(db, page=1):
+    """
+     * Inspect ascended.
+     *
+     * Parameters: db, page.
+    """
     for pid, name, yr, site, realm, dao, note in page_rows(
         db,
         '''SELECT a.person,p.name,a.departed_year,a.origin_site,a.final_realm,a.dao_depth,a.note

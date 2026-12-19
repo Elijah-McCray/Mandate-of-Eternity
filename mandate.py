@@ -1021,6 +1021,9 @@ for feature in (
     FEATURE_SCHEMAS[feature] = FEATURE_SCHEMAS.pop(feature)
 
 class World:
+    """
+     * World data and behavior.
+    """
     def __init__(self, filename):
         self.db = sqlite3.connect(filename)
         self.db.execute('PRAGMA foreign_keys=ON')
@@ -1029,6 +1032,9 @@ class World:
         if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone():
             self.migrate()
     def migrate(self):
+        """
+         * Migrate.
+        """
         research.upgrade_experiment_disciplines(self.db)
         version=int(self.meta('version'))
         if version==4 and not self.pending_features():
@@ -1196,24 +1202,46 @@ class World:
             self.db.executemany('INSERT INTO meta VALUES(?,\'1\')',((key,) for key in features))
             self.db.execute("UPDATE meta SET value='4' WHERE key='version'")
     def pending_features(self):
+        """
+         * Pending features.
+        """
         installed={key for key,value in self.db.execute('SELECT key,value FROM meta') if value=='1'}
         return [key for key in FEATURE_SCHEMAS if key not in installed]
     def close(self):
+        """
+         * Close.
+        """
         self.db.close()
     def meta(self, key):
+        """
+         * Meta.
+         *
+         * Parameters: key.
+        """
         return self.db.execute('SELECT value FROM meta WHERE key=?',(key,)).fetchone()[0]
     @property
     def year(self): return int(self.meta('year'))
     @property
     def day_tick(self):
+        """
+         * Day tick.
+        """
         row=self.db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
         return int(row[0]) if row else self.year*scheduler.DAYS_PER_YEAR
     def initialize(self, population=10_000, seed=42, preset='mortals', root_frequency=3):
+        """
+         * Initialize.
+         *
+         * Parameters: population, seed, preset, root_frequency.
+        """
         if population < 1: raise ValueError('Population must be positive.')
         if preset not in ('dawn','mortals','cultivation'): raise ValueError('Unknown preset.')
         if not 0<=root_frequency<=100: raise ValueError('Root frequency must be from 0 through 100 percent.')
         rng=random.Random(seed)
         def rows():
+            """
+             * Rows.
+            """
             for i in range(1,population+1):
                 age=rng.randrange(1,71); sex=rng.randrange(2)
                 root=rng.randrange(1,6) if rng.random()<root_frequency/100 else 0
@@ -1229,6 +1257,11 @@ class World:
         self.migrate()
     @staticmethod
     def _natural_death(db,event):
+        """
+         * Natural death.
+         *
+         * Parameters: db, event.
+        """
         person_id=int(event.payload.get('person_id') or event.subject_id or 0)
         if person_id<1:
             raise ValueError('Natural-death event has no valid person id.')
@@ -1248,15 +1281,28 @@ class World:
             db.execute("INSERT INTO events(year,kind,person,detail) VALUES(?,'death',?,'natural lifespan')",(deadline_year,person_id))
             dependencies.publish(db,'person',person_id,event.due_tick,'worker died')
     def scheduler_stats(self):
+        """
+         * Scheduler stats.
+        """
         counts=scheduler.summary(self.db)
         print(f'World clock: year {self.year:,} | absolute day tick {self.day_tick:,}')
         print('Scheduled events: '+', '.join(f'{key} {value:,}' for key,value in counts.items()))
         for event in scheduler.pending(self.db,limit=10):
             print(f'  #{event.id} tick {event.due_tick:,} phase {event.phase} {event.kind} {event.subject_type or "-"}#{event.subject_id or "-"}')
     def snapshot(self,year,births,deaths,breakthroughs):
+        """
+         * Snapshot.
+         *
+         * Parameters: year, births, deaths, breakthroughs.
+        """
         population,cultivators=self.db.execute('SELECT count(*),coalesce(sum(realm>0),0) FROM people WHERE death IS NULL').fetchone()
         self.db.execute('INSERT INTO yearly VALUES(?,?,?,?,?,?)',(year,population,births,deaths,breakthroughs,cultivators))
     def advance_days(self, days):
+        """
+         * Advance days.
+         *
+         * Parameters: days.
+        """
         if type(days) is not int or days<1:
             raise ValueError('Advance at least one world day.')
         current=self.day_tick
@@ -1281,6 +1327,11 @@ class World:
               f'{processed:,} events processed | {failed:,} failed')
 
     def step(self,meter=None):
+        """
+         * Step.
+         *
+         * Parameters: meter.
+        """
         if not self.db.in_transaction and rules.get(self.db,'decision-broker')==2:
             advisor_queue.process(self.db,decision_broker.provider(),limit=1)
         y=self.year+1
@@ -1695,6 +1746,9 @@ class World:
         benchmark.mark(meter,'commit')
         return births,dead,breaks
     def stats(self):
+        """
+         * Stats.
+        """
         row=self.db.execute('SELECT * FROM yearly ORDER BY year DESC LIMIT 1').fetchone()
         total=self.db.execute('SELECT count(*) FROM people').fetchone()[0]
         day=self.day_tick%scheduler.DAYS_PER_YEAR+1
@@ -1828,6 +1882,11 @@ class World:
             (self.year,)).fetchone()[0]
         print(f'Local infrastructure-loss notices: {infrastructure_notices:,} active reports')
     def person(self,pid):
+        """
+         * Person.
+         *
+         * Parameters: pid.
+        """
         cur=self.db.execute('SELECT * FROM people WHERE id=?',(pid,)); r=cur.fetchone()
         if not r: print('No such person.'); return
         for col,v in zip(cur.description,r):
@@ -1858,10 +1917,25 @@ class World:
         workshops.inspect_operator(self.db,pid)
         reservations.inspect(self.db,pid)
     def descendants(self,pid,depth=3):
+        """
+         * Descendants.
+         *
+         * Parameters: pid, depth.
+        """
         genealogy.render(self.db,pid,'descendants',depth)
     def ancestors(self,pid,depth=3):
+        """
+         * Ancestors.
+         *
+         * Parameters: pid, depth.
+        """
         genealogy.render(self.db,pid,'ancestors',depth)
     def history(self,pid,limit=100,page=1):
+        """
+         * History.
+         *
+         * Parameters: pid, limit, page.
+        """
         if not 1<=limit<=500 or not 1<=page<=1000000:
             raise ValueError('History limit must be 1-500 and page 1-1000000')
         rows=self.db.execute('''SELECT e.id,e.year,e.kind,e.detail FROM events e WHERE e.person=? OR e.id IN
@@ -1875,6 +1949,11 @@ class World:
         if len(rows)>limit:
             print(f'More history on page {page+1}.')
     def event(self,eid):
+        """
+         * Event.
+         *
+         * Parameters: eid.
+        """
         item,archive=history_archive.resolve(self.db,eid)
         if item is None: print('No such event.'); return
         row=tuple(item[key] for key in ('id','year','kind','person','detail'))
@@ -1889,15 +1968,33 @@ class World:
             print(f'Decision #{decision[0]}: #{decision[1]} -> #{decision[2]} | {decision[3]} | {decision[4]}')
             print('Scores:',decision[5]); print('Factors:',decision[6])
     def search(self,term,limit=30,offset=0):
+        """
+         * Search.
+         *
+         * Parameters: term, limit, offset.
+        """
         for row in self.db.execute('SELECT id,name,birth,death,realm FROM people WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?',(f'%{term}%',limit,offset)):
             print(f'#{row[0]} {row[1]} | born {row[2]} | {"alive" if row[3] is None else "died "+str(row[3])} | {REALMS[row[4]]}')
     def social_stats(self):
+        """
+         * Social stats.
+        """
         for r in self.db.execute('SELECT * FROM social_yearly ORDER BY year DESC LIMIT 20'):
             print(f'Year {r[0]}: {r[1]:,} decisions, {r[2]:,} agreements, {r[3]:,} cooperative actions, {r[4]:,} betrayals, {r[5]:,} reconciliations')
     def social_events(self,kind,limit=30):
+        """
+         * Social events.
+         *
+         * Parameters: kind, limit.
+        """
         for r in self.db.execute('SELECT id,year,person,detail FROM events WHERE kind=? ORDER BY year DESC,id DESC LIMIT ?',(kind,limit)): print(*r)
 
     def chronicle(self,args):
+        """
+         * Chronicle.
+         *
+         * Parameters: args.
+        """
         parser=argparse.ArgumentParser(prog='chronicle',add_help=False,exit_on_error=False)
         parser.add_argument('text',nargs='?',default='')
         parser.add_argument('--kind')
@@ -2024,6 +2121,11 @@ EXPLORATION_COMMANDS = (
 )
 
 def interactive(w):
+    """
+     * Interactive.
+     *
+     * Parameters: w.
+    """
     print('MANDATE OF ETERNITY — v0.0.4 | world automatically saved')
     menu='1 Stats | 2 Advance years | 3 Person | 4 Descendants | 5 Ancestors | 6 History | 7 Personality | 8 Relationships | 9 Decisions | 10 Social stats | 11 Search | 0 Quit'
     print(menu)
@@ -2342,6 +2444,9 @@ def interactive(w):
         except sqlite3.DatabaseError as e: print('Database operation failed:',e)
 
 def main():
+    """
+     * Main.
+    """
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('file')
     start=p.add_mutually_exclusive_group()

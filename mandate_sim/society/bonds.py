@@ -22,6 +22,9 @@ CREATE INDEX bond_history_participants ON bond_history(first,second,year);
 
 @dataclass(frozen=True)
 class Regard:
+    """
+     * Regard data and behavior.
+    """
     trust: int
     affection: int
     resentment: int
@@ -30,10 +33,20 @@ class Regard:
 
 
 def regard(edge):
+    """
+     * Regard.
+     *
+     * Parameters: edge.
+    """
     return Regard(edge[0],edge[1],edge[2],bool(edge[3]),edge[4])
 
 
 def choose(old, left, right, encounter):
+    """
+     * Choose.
+     *
+     * Parameters: old, left, right, encounter.
+    """
     minimum_trust=min(left.trust,right.trust)
     minimum_warmth=min(left.affection,right.affection)
     greatest_resentment=max(left.resentment,right.resentment)
@@ -54,12 +67,22 @@ def choose(old, left, right, encounter):
 
 
 def lookup(db, actor, target):
+    """
+     * Lookup.
+     *
+     * Parameters: db, actor, target.
+    """
     first,second=sorted((actor,target))
     row=db.execute('SELECT kind FROM social_bonds WHERE first=? AND second=?',(first,second)).fetchone()
     return row[0] if row else None
 
 
 def adjust(scores, factors, relation):
+    """
+     * Adjust.
+     *
+     * Parameters: scores, factors, relation.
+    """
     if relation is None:
         return
     factors['bond']=relation
@@ -82,6 +105,11 @@ def adjust(scores, factors, relation):
 
 
 def update(db, year, actor, target, old, first_edge, second_edge, encounter):
+    """
+     * Update.
+     *
+     * Parameters: db, year, actor, target, old, first_edge, second_edge, encounter.
+    """
     result=choose(old,regard(first_edge),regard(second_edge),encounter)
     if result is None or result[0]==old:
         return
@@ -96,6 +124,11 @@ def update(db, year, actor, target, old, first_edge, second_edge, encounter):
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     partners=db.execute('''SELECT CASE WHEN b.first=? THEN b.second ELSE b.first END,b.kind,b.since
         FROM social_bonds b WHERE b.first=? OR b.second=? ORDER BY b.since DESC LIMIT 35''',
         (person,person,person)).fetchall()

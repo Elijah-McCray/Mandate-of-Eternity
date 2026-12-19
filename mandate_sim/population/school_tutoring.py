@@ -24,6 +24,11 @@ CREATE INDEX booked_tutoring_facility ON school_tutoring(facility,work) WHERE cl
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'school-tutoring'):
         return
     schools=db.execute("""SELECT s.id,s.settlement,s.head FROM schools s JOIN settlements t ON t.id=s.settlement
@@ -67,6 +72,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT q.pupil,q.enrollment,q.school,s.head,s.closed,p.comprehension,q.facility
         FROM school_tutoring q JOIN schools s ON s.id=q.school JOIN people p ON p.id=q.pupil
@@ -98,6 +108,11 @@ def resolve(db, order):
 
 
 def close(db, order, year, status, tick):
+    """
+     * Close.
+     *
+     * Parameters: db, order, year, status, tick.
+    """
     material_holds.settle(db,order.id,tick,consume=status=='completed')
     pupil=db.execute('SELECT pupil FROM school_tutoring WHERE work=?',(order.id,)).fetchone()
     if pupil:
@@ -107,6 +122,11 @@ def close(db, order, year, status, tick):
 
 
 def notify_school(db, event):
+    """
+     * Notify school.
+     *
+     * Parameters: db, event.
+    """
     rows=db.execute("""SELECT q.work FROM school_tutoring q JOIN schools s ON s.id=q.school
         JOIN work_orders w ON w.id=q.work WHERE s.id=? AND q.closed IS NULL
         AND w.status='active' AND (s.closed IS NOT NULL OR s.head<>w.actor) ORDER BY q.work""",
@@ -119,6 +139,11 @@ def notify_school(db, event):
 
 
 def inspect(db, school, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, school, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,pupil,enrollment,outcome,gain,facility in db.execute("""SELECT work,pupil,enrollment,outcome,gain,facility

@@ -21,6 +21,11 @@ CREATE INDEX teaching_dependency ON teaching_sessions(curriculum,work);
 
 
 def upgrade_scopes(db):
+    """
+     * Upgrade scopes.
+     *
+     * Parameters: db.
+    """
     row = db.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='dependency_versions'"
     ).fetchone()
@@ -43,6 +48,11 @@ def upgrade_scopes(db):
 
 
 def publish(db, scope, entity, tick, reason):
+    """
+     * Publish.
+     *
+     * Parameters: db, scope, entity, tick, reason.
+    """
     if scope not in SCOPES or entity<1:
         raise ValueError('Invalid dependency scope')
     if scope not in ('person','curriculum'):
@@ -59,6 +69,11 @@ def publish(db, scope, entity, tick, reason):
 
 
 def notify(db, event):
+    """
+     * Notify.
+     *
+     * Parameters: db, event.
+    """
     scope,entity,version=event.subject_type,event.subject_id,event.payload['version']
     notice=db.execute("""SELECT reason,affected FROM dependency_notices
         WHERE scope=? AND entity=? AND version=? AND event=?""",
@@ -136,6 +151,11 @@ def notify(db, event):
 
 
 def inspect(db, entity, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, entity, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for scope,version,reason,event,affected in db.execute("""SELECT scope,version,reason,event,affected

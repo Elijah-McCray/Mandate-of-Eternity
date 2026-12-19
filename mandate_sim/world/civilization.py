@@ -35,6 +35,11 @@ LANDMARKS = ('Ford', 'Vale', 'Ridge', 'Hollow', 'Gate', 'Reach', 'Basin', 'Cross
 
 
 def install(world):
+    """
+     * Install.
+     *
+     * Parameters: world.
+    """
     db = world.db
     living = db.execute('SELECT count(*) FROM people WHERE death IS NULL').fetchone()[0]
     width = min(24, max(1, math.ceil(math.sqrt(living / 9000))))
@@ -65,6 +70,11 @@ def install(world):
 
 
 def recount(db):
+    """
+     * Recount.
+     *
+     * Parameters: db.
+    """
     counts = dict(db.execute('SELECT home,count(*) FROM people WHERE death IS NULL GROUP BY home'))
     db.executemany('UPDATE settlements SET population=? WHERE id=?',
                    ((counts.get(sid, 0), sid) for (sid,) in db.execute(
@@ -72,6 +82,11 @@ def recount(db):
 
 
 def record(db, year, kind, person, detail):
+    """
+     * Record.
+     *
+     * Parameters: db, year, kind, person, detail.
+    """
     return db.execute('INSERT INTO events(year,kind,person,detail) VALUES(?,?,?,?)',
                       (year, kind, person, detail)).lastrowid
 
@@ -109,6 +124,11 @@ def food_cycle(db, year, salt):
 
 
 def exchange_surplus(db, year):
+    """
+     * Exchange surplus.
+     *
+     * Parameters: db, year.
+    """
     towns = {
         (x,y): [sid,name,food,shortage,capacity]
         for sid,name,x,y,food,shortage,capacity in db.execute(
@@ -144,6 +164,11 @@ def exchange_surplus(db, year):
 
 
 def famine(db, year, salt):
+    """
+     * Famine.
+     *
+     * Parameters: db, year, salt.
+    """
     if db.execute('SELECT 1 FROM settlements WHERE shortage>0 LIMIT 1').fetchone() is None:
         return 0
     db.execute('''CREATE TEMP TABLE IF NOT EXISTS famine_victims(id INTEGER PRIMARY KEY)''')
@@ -217,11 +242,21 @@ def migrate_residents(db, year, salt):
 
 
 def snapshot(db, year):
+    """
+     * Snapshot.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT INTO settlement_years
         SELECT id,?,population,food,harvest,shortage FROM settlements''', (year,))
 
 
 def overview(db, sid=None):
+    """
+     * Overview.
+     *
+     * Parameters: db, sid.
+    """
     if sid is None:
         for row in db.execute('''SELECT id,name,terrain,population,capacity,food,qi,shortage
                                 FROM settlements ORDER BY y,x'''):
@@ -242,6 +277,11 @@ def overview(db, sid=None):
 
 
 def show_map(db):
+    """
+     * Show map.
+     *
+     * Parameters: db.
+    """
     print('Settlement IDs by position, north to south (* food shortage)')
     cities={(x,y):f'{sid}{"*" if shortage else ""}' for sid,x,y,shortage in db.execute(
         'SELECT id,x,y,shortage FROM settlements ORDER BY y,x')}

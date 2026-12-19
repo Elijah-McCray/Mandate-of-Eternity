@@ -20,14 +20,29 @@ CREATE INDEX advisor_context ON advisor_queue(actor,target,context_hash,state,ye
 
 
 def serialize(context):
+    """
+     * Serialize.
+     *
+     * Parameters: context.
+    """
     return json.dumps(context,sort_keys=True,separators=(',',':'),allow_nan=False)
 
 
 def digest(context):
+    """
+     * Digest.
+     *
+     * Parameters: context.
+    """
     return hashlib.sha256(serialize(context).encode('utf-8')).hexdigest()
 
 
 def cached(db, actor, target, year, context):
+    """
+     * Cached.
+     *
+     * Parameters: db, actor, target, year, context.
+    """
     row=db.execute("""SELECT fingerprint,response FROM advisor_queue WHERE actor=? AND target=?
         AND context_hash=? AND state='accepted' AND year BETWEEN ? AND ?
         ORDER BY year DESC,fingerprint LIMIT 1""",(actor,target,digest(context),year-2,year)).fetchone()
@@ -35,6 +50,11 @@ def cached(db, actor, target, year, context):
 
 
 def enqueue(db, fingerprint, actor, target, year, context):
+    """
+     * Enqueue.
+     *
+     * Parameters: db, fingerprint, actor, target, year, context.
+    """
     if not advisor_budget.reserve(db,fingerprint,actor,year):
         return False
     db.execute("INSERT INTO advisor_queue VALUES(?,?,?,?,?,?,'pending',NULL,NULL,NULL)",
@@ -43,6 +63,11 @@ def enqueue(db, fingerprint, actor, target, year, context):
 
 
 def process(db, provider, limit=1):
+    """
+     * Process.
+     *
+     * Parameters: db, provider, limit.
+    """
     if db.in_transaction:
         raise ValueError('Advisor work must run outside world transactions.')
     if not 1<=limit<=100:
@@ -96,5 +121,10 @@ def process(db, provider, limit=1):
 
 
 def inspect(db):
+    """
+     * Inspect.
+     *
+     * Parameters: db.
+    """
     for state,count in db.execute('SELECT state,count(*) FROM advisor_queue GROUP BY state ORDER BY state'):
         print(f'{state}: {count}')

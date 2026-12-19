@@ -23,6 +23,9 @@ COMPARATORS={'>':gt,'>=':ge,'=':eq,'!=':ne,'<=':le,'<':lt}
 
 @dataclass(frozen=True)
 class Metric:
+    """
+     * Metric data and behavior.
+    """
     description: str
     sql: str
     subject: bool = True
@@ -650,6 +653,11 @@ METRICS={
 
 
 def metric_value(db, name, subject):
+    """
+     * Metric value.
+     *
+     * Parameters: db, name, subject.
+    """
     descriptor=METRICS[name]
     row=db.execute(descriptor.sql,(subject,) if descriptor.subject else ()).fetchone()
     if row is None:
@@ -658,6 +666,11 @@ def metric_value(db, name, subject):
 
 
 def create(world, args):
+    """
+     * Create.
+     *
+     * Parameters: world, args.
+    """
     if not args or args[0] not in METRICS:
         raise ValueError('Use watch metrics to list available measures.')
     name=args[0]
@@ -690,6 +703,11 @@ def create(world, args):
 
 
 def evaluate(db, year):
+    """
+     * Evaluate.
+     *
+     * Parameters: db, year.
+    """
     watches=db.execute('''SELECT id,metric,subject,comparator,threshold,matched,last_value
         FROM observer_watches WHERE disabled IS NULL ORDER BY id''').fetchall()
     values={}
@@ -706,6 +724,11 @@ def evaluate(db, year):
 
 
 def describe(db):
+    """
+     * Describe.
+     *
+     * Parameters: db.
+    """
     for wid,name,subject,comparator,limit,value,matched,disabled in db.execute('''SELECT id,metric,
         subject,comparator,threshold,last_value,matched,disabled FROM observer_watches
         ORDER BY disabled IS NOT NULL,id'''):
@@ -715,6 +738,11 @@ def describe(db):
 
 
 def print_signals(db, page=1, year=None):
+    """
+     * Print signals.
+     *
+     * Parameters: db, page, year.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT s.year,w.id,w.metric,w.subject,w.comparator,w.threshold,s.value
@@ -731,6 +759,11 @@ def print_signals(db, page=1, year=None):
 
 
 def command(world, args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     if not args:
         describe(world.db)
         return
@@ -756,6 +789,11 @@ def command(world, args):
 
 
 def advance_until(world, watch_id, max_years):
+    """
+     * Advance until.
+     *
+     * Parameters: world, watch_id, max_years.
+    """
     if not 1<=max_years<=100000:
         raise ValueError('Use a year limit between 1 and 100000.')
     row=world.db.execute('SELECT matched,disabled FROM observer_watches WHERE id=?',(watch_id,)).fetchone()

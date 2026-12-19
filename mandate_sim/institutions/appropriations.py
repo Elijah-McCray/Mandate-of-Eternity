@@ -18,6 +18,11 @@ CREATE TABLE appropriation_spending(
 
 
 def allocate(db, year):
+    """
+     * Allocate.
+     *
+     * Parameters: db, year.
+    """
     old=db.execute("""SELECT settlement,year,service,allocated-spent-refunded FROM civic_appropriations
         WHERE year<? AND allocated>spent+refunded ORDER BY settlement,year,service""",(year,)).fetchall()
     for town,prior,service,unused in old:
@@ -48,6 +53,11 @@ def allocate(db, year):
 
 
 def spend(db, facility, town, service, year, amount):
+    """
+     * Spend.
+     *
+     * Parameters: db, facility, town, service, year, amount.
+    """
     if amount<=0:
         raise ValueError('Invalid operating expenditure')
     if db.execute('SELECT 1 FROM appropriation_spending WHERE facility=? AND year=?',
@@ -62,6 +72,11 @@ def spend(db, facility, town, service, year, amount):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for year,service,allocated,spent,refunded in db.execute("""SELECT year,service,allocated,spent,refunded

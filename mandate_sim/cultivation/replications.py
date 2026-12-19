@@ -30,10 +30,20 @@ CREATE INDEX technique_replication_people ON technique_replications(project,prac
 
 
 def manuscript_available(db, manuscript):
+    """
+     * Manuscript available.
+     *
+     * Parameters: db, manuscript.
+    """
     return manuscript_studies.available(db,manuscript)
 
 
 def source_for(db, year, site, practitioner, technique, mastery):
+    """
+     * Source for.
+     *
+     * Parameters: db, year, site, practitioner, technique, mastery.
+    """
     if mastery>=15:
         return None,None,None
     copies=db.execute("""SELECT m.id FROM manuscripts m JOIN organizations o ON o.id=m.organization
@@ -54,6 +64,11 @@ def source_for(db, year, site, practitioner, technique, mastery):
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     projects=db.execute("""SELECT p.id,p.site,p.target,t.founder,t.affinity,t.difficulty
         FROM research_projects p JOIN techniques t ON t.id=p.target
         JOIN technique_forms f ON f.technique=t.id
@@ -85,6 +100,11 @@ def plan(db, year):
 
 
 def start(db, year, project, site, technique, practitioner, source):
+    """
+     * Start.
+     *
+     * Parameters: db, year, project, site, technique, practitioner, source.
+    """
     teacher,manuscript,copy_year=source
     if manuscript is not None and not manuscript_available(db,manuscript):
         return False
@@ -111,6 +131,11 @@ def start(db, year, project, site, technique, practitioner, source):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim import research
     from mandate_sim.cultivation.cultivation import compatible, learn
 
@@ -169,6 +194,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     material_holds.settle(db,order.id,tick,consume=status in ('completed','failed'))
     row=db.execute('SELECT teacher FROM technique_replications WHERE work=?',(order.id,)).fetchone()
     if row and row[0] is not None:
@@ -178,6 +208,11 @@ def close(db, order, tick, status):
 
 
 def inspect(db, project, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project, page.
+    """
     for work,practitioner,teacher,manuscript,roll,chance,gain,outcome in page_rows(db,"""
         SELECT work,practitioner,teacher,manuscript,roll,chance,observed_gain,outcome
         FROM technique_replications WHERE project=? ORDER BY work DESC

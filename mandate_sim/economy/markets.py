@@ -27,6 +27,9 @@ CREATE INDEX goods_trade_by_seller ON goods_trade(seller,year);
 
 @dataclass(frozen=True)
 class Product:
+    """
+     * Product data and behavior.
+    """
     name: str
     base: int
     demand_divisor: int
@@ -41,6 +44,11 @@ PRODUCTS=(
 
 
 def price_for(product, available, desired, previous):
+    """
+     * Price for.
+     *
+     * Parameters: product, available, desired, previous.
+    """
     if available<desired:
         gap=desired-available
         raw=product.base+min(product.base*2,gap*product.base//max(1,desired))
@@ -50,6 +58,11 @@ def price_for(product, available, desired, previous):
 
 
 def demand(db):
+    """
+     * Demand.
+     *
+     * Parameters: db.
+    """
     markets={}
     for sid,product,stock,population,policy,shortage in db.execute('''SELECT c.settlement,c.product,
         c.units,s.population,p.policy,s.shortage FROM craft_stock c JOIN settlements s ON s.id=c.settlement
@@ -59,6 +72,11 @@ def demand(db):
 
 
 def quote(db, year):
+    """
+     * Quote.
+     *
+     * Parameters: db, year.
+    """
     supply=demand(db)
     prior={(sid,kind):price for sid,kind,price in db.execute(
         'SELECT settlement,product,price FROM goods_prices WHERE year=?',(year-1,))}
@@ -89,6 +107,11 @@ def quote(db, year):
 
 
 def corridors(db, year):
+    """
+     * Corridors.
+     *
+     * Parameters: db, year.
+    """
     neighbors={}
     for first,second,road,trust,pact,accord in db.execute('''SELECT r.first,r.second,r.condition,
         coalesce(d.trust,36),d.pact_since,coalesce(t.condition,'')
@@ -107,6 +130,11 @@ def corridors(db, year):
 
 
 def exchange(db, year, prices):
+    """
+     * Exchange.
+     *
+     * Parameters: db, year, prices.
+    """
     routes=corridors(db,year)
     incoming=goods_shipments.incoming(db)
     balances=dict(db.execute('SELECT settlement,treasury FROM settlement_economy'))
@@ -141,6 +169,11 @@ def exchange(db, year, prices):
 
 
 def move_stock(db, year, buyer, seller, product, units, price, toll):
+    """
+     * Move stock.
+     *
+     * Parameters: db, year, buyer, seller, product, units, price, toll.
+    """
     if not adjust(db,seller,product,-units) or not adjust(db,buyer,product,units):
         raise ValueError(f'Unable to move {product} inventory between settlements.')
     payment=units*(price+toll)
@@ -153,12 +186,22 @@ def move_stock(db, year, buyer, seller, product, units, price, toll):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     goods_shipments.advance(db,year)
     quotes=quote(db,year)
     exchange(db,year,quotes)
 
 
 def inspect(db, sid, year):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, year.
+    """
     for kind,price,stock,desired in db.execute('''SELECT product,price,available,desired FROM goods_prices
         WHERE settlement=? AND year=(SELECT max(year) FROM goods_prices WHERE settlement=? AND year<=?)
         ORDER BY product''',(sid,sid,year)):

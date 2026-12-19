@@ -30,6 +30,11 @@ CREATE TABLE archive_copy_notices(
 
 
 def commission(db, year, library, home, archivist, organization, manuscript, technique, author):
+    """
+     * Commission.
+     *
+     * Parameters: db, year, library, home, archivist, organization, manuscript, technique, author.
+    """
     if not manuscript_studies.available(db,manuscript):
         return False
     edition=db.execute('''SELECT m.written FROM manuscripts m
@@ -69,6 +74,11 @@ def commission(db, year, library, home, archivist, organization, manuscript, tec
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     row=db.execute('''SELECT w.library,w.organization,w.manuscript,w.technique,w.author
         FROM archive_folio_copy_work w
         JOIN libraries l ON l.id=w.library
@@ -106,6 +116,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     if not db.execute('''SELECT 1 FROM archive_folio_copy_work
         WHERE work=? AND closed_tick IS NULL''',(order.id,)).fetchone():
         return
@@ -115,6 +130,11 @@ def close(db, order, tick, status):
 
 
 def interrupt_library(db, library, year, reason):
+    """
+     * Interrupt library.
+     *
+     * Parameters: db, library, year, reason.
+    """
     tick=scheduler.year_tick(year)
     rows=db.execute('''SELECT work FROM archive_folio_copy_work
         WHERE library=? AND closed_tick IS NULL ORDER BY work''',(library,)).fetchall()
@@ -127,6 +147,11 @@ def interrupt_library(db, library, year, reason):
 
 
 def reconcile_sources(db, year):
+    """
+     * Reconcile sources.
+     *
+     * Parameters: db, year.
+    """
     tick=scheduler.year_tick(year)
     rows=db.execute('''SELECT w.work,
             CASE
@@ -156,6 +181,11 @@ def reconcile_sources(db, year):
 
 
 def inspect(db, library, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, library, page.
+    """
     for work,organization,manuscript,technique,author,archivist,folio,state,start,due in page_rows(db,"""
         SELECT a.work,a.organization,a.manuscript,a.technique,a.author,w.actor,a.folio,
                w.status,w.started,w.due FROM archive_folio_copy_work a

@@ -19,6 +19,9 @@ CREATE TABLE mortality_causes(
 
 @dataclass(frozen=True)
 class Band:
+    """
+     * Band data and behavior.
+    """
     caption: str
     upper: int | None
 
@@ -30,11 +33,19 @@ BANDS=(
 
 
 def bands_sql():
+    """
+     * Bands sql.
+    """
     return 'CASE '+''.join(f'WHEN age<={band.upper} THEN {number} '
         for number,band in enumerate(BANDS) if band.upper is not None)+f'ELSE {len(BANDS)-1} END'
 
 
 def census(db, year):
+    """
+     * Census.
+     *
+     * Parameters: db, year.
+    """
     db.execute(f'''INSERT INTO age_profiles
         WITH ages AS (
             SELECT p.home,? - p.birth age,p.sex,p.realm FROM people p WHERE p.death IS NULL
@@ -48,18 +59,33 @@ def census(db, year):
 
 
 def mortality(db, year):
+    """
+     * Mortality.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT INTO mortality_causes
         SELECT ?,trim(detail),count(*) FROM events WHERE kind='death' AND year=? GROUP BY trim(detail)''',
         (year,year))
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     if year%5==0:
         census(db,year)
     mortality(db,year)
 
 
 def pyramid(db, home, requested):
+    """
+     * Pyramid.
+     *
+     * Parameters: db, home, requested.
+    """
     actual=db.execute('''SELECT max(year) FROM age_profiles WHERE settlement=? AND year<=?''',
                       (home,requested)).fetchone()[0]
     if actual is None:
@@ -79,6 +105,11 @@ def pyramid(db, home, requested):
 
 
 def deaths(db, start, end):
+    """
+     * Deaths.
+     *
+     * Parameters: db, start, end.
+    """
     if start>end:
         raise ValueError('The start year must not follow the end year.')
     labels=db.execute('''SELECT cause,sum(count) FROM mortality_causes WHERE year BETWEEN ? AND ?
@@ -93,6 +124,11 @@ def deaths(db, start, end):
 
 
 def world_trend(db, latest, span):
+    """
+     * World trend.
+     *
+     * Parameters: db, latest, span.
+    """
     rows=db.execute('''SELECT year,population,births,deaths,cultivators FROM yearly
         WHERE year>? AND year<=? ORDER BY year''',(latest-span,latest)).fetchall()
     if not rows:
@@ -109,6 +145,11 @@ def world_trend(db, latest, span):
 
 
 def town_trend(db, sid, latest, span):
+    """
+     * Town trend.
+     *
+     * Parameters: db, sid, latest, span.
+    """
     town=db.execute('SELECT name,capacity FROM settlements WHERE id=?',(sid,)).fetchone()
     if not town:
         raise ValueError('No such settlement.')
@@ -132,6 +173,11 @@ def town_trend(db, sid, latest, span):
 
 
 def command(world, args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     if not args:
         world_trend(world.db,world.year,20)
         return

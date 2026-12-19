@@ -12,6 +12,11 @@ CREATE INDEX followup_recurrence ON clinical_followups(protected_until,episode);
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity, clinic_operations
     towns=db.execute('''SELECT m.settlement,m.doses FROM medicine_stock m JOIN councils c
         ON c.settlement=m.settlement WHERE m.doses>0 AND c.policy='clinics' ORDER BY m.settlement''').fetchall()
@@ -49,6 +54,11 @@ def step(db,year):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT f.year,f.healer,f.settlement,e.illness,f.protected_until

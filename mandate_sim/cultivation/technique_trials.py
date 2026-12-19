@@ -21,12 +21,22 @@ CREATE TABLE technique_trials(
 
 
 def parent_ready(db, person, parent):
+    """
+     * Parent ready.
+     *
+     * Parameters: db, person, parent.
+    """
     return parent is None or db.execute("""SELECT 1 FROM knowledge k JOIN techniques t ON t.id=k.technique
         WHERE k.person=? AND k.technique=? AND k.mastery>=62 AND t.lost_year IS NULL""",
         (person,parent)).fetchone() is not None
 
 
 def schedule(db, year, person, site, parent, *, prepared):
+    """
+     * Schedule.
+     *
+     * Parameters: db, year, person, site, parent, prepared.
+    """
     if not parent_ready(db,person,parent):
         return False
     duration=scheduler.DAYS_PER_YEAR//4 if prepared else scheduler.DAYS_PER_YEAR
@@ -41,6 +51,11 @@ def schedule(db, year, person, site, parent, *, prepared):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.cultivation.cultivation import PERSON_FIELDS, invent
     from mandate_sim.cultivation import technique_forms
     from mandate_sim import research
@@ -88,12 +103,22 @@ def resolve(db, order):
 
 
 def close(db, work, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, work, tick, status.
+    """
     material_holds.settle(db,work,tick,consume=status in ('completed','failed'))
     db.execute('UPDATE technique_trials SET closed_tick=?,outcome=? WHERE work=? AND closed_tick IS NULL',
                (tick,status,work))
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for work,parent,notes,result,chance,roll,due,outcome,reason in page_rows(db,"""
         SELECT t.work,t.parent,t.notes,t.result,t.chance,t.roll,w.due,t.outcome,w.result
         FROM technique_trials t JOIN work_orders w ON w.id=t.work

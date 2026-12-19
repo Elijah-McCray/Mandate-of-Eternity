@@ -52,12 +52,22 @@ def record_indexes(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'price-indexes-enabled'):
         return
     record_indexes(world.db, year)
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT settlement,year,grain_index,ore_index,tool_index,condition
                  FROM market_price_indexes WHERE settlement=? ORDER BY year DESC'''

@@ -39,6 +39,11 @@ DISCIPLINES={
 
 
 def practice(db,year,beast,site,species,stage,qi,disturbance):
+    """
+     * Practice.
+     *
+     * Parameters: db, year, beast, site, species, stage, qi, disturbance.
+    """
     if stage<1 or species not in DISCIPLINES:
         return
     discipline=DISCIPLINES[species]
@@ -66,6 +71,11 @@ def practice(db,year,beast,site,species,stage,qi,disturbance):
 
 
 def inspect(db,beast,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, beast, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('''SELECT discipline,skill,first_year,last_year FROM beast_disciplines

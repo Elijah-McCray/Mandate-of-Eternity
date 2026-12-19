@@ -22,6 +22,11 @@ CREATE TABLE public_care(
 
 
 def close_invalid(db, year):
+    """
+     * Close invalid.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE care_placements SET ended=? WHERE ended IS NULL AND EXISTS (
         SELECT 1 FROM people child LEFT JOIN people adult ON adult.id=care_placements.guardian
         WHERE child.id=care_placements.person AND (child.death IS NOT NULL OR ?-child.birth>=18
@@ -30,6 +35,11 @@ def close_invalid(db, year):
 
 
 def pending(db, year):
+    """
+     * Pending.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT p.id,p.home,p.mother,p.father,m.household FROM people p
         LEFT JOIN people mother ON mother.id=p.mother LEFT JOIN people father ON father.id=p.father
         LEFT JOIN household_members m ON m.person=p.id AND m.departed IS NULL
@@ -43,6 +53,11 @@ def pending(db, year):
 
 
 def guardian_for(db, year, child, sid, mother, father, sibling_home):
+    """
+     * Guardian for.
+     *
+     * Parameters: db, year, child, sid, mother, father, sibling_home.
+    """
     return db.execute('''WITH kin(person,priority) AS (
         SELECT id,1 FROM people WHERE mother=? OR father=?
         UNION SELECT p.mother,2 FROM people p WHERE p.id IN (?,?)
@@ -64,6 +79,11 @@ def guardian_for(db, year, child, sid, mother, father, sibling_home):
 
 
 def find_foster(db, year, sid, child):
+    """
+     * Find foster.
+     *
+     * Parameters: db, year, sid, child.
+    """
     return db.execute('''SELECT p.id,h.id,4 FROM households h JOIN people p ON p.id=h.steward
         WHERE h.home=? AND h.dissolved IS NULL AND p.death IS NULL AND p.id<>?
           AND h.savings>=12 AND p.loyalty>=74 AND ?-p.birth BETWEEN 24 AND 62
@@ -73,6 +93,11 @@ def find_foster(db, year, sid, child):
 
 
 def assign(db, year, pid, sid, original, guardian, new_home, kind):
+    """
+     * Assign.
+     *
+     * Parameters: db, year, pid, sid, original, guardian, new_home, kind.
+    """
     db.execute('UPDATE care_placements SET ended=? WHERE person=? AND ended IS NULL',(year,pid))
     db.execute('''INSERT INTO care_placements(person,guardian,household,settlement,previous_household,began,reason)
         VALUES(?,?,?,?,?,?,?)''',(pid,guardian,new_home,sid,original,year,kind))
@@ -89,6 +114,11 @@ def assign(db, year, pid, sid, original, guardian, new_home, kind):
 
 
 def place(db, year):
+    """
+     * Place.
+     *
+     * Parameters: db, year.
+    """
     siblings={}
     for pid,sid,mother,father,old in pending(db,year):
         key=(mother,father)
@@ -104,6 +134,11 @@ def place(db, year):
 
 
 def support(db, year):
+    """
+     * Support.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE care_placements SET settlement=p.home FROM people p
         WHERE care_placements.person=p.id AND care_placements.ended IS NULL
           AND care_placements.guardian IS NULL AND p.home IS NOT NULL AND p.home<>care_placements.settlement''')
@@ -116,12 +151,22 @@ def support(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     close_invalid(db,year)
     place(db,year)
     support(db,year)
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     for guardian,home,sid,year,ended,reason in db.execute('''SELECT guardian,household,settlement,began,ended,reason
         FROM care_placements WHERE person=? ORDER BY began DESC,id DESC LIMIT 15''',(pid,)):
         location=f'guardian #{guardian}, household #{home}' if guardian else f'public care in settlement #{sid}'
@@ -129,6 +174,11 @@ def inspect(db, pid):
 
 
 def inspect_settlement(db, sid, page=1):
+    """
+     * Inspect settlement.
+     *
+     * Parameters: db, sid, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Page out of range')
     town=db.execute('SELECT name FROM settlements WHERE id=?',(sid,)).fetchone()

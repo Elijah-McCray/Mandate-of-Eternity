@@ -36,6 +36,9 @@ CREATE TABLE philosophy_listeners(
 
 @dataclass(frozen=True)
 class Doctrine:
+    """
+     * Doctrine data and behavior.
+    """
     key: str
     title: str
     preference: str
@@ -54,10 +57,20 @@ CATALOG={doctrine.key:doctrine for doctrine in DOCTRINES}
 
 
 def favor(doctrine, personality):
+    """
+     * Favor.
+     *
+     * Parameters: doctrine, personality.
+    """
     return (2*personality[doctrine.preference]+personality[doctrine.counterpart])//3
 
 
 def found(world, year):
+    """
+     * Found.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     if year<6:
         return
@@ -93,6 +106,11 @@ def found(world, year):
 
 
 def public_dialogues(world, year):
+    """
+     * Public dialogues.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     candidates=db.execute('''SELECT f.id,f.home,f.doctrine,k.cohesion FROM philosophies f
@@ -132,6 +150,11 @@ def public_dialogues(world, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE adherents SET left=? WHERE left IS NULL AND EXISTS (
         SELECT 1 FROM people p WHERE p.id=adherents.person AND p.death IS NOT NULL)''',(year,))
     db.execute('''UPDATE philosophies SET retired=? WHERE retired IS NULL AND NOT EXISTS (
@@ -139,12 +162,22 @@ def maintain(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     maintain(world.db,year)
     found(world,year)
     public_dialogues(world,year)
 
 
 def affinities(db, first, second):
+    """
+     * Affinities.
+     *
+     * Parameters: db, first, second.
+    """
     current=db.execute('''SELECT a.person,a.philosophy,d.doctrine,a.conviction FROM adherents a
         JOIN philosophies d ON d.id=a.philosophy WHERE a.person IN (?,?) AND a.left IS NULL''',
         (first,second)).fetchall()
@@ -154,6 +187,11 @@ def affinities(db, first, second):
 
 
 def inspect(db, home=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, home.
+    """
     for identity,name,place,pid,year,retired,size in db.execute('''SELECT f.id,f.name,f.home,f.founder,
         f.founded,f.retired,(SELECT count(*) FROM adherents a WHERE a.philosophy=f.id AND a.left IS NULL)
         FROM philosophies f WHERE (? IS NULL OR f.home=?) ORDER BY f.founded DESC,f.id DESC LIMIT 45''',
@@ -163,6 +201,11 @@ def inspect(db, home=None):
 
 
 def person(db, pid):
+    """
+     * Person.
+     *
+     * Parameters: db, pid.
+    """
     row=db.execute('''SELECT f.name,a.adopted,a.conviction,a.mentor FROM adherents a
         JOIN philosophies f ON f.id=a.philosophy WHERE a.person=? AND a.left IS NULL''',(pid,)).fetchone()
     if row:

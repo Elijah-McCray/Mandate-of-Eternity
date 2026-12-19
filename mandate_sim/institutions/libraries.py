@@ -63,6 +63,11 @@ CREATE INDEX archive_access_person ON archive_access_evidence(person,year DESC,l
 
 
 def open_archives(db, year):
+    """
+     * Open archives.
+     *
+     * Parameters: db, year.
+    """
     for school,home,archivist,population in db.execute('''SELECT k.id,k.settlement,k.head,s.population
         FROM schools k JOIN settlements s ON s.id=k.settlement JOIN people p ON p.id=k.head
         WHERE k.closed IS NULL AND p.death IS NULL AND s.shortage=0 AND s.population>=110
@@ -79,6 +84,11 @@ def open_archives(db, year):
 
 
 def keepers(db, year):
+    """
+     * Keepers.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.institutions import archive_work
 
     for library,school,old,status,head in db.execute('''SELECT a.id,a.school,a.archivist,k.closed,k.head
@@ -95,6 +105,11 @@ def keepers(db, year):
 
 
 def copy_local(db, year):
+    """
+     * Copy local.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.institutions import archive_work
 
     chosen=db.execute('''SELECT a.id,a.settlement,a.archivist,o.id,m.id,m.technique,m.author
@@ -117,6 +132,11 @@ def copy_local(db, year):
 
 
 def circulation(db, year):
+    """
+     * Circulation.
+     *
+     * Parameters: db, year.
+    """
     libraries=db.execute('''SELECT a.id,a.settlement
         FROM libraries a JOIN settlements s ON s.id=a.settlement
         WHERE a.closed IS NULL AND s.shortage=0 AND (a.id+?)%2=0 ORDER BY a.id''',(year,)).fetchall()
@@ -182,6 +202,11 @@ def circulation(db, year):
 
 
 def arrange(db, year):
+    """
+     * Arrange.
+     *
+     * Parameters: db, year.
+    """
     archives=db.execute('''SELECT id,settlement FROM libraries WHERE closed IS NULL
         ORDER BY settlement,id''').fetchall()
     links=archive_couriers.network(db,year)
@@ -215,6 +240,11 @@ def arrange(db, year):
 
 
 def receive(db, year):
+    """
+     * Receive.
+     *
+     * Parameters: db, year.
+    """
     archive_couriers.advance(db,year)
     for pact,source,target,from_home,home,archivist,status_a,status_b,folio,technique,expires,fee in db.execute('''SELECT
         x.id,x.source,x.destination,a.settlement,b.settlement,b.archivist,a.closed,b.closed,
@@ -236,6 +266,11 @@ def receive(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.institutions import archive_loans, archive_bookings, archive_work, archive_storage
 
     archive_loans.return_due(db,year)
@@ -255,6 +290,11 @@ def step(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for archive,person,opened,closed in db.execute('''SELECT id,archivist,opened,closed FROM libraries
         WHERE settlement=? ORDER BY opened DESC,id DESC LIMIT 12''',(sid,)):
         print(f'Library #{archive} | archivist #{person} | opened {opened}'

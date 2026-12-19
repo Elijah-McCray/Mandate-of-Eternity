@@ -27,6 +27,11 @@ CREATE INDEX river_floods_by_site ON river_flood_events(settlement,year DESC,id 
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -35,6 +40,11 @@ def _has_table(db, name):
 
 
 def _levee_bonus(db, settlement):
+    """
+     * Levee bonus.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'irrigation_networks'):
         return 0
     row = db.execute(
@@ -90,12 +100,22 @@ def step_floods(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'river-floods-enabled'):
         return
     step_floods(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for fid, site, yr, crest, levee, silt, outcome in page_rows(
         db,
         '''SELECT id,settlement,year,crest_level,levee_integrity,silt_bonus,outcome

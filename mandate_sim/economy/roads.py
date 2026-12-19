@@ -33,6 +33,9 @@ CREATE TABLE road_conditions(
 
 @dataclass(frozen=True)
 class Route:
+    """
+     * Route data and behavior.
+    """
     first: int
     second: int
     surface: str
@@ -42,6 +45,11 @@ class Route:
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO roads
         SELECT a.id,b.id,?,'trail',58,
             CASE WHEN x.downstream=b.id OR y.downstream=a.id THEN 'ford' ELSE 'dry' END,0
@@ -51,6 +59,11 @@ def register(db, year):
 
 
 def complete(db, year):
+    """
+     * Complete.
+     *
+     * Parameters: db, year.
+    """
     for project,first,second,program in db.execute('''SELECT id,first,second,program
         FROM road_projects WHERE completed IS NULL AND due<=? ORDER BY id''',(year,)).fetchall():
         if program=='bridge':
@@ -70,6 +83,11 @@ def complete(db, year):
 
 
 def wear(world, year):
+    """
+     * Wear.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     from mandate_sim.economy import labor_capacity
     seed=int(world.meta('seed'))
@@ -120,6 +138,11 @@ def wear(world, year):
 
 
 def proposal(surface, crossing, condition, priorities, trust):
+    """
+     * Proposal.
+     *
+     * Parameters: surface, crossing, condition, priorities, trust.
+    """
     if crossing=='ford' and trust>=65 and 'roads' in priorities:
         return 'bridge',26,16,3
     if condition<48:
@@ -132,6 +155,11 @@ def proposal(surface, crossing, condition, priorities, trust):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     disruptions=freight_road_priority.disruptions(db,year)
     for first,second,surface,crossing,condition,trust,policy_a,policy_b in db.execute('''SELECT
         r.first,r.second,r.surface,r.crossing,r.condition,coalesce(p.trust,0),a.policy,b.policy
@@ -162,18 +190,33 @@ def commission(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     register(world.db,year)
     complete(world.db,year)
     wear(world,year)
 
 
 def between(db, first, second):
+    """
+     * Between.
+     *
+     * Parameters: db, first, second.
+    """
     row=db.execute('SELECT first,second,surface,condition,crossing,blocked_until FROM roads WHERE first=? AND second=?',
                    tuple(sorted((first,second)))).fetchone()
     return Route(*row) if row else None
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for first,second,surface,condition,crossing,blocked in db.execute('''SELECT
         first,second,surface,condition,crossing,blocked_until FROM roads WHERE first=? OR second=? ORDER BY first,second''',
         (sid,sid)):

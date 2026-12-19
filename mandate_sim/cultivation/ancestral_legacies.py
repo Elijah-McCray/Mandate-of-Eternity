@@ -47,6 +47,9 @@ CREATE INDEX legacy_expr_by_person ON legacy_expressions(person,expressed_year D
 
 @dataclass(frozen=True)
 class LegacySpec:
+    """
+     * Legacy spec data and behavior.
+    """
     prefix: str
     polarity: str
     aspect: str
@@ -64,6 +67,11 @@ LEGACY_SPECS = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -154,6 +162,11 @@ def express_and_maintain(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'ancestral-legacies-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -162,6 +175,11 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,name,polarity,aspect,strength,shrine_condition,status,founded_year
                  FROM ancestral_legacies WHERE settlement=? ORDER BY id DESC'''

@@ -19,6 +19,11 @@ ORDINARY=('carpentry','masonry','recordkeeping','cartography','textiles','potter
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT p.id,p.site,p.target FROM research_projects p JOIN process_designs d ON d.id=p.target
         WHERE p.kind='process' AND p.state='open' AND p.deadline>=? AND d.process IN (
           'wooden stool','writing desk','building tile','woven blanket','account ledger','regional map',
@@ -59,6 +64,11 @@ def step(db, year):
 
 
 def inspect(db, design, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, design, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,first,second,reviewer,year,difference,conclusion in db.execute('''SELECT id,first_work,second_work,

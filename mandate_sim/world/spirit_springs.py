@@ -95,12 +95,22 @@ def step_springs(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'spirit-springs-enabled'):
         return
     step_springs(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for sid, site, yr, kind, flow, pur, uses, status in page_rows(
         db,
         '''SELECT id,settlement,discovered_year,kind,flow_rate,purity,uses_total,status

@@ -24,6 +24,11 @@ CREATE TABLE recent_legal_review(
 
 
 def review_town(db, home):
+    """
+     * Review town.
+     *
+     * Parameters: db, home.
+    """
     return db.execute('''WITH neighbors AS (
         SELECT CASE WHEN first=? THEN second ELSE first END home,trust
         FROM regional_relations WHERE (first=? OR second=?) AND pact_since IS NOT NULL
@@ -34,6 +39,11 @@ def review_town(db, home):
 
 
 def filing(db, year):
+    """
+     * Filing.
+     *
+     * Parameters: db, year.
+    """
     for cid,home,claimant,respondent,award,assessment,ambition,loyalty in db.execute('''SELECT c.id,
         c.settlement,c.claimant,c.respondent,c.award,c.assessment,p.ambition,p.loyalty
         FROM civil_cases c JOIN people p ON p.id=c.respondent
@@ -54,11 +64,21 @@ def filing(db, year):
 
 
 def venue_available(db, first, second):
+    """
+     * Venue available.
+     *
+     * Parameters: db, first, second.
+    """
     return db.execute('SELECT 1 FROM regional_relations WHERE first=? AND second=? AND pact_since IS NOT NULL',
                       tuple(sorted((first,second)))).fetchone() is not None
 
 
 def reviewer(db, home, appellant, claimant, year):
+    """
+     * Reviewer.
+     *
+     * Parameters: db, home, appellant, claimant, year.
+    """
     candidates=db.execute('''SELECT p.id,p.comprehension,p.loyalty,coalesce(n.reputation,50)
         FROM councils c JOIN people p ON p.home=c.settlement LEFT JOIN npc_state n ON n.person=p.id
         WHERE c.settlement=? AND p.death IS NULL AND ?-p.birth BETWEEN 28 AND 78
@@ -75,12 +95,22 @@ def reviewer(db, home, appellant, claimant, year):
 
 
 def reimburse(db, person, deposit):
+    """
+     * Reimburse.
+     *
+     * Parameters: db, person, deposit.
+    """
     if deposit:
         db.execute('''INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person) DO UPDATE SET
             amount=personal_savings.amount+excluded.amount''',(person,deposit))
 
 
 def decide(db, year):
+    """
+     * Decide.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT a.case_id,a.appellate_town,a.appellant,a.filed,a.deposit,a.old_award,
         c.settlement,c.claimant,c.assessment,c.collected FROM legal_appeals a JOIN civil_cases c ON c.id=a.case_id
         WHERE a.decided IS NULL AND a.due<=? ORDER BY a.due,a.case_id''',(year,)).fetchall()
@@ -124,6 +154,11 @@ def decide(db, year):
 
 
 def inspect(db, town=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for cid,venue,appellant,filed,due,outcome,old,new in db.execute('''SELECT case_id,appellate_town,appellant,
         filed,due,outcome,old_award,new_award FROM legal_appeals
         WHERE (? IS NULL OR appellate_town=?) ORDER BY filed DESC,case_id DESC LIMIT 35''',(town,town)):

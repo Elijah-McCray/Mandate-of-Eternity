@@ -7,6 +7,11 @@ TERRAIN_SYMBOLS={
 
 
 def geography(db):
+    """
+     * Geography.
+     *
+     * Parameters: db.
+    """
     return {
         (x,y):(sid,terrain,people,capacity,shortage,league,water)
         for sid,x,y,terrain,people,capacity,shortage,league,water in db.execute('''SELECT s.id,s.x,s.y,
@@ -17,6 +22,11 @@ def geography(db):
 
 
 def markings(mode, cell):
+    """
+     * Markings.
+     *
+     * Parameters: mode, cell.
+    """
     sid,terrain,population,capacity,shortage,league,water=cell
     if mode=='terrain':
         return TERRAIN_SYMBOLS[terrain]
@@ -32,6 +42,11 @@ def markings(mode, cell):
 
 
 def print_key(mode):
+    """
+     * Print key.
+     *
+     * Parameters: mode.
+    """
     captions={
         'terrain':'R river valley | G grassland | F forest | H highland | W wetland',
         'league':'L followed by league ID | I independent',
@@ -43,6 +58,11 @@ def print_key(mode):
 
 
 def show(db, args):
+    """
+     * Show.
+     *
+     * Parameters: db, args.
+    """
     mode=args[0] if args else 'terrain'
     if mode not in ('terrain','league','pressure','water','ids') or len(args) not in (0,1,4):
         raise ValueError('Use atlas [terrain|league|pressure|water|ids] [CENTER_X CENTER_Y RADIUS].')

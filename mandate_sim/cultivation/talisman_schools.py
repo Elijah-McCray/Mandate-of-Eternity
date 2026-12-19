@@ -43,6 +43,9 @@ CREATE TABLE talisman_school_members(
 
 @dataclass(frozen=True)
 class SchoolTemplate:
+    """
+     * School template data and behavior.
+    """
     prefix: str
     family: str
     substrate: str
@@ -143,6 +146,11 @@ def advance_schools(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'talisman-schools-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -151,6 +159,11 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,name,family,substrate,efficiency,durability,members_count,status,founded_year
                  FROM talisman_schools WHERE origin_site=? ORDER BY id DESC'''

@@ -27,6 +27,11 @@ CREATE TABLE chess_circles(
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -35,6 +40,11 @@ def _has_table(db, name):
 
 
 def _has_teahouse(db, settlement):
+    """
+     * Has teahouse.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'local_teahouses'):
         return False
     return bool(
@@ -89,12 +99,22 @@ def step_circles(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'chess-circles-enabled'):
         return
     step_circles(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for cid, site, yr, mem, ren, mat, cls, status in page_rows(
         db,
         '''SELECT id,settlement,founded_year,members,renown,matches_total,classic_games,status

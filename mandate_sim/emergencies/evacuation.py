@@ -23,6 +23,9 @@ CREATE INDEX evacuations_by_host ON evacuation_placements(host,departed);
 
 @dataclass
 class Town:
+    """
+     * Town data and behavior.
+    """
     identity: int
     population: int
     capacity: int
@@ -32,12 +35,20 @@ class Town:
 
     @property
     def room(self):
+        """
+         * Room.
+        """
         if self.shortage or self.endangered:
             return 0
         return max(0,min(self.capacity-self.population,(self.food-self.population//6)//2))
 
 
 def towns_at_risk(db):
+    """
+     * Towns at risk.
+     *
+     * Parameters: db.
+    """
     return {sid:Town(sid,pop,capacity,food,shortage,bool(danger))
             for sid,pop,capacity,food,shortage,danger in db.execute('''SELECT s.id,
         s.population,min(s.capacity,h.beds),s.food,s.shortage,EXISTS(
@@ -46,6 +57,11 @@ def towns_at_risk(db):
 
 
 def corridors(db, year):
+    """
+     * Corridors.
+     *
+     * Parameters: db, year.
+    """
     routes={}
     for first,second,condition in db.execute('''SELECT first,second,condition FROM roads
         WHERE opened<=? AND blocked_until<? AND condition>=30
@@ -56,6 +72,11 @@ def corridors(db, year):
 
 
 def candidates(db, origin, year, limit):
+    """
+     * Candidates.
+     *
+     * Parameters: db, origin, year, limit.
+    """
     return db.execute('''SELECT h.id,h.steward,count(m.person) FROM households h
         JOIN household_members m ON m.household=h.id AND m.departed IS NULL
         JOIN people p ON p.id=m.person
@@ -73,6 +94,11 @@ def candidates(db, origin, year, limit):
 
 
 def ready_to_return(db, hid, host, year):
+    """
+     * Ready to return.
+     *
+     * Parameters: db, hid, host, year.
+    """
     return db.execute('''SELECT count(*),sum(p.death IS NULL AND p.home=?
         AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id))
         FROM household_members m JOIN people p ON p.id=m.person
@@ -84,12 +110,22 @@ def ready_to_return(db, hid, host, year):
 
 
 def relocate(db, year, hid, source, target, size, reason):
+    """
+     * Relocate.
+     *
+     * Parameters: db, year, hid, source, target, size, reason.
+    """
     relocate_household(db,hid,source.identity,target.identity,year,size,reason)
     source.population-=size
     target.population+=size
 
 
 def provisions(db, origin, host, size):
+    """
+     * Provisions.
+     *
+     * Parameters: db, origin, host, size.
+    """
     carried=min(size*2,max(0,origin.food-origin.population//5))
     if carried:
         origin.food-=carried
@@ -100,6 +136,11 @@ def provisions(db, origin, host, size):
 
 
 def open_placements(db, year, towns, routes):
+    """
+     * Open placements.
+     *
+     * Parameters: db, year, towns, routes.
+    """
     emergencies=db.execute('''SELECT d.id,d.settlement,d.intensity,c.damage FROM disasters d
         JOIN climate_years c ON c.disaster=d.id AND c.settlement=d.settlement AND c.year=?
         WHERE d.resolved IS NULL AND (d.intensity>=55 OR c.damage>=3)
@@ -129,10 +170,20 @@ def open_placements(db, year, towns, routes):
 
 
 def close(db, identity, year, outcome):
+    """
+     * Close.
+     *
+     * Parameters: db, identity, year, outcome.
+    """
     db.execute('UPDATE evacuation_placements SET ended=?,outcome=? WHERE id=?',(year,outcome,identity))
 
 
 def settle_placements(db, year, towns, routes):
+    """
+     * Settle placements.
+     *
+     * Parameters: db, year, towns, routes.
+    """
     placements=db.execute('''SELECT e.id,e.household,e.host,d.settlement,d.resolved,
         h.home,h.dissolved,h.steward FROM evacuation_placements e
         JOIN disasters d ON d.id=e.disaster JOIN households h ON h.id=e.household
@@ -158,6 +209,11 @@ def settle_placements(db, year, towns, routes):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     if not db.execute('''SELECT 1 FROM disasters WHERE resolved IS NULL AND intensity>=30
         UNION ALL SELECT 1 FROM evacuation_placements WHERE ended IS NULL LIMIT 1''').fetchone():
         return
@@ -169,6 +225,11 @@ def step(db, year):
 
 
 def inspect(db, settlement):
+    """
+     * Inspect.
+     *
+     * Parameters: db, settlement.
+    """
     for hid,disaster,origin,host,departed,ended,outcome,size,grain in db.execute('''
         SELECT e.household,e.disaster,d.settlement,e.host,e.departed,e.ended,e.outcome,e.members,e.provisions
         FROM evacuation_placements e JOIN disasters d ON d.id=e.disaster

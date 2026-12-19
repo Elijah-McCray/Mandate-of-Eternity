@@ -2,12 +2,22 @@
 
 
 def window(page):
+    """
+     * Window.
+     *
+     * Parameters: page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     return (page-1)*15
 
 
 def person(db, identity, page=1):
+    """
+     * Person.
+     *
+     * Parameters: db, identity, page.
+    """
     offset=window(page)
     owner=db.execute('SELECT name,death FROM people WHERE id=?',(identity,)).fetchone()
     if not owner:
@@ -35,6 +45,11 @@ def person(db, identity, page=1):
 
 
 def organization(db, identity, page=1):
+    """
+     * Organization.
+     *
+     * Parameters: db, identity, page.
+    """
     offset=window(page)
     owner=db.execute('SELECT name,dissolved FROM organizations WHERE id=?',(identity,)).fetchone()
     if not owner:

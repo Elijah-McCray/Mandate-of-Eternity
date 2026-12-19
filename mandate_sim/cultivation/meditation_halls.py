@@ -87,12 +87,22 @@ def step_halls(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'meditation-halls-enabled'):
         return
     step_halls(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for hid, site, oid, seats, res, cond, sess, status, yr in page_rows(
         db,
         '''SELECT id,settlement,organization,seats,resonance,condition,sessions_total,status,opened_year

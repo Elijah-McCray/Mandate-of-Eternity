@@ -79,12 +79,22 @@ def step_councils(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'elder-councils-enabled'):
         return
     step_councils(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for cid, site, yr, chair, seats, harmony, med, status in page_rows(
         db,
         '''SELECT id,settlement,formed_year,chair_person,seats,harmony,mediations_total,status

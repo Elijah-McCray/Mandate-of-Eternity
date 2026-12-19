@@ -20,6 +20,11 @@ CREATE INDEX apprentice_transfer_history ON apprentice_transfers(student,request
 
 
 def request(db, year):
+    """
+     * Request.
+     *
+     * Parameters: db, year.
+    """
     entered=db.execute('''INSERT INTO apprentice_transfers(student,previous,requested,remaining,expires)
         SELECT a.student,a.mentor,?,max(1,a.due-?),?+3
         FROM apprenticeships a JOIN people p ON p.id=a.student JOIN people m ON m.id=a.mentor
@@ -33,6 +38,11 @@ def request(db, year):
 
 
 def mentor_for(db, year, student, previous, home, profession):
+    """
+     * Mentor for.
+     *
+     * Parameters: db, year, student, previous, home, profession.
+    """
     candidates=db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND p.id<>? AND ?-p.birth BETWEEN 24 AND 68
           AND f.profession=? AND (f.qualified OR p.id=? OR p.comprehension>=65)
@@ -51,6 +61,11 @@ def mentor_for(db, year, student, previous, home, profession):
 
 
 def close(db, year, identity, student, outcome, mentor=None):
+    """
+     * Close.
+     *
+     * Parameters: db, year, identity, student, outcome, mentor.
+    """
     db.execute('UPDATE apprentice_transfers SET settled=?,outcome=?,successor=? WHERE id=?',
                (year,outcome,mentor,identity))
     detail=f' with person #{mentor}' if mentor is not None else ''
@@ -59,6 +74,11 @@ def close(db, year, identity, student, outcome, mentor=None):
 
 
 def assign(db, year):
+    """
+     * Assign.
+     *
+     * Parameters: db, year.
+    """
     pending=db.execute('''SELECT t.id,t.student,t.previous,t.remaining,t.expires,
         a.profession,p.home,p.death,s.shortage FROM apprentice_transfers t
         JOIN apprenticeships a ON a.student=t.student JOIN people p ON p.id=t.student
@@ -81,11 +101,21 @@ def assign(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     request(db,year)
     assign(db,year)
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     for requested,previous,remaining,expires,successor,settled,outcome in db.execute('''
         SELECT requested,previous,remaining,expires,successor,settled,outcome FROM apprentice_transfers
         WHERE student=? ORDER BY requested DESC,id DESC LIMIT 20''',(person,)):

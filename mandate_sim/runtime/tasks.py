@@ -60,6 +60,9 @@ CREATE TABLE work_transitions(
 
 @dataclass(frozen=True)
 class Order:
+    """
+     * Order data and behavior.
+    """
     id: int
     actor: int
     site: int
@@ -74,6 +77,9 @@ class Order:
 
 @dataclass(frozen=True)
 class Outcome:
+    """
+     * Outcome data and behavior.
+    """
     reason: str
     status: str = 'completed'
     spend_percent: int = 100
@@ -84,6 +90,11 @@ class Unavailable(Exception):
 
 
 def lookup(db, work):
+    """
+     * Lookup.
+     *
+     * Parameters: db, work.
+    """
     row = db.execute("""
         SELECT id,actor,site,activity,slot,version,started,due,wake,context
         FROM work_orders WHERE id=? AND status='active'
@@ -93,6 +104,11 @@ def lookup(db, work):
 
 
 def obstacle(db, actor, site):
+    """
+     * Obstacle.
+     *
+     * Parameters: db, actor, site.
+    """
     row = db.execute("""
         SELECT death,home,
             EXISTS(SELECT 1 FROM away_residents WHERE person=p.id),
@@ -111,6 +127,11 @@ def obstacle(db, actor, site):
 
 
 def reserve(db, work, person, amount):
+    """
+     * Reserve.
+     *
+     * Parameters: db, work, person, amount.
+    """
     if amount < 0:
         raise ValueError('Negative reserve request')
     if not amount:
@@ -134,6 +155,11 @@ def reserve(db, work, person, amount):
 
 
 def settle(db, work, tick, percent, *, person=None):
+    """
+     * Settle.
+     *
+     * Parameters: db, work, tick, percent, person.
+    """
     if not 0 <= percent <= 100:
         raise ValueError('Invalid settlement percentage')
     rows = db.execute("""
@@ -157,6 +183,11 @@ def settle(db, work, tick, percent, *, person=None):
 
 
 def enqueue(db, work, version, now, due):
+    """
+     * Enqueue.
+     *
+     * Parameters: db, work, version, now, due.
+    """
     return scheduler.schedule(
         db, kind='work_due', subject_type='work', subject_id=work,
         payload={'version': version}, dedupe_key=f'work:{work}:{version}',
@@ -166,6 +197,11 @@ def enqueue(db, work, version, now, due):
 
 def start(db, *, actor, site, activity, slot, now, duration, context,
           motive, qi=0, capacity=None):
+    """
+     * Start.
+     *
+     * Parameters: db, actor, site, activity, slot, now, duration, context, motive, qi, capacity.
+    """
     work_contracts.validate(activity,slot,context)
     if not db.in_transaction:
         raise RuntimeError('Work orders require a world transaction')
@@ -216,6 +252,11 @@ def start(db, *, actor, site, activity, slot, now, duration, context,
 
 
 def reschedule(db, order, now, due, reason):
+    """
+     * Reschedule.
+     *
+     * Parameters: db, order, now, due, reason.
+    """
     if not db.in_transaction or now<scheduler.frontier(db):
         raise ValueError('Changing work requires an open transaction at the current clock')
     scheduler.checked_tick(due)
@@ -243,6 +284,11 @@ def reschedule(db, order, now, due, reason):
 
 
 def finish(db, order, tick, outcome, *, dispatched=False):
+    """
+     * Finish.
+     *
+     * Parameters: db, order, tick, outcome, dispatched.
+    """
     if not db.in_transaction or tick<order.started:
         raise ValueError('Invalid work settlement boundary')
     if outcome.status not in ('completed', 'interrupted', 'failed'):
@@ -270,6 +316,11 @@ def finish(db, order, tick, outcome, *, dispatched=False):
 
 
 def interrupt(db, order, tick, reason, *, dispatched=False):
+    """
+     * Interrupt.
+     *
+     * Parameters: db, order, tick, reason, dispatched.
+    """
     elapsed = max(0, min(tick, order.due)-order.started)
     used = 50 * elapsed // (order.due-order.started)
     return finish(db, order, tick, Outcome(reason, 'interrupted', used),
@@ -277,7 +328,17 @@ def interrupt(db, order, tick, reason, *, dispatched=False):
 
 
 def handler(actions):
+    """
+     * Handler.
+     *
+     * Parameters: actions.
+    """
     def resolve(db, event):
+        """
+         * Resolve.
+         *
+         * Parameters: db, event.
+        """
         order = lookup(db, event.subject_id)
         if not order or order.version != event.payload['version'] or order.wake != event.id:
             return
@@ -295,6 +356,11 @@ def handler(actions):
 
 
 def reconcile(db, tick):
+    """
+     * Reconcile.
+     *
+     * Parameters: db, tick.
+    """
     rows = db.execute("""
         SELECT w.id,e.state FROM work_orders w JOIN scheduled_events e ON e.id=w.wake
         WHERE w.status='active' ORDER BY w.id
@@ -310,6 +376,11 @@ def reconcile(db, tick):
 
 
 def inspect(db, actor, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, actor, page.
+    """
     if page < 1 or page > 1000000:
         raise ValueError('Invalid page')
     rows = db.execute("""

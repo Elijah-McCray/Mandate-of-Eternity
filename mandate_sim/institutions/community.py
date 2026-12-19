@@ -33,6 +33,9 @@ CREATE TABLE restitution_payments(
 
 @dataclass(frozen=True)
 class Party:
+    """
+     * Party data and behavior.
+    """
     pid: int
     home: int
     alive: bool
@@ -43,6 +46,11 @@ class Party:
 
 
 def party(db, pid, other):
+    """
+     * Party.
+     *
+     * Parameters: db, pid, other.
+    """
     row=db.execute('''SELECT p.id,p.home,p.death IS NULL,p.ambition,p.loyalty,
             coalesce(r.trust,40),coalesce(r.resentment,0)
         FROM people p LEFT JOIN relationships r ON r.actor=p.id AND r.target=?
@@ -51,6 +59,11 @@ def party(db, pid, other):
 
 
 def can_hear(db, settlement, home):
+    """
+     * Can hear.
+     *
+     * Parameters: db, settlement, home.
+    """
     if settlement==home:
         return True
     if home is None:
@@ -61,6 +74,11 @@ def can_hear(db, settlement, home):
 
 
 def submit(db, year):
+    """
+     * Submit.
+     *
+     * Parameters: db, year.
+    """
     claims=db.execute('''SELECT e.id,d.target,d.actor,p.home,r.resentment,c.leader
         FROM events e JOIN decisions d ON d.event=e.id JOIN people p ON p.id=d.target
         JOIN relationships r ON r.actor=d.target AND r.target=d.actor
@@ -78,6 +96,11 @@ def submit(db, year):
 
 
 def mediator_for(db, sid, claimant, respondent, year):
+    """
+     * Mediator for.
+     *
+     * Parameters: db, sid, claimant, respondent, year.
+    """
     candidates=db.execute('''SELECT p.id,p.comprehension,n.reputation FROM councils c JOIN people p ON p.home=c.settlement
         LEFT JOIN npc_state n ON n.person=p.id
         WHERE c.settlement=? AND p.death IS NULL AND ?-p.birth>=25 AND p.id NOT IN (?,?)
@@ -94,6 +117,11 @@ def mediator_for(db, sid, claimant, respondent, year):
 
 
 def reputation(db, pid, amount, year):
+    """
+     * Reputation.
+     *
+     * Parameters: db, pid, amount, year.
+    """
     db.execute('''INSERT INTO npc_state(person,goal,reputation,decisions,last_year)
         VALUES(?,'live_quietly',max(0,min(100,50+?)),0,?)
         ON CONFLICT(person) DO UPDATE SET reputation=max(0,min(100,npc_state.reputation+?))''',
@@ -101,12 +129,22 @@ def reputation(db, pid, amount, year):
 
 
 def settle_relationship(db, first, second, amount):
+    """
+     * Settle relationship.
+     *
+     * Parameters: db, first, second, amount.
+    """
     db.execute('''UPDATE relationships SET resentment=max(0,resentment-?),
         trust=min(100,trust+?) WHERE (actor=? AND target=?) OR (actor=? AND target=?)''',
         (amount,max(2,amount//3),first,second,second,first))
 
 
 def deliberate(db, year):
+    """
+     * Deliberate.
+     *
+     * Parameters: db, year.
+    """
     for cid,home,claimant,respondent,opened,event in db.execute('''SELECT id,settlement,
         claimant,respondent,opened,event FROM civil_cases WHERE resolved IS NULL AND due<=?
         ORDER BY due,id''',(year,)).fetchall():
@@ -150,6 +188,11 @@ def deliberate(db, year):
 
 
 def resolve(db, year, cid, claimant, respondent, mediator, verdict, assessment, award):
+    """
+     * Resolve.
+     *
+     * Parameters: db, year, cid, claimant, respondent, mediator, verdict, assessment, award.
+    """
     db.execute('''UPDATE civil_cases SET resolved=?,mediator=?,verdict=?,assessment=?,award=?
         WHERE id=?''',(year,mediator,verdict,assessment,award,cid))
     ev=record(db,year,'case_resolved',claimant,
@@ -164,12 +207,22 @@ def resolve(db, year, cid, claimant, respondent, mediator, verdict, assessment, 
 
 
 def household_balance(db, pid):
+    """
+     * Household balance.
+     *
+     * Parameters: db, pid.
+    """
     return db.execute('''SELECT h.id,h.savings FROM household_members m
         JOIN households h ON h.id=m.household WHERE m.person=? AND m.departed IS NULL
         AND m.role='partner' AND h.dissolved IS NULL''',(pid,)).fetchone()
 
 
 def debit(db, pid, claimant, wanted):
+    """
+     * Debit.
+     *
+     * Parameters: db, pid, claimant, wanted.
+    """
     source=household_balance(db,pid)
     receiver=household_balance(db,claimant)
     if source and (receiver is None or receiver[0]!=source[0]):
@@ -186,6 +239,11 @@ def debit(db, pid, claimant, wanted):
 
 
 def collect(db, year):
+    """
+     * Collect.
+     *
+     * Parameters: db, year.
+    """
     for cid,claimant,respondent,remaining in db.execute('''SELECT c.id,c.claimant,c.respondent,c.award-c.collected
         FROM civil_cases c JOIN people a ON a.id=c.claimant JOIN people b ON b.id=c.respondent
         WHERE c.award>c.collected AND c.resolved>=? AND a.death IS NULL AND b.death IS NULL
@@ -202,6 +260,11 @@ def collect(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.institutions.appeals import decide, filing
 
     deliberate(db,year)
@@ -213,6 +276,11 @@ def step(db, year):
 
 
 def inspect(db, sid=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for cid,home,claimant,respondent,opened,verdict,award,collected in db.execute('''SELECT id,
         settlement,claimant,respondent,opened,verdict,award,collected FROM civil_cases
         WHERE (? IS NULL OR settlement=?) ORDER BY opened DESC,id DESC LIMIT 40''',(sid,sid)):

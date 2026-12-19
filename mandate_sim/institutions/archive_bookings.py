@@ -39,6 +39,11 @@ CREATE TABLE archive_desk_years(
 
 
 def capacity(db, library):
+    """
+     * Capacity.
+     *
+     * Parameters: db, library.
+    """
     row=db.execute('''SELECT p.comprehension,coalesce(a.literacy,0),p.death,l.closed
         FROM libraries l JOIN people p ON p.id=l.archivist LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE l.id=?''',(library,)).fetchone()
@@ -48,6 +53,11 @@ def capacity(db, library):
 
 
 def request(db, library, person, folio, service, year, deadline):
+    """
+     * Request.
+     *
+     * Parameters: db, library, person, folio, service, year, deadline.
+    """
     if service not in ('reading','loan') or deadline<year:
         raise ValueError('Invalid archive request')
     prior=db.execute('''SELECT id FROM archive_bookings WHERE library=? AND person=? AND service=?
@@ -61,6 +71,11 @@ def request(db, library, person, folio, service, year, deadline):
 
 
 def admit(db, booking, year):
+    """
+     * Admit.
+     *
+     * Parameters: db, booking, year.
+    """
     row=db.execute('''SELECT library,service,requested,deadline,state FROM archive_bookings WHERE id=?''',
                    (booking,)).fetchone()
     if not row or row[4]!='queued' or not row[2]<=year<=row[3]:
@@ -126,6 +141,11 @@ def admit(db, booking, year):
 
 
 def close(db, booking, year, state, reason):
+    """
+     * Close.
+     *
+     * Parameters: db, booking, year, state, reason.
+    """
     if state not in ('fulfilled','cancelled','expired'):
         raise ValueError('Invalid booking outcome')
     db.execute('''UPDATE archive_bookings SET state=?,closed=?,reason=? WHERE id=?
@@ -133,6 +153,11 @@ def close(db, booking, year, state, reason):
 
 
 def sweep(db, year):
+    """
+     * Sweep.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE archive_bookings SET state='expired',closed=?,reason='deadline passed'
         WHERE state='queued' AND deadline<?''',(year,year))
     db.execute('''UPDATE archive_bookings SET state='cancelled',closed=?,reason='reader or archive unavailable'
@@ -141,6 +166,11 @@ def sweep(db, year):
 
 
 def inspect(db, library, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, library, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     print(f'Archive #{library} annual service capacity: {capacity(db,library)}')

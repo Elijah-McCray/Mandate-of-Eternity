@@ -65,6 +65,11 @@ CREATE TABLE personal_calibration(
 
 def observe(db, year, observer, subject, topic, event, claim, confidence,
             channel, statement=None, notice=None):
+    """
+     * Observe.
+     *
+     * Parameters: db, year, observer, subject, topic, event, claim, confidence, channel, statement, notice.
+    """
     if observer == subject or confidence < 1:
         return False
     inserted = db.execute("""
@@ -94,6 +99,11 @@ def observe(db, year, observer, subject, topic, event, claim, confidence,
 
 
 def direct(db, year, actor, target, event, action):
+    """
+     * Direct.
+     *
+     * Parameters: db, year, actor, target, event, action.
+    """
     claims = {'make_agreement': 30, 'betray': -85, 'reconcile': 50}
     if action not in claims or not event:
         return
@@ -103,6 +113,11 @@ def direct(db, year, actor, target, event, action):
 
 
 def reputation(db, observer, subject, year):
+    """
+     * Reputation.
+     *
+     * Parameters: db, observer, subject, year.
+    """
     row = db.execute("""
         SELECT estimate,certainty,updated,evidence FROM personal_judgments
         WHERE observer=? AND subject=? AND topic='reliability'
@@ -115,6 +130,11 @@ def reputation(db, observer, subject, year):
 
 
 def adjust(db, scores, factors, observer, subject, year):
+    """
+     * Adjust.
+     *
+     * Parameters: db, scores, factors, observer, subject, year.
+    """
     delta, source = reputation(db, observer, subject, year)
     if source:
         factors['reliability_evidence'] = source
@@ -136,6 +156,11 @@ def adjust(db, scores, factors, observer, subject, year):
 
 
 def forecast(db, actor, target, year, trust, response, factors):
+    """
+     * Forecast.
+     *
+     * Parameters: db, actor, target, year, trust, response, factors.
+    """
     from mandate_sim.society import theory_mind
     prediction=theory_mind.predict(db,actor,target,year,trust)
     expected,_,evidence,_=prediction
@@ -155,6 +180,11 @@ def forecast(db, actor, target, year, trust, response, factors):
 
 
 def publish_deaths(db, year):
+    """
+     * Publish deaths.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.society.news import add_notice
     rows = db.execute("""
         SELECT e.id,p.id,p.name,p.home FROM events e JOIN people p ON p.id=e.person
@@ -169,6 +199,11 @@ def publish_deaths(db, year):
 
 
 def delivered(db, year):
+    """
+     * Delivered.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.cultivation.inner_life import trigger
     rows = db.execute("""
         SELECT t.notice,n.event,e.person,r.actor,t.confidence,p.realm,t.received
@@ -204,6 +239,11 @@ def delivered(db, year):
 
 
 def hear_report(db,year,notice,event,lost,person,confidence,realm,arrived):
+    """
+     * Hear report.
+     *
+     * Parameters: db, year, notice, event, lost, person, confidence, realm, arrived.
+    """
     from mandate_sim.cultivation.inner_life import trigger
 
     confidence = max(1, confidence-(year-arrived)*3)
@@ -221,6 +261,11 @@ def hear_report(db,year,notice,event,lost,person,confidence,realm,arrived):
 
 
 def share(world, year):
+    """
+     * Share.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.society.society import rng_for
     db = world.db
     seed = int(world.meta('seed'))
@@ -271,6 +316,11 @@ def share(world, year):
 
 
 def inspect(db, person, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     row = db.execute('SELECT encounters,accumulated_error,bias FROM personal_calibration WHERE person=?',
                      (person,)).fetchone()
     if row:

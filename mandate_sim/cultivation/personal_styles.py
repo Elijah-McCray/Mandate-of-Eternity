@@ -58,6 +58,11 @@ STYLE_EPITHETS = {
 
 
 def _choose_specialization(strength, comp, loyalty, ambition):
+    """
+     * Choose specialization.
+     *
+     * Parameters: strength, comp, loyalty, ambition.
+    """
     scores = {
         'precision': comp + strength // 2,
         'conservation': loyalty + comp // 2,
@@ -70,6 +75,11 @@ def _choose_specialization(strength, comp, loyalty, ambition):
 
 
 def step(w, year):
+    """
+     * Step.
+     *
+     * Parameters: w, year.
+    """
     db = w.db
     seed = int(w.meta('seed'))
     # 1. Emerging personal styles from high-mastery living practitioners
@@ -213,6 +223,11 @@ def style_bonus(db, person, technique):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for sid, name, spec, st, coh, eff, strn, prof, yr, src, parent in page_rows(
         db,
         '''SELECT ps.id,ps.style_name,ps.specialization,ps.status,ps.coherence,
@@ -230,6 +245,11 @@ def inspect(db, person, page=1):
 
 
 def inspect_lineage(db, style_id, page=1):
+    """
+     * Inspect lineage.
+     *
+     * Parameters: db, style_id, page.
+    """
     row = db.execute(
         '''SELECT id,style_name,founder,base_technique,specialization,formed_year,
         formalized_year,status,coherence,parent_style FROM personal_styles WHERE id=?''',

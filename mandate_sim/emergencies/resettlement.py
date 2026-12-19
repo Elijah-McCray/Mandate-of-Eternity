@@ -22,6 +22,11 @@ CREATE TABLE resettlement_payments(
 
 
 def recipients(db, year):
+    """
+     * Recipients.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT e.id,e.household,e.host,h.steward,count(m.person) people,
         sum(?-p.birth<12 OR ?-p.birth>=65) dependents
         FROM evacuation_placements e JOIN households h ON h.id=e.household
@@ -34,6 +39,11 @@ def recipients(db, year):
 
 
 def open_awards(db, year):
+    """
+     * Open awards.
+     *
+     * Parameters: db, year.
+    """
     for placement,hid,host,steward,people,dependents in recipients(db,year):
         amount=min(24,4+people*2+dependents*2)
         db.execute('INSERT INTO resettlement_awards(placement,opened,expires,entitlement) VALUES(?,?,?,?)',
@@ -43,6 +53,11 @@ def open_awards(db, year):
 
 
 def pending(db, year):
+    """
+     * Pending.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT a.placement,e.household,e.host,h.home,h.steward,h.dissolved,
         a.expires,a.entitlement-a.paid,s.shortage,
         (SELECT count(*) FROM household_members m JOIN people p ON p.id=m.person
@@ -56,6 +71,11 @@ def pending(db, year):
 
 
 def closure_reason(year, expires, home, host, dissolved):
+    """
+     * Closure reason.
+     *
+     * Parameters: year, expires, home, host, dissolved.
+    """
     if dissolved is not None:
         return 'dissolved'
     if home!=host:
@@ -64,11 +84,21 @@ def closure_reason(year, expires, home, host, dissolved):
 
 
 def close(db, placement, year, outcome):
+    """
+     * Close.
+     *
+     * Parameters: db, placement, year, outcome.
+    """
     db.execute('UPDATE resettlement_awards SET closed=?,outcome=? WHERE placement=?',
                (year,outcome,placement))
 
 
 def allowance(db, host):
+    """
+     * Allowance.
+     *
+     * Parameters: db, host.
+    """
     row=db.execute('''SELECT e.treasury,s.population,s.shortage FROM settlement_economy e
         JOIN settlements s ON s.id=e.settlement WHERE e.settlement=?''',(host,)).fetchone()
     if row is None or row[2]:
@@ -78,6 +108,11 @@ def allowance(db, host):
 
 
 def pay(db, year, placement, hid, host, steward, remaining, funds):
+    """
+     * Pay.
+     *
+     * Parameters: db, year, placement, hid, host, steward, remaining, funds.
+    """
     db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=?',(funds,host))
     db.execute('UPDATE households SET savings=savings+? WHERE id=?',(funds,hid))
     db.execute('INSERT INTO resettlement_payments VALUES(?,?,?)',(placement,year,funds))
@@ -89,6 +124,11 @@ def pay(db, year, placement, hid, host, steward, remaining, funds):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     open_awards(db,year)
     budgets={}
     for placement,hid,host,home,steward,dissolved,expires,remaining,shortage,dependents in pending(db,year):
@@ -108,6 +148,11 @@ def step(db, year):
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for placement,hid,host,opened,expires,entitlement,paid,outcome in db.execute('''
         SELECT a.placement,e.household,e.host,a.opened,a.expires,a.entitlement,a.paid,a.outcome
         FROM resettlement_awards a JOIN evacuation_placements e ON e.id=a.placement

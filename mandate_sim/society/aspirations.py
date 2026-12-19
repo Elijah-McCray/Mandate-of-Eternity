@@ -36,6 +36,9 @@ CREATE INDEX journey_history_by_person ON study_journeys(person,began);
 
 @dataclass(frozen=True)
 class Ambition:
+    """
+     * Ambition data and behavior.
+    """
     name: str
     lifespan: int
     social_goal: str
@@ -56,6 +59,11 @@ CATALOG={
 
 
 def choose(db, year, seed):
+    """
+     * Choose.
+     *
+     * Parameters: db, year, seed.
+    """
     candidates=db.execute('''SELECT p.id,p.root,p.physique,p.ambition,p.loyalty,p.comprehension,f.profession
         FROM people p JOIN professions f ON f.person=p.id
         WHERE p.death IS NULL AND p.birth<=?-18 AND p.birth>=?-55 AND p.ambition+p.loyalty>=100
@@ -87,10 +95,20 @@ def choose(db, year, seed):
 
 
 def scalar(db, sql, args):
+    """
+     * Scalar.
+     *
+     * Parameters: db, sql, args.
+    """
     return db.execute(sql,args).fetchone()[0]
 
 
 def measure(db, pid, name, chosen):
+    """
+     * Measure.
+     *
+     * Parameters: db, pid, name, chosen.
+    """
     if name=='create a technique':
         made=scalar(db,'SELECT count(*) FROM techniques WHERE founder=? AND year>=?',(pid,chosen))
         study=scalar(db,'SELECT coalesce(max(mastery),0) FROM knowledge WHERE person=?',(pid,))
@@ -132,6 +150,11 @@ def measure(db, pid, name, chosen):
 
 
 def review(db, year):
+    """
+     * Review.
+     *
+     * Parameters: db, year.
+    """
     due=db.execute('''SELECT a.id,a.person,a.goal,a.chosen,a.deadline,a.drive,a.progress,p.death,s.shortage
         FROM aspirations a JOIN people p ON p.id=a.person LEFT JOIN settlements s ON s.id=p.home
         WHERE a.resolved IS NULL AND (a.reviewed<=? OR p.death=?) ORDER BY a.id''',(year-3,year)).fetchall()
@@ -151,16 +174,31 @@ def review(db, year):
 
 
 def current(db, pid):
+    """
+     * Current.
+     *
+     * Parameters: db, pid.
+    """
     row=db.execute('SELECT goal,drive FROM aspirations WHERE person=? AND resolved IS NULL',(pid,)).fetchone()
     return (CATALOG[row[0]],row[1]) if row else (None,0)
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     review(world.db,year)
     choose(world.db,year,int(world.meta('seed')))
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     for identity,name,year,deadline,drive,progress,outcome in db.execute('''SELECT id,goal,chosen,deadline,drive,
         progress,outcome FROM aspirations WHERE person=? ORDER BY chosen DESC,id DESC LIMIT 10''',(pid,)):
         print(f'#{identity} | {name} | began {year} | review horizon {deadline} | motivation {drive} '

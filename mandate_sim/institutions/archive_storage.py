@@ -39,6 +39,11 @@ CREATE INDEX archive_chronicle_history ON archive_chronicle_storage_years(librar
 
 
 def capacity(db, library, town, school):
+    """
+     * Capacity.
+     *
+     * Parameters: db, library, town, school.
+    """
     population=db.execute('SELECT population FROM settlements WHERE id=?',(town,)).fetchone()[0]
     facility=db.execute('''SELECT coalesce(max(condition),0) FROM civic_facilities
         WHERE settlement=? AND building='Trade School' AND closed IS NULL''',(town,)).fetchone()[0]
@@ -48,6 +53,11 @@ def capacity(db, library, town, school):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT id,settlement,school FROM libraries
         WHERE closed IS NULL ORDER BY id''').fetchall()
     for library,town,school in rows:
@@ -174,6 +184,11 @@ def settle_chronicles(db, year):
 
 
 def inspect(db, library, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, library, page.
+    """
     ensure_chronicle_schema(db)
     for year,capacity_limit,before,protected,retired,after in page_rows(db,"""
         SELECT year,capacity,active_before,protected,retired,active_after

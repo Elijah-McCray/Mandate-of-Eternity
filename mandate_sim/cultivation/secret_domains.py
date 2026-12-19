@@ -51,6 +51,9 @@ CREATE INDEX domain_exp_by_leader ON domain_expeditions(leader,year DESC,id DESC
 
 @dataclass(frozen=True)
 class LayerSpec:
+    """
+     * Layer spec data and behavior.
+    """
     index: int
     name: str
     coin_reward: int
@@ -70,6 +73,11 @@ DOMAIN_SUFFIXES = ('Grotto', 'Pavilion', 'Sanctum', 'Fold', 'Terrace', 'Citadel'
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -199,6 +207,11 @@ def cycle_and_explore(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'secret-domains-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -207,6 +220,11 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,name,anchor_site,tier,stability,layers_cleared,status,next_opening
                  FROM secret_domains WHERE anchor_site=? ORDER BY id DESC'''
@@ -223,6 +241,11 @@ def inspect(db, site=None, page=1):
 
 
 def inspect_expeditions(db, domain_id, page=1):
+    """
+     * Inspect expeditions.
+     *
+     * Parameters: db, domain_id, page.
+    """
     for eid, yr, lid, layer, outcome, coin, prog, note in page_rows(
         db,
         '''SELECT id,year,leader,layer_reached,outcome,coin_gain,progress_gain,note

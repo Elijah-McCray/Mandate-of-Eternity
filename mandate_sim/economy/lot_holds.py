@@ -21,6 +21,11 @@ CREATE INDEX service_lot_hold_source ON service_lot_holds(lot,work) WHERE settle
 
 
 def reserve(db, work, lot, units, year):
+    """
+     * Reserve.
+     *
+     * Parameters: db, work, lot, units, year.
+    """
     if not db.in_transaction or units<=0:
         raise ValueError('Lot reservations require a transaction and a positive quantity.')
     row = db.execute("SELECT site,due FROM work_orders WHERE id=? AND status='active'",(work,)).fetchone()
@@ -44,11 +49,21 @@ def reserve(db, work, lot, units, year):
 
 
 def expired(db, work, year):
+    """
+     * Expired.
+     *
+     * Parameters: db, work, year.
+    """
     return db.execute("""SELECT 1 FROM service_lot_holds h JOIN service_lots l ON l.id=h.lot
         WHERE h.work=? AND h.settled_tick IS NULL AND l.expires<=? LIMIT 1""",(work,year)).fetchone() is not None
 
 
 def settle(db, work, tick, *, consume):
+    """
+     * Settle.
+     *
+     * Parameters: db, work, tick, consume.
+    """
     year=tick//scheduler.DAYS_PER_YEAR
     rows=db.execute("""SELECT h.lot,h.units,l.product,l.expires FROM service_lot_holds h
         JOIN service_lots l ON l.id=h.lot WHERE h.work=? AND h.settled_tick IS NULL ORDER BY h.lot""",
@@ -72,6 +87,11 @@ def settle(db, work, tick, *, consume):
 
 
 def inspect(db, lot, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, lot, page.
+    """
     for work,units,tick,outcome in page_rows(db,"""SELECT work,units,settled_tick,outcome
         FROM service_lot_holds WHERE lot=? ORDER BY work DESC""",(lot,),page):
         state='held' if tick is None else f'{outcome} at tick {tick}'

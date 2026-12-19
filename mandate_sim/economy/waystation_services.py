@@ -14,6 +14,11 @@ CREATE INDEX waystation_occupancy ON waystation_stays(facility,year);
 
 
 def stay(db, journey, leg, town, year, purse):
+    """
+     * Stay.
+     *
+     * Parameters: db, journey, leg, town, year, purse.
+    """
     if leg not in ('outbound','return') or purse<0:
         raise ValueError('Invalid stay request')
     prior=db.execute('SELECT fee FROM waystation_stays WHERE journey=? AND leg=?',(journey,leg)).fetchone()
@@ -45,12 +50,22 @@ def stay(db, journey, leg, town, year, purse):
 
 
 def rest_bonus(db, journey):
+    """
+     * Rest bonus.
+     *
+     * Parameters: db, journey.
+    """
     row=db.execute("SELECT comfort FROM waystation_stays WHERE journey=? AND leg='outbound'",
                    (journey,)).fetchone()
     return row[0]//20 if row else 0
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for journey,leg,facility,year,fee,comfort in db.execute("""SELECT s.journey,s.leg,s.facility,s.year,

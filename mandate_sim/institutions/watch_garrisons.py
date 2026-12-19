@@ -123,12 +123,22 @@ def step_garrisons(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'watch-garrisons-enabled'):
         return
     step_garrisons(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for gid, site, yr, guards, ready, morale, patrols, resolved, status in page_rows(
         db,
         '''SELECT id,settlement,founded_year,guards,readiness,morale,patrols_total,incidents_resolved,status

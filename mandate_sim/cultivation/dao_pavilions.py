@@ -139,12 +139,22 @@ def step_pavilions(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'dao-pavilions-enabled'):
         return
     step_pavilions(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for pid, site, oid, theme, clarity, cond, gath, vis, status, yr in page_rows(
         db,
         '''SELECT id,settlement,organization,theme,stele_clarity,condition,

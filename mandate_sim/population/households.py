@@ -50,6 +50,11 @@ def update_membership(db, year):
 
 
 def settle_household(db, year, hid):
+    """
+     * Settle household.
+     *
+     * Parameters: db, year, hid.
+    """
     household=db.execute('''SELECT steward,savings,founder,partner
         FROM households WHERE id=? AND dissolved IS NULL''',(hid,)).fetchone()
     if household is None:
@@ -69,6 +74,11 @@ def settle_household(db, year, hid):
 
 
 def distribute_estate(db, year, hid, first, second, savings):
+    """
+     * Distribute estate.
+     *
+     * Parameters: db, year, hid, first, second, savings.
+    """
     from mandate_sim.population import household_wills
 
     if not savings:
@@ -152,6 +162,11 @@ def form_partnerships(db, year, salt):
 
 
 def pair_parents(db, year, salt):
+    """
+     * Pair parents.
+     *
+     * Parameters: db, year, salt.
+    """
     db.execute('CREATE TEMP TABLE IF NOT EXISTS parents(mother INTEGER, father INTEGER)')
     db.execute('DELETE FROM parents')
     db.execute('''INSERT INTO parents
@@ -178,6 +193,11 @@ def pair_parents(db, year, salt):
 
 
 def register_births(db, last_person, year):
+    """
+     * Register births.
+     *
+     * Parameters: db, last_person, year.
+    """
     db.execute('''INSERT INTO household_members
         SELECT m.household,p.id,'child',?,NULL FROM people p
         JOIN household_members m ON m.person=p.mother AND m.departed IS NULL
@@ -226,6 +246,11 @@ def migrate(db, year, salt):
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     for hid,role,joined,departed in db.execute('''SELECT household,role,joined,departed
             FROM household_members WHERE person=? ORDER BY joined DESC,household DESC''',(pid,)):
         print(f'Household #{hid} | {role} since {joined}' + (f' until {departed}' if departed else ''))
@@ -235,6 +260,11 @@ def inspect_person(db, pid):
 
 
 def inspect(db, hid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, hid.
+    """
     row=db.execute('''SELECT h.founded,h.dissolved,h.steward,h.savings,s.name
         FROM households h JOIN settlements s ON s.id=h.home WHERE h.id=?''',(hid,)).fetchone()
     if row is None:

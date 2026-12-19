@@ -20,6 +20,11 @@ CREATE INDEX mortal_anchor_person ON mortal_anchors(person,formed DESC);
 
 
 def subjects(db,person,home):
+    """
+     * Subjects.
+     *
+     * Parameters: db, person, home.
+    """
     result={'home':str(home)}
     household=db.execute('SELECT household FROM household_members WHERE person=? AND departed IS NULL',
                          (person,)).fetchone()
@@ -32,6 +37,11 @@ def subjects(db,person,home):
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     people=db.execute("""SELECT id,home,death FROM people WHERE
         (death=? AND EXISTS(SELECT 1 FROM mortal_anchors a WHERE a.person=people.id AND a.ended IS NULL))
         OR (death IS NULL AND birth<=?-18 AND (id+?)%5=0) ORDER BY id""",(year,year,year)).fetchall()
@@ -61,12 +71,22 @@ def step(db,year):
 
 
 def support(db,person):
+    """
+     * Support.
+     *
+     * Parameters: db, person.
+    """
     value=db.execute('''SELECT coalesce(sum(strength),0) FROM mortal_anchors
         WHERE person=? AND ended IS NULL''',(person,)).fetchone()[0]
     return min(12,value//20)
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT a.kind,a.subject,a.formed,a.strength,a.ended,a.reason,c.year,c.before,c.after,c.reason

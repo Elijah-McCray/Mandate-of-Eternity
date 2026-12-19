@@ -58,12 +58,22 @@ def step_showers(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'star-showers-enabled'):
         return
     step_showers(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for sid, site, yr, brill, const, frags, interp in page_rows(
         db,
         '''SELECT id,settlement,year,brilliance,constellation,fragments_found,interpreted_as

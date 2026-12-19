@@ -18,6 +18,11 @@ CREATE INDEX object_notice_history ON object_work_notices(object,notice DESC);
 
 
 def publish(db, obj, year, source, *, repair, reconstruction):
+    """
+     * Publish.
+     *
+     * Parameters: db, obj, year, source, repair, reconstruction.
+    """
     work = db.execute("""
         SELECT r.work FROM household_repairs r WHERE ? AND r.object=? AND r.closed IS NULL
         UNION
@@ -39,6 +44,11 @@ def publish(db, obj, year, source, *, repair, reconstruction):
 
 
 def notify(db, event):
+    """
+     * Notify.
+     *
+     * Parameters: db, event.
+    """
     row = db.execute("""SELECT object,work,version,source FROM object_work_notices
         WHERE notice=? AND result IS NULL""",(event.id,)).fetchone()
     if row is None:
@@ -53,6 +63,11 @@ def notify(db, event):
 
 
 def inspect(db, obj, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, obj, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for notice,work,source,result in db.execute("""SELECT notice,work,source,result FROM object_work_notices

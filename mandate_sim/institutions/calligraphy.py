@@ -18,6 +18,11 @@ CREATE INDEX calligraphic_source_history ON calligraphic_editions(source,year DE
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     archives=db.execute("""SELECT id,settlement,archivist FROM libraries WHERE closed IS NULL ORDER BY id""").fetchall()
@@ -55,6 +60,11 @@ def step(db,year):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT year,folio,source,source_condition,edition_condition FROM calligraphic_editions

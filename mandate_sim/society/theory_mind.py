@@ -15,6 +15,11 @@ CREATE INDEX perspective_history ON perspective_predictions(actor,target,year DE
 
 
 def predict(db, actor, target, year, trust):
+    """
+     * Predict.
+     *
+     * Parameters: db, actor, target, year, trust.
+    """
     row=db.execute("""SELECT estimate,certainty,updated,evidence FROM personal_judgments
         WHERE observer=? AND subject=? AND topic='reliability'""",(actor,target)).fetchone()
     estimate,certainty,updated,evidence=row if row else (0,0,year,None)
@@ -29,6 +34,11 @@ def predict(db, actor, target, year, trust):
 
 
 def record(db, actor, target, year, prediction, accepted):
+    """
+     * Record.
+     *
+     * Parameters: db, actor, target, year, prediction, accepted.
+    """
     probability,confidence,evidence,correction=prediction
     db.execute("""INSERT OR IGNORE INTO perspective_predictions
         VALUES(?,?,?,'agreement',?,?,?,?,?)""",
@@ -36,6 +46,11 @@ def record(db, actor, target, year, prediction, accepted):
 
 
 def adjust(db, scores, factors, actor, target, year):
+    """
+     * Adjust.
+     *
+     * Parameters: db, scores, factors, actor, target, year.
+    """
     probability,confidence,evidence,correction=predict(db,actor,target,year,50)
     if not confidence and not correction:
         return
@@ -48,6 +63,11 @@ def adjust(db, scores, factors, actor, target, year):
 
 
 def inspect(db, actor, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, actor, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for target,year,probability,confidence,evidence,observed in db.execute("""SELECT target,year,probability,

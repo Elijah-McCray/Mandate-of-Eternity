@@ -67,12 +67,22 @@ def hold_festivals(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'festival-calendar-enabled'):
         return
     hold_festivals(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,year,season,attendance,food_spent,coin_spent,quality
                  FROM festival_calendar WHERE settlement=? ORDER BY year DESC,id DESC'''

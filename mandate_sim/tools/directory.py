@@ -4,6 +4,11 @@ import argparse
 
 
 def arguments(kind):
+    """
+     * Arguments.
+     *
+     * Parameters: kind.
+    """
     parser=argparse.ArgumentParser(prog=kind,add_help=False,exit_on_error=False)
     parser.add_argument('name',nargs='*')
     parser.add_argument('--page',type=int,default=1)
@@ -11,6 +16,11 @@ def arguments(kind):
 
 
 def parse(app, args):
+    """
+     * Parse.
+     *
+     * Parameters: app, args.
+    """
     values,unknown=app.parse_known_args(args)
     if unknown or not 1<=values.page<=1000000:
         raise ValueError(f'Invalid search options for {app.prog}. Choose a page from 1 to 1000000.')
@@ -18,6 +28,11 @@ def parse(app, args):
 
 
 def people(db, year, args):
+    """
+     * People.
+     *
+     * Parameters: db, year, args.
+    """
     parser=arguments('people')
     parser.add_argument('--town',type=int)
     parser.add_argument('--from-age',type=int)
@@ -125,6 +140,11 @@ def people(db, year, args):
 
 
 def towns(db, args):
+    """
+     * Towns.
+     *
+     * Parameters: db, args.
+    """
     parser=arguments('towns')
     parser.add_argument('--terrain')
     parser.add_argument('--population',type=int)

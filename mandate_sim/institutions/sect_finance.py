@@ -31,11 +31,21 @@ CREATE UNIQUE INDEX outstanding_compact_loan ON compact_loans(borrower) WHERE cl
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO sect_endowments(sect,registered)
         SELECT id,? FROM organizations WHERE kind='sect' AND dissolved IS NULL''',(year,))
 
 
 def post(db, sect, year, kind, amount, person=None, other=None):
+    """
+     * Post.
+     *
+     * Parameters: db, sect, year, kind, amount, person, other.
+    """
     if amount==0:
         return False
     updated=db.execute('UPDATE sect_endowments SET balance=balance+? WHERE sect=? AND balance+?>=0',
@@ -48,6 +58,11 @@ def post(db, sect, year, kind, amount, person=None, other=None):
 
 
 def donations(db, year):
+    """
+     * Donations.
+     *
+     * Parameters: db, year.
+    """
     donors=db.execute('''SELECT m.organization,m.person,w.amount,p.loyalty FROM memberships m
         JOIN people p ON p.id=m.person JOIN personal_savings w ON w.person=m.person
         JOIN organizations o ON o.id=m.organization JOIN sect_responsibilities r
@@ -63,6 +78,11 @@ def donations(db, year):
 
 
 def patronage(db, year):
+    """
+     * Patronage.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT o.id,o.home,c.doctrine,p.leader,e.balance,t.treasury
         FROM organizations o JOIN sect_charters c ON c.organization=o.id
         JOIN sect_endowments e ON e.sect=o.id JOIN councils p ON p.settlement=o.home
@@ -88,6 +108,11 @@ def patronage(db, year):
 
 
 def issue(db, year):
+    """
+     * Issue.
+     *
+     * Parameters: db, year.
+    """
     available=db.execute('''SELECT c.id,c.first,c.second,a.balance,b.balance FROM sect_compacts c
         JOIN sect_endowments a ON a.sect=c.first JOIN sect_endowments b ON b.sect=c.second
         WHERE c.ended IS NULL AND c.expires>=? AND (c.id+?)%4=0 ORDER BY c.id''',(year+4,year)).fetchall()
@@ -110,6 +135,11 @@ def issue(db, year):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT a.id,a.lender,a.borrower,a.remaining,e.balance,o.dissolved,p.dissolved,a.due
         FROM compact_loans a JOIN sect_endowments e ON e.sect=a.borrower
         JOIN organizations o ON o.id=a.borrower JOIN organizations p ON p.id=a.lender
@@ -132,6 +162,11 @@ def settle(db, year):
 
 
 def close_endowments(db, year):
+    """
+     * Close endowments.
+     *
+     * Parameters: db, year.
+    """
     for sect,home,balance in db.execute('''SELECT e.sect,o.home,e.balance FROM sect_endowments e
         JOIN organizations o ON o.id=e.sect WHERE e.balance>0 AND o.dissolved IS NOT NULL
         ORDER BY e.sect''').fetchall():
@@ -140,6 +175,11 @@ def close_endowments(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     register(db,year)
     donations(db,year)
     patronage(db,year)
@@ -149,6 +189,11 @@ def step(db, year):
 
 
 def inspect(db, sect):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect.
+    """
     row=db.execute('SELECT balance,registered FROM sect_endowments WHERE sect=?',(sect,)).fetchone()
     if not row:
         print('No separate endowment is registered.')

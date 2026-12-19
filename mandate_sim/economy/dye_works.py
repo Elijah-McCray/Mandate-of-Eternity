@@ -77,12 +77,22 @@ def step_dyes(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'dye-works-enabled'):
         return
     step_dyes(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for did, site, yr, pig, fast, cond, vats, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,pigment,fastness,condition,vats_completed,status

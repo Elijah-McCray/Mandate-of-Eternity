@@ -17,6 +17,9 @@ CREATE INDEX partnership_transition_by_second ON partnership_transitions(second,
 
 
 def childless_clause():
+    """
+     * Childless clause.
+    """
     return '''AND NOT EXISTS (SELECT 1 FROM household_members m
         WHERE m.household=h.id AND m.departed IS NULL AND m.role='child')
       AND NOT EXISTS (SELECT 1 FROM care_placements c WHERE c.household=h.id AND c.ended IS NULL)
@@ -25,6 +28,11 @@ def childless_clause():
 
 
 def remit(db, person, amount):
+    """
+     * Remit.
+     *
+     * Parameters: db, person, amount.
+    """
     if amount<=0:
         return
     db.execute('''INSERT INTO personal_savings(person,amount) VALUES(?,?) ON CONFLICT(person) DO UPDATE
@@ -32,6 +40,11 @@ def remit(db, person, amount):
 
 
 def process(db, year, hid, reason, first, second, savings):
+    """
+     * Process.
+     *
+     * Parameters: db, year, hid, reason, first, second, savings.
+    """
     if reason=='bereavement':
         left=savings
         right=0
@@ -56,6 +69,11 @@ def process(db, year, hid, reason, first, second, savings):
 
 
 def bereaved(db, year):
+    """
+     * Bereaved.
+     *
+     * Parameters: db, year.
+    """
     survivors=db.execute('''SELECT h.id,living.id,h.savings FROM households h
         JOIN people living ON living.id=h.steward
         JOIN people partner ON partner.id=CASE WHEN living.id=h.founder THEN h.partner ELSE h.founder END
@@ -68,6 +86,11 @@ def bereaved(db, year):
 
 
 def separations(db, year):
+    """
+     * Separations.
+     *
+     * Parameters: db, year.
+    """
     records=db.execute('''SELECT h.id,h.founder,h.partner,h.savings FROM households h
         JOIN people a ON a.id=h.founder JOIN people b ON b.id=h.partner
         JOIN social_bonds x ON x.first=min(a.id,b.id) AND x.second=max(a.id,b.id)
@@ -79,11 +102,21 @@ def separations(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     bereaved(db,year)
     separations(db,year)
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     for home,year,reason,first,second,left,right in db.execute('''SELECT household,year,reason,first,
         second,first_share,second_share FROM partnership_transitions
         WHERE first=? OR second=? ORDER BY year DESC,household LIMIT 15''',(person,person)):

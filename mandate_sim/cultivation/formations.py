@@ -30,6 +30,9 @@ CREATE TABLE formation_years(
 
 @dataclass(frozen=True)
 class Pattern:
+    """
+     * Pattern data and behavior.
+    """
     name: str
     ore: int
     tools: int
@@ -49,12 +52,22 @@ BY_NAME={pattern.name:pattern for pattern in PATTERNS.values()}
 
 
 def pay(db, sid, ore, tools, coins):
+    """
+     * Pay.
+     *
+     * Parameters: db, sid, ore, tools, coins.
+    """
     return db.execute('''UPDATE settlement_economy SET ore=ore-?,tools=tools-?,treasury=treasury-?
         WHERE settlement=? AND ore>=? AND tools>=? AND treasury>=?''',
         (ore,tools,coins,sid,ore,tools,coins)).rowcount==1
 
 
 def active_pattern(db, sid, chart, policy, year):
+    """
+     * Active pattern.
+     *
+     * Parameters: db, sid, chart, policy, year.
+    """
     fragile=db.execute('''SELECT coalesce(sum(shortage),0) FROM settlement_years
         WHERE settlement=? AND year>=?''',(sid,year-4)).fetchone()[0]
     if policy=='clinics':
@@ -65,6 +78,11 @@ def active_pattern(db, sid, chart, policy, year):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.cultivation import formation_work
 
     sites=db.execute('''SELECT o.id,o.home,c.doctrine,a.policy,s.qi,s.population
@@ -91,6 +109,11 @@ def commission(db, year):
 
 
 def wear_and_maintain(db, year):
+    """
+     * Wear and maintain.
+     *
+     * Parameters: db, year.
+    """
     formations=db.execute('''SELECT f.id,f.settlement,f.pattern,f.integrity,f.strength,o.dissolved,
         coalesce(y.damage,0),s.shortage
         FROM formations f JOIN organizations o ON o.id=f.sect JOIN settlements s ON s.id=f.settlement
@@ -109,6 +132,11 @@ def wear_and_maintain(db, year):
 
 
 def add_effects(db, year, sid, identity, name, strength, integrity):
+    """
+     * Add effects.
+     *
+     * Parameters: db, year, sid, identity, name, strength, integrity.
+    """
     pattern=BY_NAME[name]
     power=strength*integrity
     db.execute('INSERT INTO formation_years VALUES(?,?,?,?,?,?)',(sid,year,identity,
@@ -116,6 +144,11 @@ def add_effects(db, year, sid, identity, name, strength, integrity):
 
 
 def train(db, year, preset):
+    """
+     * Train.
+     *
+     * Parameters: db, year, preset.
+    """
     if db.execute('SELECT 1 FROM formation_years WHERE year=? AND training>0 LIMIT 1',(year,)).fetchone() is None:
         return
     db.execute('''UPDATE people SET progress=progress+y.training FROM formation_years y
@@ -130,6 +163,11 @@ def train(db, year, preset):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for identity,pattern,sect,builder,built,state,power,retired in db.execute('''SELECT id,pattern,
         sect,builder,constructed,integrity,strength,retired FROM formations WHERE settlement=?
         ORDER BY constructed DESC,id DESC LIMIT 20''',(sid,)):

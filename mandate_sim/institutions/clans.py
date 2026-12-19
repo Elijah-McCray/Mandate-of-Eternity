@@ -34,17 +34,32 @@ CREATE TABLE clan_accounts(
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO clan_treasuries(clan,last_year)
         SELECT id,? FROM organizations WHERE kind='clan' AND dissolved IS NULL''',(year,))
 
 
 def eligible_steward(db, clan, home, year):
+    """
+     * Eligible steward.
+     *
+     * Parameters: db, clan, home, year.
+    """
     return db.execute('''SELECT p.id FROM memberships m JOIN people p ON p.id=m.person
         WHERE m.organization=? AND p.home=? AND p.death IS NULL AND ?-p.birth>=20
         ORDER BY p.loyalty DESC,p.ambition DESC,m.joined,p.id LIMIT 1''',(clan,home,year)).fetchone()
 
 
 def update_branches(db, year):
+    """
+     * Update branches.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT b.id,b.clan,b.home,b.steward FROM clan_branches b
         LEFT JOIN people p ON p.id=b.steward JOIN organizations o ON o.id=b.clan
         WHERE b.dissolved IS NULL AND (b.steward IS NULL OR p.death IS NOT NULL OR p.home<>b.home
@@ -60,6 +75,11 @@ def update_branches(db, year):
 
 
 def open_branches(db, year):
+    """
+     * Open branches.
+     *
+     * Parameters: db, year.
+    """
     for clan,home,members in db.execute('''SELECT m.organization,p.home,count(*) FROM memberships m
         JOIN people p ON p.id=m.person JOIN organizations o ON o.id=m.organization
         WHERE m.kind='clan' AND o.dissolved IS NULL AND p.home<>o.home AND p.death IS NULL
@@ -75,6 +95,11 @@ def open_branches(db, year):
 
 
 def activity_roster(db):
+    """
+     * Activity roster.
+     *
+     * Parameters: db.
+    """
     db.execute('''CREATE TEMP TABLE IF NOT EXISTS clan_household_roster(
         household INTEGER PRIMARY KEY, clan INTEGER, home INTEGER, residents INTEGER, children INTEGER
     )''')
@@ -89,6 +114,11 @@ def activity_roster(db):
 
 
 def collect_dues(db, year):
+    """
+     * Collect dues.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT INTO clan_dues
         SELECT r.clan,h.id,?,min(4,h.savings/20) FROM clan_household_roster r
         JOIN households h ON h.id=r.household JOIN settlements s ON s.id=r.home
@@ -102,6 +132,11 @@ def collect_dues(db, year):
 
 
 def distribute_aid(db, year):
+    """
+     * Distribute aid.
+     *
+     * Parameters: db, year.
+    """
     hardship=db.execute('''SELECT r.clan,h.id,h.steward,r.children,r.residents,h.savings,s.shortage
         FROM clan_household_roster r JOIN households h ON h.id=r.household JOIN settlements s ON s.id=r.home
         JOIN clan_treasuries t ON t.clan=r.clan
@@ -124,6 +159,11 @@ def distribute_aid(db, year):
 
 
 def close_accounts(db, year):
+    """
+     * Close accounts.
+     *
+     * Parameters: db, year.
+    """
     dormant=db.execute('''SELECT t.clan,o.home,t.balance FROM clan_treasuries t
         JOIN organizations o ON o.id=t.clan WHERE o.dissolved IS NOT NULL AND t.balance>0''').fetchall()
     for clan,home,balance in dormant:
@@ -142,6 +182,11 @@ def close_accounts(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     register(db,year)
     update_branches(db,year)
     open_branches(db,year)
@@ -152,6 +197,11 @@ def step(db, year):
 
 
 def inspect(db, oid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, oid.
+    """
     row=db.execute('SELECT balance,last_year FROM clan_treasuries WHERE clan=?',(oid,)).fetchone()
     if row is None:
         print('No clan treasury for that organization.')

@@ -5,6 +5,11 @@ from pathlib import Path
 
 
 def unique_object(pairs):
+    """
+     * Unique object.
+     *
+     * Parameters: pairs.
+    """
     result={}
     for key,value in pairs:
         if key in result:
@@ -14,6 +19,11 @@ def unique_object(pairs):
 
 
 def read(path, collection):
+    """
+     * Read.
+     *
+     * Parameters: path, collection.
+    """
     source=Path(path).expanduser().resolve()
     with source.open('rb') as stream:
         data=stream.read(65537)

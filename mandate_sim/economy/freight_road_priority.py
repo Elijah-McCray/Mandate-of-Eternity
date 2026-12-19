@@ -14,6 +14,11 @@ CREATE INDEX grain_delay_timeline ON grain_contract_delays(year,contract);
 
 
 def disruptions(db, year):
+    """
+     * Disruptions.
+     *
+     * Parameters: db, year.
+    """
     return {(first,second):(blocked,delays,spoiled) for first,second,blocked,delays,spoiled in db.execute('''
         WITH closures AS (
             SELECT first,second,sum(blocked) AS blocked FROM road_conditions
@@ -33,11 +38,21 @@ def disruptions(db, year):
 
 
 def score(incident):
+    """
+     * Score.
+     *
+     * Parameters: incident.
+    """
     blocked,delays,spoiled=incident
     return blocked*7+delays*10+min(20,spoiled)
 
 
 def proposal(surface, crossing, condition, trust, incident):
+    """
+     * Proposal.
+     *
+     * Parameters: surface, crossing, condition, trust, incident.
+    """
     blocked,delays,_=incident
     if trust<55 or score(incident)<20:
         return None
@@ -51,10 +66,20 @@ def proposal(surface, crossing, condition, trust, incident):
 
 
 def record_project(db, project, incident):
+    """
+     * Record project.
+     *
+     * Parameters: db, project, incident.
+    """
     db.execute('INSERT INTO freight_road_priorities VALUES(?,?,?,?,?)',(project,*incident,score(incident)))
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for first,second,program,year,blocked,delays,spoiled in db.execute('''
         SELECT p.first,p.second,p.program,p.started,f.blocked_years,f.delays,f.spoiled
         FROM freight_road_priorities f JOIN road_projects p ON p.id=f.project

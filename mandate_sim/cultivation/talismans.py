@@ -48,6 +48,9 @@ CREATE INDEX talisman_use_batch_history ON talisman_use(batch,year,expedition);
 
 @dataclass(frozen=True)
 class Inscription:
+    """
+     * Inscription data and behavior.
+    """
     name: str
     herb: str
     ore: int
@@ -63,6 +66,11 @@ INSCRIPTIONS=(
 
 
 def install_input_history(db):
+    """
+     * Install input history.
+     *
+     * Parameters: db.
+    """
     inscriptions={item.name:item for item in INSCRIPTIONS}
     for batch,home,name in db.execute('''SELECT b.id,b.home,b.inscription FROM talisman_batches b
         WHERE NOT EXISTS(SELECT 1 FROM talisman_batch_inputs i WHERE i.batch=b.id)
@@ -90,6 +98,11 @@ def install_expiry_history(db, year):
 
 
 def choose(db, sid, doctrine, qi):
+    """
+     * Choose.
+     *
+     * Parameters: db, sid, doctrine, qi.
+    """
     stock=dict(db.execute('SELECT herb,stock FROM herb_patches WHERE settlement=?',(sid,)))
     if qi>=76:
         preference=(INSCRIPTIONS[2],INSCRIPTIONS[1],INSCRIPTIONS[0])
@@ -104,6 +117,11 @@ def choose(db, sid, doctrine, qi):
 
 
 def write(world, year):
+    """
+     * Write.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.cultivation import talisman_work
 
     db=world.db
@@ -140,6 +158,11 @@ def write(world, year):
 
 
 def use(db, year, expedition, margin):
+    """
+     * Use.
+     *
+     * Parameters: db, year, expedition, margin.
+    """
     if margin>=50:
         return 0
     batch=db.execute('''SELECT b.id,b.power,e.leader FROM expeditions e
@@ -158,6 +181,11 @@ def use(db, year, expedition, margin):
 
 
 def inspect(db, sect=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     offset=(page-1)*25
@@ -195,6 +223,11 @@ def inspect(db, sect=None, page=1):
 
 
 def inspect_person(db, person):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, person.
+    """
     written=db.execute('''SELECT b.id,b.inscription,b.made,b.power,b.produced,b.remaining,
         coalesce(l.quantity,0),l.year FROM talisman_batches b
         LEFT JOIN talisman_batch_losses l ON l.batch=b.id

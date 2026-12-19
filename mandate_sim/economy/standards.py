@@ -30,6 +30,11 @@ CREATE TABLE input_certifications(
 
 
 def inspector(db, town, year):
+    """
+     * Inspector.
+     *
+     * Parameters: db, town, year.
+    """
     candidates=db.execute('''SELECT p.id,p.comprehension,coalesce(a.literacy,0) FROM people p
         JOIN professions f ON f.person=p.id LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE p.home=? AND p.death IS NULL AND f.profession IN ('scribe','artisan') AND ?-p.birth>=21
@@ -45,6 +50,11 @@ def inspector(db, town, year):
 
 
 def adopt(db, year):
+    """
+     * Adopt.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT site,product,count(*) FROM service_lots WHERE created<? AND expires>?
         GROUP BY site,product HAVING count(*)>=3 ORDER BY site,product''',(year,year)).fetchall()
     for town,product,count in candidates:
@@ -61,6 +71,11 @@ def adopt(db, year):
 
 
 def inspect_lots(db, year, seed):
+    """
+     * Inspect lots.
+     *
+     * Parameters: db, year, seed.
+    """
     rows=db.execute('''SELECT l.id,l.site,l.quality,s.id,s.minimum,s.tolerance FROM service_lots l
         JOIN craft_standards s ON s.settlement=l.site AND s.product=l.product AND s.retired IS NULL
         WHERE l.available>l.reserved AND l.expires>? AND l.created<=? AND NOT EXISTS(
@@ -80,6 +95,11 @@ def inspect_lots(db, year, seed):
 
 
 def revise(db, year):
+    """
+     * Revise.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT s.id,s.settlement,s.product,s.revision,s.minimum,s.tolerance,
         count(*),sum(c.accepted) FROM craft_standards s JOIN lot_certifications c ON c.standard=s.id
         WHERE s.retired IS NULL AND s.adopted<=? AND c.year>=?
@@ -103,18 +123,33 @@ def revise(db, year):
 
 
 def cite_input(db,work,line,lot):
+    """
+     * Cite input.
+     *
+     * Parameters: db, work, line, lot.
+    """
     db.execute('''INSERT INTO input_certifications SELECT ?,?,c.lot,c.standard FROM lot_certifications c
         JOIN craft_standards s ON s.id=c.standard WHERE c.lot=? AND c.accepted=1 AND s.retired IS NULL
         ORDER BY s.revision DESC LIMIT 1''',(work,line,lot))
 
 
 def step(db, year, seed):
+    """
+     * Step.
+     *
+     * Parameters: db, year, seed.
+    """
     revise(db,year)
     adopt(db,year)
     inspect_lots(db,year,seed)
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for identity,product,revision,minimum,tolerance,year in db.execute('''SELECT id,product,revision,minimum,

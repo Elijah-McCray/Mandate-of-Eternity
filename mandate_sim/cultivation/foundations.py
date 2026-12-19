@@ -80,6 +80,9 @@ CREATE UNIQUE INDEX chosen_foundation_option ON foundation_choice_options(person
 
 @dataclass(frozen=True)
 class Design:
+    """
+     * Design data and behavior.
+    """
     name: str
     capacity: int
     complexity: int
@@ -91,6 +94,11 @@ class Design:
 
 
 def design_for(db, name):
+    """
+     * Design for.
+     *
+     * Parameters: db, name.
+    """
     from mandate_sim.cultivation import architecture_research
 
     return architecture_research.design(db,name)
@@ -112,6 +120,9 @@ DESIGNS = {d.name: d for d in (
 
 @dataclass(frozen=True)
 class Gate:
+    """
+     * Gate data and behavior.
+    """
     progress: int
     load: int
     preparation: int
@@ -120,6 +131,11 @@ class Gate:
 
 
 def history(db, person, year, reason):
+    """
+     * History.
+     *
+     * Parameters: db, person, year, reason.
+    """
     db.execute("""
         INSERT INTO foundation_history(person,year,design,realm,phase,integrity,
             control,capacity,defects,remaining,reason)
@@ -129,6 +145,11 @@ def history(db, person, year, reason):
 
 
 def choose(realm, left, ambition, control, qi, gifted, insight, diversity, support=None, evaluations=None):
+    """
+     * Choose.
+     *
+     * Parameters: realm, left, ambition, control, qi, gifted, insight, diversity, support, evaluations.
+    """
     support=support or {}
     choices = []
     for design in DESIGNS.values():
@@ -183,6 +204,11 @@ def choose(realm, left, ambition, control, qi, gifted, insight, diversity, suppo
 
 
 def available_support(db, person):
+    """
+     * Available support.
+     *
+     * Parameters: db, person.
+    """
     return dict(
         channels=db.execute('SELECT count(*) FROM qi_channels WHERE person=? AND injury<15',
                             (person,)).fetchone()[0],
@@ -195,6 +221,11 @@ def available_support(db, person):
 
 
 def bind_support(db, person, year, design, support):
+    """
+     * Bind support.
+     *
+     * Parameters: db, person, year, design, support.
+    """
     key={'external vessel':'artifact','formation lattice':'formation'}.get(design)
     if not key:
         return
@@ -206,6 +237,11 @@ def bind_support(db, person, year, design, support):
 
 
 def support_status(db, person):
+    """
+     * Support status.
+     *
+     * Parameters: db, person.
+    """
     return db.execute("""SELECT s.artifact,s.formation,s.lost,
         EXISTS(SELECT 1 FROM artifacts a WHERE a.id=s.artifact AND a.owner=s.person
             AND a.lost IS NULL AND a.durability>=40),
@@ -215,6 +251,11 @@ def support_status(db, person):
 
 
 def support_available(db, person, year):
+    """
+     * Support available.
+     *
+     * Parameters: db, person, year.
+    """
     row=support_status(db,person)
     if not row:
         return True
@@ -232,6 +273,11 @@ def support_available(db, person, year):
 
 
 def establish(db, year, seed):
+    """
+     * Establish.
+     *
+     * Parameters: db, year, seed.
+    """
     rows = db.execute("""
         SELECT p.id,p.realm,p.birth+p.lifespan-?,p.ambition,p.aptitude,
             p.comprehension,p.bone,p.physique,s.qi,
@@ -274,6 +320,11 @@ def establish(db, year, seed):
 
 
 def gate(db, person, realm, *, work=None):
+    """
+     * Gate.
+     *
+     * Parameters: db, person, realm, work.
+    """
     row = db.execute("""
         SELECT design,capacity,integrity,control,defects,phase,arrears
         FROM foundation_structures WHERE person=?
@@ -309,6 +360,11 @@ def gate(db, person, realm, *, work=None):
 
 
 def transformed(db, year):
+    """
+     * Transformed.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT f.person,f.design,p.realm,f.realm FROM foundation_structures f
         JOIN people p ON p.id=f.person WHERE p.death IS NULL AND p.realm<>f.realm
@@ -325,12 +381,22 @@ def transformed(db, year):
 
 
 def pay_upkeep(db, person, amount, year):
+    """
+     * Pay upkeep.
+     *
+     * Parameters: db, person, amount, year.
+    """
     from mandate_sim.cultivation import energy
 
     return energy.spend(db,year,person,'foundation upkeep',amount)==amount
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     rows = db.execute("""
         SELECT f.person,f.design,f.phase,f.integrity,f.remaining,f.arrears,
             p.realm,s.qi,s.shortage,p.root,
@@ -385,6 +451,11 @@ def maintain(db, year):
 
 def apply_output(db):
     # Modify only this year's positive gain. Previously earned progress is retained.
+    """
+     * Apply output.
+     *
+     * Parameters: db.
+    """
     db.execute("""
         WITH adjustment AS MATERIALIZED (
             SELECT p.id,max(0,p.progress-b.progress) AS gain,
@@ -401,6 +472,11 @@ def apply_output(db):
 
 
 def begin(world, year):
+    """
+     * Begin.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     establish(db, year, int(world.meta('seed')))
     maintain(db, year)
@@ -417,6 +493,11 @@ def begin(world, year):
 
 
 def after_trials(world, year):
+    """
+     * After trials.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     transformed(db, year)
     establish(db, year, int(world.meta('seed')))
@@ -438,6 +519,11 @@ PRACTICES = {
 
 
 def select_practice(db, person, year):
+    """
+     * Select practice.
+     *
+     * Parameters: db, person, year.
+    """
     row = db.execute("""
         SELECT f.design,f.phase,f.integrity,f.defects,f.arrears,f.capacity,
             p.realm,p.progress,p.birth+p.lifespan-?,p.ambition,p.comprehension,
@@ -473,6 +559,11 @@ def select_practice(db, person, year):
 
 
 def plan(world, year):
+    """
+     * Plan.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     now = scheduler.year_tick(year)
     rows = db.execute("""
@@ -525,6 +616,11 @@ def plan(world, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     person = order.actor
     year = order.due // scheduler.DAYS_PER_YEAR
     row = db.execute("""
@@ -606,6 +702,11 @@ def resolve(db, order):
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     row = db.execute("""
         SELECT design,revision,realm,phase,integrity,control,capacity,defects,
             arrears,remaining,peak,decision FROM foundation_structures WHERE person=?

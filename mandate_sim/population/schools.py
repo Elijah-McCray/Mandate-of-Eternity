@@ -44,6 +44,11 @@ CURRICULUM={
 
 
 def choose_head(db, sid, year):
+    """
+     * Choose head.
+     *
+     * Parameters: db, sid, year.
+    """
     return db.execute('''SELECT p.id,p.comprehension FROM people p JOIN professions f ON f.person=p.id
         LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 24 AND 72 AND f.profession='scribe'
@@ -52,6 +57,11 @@ def choose_head(db, sid, year):
 
 
 def settle_heads(db, year):
+    """
+     * Settle heads.
+     *
+     * Parameters: db, year.
+    """
     for school,sid,prior in db.execute('''SELECT s.id,s.settlement,s.head FROM schools s JOIN people p ON p.id=s.head
         WHERE s.closed IS NULL AND (p.home<>s.settlement OR p.death IS NOT NULL OR ?-p.birth>78)
         ORDER BY s.id''',(year,)).fetchall():
@@ -70,6 +80,11 @@ def settle_heads(db, year):
 
 
 def open_schools(db, year):
+    """
+     * Open schools.
+     *
+     * Parameters: db, year.
+    """
     for sid,population,policy in db.execute('''SELECT s.id,s.population,c.policy FROM settlements s
         JOIN councils c ON c.settlement=s.id
         WHERE s.population>=90 AND s.shortage=0 AND (s.id+?)%5=0
@@ -88,6 +103,11 @@ def open_schools(db, year):
 
 
 def leave(db, year):
+    """
+     * Leave.
+     *
+     * Parameters: db, year.
+    """
     departures=db.execute('''UPDATE school_enrollment SET departed=? WHERE departed IS NULL AND EXISTS (
         SELECT 1 FROM people p JOIN schools s ON s.id=school_enrollment.school
         WHERE p.id=school_enrollment.person AND (p.death IS NOT NULL OR p.home<>s.settlement
@@ -96,6 +116,11 @@ def leave(db, year):
 
 
 def instruct(world, year):
+    """
+     * Instruct.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.economy import facility_operations, labor_capacity
     db=world.db
     seed=int(world.meta('seed'))
@@ -148,6 +173,11 @@ def instruct(world, year):
 
 
 def graduate(db, year, school, student, focus, learning, comprehension, rng):
+    """
+     * Graduate.
+     *
+     * Parameters: db, year, school, student, focus, learning, comprehension, rng.
+    """
     score=max(0,min(100,learning+comprehension//4+rng.randint(-9,7)))
     distinction=score>=75
     db.execute('UPDATE school_enrollment SET departed=? WHERE person=? AND departed IS NULL',(year,student))
@@ -160,15 +190,30 @@ def graduate(db, year, school, student, focus, learning, comprehension, rng):
 
 
 def capacity(population, facility):
+    """
+     * Capacity.
+     *
+     * Parameters: population, facility.
+    """
     return max(2,min(40,population//200+2+facility//18))
 
 
 def admit(world, year):
+    """
+     * Admit.
+     *
+     * Parameters: world, year.
+    """
     school_access.apply(world.db,year,int(world.meta('seed')))
     school_access.admit(world.db,year,capacity)
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     settle_heads(world.db,year)
     open_schools(world.db,year)
     school_curricula.prepare(world.db,year)
@@ -180,17 +225,32 @@ def step(world, year):
 
 
 def literacy(db, person):
+    """
+     * Literacy.
+     *
+     * Parameters: db, person.
+    """
     profile=db.execute('SELECT literacy FROM academic_profiles WHERE person=?',(person,)).fetchone()
     return profile[0] if profile else 0
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     row=db.execute('SELECT literacy,educated,focus FROM academic_profiles WHERE person=?',(pid,)).fetchone()
     if row:
         print(f'Literacy {row[0]}/100 | studied {row[2]} | completed in year {row[1]}')
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for school,head,year,focus,closed in db.execute('''SELECT id,head,founded,curriculum,closed
         FROM schools WHERE settlement=? ORDER BY founded DESC,id DESC LIMIT 20''',(sid,)):
         print(f'School #{school} | head #{head} | {focus} | founded {year}'

@@ -55,6 +55,11 @@ CREATE TABLE expedition_beast_guides(
 
 
 def assistance(db, year, expedition, home, team):
+    """
+     * Assistance.
+     *
+     * Parameters: db, year, expedition, home, team.
+    """
     prior = db.execute('SELECT bonus FROM expedition_beast_guides WHERE expedition=?',
                        (expedition,)).fetchone()
     if prior:
@@ -83,6 +88,11 @@ def assistance(db, year, expedition, home, team):
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -189,6 +199,11 @@ def step_bonds(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'symbiosis-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -197,6 +212,11 @@ def step(world, year):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for bond_id, bid, site, formed, ended, trust, res, status, reason in page_rows(
         db,
         '''SELECT id,beast,settlement,formed_year,ended_year,trust,resonance,status,end_reason

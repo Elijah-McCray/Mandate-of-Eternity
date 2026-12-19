@@ -131,6 +131,11 @@ def resolve_readings(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'divination-enabled'):
         return
     resolve_readings(world.db, year)
@@ -138,6 +143,11 @@ def step(world, year):
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,kind,calibration,readings_count,accurate_count,status,crafted_year
                  FROM divination_instruments WHERE settlement=? ORDER BY id DESC'''

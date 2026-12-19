@@ -56,6 +56,9 @@ CREATE INDEX opportunities_by_finder ON small_opportunities(finder,year DESC,id 
 
 @dataclass(frozen=True)
 class RitualSpec:
+    """
+     * Ritual spec data and behavior.
+    """
     kind: str
     cost: int
     warmth: int
@@ -73,6 +76,11 @@ RITUAL_SPECS = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -197,6 +205,11 @@ def trigger_opportunities(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'everyday-rituals-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -205,6 +218,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for rid, yr, kind, host, guest, cost, note in page_rows(
         db,
         '''SELECT id,year,kind,host,guest,cost,note FROM everyday_rituals
@@ -217,6 +235,11 @@ def inspect(db, site, page=1):
 
 
 def inspect_opportunities(db, site, page=1):
+    """
+     * Inspect opportunities.
+     *
+     * Parameters: db, site, page.
+    """
     for oid, yr, finder, okind, bkind, mag, note in page_rows(
         db,
         '''SELECT id,year,finder,kind,benefit_kind,magnitude,note FROM small_opportunities

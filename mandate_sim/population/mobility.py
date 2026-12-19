@@ -29,17 +29,32 @@ PRIORITIES={'roads':'merchant','workshops':'artisan','clinics':'healer','granari
 
 
 def resident(db, pid, origin, destination, year, reason, household=None):
+    """
+     * Resident.
+     *
+     * Parameters: db, pid, origin, destination, year, reason, household.
+    """
     db.execute('''INSERT INTO resident_moves(person,origin,destination,year,reason,household)
         VALUES(?,?,?,?,?,?)''',(pid,origin,destination,year,reason,household))
 
 
 def household(db, hid, origin, destination, year, reason):
+    """
+     * Household.
+     *
+     * Parameters: db, hid, origin, destination, year, reason.
+    """
     db.execute('''INSERT INTO resident_moves(person,origin,destination,year,reason,household)
         SELECT person,?,?,?,?,? FROM household_members WHERE household=? AND departed IS NULL ORDER BY person''',
         (origin,destination,year,reason,hid,hid))
 
 
 def relocate_household(db, hid, origin, destination, year, size, reason):
+    """
+     * Relocate household.
+     *
+     * Parameters: db, hid, origin, destination, year, size, reason.
+    """
     db.execute('UPDATE households SET home=? WHERE id=?',(destination,hid))
     db.execute('''UPDATE people SET home=? WHERE id IN (
         SELECT person FROM household_members WHERE household=? AND departed IS NULL)''',(destination,hid))
@@ -57,6 +72,11 @@ def relocate_household(db, hid, origin, destination, year, size, reason):
 
 
 def neighbors(db, home, year):
+    """
+     * Neighbors.
+     *
+     * Parameters: db, home, year.
+    """
     return db.execute('''WITH routes AS (
         SELECT CASE WHEN first=? THEN second ELSE first END source,condition FROM roads
         WHERE (first=? OR second=?) AND blocked_until<? AND condition>=35
@@ -66,6 +86,11 @@ def neighbors(db, home, year):
 
 
 def choose_worker(db, year, home, trade):
+    """
+     * Choose worker.
+     *
+     * Parameters: db, year, home, trade.
+    """
     return db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-42 AND ?-20 AND f.profession=?
           AND NOT EXISTS (SELECT 1 FROM household_members m WHERE m.person=p.id AND m.departed IS NULL)
@@ -83,6 +108,11 @@ def choose_worker(db, year, home, trade):
 
 
 def post(db, year):
+    """
+     * Post.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT s.id,s.capacity,s.population,c.policy,e.treasury FROM settlements s
         JOIN councils c ON c.settlement=s.id JOIN settlement_economy e ON e.settlement=s.id
         WHERE s.shortage=0 AND s.population>=50 AND s.capacity-s.population>=12 AND c.leader IS NOT NULL
@@ -111,6 +141,11 @@ def post(db, year):
 
 
 def offered_destination(db, pid, home, origin, year):
+    """
+     * Offered destination.
+     *
+     * Parameters: db, pid, home, origin, year.
+    """
     return db.execute('''SELECT 1 FROM people p JOIN settlements s ON s.id=? JOIN roads r
         ON r.first=min(p.home,s.id) AND r.second=max(p.home,s.id)
         WHERE p.id=? AND p.death IS NULL AND p.home=? AND s.shortage=0 AND s.population<s.capacity
@@ -121,6 +156,11 @@ def offered_destination(db, pid, home, origin, year):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     for offer,pid,origin,home,trade,amount in db.execute('''SELECT id,person,origin,destination,profession,stipend
         FROM employment_offers WHERE settled IS NULL AND due<=? ORDER BY id''',(year,)).fetchall():
         affirmed=offered_destination(db,pid,home,origin,year)
@@ -140,6 +180,11 @@ def settle(db, year):
 
 
 def history(db, pid):
+    """
+     * History.
+     *
+     * Parameters: db, pid.
+    """
     for year,origin,home,kind,hid in db.execute('''SELECT year,origin,destination,reason,household FROM resident_moves
         WHERE person=? ORDER BY year DESC,id DESC LIMIT 25''',(pid,)):
         print(f'Year {year} | #{origin} to #{home} | {kind}' + (f' | household #{hid}' if hid else ''))
@@ -149,6 +194,11 @@ def history(db, pid):
 
 
 def town(db, sid, year):
+    """
+     * Town.
+     *
+     * Parameters: db, sid, year.
+    """
     for row in db.execute('''SELECT year,sum(destination=?),sum(origin=?) FROM resident_moves
         WHERE (destination=? OR origin=?) AND year>=? GROUP BY year ORDER BY year DESC LIMIT 20''',
         (sid,sid,sid,sid,year-30)):

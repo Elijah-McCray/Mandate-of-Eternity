@@ -27,6 +27,9 @@ CREATE TABLE era_milestones(
 
 @dataclass(frozen=True)
 class Season:
+    """
+     * Season data and behavior.
+    """
     title: str
     catalyst: str
     duration: int
@@ -44,12 +47,22 @@ SEASONS={
 
 
 def baseline(db, year):
+    """
+     * Baseline.
+     *
+     * Parameters: db, year.
+    """
     population=db.execute('SELECT population FROM yearly WHERE year=?',(year,)).fetchone()[0]
     db.execute('''INSERT INTO world_eras(title,pattern,began,first_population,catalyst)
         VALUES(?,?,?,?,?)''',(SEASONS['founding'].title,'founding',year,population,SEASONS['founding'].catalyst))
 
 
 def signals(db, year):
+    """
+     * Signals.
+     *
+     * Parameters: db, year.
+    """
     population,cultivators=db.execute('SELECT population,cultivators FROM yearly WHERE year=?',(year,)).fetchone()
     settlements,shortage=db.execute('''SELECT count(*),coalesce(sum(CASE WHEN shortage>0 THEN population ELSE 0 END),0)
         FROM settlements''').fetchone()
@@ -60,6 +73,11 @@ def signals(db, year):
 
 
 def pattern(db, year, current, current_counts):
+    """
+     * Pattern.
+     *
+     * Parameters: db, year, current, current_counts.
+    """
     population,cultivators,settlements,leagues,knowledge,shortage,institutions=current_counts
     old=db.execute('SELECT settlements FROM era_indicators WHERE year<=? ORDER BY year DESC LIMIT 1',
                    (year-10,)).fetchone()
@@ -79,6 +97,11 @@ def pattern(db, year, current, current_counts):
 
 
 def transition(db, year, era, old, candidate, population):
+    """
+     * Transition.
+     *
+     * Parameters: db, year, era, old, candidate, population.
+    """
     required=SEASONS[candidate].duration
     window=db.execute('''SELECT suspected_pattern FROM era_indicators WHERE year>=? AND year<=?
         ORDER BY year''',(year-required+1,year)).fetchall()
@@ -93,6 +116,11 @@ def transition(db, year, era, old, candidate, population):
 
 
 def milestones(db, year, era, counts):
+    """
+     * Milestones.
+     *
+     * Parameters: db, year, era, counts.
+    """
     population,cultivators,towns,leagues,knowledge,_,institutions=counts
     thresholds=(
         ('hundred thousand living',population,100000),
@@ -148,6 +176,11 @@ def milestones(db, year, era, counts):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     era,old=db.execute('SELECT id,pattern FROM world_eras WHERE ended IS NULL').fetchone()
     counts=signals(db,year)
     candidate=pattern(db,year,old,counts)
@@ -158,6 +191,11 @@ def step(db, year):
 
 
 def inspect(db, identity=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, identity.
+    """
     for eid,title,began,ended,before,after,catalyst in db.execute('''SELECT id,title,began,ended,first_population,
         final_population,catalyst FROM world_eras WHERE (? IS NULL OR id=?)
         ORDER BY began DESC LIMIT 25''',(identity,identity)):

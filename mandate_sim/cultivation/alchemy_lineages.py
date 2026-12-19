@@ -49,6 +49,9 @@ CREATE INDEX alchemy_trials_by_lin ON alchemy_lineage_trials(lineage,year DESC,i
 
 @dataclass(frozen=True)
 class SeedFormula:
+    """
+     * Seed formula data and behavior.
+    """
     name: str
     category: str
     potency: int
@@ -67,12 +70,22 @@ SEED_FORMULAS = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
 
 
 def _law_bonus(db, site):
+    """
+     * Law bonus.
+     *
+     * Parameters: db, site.
+    """
     if not _table_exists(db, 'discovered_principles'):
         return 0
     return min(6, db.execute(
@@ -168,12 +181,22 @@ def seed_and_refine(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'alchemy-lineages-enabled'):
         return
     seed_and_refine(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,name,category,revision,parent,potency,stability,side_effect,status,created_year
                  FROM alchemy_lineages WHERE settlement=? ORDER BY created_year DESC,id DESC'''

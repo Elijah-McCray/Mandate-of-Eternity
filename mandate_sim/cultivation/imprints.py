@@ -81,6 +81,11 @@ CREATE INDEX held_trial_residues ON trial_residue_custody(organization,released,
 
 
 def residue_custodian(db, site, creator):
+    """
+     * Residue custodian.
+     *
+     * Parameters: db, site, creator.
+    """
     row=db.execute('''SELECT o.id FROM memberships m JOIN organizations o ON o.id=m.organization
         WHERE m.person=? AND o.home=? AND o.dissolved IS NULL
           AND EXISTS (SELECT 1 FROM memberships active JOIN people p ON p.id=active.person
@@ -90,6 +95,11 @@ def residue_custodian(db, site, creator):
 
 
 def assign_residue_custody(db, attempt, site, creator, year, quantity, certainty='recorded'):
+    """
+     * Assign residue custody.
+     *
+     * Parameters: db, attempt, site, creator, year, quantity, certainty.
+    """
     if quantity<=0:
         return False
     organization=residue_custodian(db,site,creator)
@@ -105,6 +115,11 @@ def assign_residue_custody(db, attempt, site, creator, year, quantity, certainty
 
 
 def install_residue_custody(db, year):
+    """
+     * Install residue custody.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT r.attempt,i.site,a.person,r.left_units,r.expires
         FROM trial_residues r JOIN terrain_imprints i ON i.attempt=r.attempt
         JOIN breakthrough_attempts a ON a.id=r.attempt
@@ -116,6 +131,11 @@ def install_residue_custody(db, year):
 
 
 def reconcile_residue_custody(db, year):
+    """
+     * Reconcile residue custody.
+     *
+     * Parameters: db, year.
+    """
     for attempt,organization,leader,dissolved in db.execute('''SELECT c.attempt,c.organization,o.leader,o.dissolved
         FROM trial_residue_custody c JOIN organizations o ON o.id=c.organization
         WHERE c.released IS NULL AND (o.dissolved IS NOT NULL OR NOT EXISTS(
@@ -128,6 +148,11 @@ def reconcile_residue_custody(db, year):
 
 
 def form(db, seed, year, person, consumed):
+    """
+     * Form.
+     *
+     * Parameters: db, seed, year, person, consumed.
+    """
     row = db.execute("""
         SELECT a.id,a.target,a.outcome,a.roll,a.chance,p.home,p.root,s.terrain,s.qi,e.id
         FROM breakthrough_attempts a JOIN people p ON p.id=a.person
@@ -181,6 +206,11 @@ def form(db, seed, year, person, consumed):
 
 
 def erode(db, year):
+    """
+     * Erode.
+     *
+     * Parameters: db, year.
+    """
     reconcile_residue_custody(db,year)
     expired=db.execute('''SELECT attempt,left_units FROM trial_residues
         WHERE expires<=? AND left_units>0 ORDER BY attempt''',(year,)).fetchall()
@@ -214,6 +244,11 @@ def erode(db, year):
 
 
 def discover(world, year):
+    """
+     * Discover.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     seed = int(world.meta('seed'))
     rows = db.execute("""
@@ -241,6 +276,11 @@ def discover(world, year):
 
 
 def plan(world, year):
+    """
+     * Plan.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     reconcile_residue_custody(db,year)
     discover(world, year)
@@ -268,6 +308,11 @@ def plan(world, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year = order.due // scheduler.DAYS_PER_YEAR
     attempt = order.context['attempt']
     person = order.actor
@@ -350,6 +395,11 @@ def resolve(db, order):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1 <= page <= 1000000:
         raise ValueError('Invalid page')
     rows = db.execute("""
@@ -389,6 +439,11 @@ def inspect(db, site, page=1):
 
 
 def inspect_custody(db, organization, page=1):
+    """
+     * Inspect custody.
+     *
+     * Parameters: db, organization, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     held_count,held_units,released_count=db.execute('''SELECT

@@ -86,12 +86,22 @@ def step_ponds(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'fish-ponds-enabled'):
         return
     step_ponds(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for pid, site, yr, kind, stock, clarity, catches, status in page_rows(
         db,
         '''SELECT id,settlement,dug_year,stock_kind,stock_level,water_clarity,catches_total,status

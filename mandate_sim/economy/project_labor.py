@@ -18,11 +18,21 @@ CREATE INDEX wages_by_worker ON project_wages(person,year DESC);
 
 
 def fund(db, project, funds):
+    """
+     * Fund.
+     *
+     * Parameters: db, project, funds.
+    """
     db.execute('INSERT OR IGNORE INTO project_labor_budgets(project,allocated) VALUES(?,?)',
                (project,funds//2))
 
 
 def pay(db, year):
+    """
+     * Pay.
+     *
+     * Parameters: db, year.
+    """
     projects=db.execute('''SELECT p.id,p.settlement,p.started,p.due,p.funds FROM civic_projects p
         JOIN settlements s ON s.id=p.settlement
         WHERE p.state='building' AND p.started<? AND s.shortage=0
@@ -73,6 +83,11 @@ def pay(db, year):
 
 
 def close(db, project, town, funds):
+    """
+     * Close.
+     *
+     * Parameters: db, project, town, funds.
+    """
     fund(db,project,funds)
     allocated,paid,refunded=db.execute('SELECT allocated,paid,refunded FROM project_labor_budgets WHERE project=?',
                                       (project,)).fetchone()
@@ -83,6 +98,11 @@ def close(db, project, town, funds):
 
 
 def inspect(db, project, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     budget=db.execute('SELECT allocated,paid,refunded FROM project_labor_budgets WHERE project=?',

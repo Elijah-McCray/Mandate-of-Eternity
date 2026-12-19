@@ -29,6 +29,11 @@ CREATE INDEX acquisition_by_source ON knowledge_provenance(source_type,source_id
 
 
 def upgrade_source_types(db):
+    """
+     * Upgrade source types.
+     *
+     * Parameters: db.
+    """
     row=db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='knowledge_provenance'").fetchone()
     if not row or "'self invention'" in row[0]:
         return
@@ -46,6 +51,11 @@ def upgrade_source_types(db):
 
 def record(db, year, person, technique, *, source=None, manuscript=None,
            source_type=None, source_id=None, folio=None):
+    """
+     * Record.
+     *
+     * Parameters: db, year, person, technique, source, manuscript, source_type, source_id, folio.
+    """
     if source_type is None:
         if folio is not None:
             source_type, source_id = 'public folio', folio
@@ -113,6 +123,11 @@ def install(db):
             record(db,learned,person,technique,source_type='unrecorded')
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     exists = db.execute('SELECT 1 FROM people WHERE id=?', (person,)).fetchone()
     if not exists:
         print('No such person.')

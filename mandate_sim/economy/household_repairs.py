@@ -17,6 +17,11 @@ CREATE UNIQUE INDEX active_household_repair ON household_repairs(object) WHERE c
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'household-repairs'):
         return
     rows=db.execute("""SELECT o.id,o.product,o.household,o.settlement,o.condition FROM ordinary_objects o
@@ -53,6 +58,11 @@ def plan(db, year):
 
 
 def settle(db, order, tick, success):
+    """
+     * Settle.
+     *
+     * Parameters: db, order, tick, success.
+    """
     year=tick//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT household,material,price FROM household_repairs
         WHERE work=? AND closed IS NULL""",(order.id,)).fetchone()
@@ -76,6 +86,11 @@ def settle(db, order, tick, success):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT r.object,o.condition FROM household_repairs r
         JOIN ordinary_objects o ON o.id=r.object JOIN households h ON h.id=r.household
@@ -92,6 +107,11 @@ def resolve(db, order):
 
 
 def inspect(db, household, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, household, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,obj,material,price,outcome in db.execute("""SELECT work,object,material,price,outcome

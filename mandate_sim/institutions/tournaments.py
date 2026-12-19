@@ -29,6 +29,9 @@ CREATE INDEX placements_by_person ON tournament_entries(person,tournament);
 
 @dataclass(frozen=True)
 class Discipline:
+    """
+     * Discipline data and behavior.
+    """
     title: str
     focus: str
     exposure: str
@@ -44,6 +47,11 @@ BY_TITLE={item.title:item for item in DISCIPLINES}
 
 
 def announce(world, year):
+    """
+     * Announce.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     if year<10:
         return
@@ -72,6 +80,11 @@ def announce(world, year):
 
 
 def reception(db, year, sid, discipline):
+    """
+     * Reception.
+     *
+     * Parameters: db, year, sid, discipline.
+    """
     sources=[sid]
     if discipline.exposure=='regional':
         sources.extend(other for (other,) in db.execute('''SELECT CASE WHEN d.first=? THEN d.second ELSE d.first END
@@ -82,6 +95,11 @@ def reception(db, year, sid, discipline):
 
 
 def register(db, year, contest, home, organizer, discipline, seed):
+    """
+     * Register.
+     *
+     * Parameters: db, year, contest, home, organizer, discipline, seed.
+    """
     for source in reception(db,year,home,discipline):
         entrants=db.execute('''SELECT p.id FROM people p WHERE p.home=? AND p.id<>? AND p.death IS NULL
           AND p.realm>=1 AND p.birth<=?-16
@@ -98,6 +116,11 @@ def register(db, year, contest, home, organizer, discipline, seed):
 
 
 def score(db, contest, discipline, seed, year):
+    """
+     * Score.
+     *
+     * Parameters: db, contest, discipline, seed, year.
+    """
     ranks=[]
     # The attribute selected here is defined by the fixed discipline catalog.
     rows=db.execute(f'''SELECT p.id,p.realm,p.{discipline.focus},p.root,p.physique,
@@ -125,6 +148,11 @@ def score(db, contest, discipline, seed, year):
 
 
 def awards(db, year, contest, home, fund, rankings):
+    """
+     * Awards.
+     *
+     * Parameters: db, year, contest, home, fund, rankings.
+    """
     winners=min(3,len(rankings))
     reserved=0
     for position,(pid,value) in enumerate(rankings,1):
@@ -143,6 +171,11 @@ def awards(db, year, contest, home, fund, rankings):
 
 
 def hold(world, year):
+    """
+     * Hold.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     for contest,home,organizer,title,funds,shortage,dissolved in db.execute('''SELECT t.id,t.settlement,t.organizer,
@@ -167,11 +200,21 @@ def hold(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     hold(world,year)
     announce(world,year)
 
 
 def inspect(db, requested=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, requested.
+    """
     for event,home,discipline,announced,held,winner,done in db.execute('''SELECT id,settlement,discipline,announced,
         held,winning_person,completed FROM tournaments WHERE (? IS NULL OR id=?)
         ORDER BY announced DESC,id DESC LIMIT 30''',(requested,requested)):

@@ -44,6 +44,11 @@ CHECKS = (
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -69,6 +74,11 @@ def summarize(db, settlement=None):
 
 
 def inspect(db, settlement=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, settlement.
+    """
     scope = f'settlement #{settlement}' if settlement is not None else 'worldwide'
     rows = summarize(db, settlement)
     total = sum(v for _, v in rows)

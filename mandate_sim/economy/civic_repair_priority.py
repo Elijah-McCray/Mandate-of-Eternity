@@ -26,6 +26,9 @@ HAZARD_FACILITIES={
 
 @dataclass(frozen=True)
 class Assessment:
+    """
+     * Assessment data and behavior.
+    """
     facility: int
     town: int
     building: str
@@ -35,6 +38,11 @@ class Assessment:
 
 
 def assess(facility, town, building, condition, damage, shortage, policy, hazard):
+    """
+     * Assess.
+     *
+     * Parameters: facility, town, building, condition, damage, shortage, policy, hazard.
+    """
     state=max(0,condition-3-2*damage-int(shortage>0))
     priority=100-state
     reasons=['condition']
@@ -54,6 +62,11 @@ def assess(facility, town, building, condition, damage, shortage, policy, hazard
 
 
 def ranked(db, year):
+    """
+     * Ranked.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT f.id,f.settlement,f.building,f.condition,coalesce(y.damage,0),
         s.shortage,c.policy,d.kind FROM civic_facilities f JOIN settlements s ON s.id=f.settlement
         LEFT JOIN councils c ON c.settlement=s.id
@@ -64,11 +77,21 @@ def ranked(db, year):
 
 
 def note(db, year, item, outcome, state):
+    """
+     * Note.
+     *
+     * Parameters: db, year, item, outcome, state.
+    """
     db.execute('INSERT INTO civic_repair_decisions VALUES(?,?,?,?,?,?,?)',
                (item.facility,year,item.priority,item.reason,item.condition,state,outcome))
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for year,facility,priority,reason,before,after,outcome in db.execute('''
         SELECT d.year,d.facility,d.priority,d.reason,d.condition_before,d.condition_after,d.outcome
         FROM civic_repair_decisions d JOIN civic_facilities f ON f.id=d.facility

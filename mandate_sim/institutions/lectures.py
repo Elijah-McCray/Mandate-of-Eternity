@@ -87,6 +87,11 @@ CREATE INDEX lecture_access_person ON lecture_access_evidence(person,recorded DE
 
 
 def teachers(db, sect, site, year):
+    """
+     * Teachers.
+     *
+     * Parameters: db, sect, site, year.
+    """
     return db.execute("""
         SELECT m.person,k.technique,k.mastery,t.parent,p.realm,p.comprehension
         FROM memberships m JOIN people p ON p.id=m.person
@@ -101,6 +106,11 @@ def teachers(db, sect, site, year):
 
 
 def syllabus(db, sect, site, year, faculty):
+    """
+     * Syllabus.
+     *
+     * Parameters: db, sect, site, year, faculty.
+    """
     old = db.execute("""
         SELECT id,version,core,authored FROM curricula WHERE sect=? AND retired IS NULL
     """, (sect,)).fetchone()
@@ -142,6 +152,11 @@ def syllabus(db, sect, site, year, faculty):
 
 
 def students(db, sect, site, teacher, curriculum, ordinal, public, year, limit,session=None):
+    """
+     * Students.
+     *
+     * Parameters: db, sect, site, teacher, curriculum, ordinal, public, year, limit, session.
+    """
     rows = db.execute("""
         SELECT p.id,p.root,p.physique,p.comprehension,p.bone,coalesce(k.mastery,0),
             t.affinity,t.difficulty,m.person IS NOT NULL,prerequisite.technique,
@@ -173,6 +188,11 @@ def students(db, sect, site, teacher, curriculum, ordinal, public, year, limit,s
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     sponsors = db.execute("""
         SELECT o.id,o.home,c.doctrine,e.balance FROM organizations o
         JOIN sect_endowments e ON e.sect=o.id JOIN sect_charters c ON c.organization=o.id
@@ -222,6 +242,11 @@ def plan(db, year):
 
 
 def award(db, course, person, year, work):
+    """
+     * Award.
+     *
+     * Parameters: db, course, person, year, work.
+    """
     missing = db.execute("""
         SELECT 1 FROM curriculum_modules c LEFT JOIN knowledge k
             ON k.person=? AND k.technique=c.technique
@@ -233,6 +258,11 @@ def award(db, course, person, year, work):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year = order.due//scheduler.DAYS_PER_YEAR
     row = db.execute("""
         SELECT s.curriculum,s.ordinal,s.public,s.capacity,s.funds,c.sect,m.technique,k.mastery
@@ -308,6 +338,11 @@ def resolve(db, order):
 
 
 def refund(db, work, year, status):
+    """
+     * Refund.
+     *
+     * Parameters: db, work, year, status.
+    """
     row=db.execute("""SELECT c.sect,s.funds FROM teaching_sessions s JOIN curricula c ON c.id=s.curriculum
         WHERE s.work=? AND s.settled IS NULL""",(work,)).fetchone()
     if not row:
@@ -319,6 +354,11 @@ def refund(db, work, year, status):
 
 
 def reconcile(db, year):
+    """
+     * Reconcile.
+     *
+     * Parameters: db, year.
+    """
     for work, sect, funds, status in db.execute("""
         SELECT s.work,c.sect,s.funds,w.status FROM teaching_sessions s
         JOIN curricula c ON c.id=s.curriculum JOIN work_orders w ON w.id=s.work
@@ -328,6 +368,11 @@ def reconcile(db, year):
 
 
 def inspect(db, work, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, work, page.
+    """
     session = db.execute("""
         SELECT s.curriculum,s.ordinal,s.public,s.capacity,s.funds,s.glossary,w.actor,w.site,
             w.status,m.technique FROM teaching_sessions s JOIN work_orders w ON w.id=s.work
@@ -357,6 +402,11 @@ def inspect(db, work, page):
 
 
 def curriculum(db, sect, page):
+    """
+     * Curriculum.
+     *
+     * Parameters: db, sect, page.
+    """
     for course, editor, year, version, core, ceiling, retired in page_rows(db, """
         SELECT id,editor,authored,version,core,ceiling,retired FROM curricula
         WHERE sect=? ORDER BY version DESC

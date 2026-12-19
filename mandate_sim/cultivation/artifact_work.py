@@ -25,6 +25,11 @@ CREATE INDEX artifact_commission_history ON artifact_commission_work(artifact,wo
 
 
 def commission(db, year, seed, sect, site, leader, affinity, qi, smith, repair):
+    """
+     * Commission.
+     *
+     * Parameters: db, year, seed, sect, site, leader, affinity, qi, smith, repair.
+    """
     from mandate_sim.cultivation.artifacts import MODELS
     from mandate_sim.world import fields
 
@@ -72,6 +77,11 @@ def commission(db, year, seed, sect, site, leader, affinity, qi, smith, repair):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.cultivation import artifacts
     from mandate_sim.cultivation.fauna import infuse
     from mandate_sim.world import fields
@@ -130,6 +140,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute('SELECT funds FROM artifact_commission_work WHERE work=? AND closed_tick IS NULL',
                    (order.id,)).fetchone()
     if row is None:
@@ -146,6 +161,11 @@ def close(db, order, tick, status):
 
 
 def inspect(db, sect, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect, page.
+    """
     for work,actor,repair,artifact,model,restored,funds,paid,state,start,due in page_rows(db,'''
         SELECT c.work,w.actor,c.repair,c.artifact,c.model,c.restored,c.funds,c.paid,w.status,w.started,w.due
         FROM artifact_commission_work c JOIN work_orders w ON w.id=c.work

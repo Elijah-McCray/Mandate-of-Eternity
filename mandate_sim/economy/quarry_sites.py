@@ -86,12 +86,22 @@ def step_quarries(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'quarry-sites-enabled'):
         return
     step_quarries(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for qid, site, yr, stone, res, safety, blocks, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,stone_kind,reserve,safety,blocks_cut,status

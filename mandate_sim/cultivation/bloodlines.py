@@ -24,6 +24,9 @@ CREATE TABLE bloodline_milestones(
 
 @dataclass(frozen=True)
 class Mark:
+    """
+     * Mark data and behavior.
+    """
     name: str
     qi: int
     affinity: int
@@ -42,6 +45,11 @@ MARKS=(
 
 
 def install(world):
+    """
+     * Install.
+     *
+     * Parameters: world.
+    """
     db=world.db
     seed=int(world.meta('seed'))%80021
     for index,mark in enumerate(MARKS,1):
@@ -54,6 +62,11 @@ def install(world):
 
 
 def inherit(world, year, first_child):
+    """
+     * Inherit.
+     *
+     * Parameters: world, year, first_child.
+    """
     db=world.db
     seed=int(world.meta('seed'))%1000003
     for index,mark in enumerate(MARKS,1):
@@ -77,6 +90,11 @@ def inherit(world, year, first_child):
 
 
 def awaken(db, year):
+    """
+     * Awaken.
+     *
+     * Parameters: db, year.
+    """
     for mark in MARKS:
         awakened=db.execute('''UPDATE bloodline_marks AS b SET awakened=?
             FROM people p JOIN settlements s ON s.id=p.home
@@ -90,6 +108,11 @@ def awaken(db, year):
 
 
 def train(db, year, preset):
+    """
+     * Train.
+     *
+     * Parameters: db, year, preset.
+    """
     db.execute('CREATE TEMP TABLE IF NOT EXISTS bloodline_bonus(mark TEXT PRIMARY KEY,bonus INTEGER)')
     db.execute('DELETE FROM bloodline_bonus')
     db.executemany('INSERT INTO bloodline_bonus VALUES(?,?)',((m.name,m.bonus) for m in MARKS))
@@ -107,6 +130,11 @@ def train(db, year, preset):
 
 
 def deepen(db, year):
+    """
+     * Deepen.
+     *
+     * Parameters: db, year.
+    """
     milestones=db.execute('''INSERT OR IGNORE INTO bloodline_milestones
         SELECT b.person,b.mark,?,'refined' FROM bloodline_marks b
         JOIN people p ON p.id=b.person WHERE b.awakened IS NOT NULL AND p.death IS NULL
@@ -119,6 +147,11 @@ def deepen(db, year):
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     for mark,source,generation,appeared,awakened,intensity in db.execute('''SELECT mark,source,generation,
         appeared,awakened,intensity FROM bloodline_marks WHERE person=? ORDER BY mark''',(pid,)):
         print(f'{mark} | generation {generation} | intensity {intensity} | recorded {appeared}'
@@ -127,6 +160,11 @@ def inspect_person(db, pid):
 
 
 def catalog(db):
+    """
+     * Catalog.
+     *
+     * Parameters: db.
+    """
     for name,total,living,awakened in db.execute('''SELECT b.mark,count(*),sum(p.death IS NULL),
             sum(b.awakened IS NOT NULL AND p.death IS NULL) FROM bloodline_marks b
         JOIN people p ON p.id=b.person GROUP BY b.mark ORDER BY b.mark'''):
@@ -134,6 +172,11 @@ def catalog(db):
 
 
 def trace(db, pid, mark):
+    """
+     * Trace.
+     *
+     * Parameters: db, pid, mark.
+    """
     lines=db.execute('''WITH RECURSIVE lineage(person,source,depth) AS (
         SELECT person,source,0 FROM bloodline_marks WHERE person=? AND mark=?
         UNION ALL

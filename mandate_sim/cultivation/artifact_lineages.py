@@ -49,6 +49,9 @@ CREATE INDEX masterworks_by_lineage ON forged_masterworks(lineage,year DESC,id D
 
 @dataclass(frozen=True)
 class LineageTemplate:
+    """
+     * Lineage template data and behavior.
+    """
     prefix: str
     form: str
     treatment: str
@@ -129,12 +132,22 @@ def found_and_forge(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'artifact-lineages-enabled'):
         return
     found_and_forge(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,name,form,treatment,craft_bonus,awakening_rate,works_forged,status
                  FROM forging_lineages WHERE settlement=? ORDER BY id DESC'''

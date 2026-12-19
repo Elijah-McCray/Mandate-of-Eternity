@@ -88,12 +88,22 @@ def step_networks(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'irrigation-enabled'):
         return
     step_networks(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for nid, site, yr, cap, silt, cond, status in page_rows(
         db,
         '''SELECT id,settlement,built_year,capacity,silt,condition,status

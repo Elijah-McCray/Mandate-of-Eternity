@@ -19,6 +19,11 @@ CREATE INDEX life_chapter_history ON life_chapters(person,ended DESC);
 
 
 def step(db,year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     people=db.execute("""SELECT p.id,p.birth,p.realm,coalesce(a.continuity,100),coalesce(a.stress,0)
         FROM people p LEFT JOIN assimilation a ON a.person=p.id
         WHERE p.death IS NULL AND p.realm>=2 AND ?-p.birth>=40 AND (p.id+?)%5=0 ORDER BY p.id""",
@@ -50,6 +55,11 @@ def step(db,year):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT id,began,ended,theme,source_event,clarity FROM life_chapters WHERE person=?

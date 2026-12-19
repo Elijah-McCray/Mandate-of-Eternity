@@ -7,6 +7,11 @@ from pathlib import Path
 
 
 def open_readonly(path):
+    """
+     * Open readonly.
+     *
+     * Parameters: path.
+    """
     absolute=Path(path).expanduser().resolve()
     if not absolute.is_file():
         raise ValueError(f'Save does not exist: {absolute}')
@@ -14,6 +19,11 @@ def open_readonly(path):
 
 
 def reserve(path):
+    """
+     * Reserve.
+     *
+     * Parameters: path.
+    """
     target=Path(path).expanduser().resolve()
     try:
         with target.open('xb'):
@@ -26,6 +36,11 @@ def reserve(path):
 
 
 def verify_world(db, name):
+    """
+     * Verify world.
+     *
+     * Parameters: db, name.
+    """
     parsed=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone()
     if parsed is None:
         raise ValueError(f'Save has no Mandate metadata: {name}')
@@ -36,6 +51,11 @@ def verify_world(db, name):
 
 
 def copy_connection(source, destination):
+    """
+     * Copy connection.
+     *
+     * Parameters: source, destination.
+    """
     destination=Path(destination).expanduser().resolve()
     pages=source.execute('PRAGMA page_count').fetchone()[0]
     page_size=source.execute('PRAGMA page_size').fetchone()[0]
@@ -61,6 +81,11 @@ def copy_connection(source, destination):
 
 
 def branch(path, destination):
+    """
+     * Branch.
+     *
+     * Parameters: path, destination.
+    """
     with closing(open_readonly(path)) as source:
         verify_world(source,path)
         target=copy_connection(source,destination)
@@ -72,6 +97,11 @@ def branch(path, destination):
 
 
 def backup(world, destination):
+    """
+     * Backup.
+     *
+     * Parameters: world, destination.
+    """
     if world.db.in_transaction:
         raise ValueError('Finish the current world transaction before saving a backup.')
     target=copy_connection(world.db,destination)
@@ -79,11 +109,21 @@ def backup(world, destination):
 
 
 def census(db):
+    """
+     * Census.
+     *
+     * Parameters: db.
+    """
     return db.execute('''SELECT year,population,births,deaths,breakthroughs,cultivators
         FROM yearly ORDER BY year DESC LIMIT 1''').fetchone()
 
 
 def counts(db):
+    """
+     * Counts.
+     *
+     * Parameters: db.
+    """
     catalog={
         'people':'people','events':'events','settlements':'settlements','techniques':'techniques',
         'organizations':'organizations','households':'households','decisions':'decisions',
@@ -95,6 +135,11 @@ def counts(db):
 
 
 def compare(world, path):
+    """
+     * Compare.
+     *
+     * Parameters: world, path.
+    """
     with closing(open_readonly(path)) as other:
         metadata=verify_world(other,path)
         now=verify_world(world.db,'current world')

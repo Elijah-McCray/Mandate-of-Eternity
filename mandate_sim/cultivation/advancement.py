@@ -36,6 +36,11 @@ CREATE INDEX advancement_barrier_history ON advancement_barriers(person,year DES
 
 def barrier(db, person, year, target, reason, progress, needed, work=None):
     # Diagnosis is limited to the practitioner's own experience.
+    """
+     * Barrier.
+     *
+     * Parameters: db, person, year, target, reason, progress, needed, work.
+    """
     clues={
         'requires reconstruction': ('structure at its limit','rebuild the foundation'),
         'bound support unavailable': ('lost contact with support','restore the bond or reconstruct'),
@@ -59,6 +64,11 @@ def barrier(db, person, year, target, reason, progress, needed, work=None):
 
 
 def plan(db,year,candidate):
+    """
+     * Plan.
+     *
+     * Parameters: db, year, candidate.
+    """
     person,realm=candidate[:2]
     if db.execute('SELECT 1 FROM breakthrough_plans WHERE person=? AND closed IS NULL',
                   (person,)).fetchone():
@@ -111,6 +121,11 @@ def plan(db,year,candidate):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.cultivation import tribulations
 
     year=order.due//scheduler.DAYS_PER_YEAR
@@ -153,6 +168,11 @@ def resolve(db, order):
 
 
 def record_result(db,order,attempt,event):
+    """
+     * Record result.
+     *
+     * Parameters: db, order, attempt, event.
+    """
     opening=db.execute('SELECT opening FROM breakthrough_plans WHERE work=?',(order.id,)).fetchone()[0]
     provenance.link(db,event,opening,'breakthrough preparation')
     db.execute('UPDATE breakthrough_plans SET decision=?,attempt=? WHERE work=?',
@@ -160,6 +180,11 @@ def record_result(db,order,attempt,event):
 
 
 def close(db,order,tick,status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute("""SELECT opening,decision FROM breakthrough_plans
         WHERE work=? AND closed IS NULL""",(order.id,)).fetchone()
     if not row:
@@ -175,6 +200,11 @@ def close(db,order,tick,status):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT b.work,w.site,b.target,b.design,b.revision,b.prior_integrity,
         b.prior_capacity,b.prior_control,b.initial_progress,b.required_progress,b.route,b.qi,b.intended,
         b.prior_years,w.started,w.due,w.status,b.attempt,b.opening,b.decision,w.result
@@ -189,6 +219,11 @@ def inspect(db,person,page=1):
 
 
 def inspect_barriers(db,person,page=1):
+    """
+     * Inspect barriers.
+     *
+     * Parameters: db, person, page.
+    """
     for year,target,reason,progress,needed,diagnosis,remedy,work in page_rows(db,"""
         SELECT year,target,reason,progress,required,diagnosis,remedy,work FROM advancement_barriers
         WHERE person=? ORDER BY year DESC,id DESC""",(person,),page):

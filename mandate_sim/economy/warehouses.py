@@ -36,6 +36,11 @@ CATALOG=('cloth','wood','ceramics','fittings','paper')
 
 
 def shelf(db, sid, product, amount, year, cause):
+    """
+     * Shelf.
+     *
+     * Parameters: db, sid, product, amount, year, cause.
+    """
     if amount>0:
         db.execute('''INSERT INTO depot_cargo VALUES(?,?,?) ON CONFLICT(settlement,product) DO UPDATE
             SET amount=depot_cargo.amount+excluded.amount''',(sid,product,amount))
@@ -51,6 +56,11 @@ def shelf(db, sid, product, amount, year, cause):
 
 
 def recruit(db, year, home):
+    """
+     * Recruit.
+     *
+     * Parameters: db, year, home.
+    """
     result=db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-68 AND ?-22
           AND f.profession IN ('merchant','scribe') AND NOT EXISTS (
@@ -62,6 +72,11 @@ def recruit(db, year, home):
 
 
 def construct(db, year):
+    """
+     * Construct.
+     *
+     * Parameters: db, year.
+    """
     towns=db.execute('''SELECT s.id,s.population,e.infrastructure FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id JOIN councils c ON c.settlement=s.id
         WHERE s.population>=150 AND s.shortage=0 AND e.infrastructure>=15 AND e.tools>=9 AND e.treasury>=28
@@ -79,6 +94,11 @@ def construct(db, year):
 
 
 def stewardship(db, year):
+    """
+     * Stewardship.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT d.settlement,d.condition,d.keeper,p.death,p.home,s.shortage,coalesce(w.damage,0)
         FROM regional_depots d LEFT JOIN people p ON p.id=d.keeper JOIN settlements s ON s.id=d.settlement
         LEFT JOIN climate_years w ON w.settlement=s.id AND w.year=? WHERE d.established<? ORDER BY d.settlement''',
@@ -107,6 +127,11 @@ def stewardship(db, year):
 
 
 def depot_neighbors(db, sid, year, product):
+    """
+     * Depot neighbors.
+     *
+     * Parameters: db, sid, year, product.
+    """
     return db.execute('''SELECT other.id,d.condition,p.desired-p.available,e.treasury FROM roads d
         JOIN settlements other ON other.id=CASE WHEN d.first=? THEN d.second ELSE d.first END
         JOIN goods_prices p ON p.settlement=other.id AND p.year=? AND p.product=?
@@ -117,6 +142,11 @@ def depot_neighbors(db, sid, year, product):
 
 
 def distribute(db, year, sid):
+    """
+     * Distribute.
+     *
+     * Parameters: db, year, sid.
+    """
     rows=db.execute('SELECT product,amount FROM depot_cargo WHERE settlement=? AND amount>=3 ORDER BY product',(sid,)).fetchall()
     for product,volume in rows:
         for recipient,roads,need,cash in depot_neighbors(db,sid,year,product):
@@ -135,6 +165,11 @@ def distribute(db, year, sid):
 
 
 def operate(db, year):
+    """
+     * Operate.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT w.settlement,w.condition,w.capacity,s.population,s.shortage FROM regional_depots w
         JOIN settlements s ON s.id=w.settlement ORDER BY w.settlement''').fetchall()
     for sid,condition,capacity,population,shortage in rows:
@@ -177,12 +212,22 @@ def operate(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     construct(db,year)
     stewardship(db,year)
     operate(db,year)
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('SELECT established,capacity,condition,keeper FROM regional_depots WHERE settlement=?',(sid,)).fetchone()
     if not row:
         print('No regional depot in that settlement.')

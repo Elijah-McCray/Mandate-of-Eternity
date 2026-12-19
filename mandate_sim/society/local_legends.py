@@ -85,12 +85,22 @@ def step_legends(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'local-legends-enabled'):
         return
     step_legends(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for lid, site, pid, yr, motif, ren, fid, ret, status in page_rows(
         db,
         '''SELECT id,settlement,subject_person,emerged_year,motif,renown,fidelity,retellings,status

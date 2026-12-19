@@ -184,6 +184,9 @@ CREATE INDEX beast_training_stage ON spirit_beast_training(stage,beast);
 
 @dataclass(frozen=True)
 class Species:
+    """
+     * Species data and behavior.
+    """
     name: str
     habitat: tuple
     qi: int
@@ -210,6 +213,11 @@ INTERACTIONS=(
 
 
 def register(db, sid, terrain, qi, capacity):
+    """
+     * Register.
+     *
+     * Parameters: db, sid, terrain, qi, capacity.
+    """
     for species in SPECIES:
         if terrain not in species.habitat or qi+10<species.qi:
             continue
@@ -220,11 +228,21 @@ def register(db, sid, terrain, qi, capacity):
 
 
 def install(world):
+    """
+     * Install.
+     *
+     * Parameters: world.
+    """
     for values in world.db.execute('SELECT id,terrain,qi,capacity FROM settlements ORDER BY id').fetchall():
         register(world.db,*values)
 
 
 def grow(world, year):
+    """
+     * Grow.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     species_by_name={species.name:species for species in SPECIES}
@@ -321,6 +339,11 @@ def grow(world, year):
 
 
 def awaken(db, year, sid, qi, shape, rng):
+    """
+     * Awaken.
+     *
+     * Parameters: db, year, sid, qi, shape, rng.
+    """
     if db.execute('''SELECT 1 FROM spirit_beasts WHERE settlement=? AND species=? AND passed IS NULL''',
                   (sid,shape.name)).fetchone():
         return
@@ -334,6 +357,11 @@ def awaken(db, year, sid, qi, shape, rng):
 
 
 def sighting(db, year, bid, sid, kind):
+    """
+     * Sighting.
+     *
+     * Parameters: db, year, bid, sid, kind.
+    """
     observer=db.execute('''SELECT p.id FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=15 AND f.profession IN ('healer','scribe','farmer')
         ORDER BY p.comprehension DESC,p.id LIMIT 1''',(sid,year)).fetchone()
@@ -342,6 +370,11 @@ def sighting(db, year, bid, sid, kind):
 
 
 def wander(world, year):
+    """
+     * Wander.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     for bid,name,species,sid,vitality,awakened,qi,x,y,stage in db.execute('''SELECT b.id,b.name,b.species,
@@ -377,6 +410,11 @@ def wander(world, year):
 
 
 def train_beast(db,year,bid,sid,qi,disturbance,species):
+    """
+     * Train beast.
+     *
+     * Parameters: db, year, bid, sid, qi, disturbance, species.
+    """
     growth=db.execute('SELECT stage,qi_progress FROM spirit_beast_training WHERE beast=?',(bid,)).fetchone()
     if growth is None:
         return
@@ -487,6 +525,11 @@ def migrate_habitats(world,year):
 
 
 def inspect(db, sid, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, page.
+    """
     if not 1<=page<=1_000_000:
         raise ValueError('Page must be between 1 and 1000000.')
     for species,living,potential,disturbance in db.execute('''SELECT species,population,potential,disturbance
@@ -571,6 +614,11 @@ def inspect(db, sid, page=1):
 
 
 def infuse(db, artifact, sid, year):
+    """
+     * Infuse.
+     *
+     * Parameters: db, artifact, sid, year.
+    """
     material=db.execute('''SELECT material FROM beast_materials WHERE settlement=? AND stock>0
         ORDER BY stock DESC,material LIMIT 1''',(sid,)).fetchone()
     if material is None:
@@ -589,6 +637,11 @@ def infuse(db, artifact, sid, year):
 
 
 def ensure_material_opening(db,sid,material,year,stock):
+    """
+     * Ensure material opening.
+     *
+     * Parameters: db, sid, material, year, stock.
+    """
     certainty='reconstructed' if stock else 'observed'
     db.execute('''INSERT OR IGNORE INTO beast_material_openings
         (settlement,material,baseline_year,stock,certainty) VALUES(?,?,?,?,?)''',

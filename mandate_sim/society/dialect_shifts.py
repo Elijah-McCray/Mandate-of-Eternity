@@ -76,12 +76,22 @@ def step_dialects(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'dialects-enabled'):
         return
     step_dialects(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for site, dname, fam, div, loans, yr in page_rows(
         db,
         '''SELECT settlement,dialect_name,origin_family,divergence,loanwords,last_year

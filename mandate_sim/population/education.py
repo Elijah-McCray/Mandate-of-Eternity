@@ -31,6 +31,11 @@ CREATE INDEX apprenticeship_mentor_year ON apprenticeship_years(mentor,year DESC
 
 
 def account_year(db, year):
+    """
+     * Account year.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
 
     rows=db.execute('''SELECT a.student,a.mentor,a.profession,s.birth,s.death,s.home,m.death,m.home
@@ -70,6 +75,11 @@ def account_year(db, year):
 
 
 def progress(db, year):
+    """
+     * Progress.
+     *
+     * Parameters: db, year.
+    """
     account_year(db,year)
     apprentice_transfers.step(db,year)
     rows=db.execute('''SELECT a.student,a.mentor,a.profession,a.due,s.home,s.death,m.home,m.death,
@@ -93,12 +103,22 @@ def progress(db, year):
 
 
 def finish(db, year, student, mentor, profession, result):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, student, mentor, profession, result.
+    """
     db.execute('UPDATE apprenticeships SET ended=?,result=? WHERE student=?',(year,result,student))
     record(db,year,f'apprenticeship_{result}',student,
            f'{profession.title()} apprenticeship with person #{mentor} {result}')
 
 
 def recruit(db, year, salt):
+    """
+     * Recruit.
+     *
+     * Parameters: db, year, salt.
+    """
     db.execute('''CREATE TEMP TABLE IF NOT EXISTS teaching_pool(
         home INTEGER, profession TEXT, person INTEGER, PRIMARY KEY(home,profession,person)
     )''')
@@ -152,6 +172,11 @@ def recruit(db, year, salt):
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     row=db.execute('''SELECT mentor,profession,started,due,ended,result FROM apprenticeships
         WHERE student=?''',(pid,)).fetchone()
     if row:
@@ -166,6 +191,11 @@ def inspect_person(db, pid):
 
 
 def inspect(db, sid, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, page.
+    """
     rows=db.execute('''SELECT a.student,p.name,a.mentor,a.profession,a.started,a.due,a.ended,a.result
         FROM apprenticeships a JOIN people p ON p.id=a.student WHERE a.settlement=?
         ORDER BY a.started DESC,a.student DESC LIMIT 30 OFFSET ?''',(sid,(page-1)*30)).fetchall()

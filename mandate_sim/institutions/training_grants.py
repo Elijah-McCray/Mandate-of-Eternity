@@ -26,6 +26,11 @@ CURRICULUM={'artisan':'natural studies','merchant':'accounts','healer':'medicine
 
 
 def nominees(db, guild, town, profession, year):
+    """
+     * Nominees.
+     *
+     * Parameters: db, guild, town, profession, year.
+    """
     return db.execute('''SELECT a.student,p.literacy,p.focus FROM apprenticeships a
         JOIN people s ON s.id=a.student JOIN academic_profiles p ON p.person=s.id
         JOIN guild_members m ON m.person=a.mentor AND m.guild=? AND m.left IS NULL
@@ -39,6 +44,11 @@ def nominees(db, guild, town, profession, year):
 
 
 def award(db, year):
+    """
+     * Award.
+     *
+     * Parameters: db, year.
+    """
     guilds=db.execute('''SELECT g.id,g.settlement,g.profession FROM guilds g
         JOIN settlements s ON s.id=g.settlement
         WHERE g.closed IS NULL AND g.treasury>=15 AND s.shortage=0
@@ -58,6 +68,11 @@ def award(db, year):
 
 
 def payment(db, year, guild, student, amount):
+    """
+     * Payment.
+     *
+     * Parameters: db, year, guild, student, amount.
+    """
     if not db.execute('''UPDATE guilds SET treasury=treasury-?
         WHERE id=? AND closed IS NULL AND treasury>=?''',(amount,guild,amount+5)).rowcount:
         return
@@ -68,6 +83,11 @@ def payment(db, year, guild, student, amount):
 
 
 def service(db, year):
+    """
+     * Service.
+     *
+     * Parameters: db, year.
+    """
     grants=db.execute('''SELECT q.student,q.guild,q.entitlement-q.paid,a.result,g.closed,s.shortage,p.death
         FROM guild_training_grants q JOIN apprenticeships a ON a.student=q.student
         JOIN people p ON p.id=q.student JOIN guilds g ON g.id=q.guild
@@ -89,11 +109,21 @@ def service(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     award(db,year)
     service(db,year)
 
 
 def inspect(db, guild):
+    """
+     * Inspect.
+     *
+     * Parameters: db, guild.
+    """
     for student,awarded,entitlement,paid,outcome in db.execute('''SELECT student,awarded,entitlement,paid,outcome
         FROM guild_training_grants WHERE guild=? ORDER BY awarded DESC,student LIMIT 20''',(guild,)):
         print(f'Student #{student} | year {awarded} | {paid}/{entitlement} paid | {outcome or "in training"}')

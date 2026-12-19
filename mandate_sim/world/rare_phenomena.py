@@ -42,6 +42,9 @@ CREATE TABLE phenomenon_impacts(
 
 @dataclass(frozen=True)
 class PhenomenonSpec:
+    """
+     * Phenomenon spec data and behavior.
+    """
     kind: str
     qi_delta: int
     duration: int
@@ -58,6 +61,11 @@ SPECS = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -92,12 +100,22 @@ def step_phenomena(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'rare-phenomena-enabled'):
         return
     step_phenomena(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for pid, kind, syr, eyr, inten, qd, cnt, note in page_rows(
         db,
         '''SELECT id,kind,start_year,end_year,intensity,qi_delta,affected_sites,note

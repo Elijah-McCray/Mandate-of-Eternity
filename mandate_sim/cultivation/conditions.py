@@ -43,6 +43,9 @@ CREATE VIEW condition_registry AS
 
 @dataclass(frozen=True)
 class Definition:
+    """
+     * Definition data and behavior.
+    """
     structure: str
     threshold: int
     decay: int
@@ -60,6 +63,11 @@ FAMILIES={
 
 
 def change(db,person,year,family,delta,source,identity,reason):
+    """
+     * Change.
+     *
+     * Parameters: db, person, year, family, delta, source, identity, reason.
+    """
     definition=FAMILIES[family]
     row=db.execute("""SELECT id,burden,reviewed FROM spiritual_conditions
         WHERE person=? AND family=? AND structure=? AND ended IS NULL""",
@@ -88,6 +96,11 @@ def change(db,person,year,family,delta,source,identity,reason):
 
 
 def decay(db,year):
+    """
+     * Decay.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""UPDATE spiritual_conditions SET ended=?,outcome='life ended'
         WHERE ended IS NULL AND EXISTS(SELECT 1 FROM people p WHERE p.id=person AND p.death IS NOT NULL)""",
         (year,))
@@ -99,6 +112,11 @@ def decay(db,year):
 
 
 def penalty(db,person,family):
+    """
+     * Penalty.
+     *
+     * Parameters: db, person, family.
+    """
     row=db.execute("""SELECT burden,threshold FROM spiritual_conditions
         WHERE person=? AND family=? AND ended IS NULL""",(person,family)).fetchone()
     if not row or row[0]<row[1]:
@@ -108,6 +126,11 @@ def penalty(db,person,family):
 
 def consume(db,person,year,batch,formula,quality,nominal):
     # Response is computed from this person's own earlier, actually consumed lots.
+    """
+     * Consume.
+     *
+     * Parameters: db, person, year, batch, formula, quality, nominal.
+    """
     prior=db.execute("""SELECT r.year,r.tolerance FROM tonic_responses r
         WHERE r.person=? AND r.formula=? ORDER BY r.year DESC LIMIT 1""",
         (person,formula)).fetchone()
@@ -128,6 +151,11 @@ def consume(db,person,year,batch,formula,quality,nominal):
 
 
 def practice(db,year,person,method,stress):
+    """
+     * Practice.
+     *
+     * Parameters: db, year, person, method, stress.
+    """
     row=db.execute("""SELECT id,loss,law FROM ambient_exchanges WHERE person=? AND year=?
         AND use_kind='ordinary practice'""",(person,year)).fetchone()
     if row and row[2]=='elemental dissonance' and row[1]:
@@ -144,6 +172,11 @@ def practice(db,year,person,method,stress):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT category,id,name,structure,onset,burden,threshold,ended,outcome
         FROM condition_registry WHERE person=? ORDER BY onset DESC,category,id DESC""",(person,),page):
         category,identity,name,structure,began,burden,threshold,ended,outcome=row
@@ -154,6 +187,11 @@ def inspect(db,person,page=1):
 
 
 def history(db,identity,page=1):
+    """
+     * History.
+     *
+     * Parameters: db, identity, page.
+    """
     for year,prior,current,source,ref,reason in page_rows(db,"""SELECT year,prior,current,
         source_type,source_id,reason FROM spiritual_condition_changes WHERE condition_id=?
         ORDER BY year DESC,id DESC""",(identity,),page):
@@ -161,6 +199,11 @@ def history(db,identity,page=1):
 
 
 def doses(db,person,page=1):
+    """
+     * Doses.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT c.year,c.batch,b.formula,c.progress,r.nominal,r.tolerance,
         r.resistance,r.residue,r.condition_id FROM tonic_consumption c
         JOIN alchemy_batches b ON b.id=c.batch LEFT JOIN tonic_responses r

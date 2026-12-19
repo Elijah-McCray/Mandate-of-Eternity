@@ -76,6 +76,11 @@ LOCAL_NOUNS = ('Principle','Maxim','Accord','Cadence','Canon','Rule','Observatio
 
 
 def install(db, year, seed):
+    """
+     * Install.
+     *
+     * Parameters: db, year, seed.
+    """
     if db.execute('SELECT 1 FROM world_laws LIMIT 1').fetchone():
         return
     rng = rng_for(seed, 'world-laws', 0, 0)
@@ -112,6 +117,11 @@ def resonance_modifier(db, concept_a, concept_b=None):
 
 
 def step(w, year):
+    """
+     * Step.
+     *
+     * Parameters: w, year.
+    """
     db = w.db
     seed = int(w.meta('seed'))
     install(db, year, seed)

@@ -96,12 +96,22 @@ def hold_debates(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'dao-debates-enabled'):
         return
     hold_debates(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,year,settlement,topic,first_speaker,second_speaker,outcome,insight_gain
                  FROM dao_debates WHERE settlement=? ORDER BY year DESC,id DESC'''

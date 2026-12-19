@@ -43,6 +43,11 @@ MAX_PACK_BYTES = 512 * 1024
 
 
 def validate_manifest(raw_bytes):
+    """
+     * Validate manifest.
+     *
+     * Parameters: raw_bytes.
+    """
     if len(raw_bytes) > MAX_PACK_BYTES:
         raise ValueError(f'Content pack exceeds {MAX_PACK_BYTES} bytes limit.')
     try:
@@ -89,6 +94,11 @@ def validate_manifest(raw_bytes):
 
 
 def load(world, path_str):
+    """
+     * Load.
+     *
+     * Parameters: world, path_str.
+    """
     path = Path(path_str)
     if not path.is_file():
         raise ValueError(f'Content pack file not found: {path_str}')
@@ -138,6 +148,11 @@ def load(world, path_str):
 
 
 def set_enabled(world, pack_id, enabled):
+    """
+     * Set enabled.
+     *
+     * Parameters: world, pack_id, enabled.
+    """
     if enabled not in (0, 1):
         raise ValueError('Use 0 to disable or 1 to enable.')
     db = world.db
@@ -165,6 +180,11 @@ def set_enabled(world, pack_id, enabled):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for pid, name, ver, fam, en, yr, h, summ in page_rows(
         db,
         '''SELECT pack_id,name,version,family,enabled,loaded_year,content_hash,summary

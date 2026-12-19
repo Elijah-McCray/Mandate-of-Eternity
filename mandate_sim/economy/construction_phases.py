@@ -27,6 +27,11 @@ CREATE TABLE construction_events(
 
 
 def record_stage(db, project, year, kind, person, detail, stage):
+    """
+     * Record stage.
+     *
+     * Parameters: db, project, year, kind, person, detail, stage.
+    """
     prior=db.execute('''SELECT event FROM construction_events WHERE project=? ORDER BY event DESC LIMIT 1''',
                      (project,)).fetchone()
     event=provenance.record_after(db,year,kind,person,detail,((prior[0],'construction '+stage),) if prior else ())
@@ -35,6 +40,11 @@ def record_stage(db, project, year, kind, person, detail, stage):
 
 
 def observe(db, project, year, ore, tools):
+    """
+     * Observe.
+     *
+     * Parameters: db, project, year, ore, tools.
+    """
     db.execute('INSERT OR IGNORE INTO construction_sites VALUES(?,0,?,?,\'active\')',(project,year,year))
     for material,amount in (('ore',ore),('tools',tools)):
         db.execute('''INSERT OR IGNORE INTO construction_materials(project,material,initial,available)
@@ -42,6 +52,11 @@ def observe(db, project, year, ore, tools):
 
 
 def advance(db, year):
+    """
+     * Advance.
+     *
+     * Parameters: db, year.
+    """
     projects=db.execute('''SELECT p.id,p.started,p.due,p.ore,p.tools,s.shortage,
         EXISTS(SELECT 1 FROM disasters d WHERE d.settlement=s.id AND d.resolved IS NULL AND d.intensity>=55)
         FROM civic_projects p JOIN settlements s ON s.id=p.settlement WHERE p.state='building' ORDER BY p.id''').fetchall()
@@ -86,12 +101,22 @@ def advance(db, year):
 
 
 def complete(db, project):
+    """
+     * Complete.
+     *
+     * Parameters: db, project.
+    """
     db.execute("UPDATE construction_sites SET state='complete',progress=100 WHERE project=?",(project,))
     db.execute('''UPDATE construction_materials SET installed=installed+available,available=0 WHERE project=?''',
                (project,))
 
 
 def abandon(db, project, town):
+    """
+     * Abandon.
+     *
+     * Parameters: db, project, town.
+    """
     db.execute("UPDATE construction_sites SET state='abandoned' WHERE project=?",(project,))
     recovered={}
     for material,available,installed in db.execute('''SELECT material,available,installed FROM construction_materials
@@ -106,6 +131,11 @@ def abandon(db, project, town):
 
 
 def inspect(db, project, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, project, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('SELECT progress,observed,updated,state FROM construction_sites WHERE project=?',(project,)).fetchone()

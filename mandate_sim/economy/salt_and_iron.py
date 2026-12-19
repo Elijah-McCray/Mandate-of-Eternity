@@ -70,12 +70,22 @@ def step_works(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'commodity-works-enabled'):
         return
     step_works(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,kind,opened_year,reserve,output_total,revenue_total,status
                  FROM commodity_works WHERE settlement=? ORDER BY id DESC'''

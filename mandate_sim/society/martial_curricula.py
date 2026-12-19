@@ -103,12 +103,22 @@ def step_curricula(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'martial-curricula-enabled'):
         return
     step_curricula(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, org_id=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, org_id, page.
+    """
     if org_id is not None:
         sql = '''SELECT id,title,organization,tier,enrolled_total,graduated_total,status,founded_year
                  FROM martial_curricula WHERE organization=? ORDER BY id DESC'''

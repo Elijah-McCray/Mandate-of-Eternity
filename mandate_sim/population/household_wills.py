@@ -27,6 +27,11 @@ CREATE INDEX household_will_history ON household_wills(household,id DESC);
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     households=db.execute("""SELECT h.id,h.home,h.steward,h.founder,h.partner
         FROM households h JOIN people p ON p.id=h.steward
         WHERE h.dissolved IS NULL AND p.death IS NULL AND ?-p.birth>=55 AND h.savings>=18
@@ -63,6 +68,11 @@ def plan(db, year):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT w.household,w.beneficiary,w.object FROM household_will_work w
         JOIN households h ON h.id=w.household JOIN people p ON p.id=w.beneficiary
@@ -84,12 +94,22 @@ def resolve(db, order):
 
 
 def close(db, work, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, work, tick, status.
+    """
     material_holds.settle(db,work,tick,consume=status=='completed')
     db.execute('UPDATE household_will_work SET closed_tick=?,result=? WHERE work=? AND closed_tick IS NULL',
                (tick,status,work))
 
 
 def pay(db, household, person, year, amount):
+    """
+     * Pay.
+     *
+     * Parameters: db, household, person, year, amount.
+    """
     if amount<=0:
         return
     db.execute("""INSERT INTO household_estates VALUES(?,?,?,?)
@@ -100,6 +120,11 @@ def pay(db, household, person, year, amount):
 
 
 def cash_share(db, household, year, savings):
+    """
+     * Cash share.
+     *
+     * Parameters: db, household, year, savings.
+    """
     row=db.execute("""SELECT w.id,w.beneficiary,w.issue_event FROM household_wills w
         JOIN people p ON p.id=w.beneficiary WHERE w.household=? AND w.retired IS NULL
         AND w.cash_event IS NULL AND p.death IS NULL""",(household,)).fetchone()
@@ -115,6 +140,11 @@ def cash_share(db, household, year, savings):
 
 
 def object_recipient(db, household, obj):
+    """
+     * Object recipient.
+     *
+     * Parameters: db, household, obj.
+    """
     return db.execute("""SELECT w.id,h.id,h.home,w.issue_event FROM household_wills w
         JOIN people p ON p.id=w.beneficiary JOIN household_members m ON m.person=p.id AND m.departed IS NULL
         JOIN households h ON h.id=m.household WHERE w.household=? AND w.object=? AND w.retired IS NULL
@@ -123,6 +153,11 @@ def object_recipient(db, household, obj):
 
 
 def inspect(db, household, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, household, page.
+    """
     for identity,steward,beneficiary,obj,year,retired,issue,cash,transfer in page_rows(db,"""
         SELECT id,steward,beneficiary,object,year,retired,issue_event,cash_event,object_event
         FROM household_wills WHERE household=? ORDER BY id DESC

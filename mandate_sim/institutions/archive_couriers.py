@@ -39,6 +39,11 @@ CREATE INDEX archive_source_commitments ON archive_copy_agreements(folio) WHERE 
 
 
 def receive_copy(db, year, agreement, destination, target, origin, fee, folio, technique, hops):
+    """
+     * Receive copy.
+     *
+     * Parameters: db, year, agreement, destination, target, origin, fee, folio, technique, hops.
+    """
     keeper=db.execute('SELECT archivist FROM libraries WHERE id=? AND closed IS NULL',
                       (destination,)).fetchone()
     if (not keeper or tasks.obstacle(db,keeper[0],target)
@@ -60,6 +65,11 @@ def receive_copy(db, year, agreement, destination, target, origin, fee, folio, t
 
 
 def network(db, year):
+    """
+     * Network.
+     *
+     * Parameters: db, year.
+    """
     links = {}
     rows = db.execute('''SELECT r.first,r.second FROM regional_relations r
         JOIN roads d ON d.first=CASE WHEN r.first<r.second THEN r.first ELSE r.second END
@@ -73,6 +83,11 @@ def network(db, year):
 
 
 def route(links, start, destination, max_hops=4):
+    """
+     * Route.
+     *
+     * Parameters: links, start, destination, max_hops.
+    """
     if start == destination:
         return [start]
     frontier = [(start,)]
@@ -94,11 +109,21 @@ def route(links, start, destination, max_hops=4):
 
 
 def schedule(db, agreement, path, year):
+    """
+     * Schedule.
+     *
+     * Parameters: db, agreement, path, year.
+    """
     db.execute('INSERT INTO archive_route_plans VALUES(?,?,1,0,?)',
                (agreement, json.dumps(path, separators=(',', ':')), year))
 
 
 def advance(db, year):
+    """
+     * Advance.
+     *
+     * Parameters: db, year.
+    """
     links = network(db, year)
     plans = db.execute('''SELECT p.agreement,p.path,p.next_hop,p.stalled,
             x.source,x.destination,x.folio,x.fee,
@@ -149,6 +174,11 @@ def advance(db, year):
 
 
 def _fail(db, year, agreement, target, fee, reason):
+    """
+     * Fail.
+     *
+     * Parameters: db, year, agreement, target, fee, reason.
+    """
     db.execute('UPDATE archive_copy_agreements SET delivered=? WHERE id=?', (year, agreement))
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (fee, target))
     event=record(db, year, 'archive_exchange_failed', None,
@@ -158,6 +188,11 @@ def _fail(db, year, agreement, target, fee, reason):
 
 
 def history(db, agreement, page=1):
+    """
+     * History.
+     *
+     * Parameters: db, agreement, page.
+    """
     outcome=db.execute("""SELECT event,year,copy,copyist,reason FROM archive_exchange_outcomes
         WHERE agreement=?""",(agreement,)).fetchone()
     if outcome:
@@ -170,6 +205,11 @@ def history(db, agreement, page=1):
 
 
 def inspect(db, settlement):
+    """
+     * Inspect.
+     *
+     * Parameters: db, settlement.
+    """
     rows = db.execute('''SELECT p.agreement,p.path,p.next_hop,p.stalled,x.fee,x.delivered,
             f.technique,a.settlement,b.settlement
         FROM archive_route_plans p JOIN archive_copy_agreements x ON x.id=p.agreement

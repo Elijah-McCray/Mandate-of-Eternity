@@ -48,6 +48,11 @@ CREATE INDEX discipleship_access_student ON discipleship_access_evidence(student
 
 
 def cohort(db, home, year):
+    """
+     * Cohort.
+     *
+     * Parameters: db, home, year.
+    """
     return db.execute('''SELECT p.id,p.root,p.physique,p.comprehension,p.loyalty
         FROM people p WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-38 AND ?-15
           AND (p.root>0 OR p.physique>0) AND p.comprehension>=46
@@ -58,6 +63,11 @@ def cohort(db, home, year):
 
 
 def compatible_student(db, mentor, technique, affinity, difficulty, students):
+    """
+     * Compatible student.
+     *
+     * Parameters: db, mentor, technique, affinity, difficulty, students.
+    """
     for pid,root,physique,skill,loyalty in students:
         if pid==mentor or not compatible(root,physique,affinity):
             continue
@@ -70,6 +80,11 @@ def compatible_student(db, mentor, technique, affinity, difficulty, students):
 
 
 def enroll(db, year, mentor, pupil, technique, home, mastery, access_type='private'):
+    """
+     * Enroll.
+     *
+     * Parameters: db, year, mentor, pupil, technique, home, mastery, access_type.
+    """
     if access_type not in ('private','gift referral','sect sponsored'):
         raise ValueError('Unknown discipleship access path')
     learned=db.execute('SELECT mastery FROM knowledge WHERE person=? AND technique=?',(pupil,technique)).fetchone()
@@ -91,6 +106,11 @@ def enroll(db, year, mentor, pupil, technique, home, mastery, access_type='priva
 
 
 def begin(db, year):
+    """
+     * Begin.
+     *
+     * Parameters: db, year.
+    """
     mentors=db.execute('''SELECT a.person,p.home,a.technique,t.affinity,t.difficulty,a.mastery
         FROM knowledge a JOIN people p ON p.id=a.person JOIN techniques t ON t.id=a.technique
         JOIN settlements s ON s.id=p.home
@@ -116,6 +136,11 @@ def begin(db, year):
 
 
 def finish(db, year, identity, student, mentor, outcome):
+    """
+     * Finish.
+     *
+     * Parameters: db, year, identity, student, mentor, outcome.
+    """
     db.execute('UPDATE discipleships SET ended=?,result=? WHERE id=?',(year,outcome,identity))
     record(db,year,'discipleship_'+outcome,student,f'Discipleship #{identity} with person #{mentor} {outcome}')
     if outcome=='graduated':
@@ -123,6 +148,11 @@ def finish(db, year, identity, student, mentor, outcome):
 
 
 def guide(world, year):
+    """
+     * Guide.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     candidates=db.execute('''SELECT d.id,d.mentor,d.student,d.technique,d.due,d.progress,a.death,b.death,a.home,
@@ -155,11 +185,21 @@ def guide(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     guide(world,year)
     begin(world.db,year)
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     for identity,teacher,student,method,year,due,progress,outcome in db.execute('''SELECT id,mentor,student,
         technique,founded,due,progress,result FROM discipleships WHERE mentor=? OR student=?
         ORDER BY founded DESC,id DESC LIMIT 25''',(pid,pid)):

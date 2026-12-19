@@ -57,12 +57,22 @@ GROWTH_STAGES=('unattuned','resonant','bonded','living treasure')
 
 
 def provenance(db, year, aid, action, person, settlement):
+    """
+     * Provenance.
+     *
+     * Parameters: db, year, aid, action, person, settlement.
+    """
     db.execute('''INSERT INTO artifact_provenance(artifact,year,action,person,settlement)
         VALUES(?,?,?,?,?)''',(aid,year,action,person,settlement))
     record(db,year,f'artifact_{action}',person,f'Artifact #{aid} {action} in settlement #{settlement}')
 
 
 def train(db, year, preset):
+    """
+     * Train.
+     *
+     * Parameters: db, year, preset.
+    """
     db.execute('CREATE TEMP TABLE IF NOT EXISTS implements(owner INTEGER PRIMARY KEY,id INTEGER,gain INTEGER)')
     db.execute('DELETE FROM implements')
     db.execute('''INSERT INTO implements
@@ -114,6 +124,11 @@ def train(db, year, preset):
 
 
 def settle_ownership(db, year):
+    """
+     * Settle ownership.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.population.legacies import custodian
 
     stranded = db.execute('''SELECT a.id,a.owner,o.home,o.leader,o.dissolved,p.home,a.affinity
@@ -143,6 +158,11 @@ def settle_ownership(db, year):
 
 
 def commission(world, year):
+    """
+     * Commission.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.cultivation import artifact_work
 
     db=world.db
@@ -173,6 +193,11 @@ def commission(world, year):
 
 
 def spend_materials(db, year, home, ore, tools):
+    """
+     * Spend materials.
+     *
+     * Parameters: db, year, home, ore, tools.
+    """
     changed=db.execute('''UPDATE settlement_economy SET ore=ore-?,tools=tools-?
         WHERE settlement=? AND ore>=? AND tools>=?''',(ore,tools,home,ore,tools)).rowcount
     if changed:
@@ -182,6 +207,11 @@ def spend_materials(db, year, home, ore, tools):
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     for aid,name,quality,durability,stage,resonance in db.execute('''SELECT a.id,a.name,a.quality,a.durability,
             g.stage,g.resonance FROM artifacts a JOIN artifact_growth g ON g.artifact=a.id
             WHERE a.owner=? AND a.lost IS NULL ORDER BY a.quality DESC,a.id''',(pid,)):
@@ -190,6 +220,11 @@ def inspect_person(db, pid):
 
 
 def inspect(db, aid=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, aid, page.
+    """
     if not 1<=page<=1_000_000:
         raise ValueError('Page must be between 1 and 1000000.')
     rows=db.execute('''SELECT id,name,maker,patron,owner,created,affinity,quality,durability,lost

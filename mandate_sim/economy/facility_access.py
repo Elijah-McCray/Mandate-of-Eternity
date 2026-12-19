@@ -40,6 +40,11 @@ CREATE INDEX facility_policy_change_history ON facility_policy_changes(facility,
 """
 
 def policy(db, facility, service, year):
+    """
+     * Policy.
+     *
+     * Parameters: db, facility, service, year.
+    """
     row=db.execute("""SELECT mode FROM facility_access_policies WHERE facility=? AND service=?
         AND effective<=? ORDER BY effective DESC LIMIT 1""",(facility,service,year)).fetchone()
     if service in ('tutoring','archive access','spiritual care'):
@@ -52,6 +57,11 @@ def policy(db, facility, service, year):
 
 
 def set_policy(db, facility, service, mode, year, *, tick):
+    """
+     * Set policy.
+     *
+     * Parameters: db, facility, service, mode, year, tick.
+    """
     row=db.execute('SELECT building,closed FROM civic_facilities WHERE id=?',(facility,)).fetchone()
     if (not row or row[1] is not None or service not in SERVICES.get(row[0],()) or mode not in MODES
             or (service=='storage protection' and mode=='residents') or year<0):
@@ -79,6 +89,11 @@ def set_policy(db, facility, service, mode, year, *, tick):
 
 
 def notify(db, event):
+    """
+     * Notify.
+     *
+     * Parameters: db, event.
+    """
     change=db.execute("""SELECT event,facility FROM facility_policy_changes WHERE wake=?
         AND event=? AND interrupted IS NULL""",(event.id,event.payload['cause'])).fetchone()
     if change is None:
@@ -101,6 +116,11 @@ def notify(db, event):
 
 
 def history(db, facility, page=1):
+    """
+     * History.
+     *
+     * Parameters: db, facility, page.
+    """
     for service,before,after,tick,event,interrupted in page_rows(db,"""
         SELECT service,prior,current,tick,event,interrupted FROM facility_policy_changes
         WHERE facility=? ORDER BY tick DESC,event DESC
@@ -110,6 +130,11 @@ def history(db, facility, page=1):
 
 
 def decide(db, facility, service, year, subject, person=None):
+    """
+     * Decide.
+     *
+     * Parameters: db, facility, service, year, subject, person.
+    """
     row=db.execute("""SELECT f.building,f.settlement,f.closed,f.condition,
             coalesce(o.slots,c.slots,0)
         FROM civic_facilities f LEFT JOIN facility_operations o ON o.facility=f.id AND o.year=?
@@ -137,6 +162,11 @@ def decide(db, facility, service, year, subject, person=None):
 
 
 def inspect(db, facility, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, facility, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('SELECT building FROM civic_facilities WHERE id=?',(facility,)).fetchone()

@@ -46,6 +46,9 @@ CREATE INDEX tech_diag_by_manifest ON technique_compile_diagnostics(manifest,sev
 
 @dataclass(frozen=True)
 class Diagnostic:
+    """
+     * Diagnostic data and behavior.
+    """
     severity: str
     code: str
     detail: str
@@ -53,6 +56,9 @@ class Diagnostic:
 
 @dataclass(frozen=True)
 class CompiledManifest:
+    """
+     * Compiled manifest data and behavior.
+    """
     digest: str
     qi_budget: int
     meridian_load: int
@@ -81,6 +87,11 @@ _SYNERGY_PAIRS = {
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -89,6 +100,11 @@ def _has_table(db, name):
 
 
 def _token_cost(label, fallback=12):
+    """
+     * Token cost.
+     *
+     * Parameters: label, fallback.
+    """
     text = (label or '').lower()
     for key, cost in _PHASE_COST.items():
         if key in text:
@@ -97,6 +113,11 @@ def _token_cost(label, fallback=12):
 
 
 def _pair_bonus(first, second):
+    """
+     * Pair bonus.
+     *
+     * Parameters: first, second.
+    """
     a = (first or '').lower()
     b = (second or '').lower()
     score = 0
@@ -242,12 +263,22 @@ def step_compile(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'technique-compiler-enabled'):
         return
     step_compile(world.db, year)
 
 
 def inspect(db, technique=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, technique, page.
+    """
     if technique is not None:
         sql = '''SELECT id,technique,compiled_year,digest,qi_budget,meridian_load,
                         stability_score,risk_grade

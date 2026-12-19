@@ -35,6 +35,9 @@ CREATE TABLE dao_domains(
 
 @dataclass(frozen=True)
 class Way:
+    """
+     * Way data and behavior.
+    """
     name: str
     affinity: tuple
     terrain: tuple
@@ -52,6 +55,11 @@ CATALOG={way.name:way for way in WAYS}
 
 
 def opportunity(db, year, seed):
+    """
+     * Opportunity.
+     *
+     * Parameters: db, year, seed.
+    """
     participants=db.execute('''SELECT p.id,p.home,p.realm,p.root,p.comprehension,s.terrain,s.qi,
         coalesce((SELECT max(k.mastery) FROM knowledge k WHERE k.person=p.id),0)
         FROM people p JOIN settlements s ON s.id=p.home
@@ -106,6 +114,11 @@ def opportunity(db, year, seed):
 
 
 def resolve(world, year):
+    """
+     * Resolve.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     rows=db.execute('''SELECT d.id,d.person,d.settlement,d.way,d.finish,d.remaining,
@@ -141,6 +154,11 @@ def resolve(world, year):
 
 
 def close(db, year, sid, pid, name, outcome, reason=None):
+    """
+     * Close.
+     *
+     * Parameters: db, year, sid, pid, name, outcome, reason.
+    """
     db.execute('UPDATE secluded_studies SET ended=?,outcome=?,remaining=0 WHERE id=?',(year,outcome,sid))
     reservations.release(db,pid,'inner practice','seclusion',sid,scheduler.year_tick(year),outcome)
     retreats.close(db,sid,pid,year,reason or outcome)
@@ -148,6 +166,11 @@ def close(db, year, sid, pid, name, outcome, reason=None):
 
 
 def domains(db, year):
+    """
+     * Domains.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT i.person,i.way,i.understanding,p.realm,d.way,d.depth
         FROM dao_insights i JOIN people p ON p.id=i.person
         LEFT JOIN dao_domains d ON d.person=p.id WHERE i.understanding>=56 AND p.realm>=2 AND p.death IS NULL
@@ -166,12 +189,22 @@ def domains(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     resolve(world,year)
     domains(world.db,year)
     opportunity(world.db,year,int(world.meta('seed')))
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     for name,knowledge,first,last in db.execute('''SELECT way,understanding,first_year,last_year
         FROM dao_insights WHERE person=? ORDER BY understanding DESC,way''',(pid,)):
         print(f'{name} | understanding {knowledge}/100 | began {first} | latest insight {last}')

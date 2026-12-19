@@ -22,6 +22,11 @@ CREATE INDEX scheduled_guild_workshops ON guild_workshop_projects(due,id) WHERE 
 
 
 def available_artisan(db, guild, town, year):
+    """
+     * Available artisan.
+     *
+     * Parameters: db, guild, town, year.
+    """
     return db.execute('''SELECT m.person FROM guild_members m JOIN people p ON p.id=m.person
         JOIN professions f ON f.person=p.id
         WHERE m.guild=? AND m.left IS NULL AND p.home=? AND p.death IS NULL AND f.profession='artisan'
@@ -35,6 +40,11 @@ def available_artisan(db, guild, town, year):
 
 
 def choose_craft(db, town, year, terrain, policy):
+    """
+     * Choose craft.
+     *
+     * Parameters: db, town, year, terrain, policy.
+    """
     markets={product:gap for product,gap in db.execute('''SELECT product,desired-available
         FROM goods_prices WHERE settlement=? AND year=? AND desired>available''',(town,year))}
     shops={kind for (kind,) in db.execute('SELECT craft FROM artisan_shops WHERE settlement=? AND closed IS NULL',(town,))}
@@ -47,6 +57,11 @@ def choose_craft(db, town, year, terrain, policy):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     sponsors=db.execute('''SELECT g.id,s.id,s.terrain,c.policy FROM guilds g JOIN settlements s ON s.id=g.settlement
         JOIN councils c ON c.settlement=s.id WHERE g.closed IS NULL AND g.profession='artisan'
           AND g.treasury>=21 AND s.shortage=0 AND NOT EXISTS (
@@ -70,11 +85,21 @@ def commission(db, year):
 
 
 def open_shop(db, year, town, artisan, craft, skill):
+    """
+     * Open shop.
+     *
+     * Parameters: db, year, town, artisan, craft, skill.
+    """
     return db.execute('''INSERT INTO artisan_shops(settlement,owner,craft,founded,capacity)
         VALUES(?,?,?,?,?)''',(town,artisan,craft,year,max(2,1+skill//25))).lastrowid
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     queue=db.execute('''SELECT q.id,q.guild,q.settlement,q.artisan,q.craft,q.due,q.funds,q.lumber,
         g.closed,p.home,p.death,p.comprehension,s.shortage
         FROM guild_workshop_projects q JOIN guilds g ON g.id=q.guild JOIN people p ON p.id=q.artisan
@@ -105,11 +130,21 @@ def settle(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     commission(db,year)
 
 
 def inspect(db, guild):
+    """
+     * Inspect.
+     *
+     * Parameters: db, guild.
+    """
     for identity,artisan,craft,year,due,funds,lumber,gap,outcome,shop in db.execute('''
         SELECT id,artisan,craft,opened,due,funds,lumber,demand_gap,outcome,shop FROM guild_workshop_projects
         WHERE guild=? ORDER BY opened DESC,id DESC LIMIT 20''',(guild,)):

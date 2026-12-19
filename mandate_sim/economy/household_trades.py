@@ -44,6 +44,9 @@ CREATE TABLE contract_deliveries(
 
 @dataclass(frozen=True)
 class Trade:
+    """
+     * Trade data and behavior.
+    """
     name: str
     product: str
     inputs: tuple
@@ -63,6 +66,11 @@ PRIORITY={'granaries':'ceramics','clinics':'cloth','workshops':'fittings','roads
 
 
 def shop_stock(db, identity, product, amount):
+    """
+     * Shop stock.
+     *
+     * Parameters: db, identity, product, amount.
+    """
     if amount>0:
         db.execute('''INSERT INTO household_trade_stock VALUES(?,?,?)
             ON CONFLICT(trade,product) DO UPDATE SET amount=household_trade_stock.amount+excluded.amount''',
@@ -74,6 +82,11 @@ def shop_stock(db, identity, product, amount):
 
 
 def plans(db, year, sid):
+    """
+     * Plans.
+     *
+     * Parameters: db, year, sid.
+    """
     data={product:(price,available,desired) for product,price,available,desired in db.execute('''
         SELECT product,price,available,desired FROM goods_prices WHERE settlement=? AND year=?''',(sid,year))}
     return sorted(TRADES.values(),key=lambda trade: (
@@ -82,6 +95,11 @@ def plans(db, year, sid):
 
 
 def charter(db, year):
+    """
+     * Charter.
+     *
+     * Parameters: db, year.
+    """
     towns=db.execute('''SELECT s.id,s.population FROM settlements s
         WHERE s.population>=65 AND s.shortage=0 AND (s.id+?)%3=0 ORDER BY s.id''',(year,)).fetchall()
     for sid,population in towns:
@@ -108,6 +126,11 @@ def charter(db, year):
 
 
 def procure(db, sid, household, materials):
+    """
+     * Procure.
+     *
+     * Parameters: db, sid, household, materials.
+    """
     cost=0
     for product,units in materials:
         row=db.execute('''SELECT c.units,coalesce((SELECT price FROM goods_prices p WHERE
@@ -128,6 +151,11 @@ def procure(db, sid, household, materials):
 
 
 def produce(db, year):
+    """
+     * Produce.
+     *
+     * Parameters: db, year.
+    """
     active=db.execute('''SELECT t.id,t.household,t.settlement,t.craft,t.level,t.proprietor FROM household_trades t
         JOIN settlements s ON s.id=t.settlement WHERE t.closed IS NULL AND t.opened<? AND s.shortage=0
           AND NOT EXISTS(SELECT 1 FROM trade_production y WHERE y.trade=t.id AND y.year=?)
@@ -156,12 +184,22 @@ def produce(db, year):
 
 
 def cancel(db, identity, year, sid, reserved, delivered):
+    """
+     * Cancel.
+     *
+     * Parameters: db, identity, year, sid, reserved, delivered.
+    """
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(reserved,sid))
     result='partial' if delivered else 'cancelled'
     db.execute('UPDATE local_contracts SET reserve=0,ended=?,result=? WHERE id=?',(year,result,identity))
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT t.id,t.household,t.proprietor,t.settlement,h.steward,h.home,h.dissolved,p.death
         FROM household_trades t JOIN households h ON h.id=t.household JOIN people p ON p.id=t.proprietor
         WHERE t.closed IS NULL AND (h.dissolved IS NOT NULL OR h.home<>t.settlement OR p.death IS NOT NULL)
@@ -188,6 +226,11 @@ def maintain(db, year):
 
 
 def award(db, year):
+    """
+     * Award.
+     *
+     * Parameters: db, year.
+    """
     towns=db.execute('''SELECT s.id,c.policy,e.treasury FROM settlements s JOIN councils c ON c.settlement=s.id
         JOIN settlement_economy e ON e.settlement=s.id WHERE s.shortage=0 AND e.treasury>=18
             AND (s.id+?)%2=0 ORDER BY s.id''',(year,)).fetchall()
@@ -216,6 +259,11 @@ def award(db, year):
 
 
 def deliver(db, year):
+    """
+     * Deliver.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT c.id,c.settlement,c.trade,c.product,c.due,c.units,c.delivered,c.unit_price,c.reserve,
         t.household,coalesce(s.amount,0) FROM local_contracts c JOIN household_trades t ON t.id=c.trade
         LEFT JOIN household_trade_stock s ON s.trade=t.id AND s.product=c.product
@@ -239,6 +287,11 @@ def deliver(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     maintain(db,year)
     produce(db,year)
     deliver(db,year)
@@ -247,6 +300,11 @@ def step(db, year):
 
 
 def inspect(db, sid, household=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, household.
+    """
     for identity,home,owner,craft,opened,level,closed in db.execute('''SELECT id,household,proprietor,craft,opened,level,closed
         FROM household_trades WHERE settlement=? AND (? IS NULL OR household=?)
         ORDER BY closed IS NOT NULL,opened DESC,id DESC LIMIT 35''',(sid,household,household)):

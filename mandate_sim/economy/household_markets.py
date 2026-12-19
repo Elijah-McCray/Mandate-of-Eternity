@@ -28,6 +28,9 @@ CREATE TABLE household_goods_use(
 
 @dataclass(frozen=True)
 class Good:
+    """
+     * Good data and behavior.
+    """
     name: str
     minimum: int
     purpose: str
@@ -44,12 +47,22 @@ GOODS={
 
 
 def local_price(db, sid, product, year):
+    """
+     * Local price.
+     *
+     * Parameters: db, sid, product, year.
+    """
     row=db.execute('''SELECT price FROM goods_prices WHERE settlement=? AND product=? AND year<=?
         ORDER BY year DESC LIMIT 1''',(sid,product,year)).fetchone()
     return max(1,row[0]) if row else 3
 
 
 def vendor(db, sid, home, product):
+    """
+     * Vendor.
+     *
+     * Parameters: db, sid, home, product.
+    """
     return db.execute('''SELECT t.id,t.household,p.amount FROM household_trades t
         JOIN household_trade_stock p ON p.trade=t.id AND p.product=?
         WHERE t.settlement=? AND t.household<>? AND t.closed IS NULL AND p.amount>0
@@ -59,12 +72,22 @@ def vendor(db, sid, home, product):
 
 
 def receive(db, year, home, product, quantity):
+    """
+     * Receive.
+     *
+     * Parameters: db, year, home, product, quantity.
+    """
     db.execute('''INSERT INTO household_goods VALUES(?,?,?,?)
         ON CONFLICT(household,product) DO UPDATE SET units=household_goods.units+excluded.units,
             received=excluded.received''',(home,product,quantity,year))
 
 
 def purchase(db, year, home, sid, product, amount):
+    """
+     * Purchase.
+     *
+     * Parameters: db, year, home, sid, product, amount.
+    """
     seller=vendor(db,sid,home,product)
     price=local_price(db,sid,product,year)
     if seller:
@@ -97,6 +120,11 @@ def purchase(db, year, home, sid, product, amount):
 
 
 def preferred(db, sid, home, savings, population, year):
+    """
+     * Preferred.
+     *
+     * Parameters: db, sid, home, savings, population, year.
+    """
     temperature=db.execute('SELECT temperature FROM town_climate WHERE settlement=?',(sid,)).fetchone()
     preferred_goods=['ceramics','fittings','cloth','paper']
     if temperature and temperature[0]<43:
@@ -115,6 +143,11 @@ def preferred(db, sid, home, savings, population, year):
 
 
 def shoppers(db, year):
+    """
+     * Shoppers.
+     *
+     * Parameters: db, year.
+    """
     homes=db.execute('''SELECT h.id,h.home,h.savings,count(m.person) FROM households h
         JOIN household_members m ON m.household=h.id AND m.departed IS NULL
         JOIN settlements s ON s.id=h.home WHERE h.dissolved IS NULL AND h.steward IS NOT NULL
@@ -125,6 +158,11 @@ def shoppers(db, year):
 
 
 def use(db, year):
+    """
+     * Use.
+     *
+     * Parameters: db, year.
+    """
     goods=db.execute('''SELECT b.household,b.product,h.home FROM household_goods b
         JOIN households h ON h.id=b.household WHERE b.units>0 AND h.dissolved IS NULL
          AND (b.household+?)%4=0 ORDER BY b.household,b.product''',(year,)).fetchall()
@@ -154,6 +192,11 @@ def use(db, year):
 
 
 def salvage(db):
+    """
+     * Salvage.
+     *
+     * Parameters: db.
+    """
     rows=db.execute('''SELECT g.household,g.product,g.units,h.home FROM household_goods g
         JOIN households h ON h.id=g.household WHERE h.dissolved IS NOT NULL AND g.units>0''').fetchall()
     for household,product,units,sid in rows:
@@ -162,11 +205,21 @@ def salvage(db):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     salvage(db)
     shoppers(db,year)
 
 
 def inspect(db, hid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, hid.
+    """
     for product,units,year in db.execute('SELECT product,units,received FROM household_goods WHERE household=? ORDER BY product',
                                          (hid,)):
         print(f'{product} | {units} stored | most recent purchase {year}')

@@ -5,6 +5,9 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Metric:
+    """
+     * Metric data and behavior.
+    """
     label: str
     unit: str
     basis: str
@@ -118,6 +121,11 @@ SCOPES = {
 
 
 def inspect(db, scope, identity):
+    """
+     * Inspect.
+     *
+     * Parameters: db, scope, identity.
+    """
     table,definitions=SCOPES[scope]
     if not db.execute(f'SELECT 1 FROM {table} WHERE id=?',(identity,)).fetchone():
         print(f'No {scope} #{identity} recorded.')

@@ -147,6 +147,11 @@ def retell_and_preserve(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'oral-history-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -155,6 +160,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for tid, title, theme, fid, cnt, status, yr, last_yr in page_rows(
         db,
         '''SELECT id,title,theme,fidelity,retellings,status,origin_year,last_told

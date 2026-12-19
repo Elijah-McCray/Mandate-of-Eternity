@@ -25,6 +25,9 @@ CREATE TABLE path_advances(
 
 @dataclass(frozen=True)
 class Path:
+    """
+     * Path data and behavior.
+    """
     title: str
     attribute: str
     founder_minimum: int
@@ -45,6 +48,11 @@ PATHS=(
 
 
 def founders(world, year):
+    """
+     * Founders.
+     *
+     * Parameters: world, year.
+    """
     if year<9:
         return
     db=world.db
@@ -72,6 +80,11 @@ def founders(world, year):
 
 
 def acquire(db, year, seed):
+    """
+     * Acquire.
+     *
+     * Parameters: db, year, seed.
+    """
     for descriptor in PATHS:
         mentors=db.execute('''SELECT q.person,p.home,q.stage,row_number() OVER (
                 PARTITION BY p.home ORDER BY q.stage DESC,p.comprehension DESC,p.id
@@ -97,6 +110,11 @@ def acquire(db, year, seed):
 
 
 def practice(db, year):
+    """
+     * Practice.
+     *
+     * Parameters: db, year.
+    """
     for descriptor in PATHS:
         db.execute(f'''UPDATE path_practitioners AS q SET
             practice=practice+max(1,2+p.{descriptor.attribute}/12+s.qi/25+2*p.physique
@@ -123,12 +141,22 @@ def practice(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     founders(world,year)
     acquire(world.db,year,int(world.meta('seed'))%100003)
     practice(world.db,year)
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     row=db.execute('SELECT path,mentor,joined,stage,practice FROM path_practitioners WHERE person=?',(pid,)).fetchone()
     if row:
         name,mentor,joined,stage,amount=row
@@ -138,6 +166,11 @@ def inspect_person(db, pid):
 
 
 def inspect(db, name=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, name.
+    """
     for name,founder,home,year,living,stage in db.execute('''SELECT t.path,t.founder,t.home,t.founded,
         sum(CASE WHEN p.death IS NULL THEN 1 ELSE 0 END),max(q.stage)
         FROM path_traditions t JOIN path_practitioners q ON q.path=t.path JOIN people p ON p.id=q.person

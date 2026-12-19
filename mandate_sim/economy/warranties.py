@@ -18,6 +18,11 @@ CREATE TABLE warranty_claims(
 
 
 def issue(db, obj, town, year, price):
+    """
+     * Issue.
+     *
+     * Parameters: db, obj, town, year, price.
+    """
     reserve=max(2,price//4)
     if not db.execute("""UPDATE settlement_economy SET treasury=treasury-?
         WHERE settlement=? AND treasury>=?""",(reserve,town,reserve+8)).rowcount:
@@ -27,6 +32,11 @@ def issue(db, obj, town, year, price):
 
 
 def claim(db, obj, year, town, material, condition):
+    """
+     * Claim.
+     *
+     * Parameters: db, obj, year, town, material, condition.
+    """
     row=db.execute("""SELECT seller,reserve FROM goods_warranties
         WHERE object=? AND closed IS NULL AND expires>=?""",(obj,year)).fetchone()
     if not row or condition>=65:
@@ -44,6 +54,11 @@ def claim(db, obj, year, town, material, condition):
 
 
 def expire(db, year):
+    """
+     * Expire.
+     *
+     * Parameters: db, year.
+    """
     for obj,town,reserve in db.execute("""SELECT object,seller,reserve FROM goods_warranties
         WHERE closed IS NULL AND expires<? ORDER BY object""",(year,)).fetchall():
         db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(reserve,town))
@@ -51,6 +66,11 @@ def expire(db, year):
 
 
 def inspect(db, obj, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, obj, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     row=db.execute('SELECT seller,issued,expires,reserve,closed FROM goods_warranties WHERE object=?',

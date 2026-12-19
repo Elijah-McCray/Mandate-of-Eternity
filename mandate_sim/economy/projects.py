@@ -37,6 +37,9 @@ CREATE TABLE civic_maintenance(
 
 @dataclass(frozen=True)
 class Blueprint:
+    """
+     * Blueprint data and behavior.
+    """
     name: str
     priority: str
     ore: int
@@ -55,12 +58,22 @@ BLUEPRINTS=(
 
 
 def available(db, sid, building):
+    """
+     * Available.
+     *
+     * Parameters: db, sid, building.
+    """
     row=db.execute('''SELECT condition FROM civic_facilities WHERE settlement=? AND building=?
         AND closed IS NULL''',(sid,building)).fetchone()
     return row[0] if row else 0
 
 
 def choose(db, sid, pop, priority):
+    """
+     * Choose.
+     *
+     * Parameters: db, sid, pop, priority.
+    """
     for descriptor in sorted(BLUEPRINTS,key=lambda item: item.priority!=priority):
         if descriptor.name=='Trade School' and pop<150:
             continue
@@ -72,6 +85,11 @@ def choose(db, sid, pop, priority):
 
 
 def sponsor(db, year):
+    """
+     * Sponsor.
+     *
+     * Parameters: db, year.
+    """
     for sid,pid,priority,pop,works in db.execute('''SELECT s.id,c.leader,c.policy,s.population,e.infrastructure
         FROM settlements s JOIN councils c ON c.settlement=s.id
         JOIN settlement_economy e ON e.settlement=s.id JOIN people p ON p.id=c.leader
@@ -103,6 +121,11 @@ def sponsor(db, year):
 
 
 def complete(db, year):
+    """
+     * Complete.
+     *
+     * Parameters: db, year.
+    """
     for project,sid,pid,building,started,ore,tools,funds,shortage,pop,damage in db.execute('''SELECT
         p.id,p.settlement,p.sponsor,p.building,p.started,p.ore,p.tools,p.funds,s.shortage,s.population,
         coalesce(y.damage,0) FROM civic_projects p JOIN settlements s ON s.id=p.settlement
@@ -130,6 +153,11 @@ def complete(db, year):
 
 
 def maintain(db, year):
+    """
+     * Maintain.
+     *
+     * Parameters: db, year.
+    """
     for item in civic_repair_priority.ranked(db,year):
         facility,sid,building=item.facility,item.town,item.building
         state=item.condition
@@ -155,6 +183,11 @@ def maintain(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     construction_phases.advance(db,year)
     civic_fittings.settle(db,year)
     complete(db,year)
@@ -165,6 +198,11 @@ def step(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     rows=db.execute('''SELECT building,condition,opened,closed FROM civic_facilities
         WHERE settlement=? ORDER BY opened DESC,id DESC LIMIT 25''',(sid,)).fetchall()
     for label,state,opened,closed in rows:

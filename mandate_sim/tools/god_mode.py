@@ -23,11 +23,21 @@ CREATE INDEX god_interventions_by_year ON god_interventions(year DESC,id DESC);
 
 
 def _require_enabled(db):
+    """
+     * Require enabled.
+     *
+     * Parameters: db.
+    """
     if not rules.get(db, 'god-mode'):
         raise ValueError('God mode is disabled. Enable it explicitly with: setting god-mode 1')
 
 
 def adjust_qi(world, site_id, delta, reason):
+    """
+     * Adjust qi.
+     *
+     * Parameters: world, site_id, delta, reason.
+    """
     db = world.db
     _require_enabled(db)
     if not -50 <= delta <= 50 or delta == 0:
@@ -55,6 +65,11 @@ def adjust_qi(world, site_id, delta, reason):
 
 
 def adjust_lifespan(world, person_id, delta, reason):
+    """
+     * Adjust lifespan.
+     *
+     * Parameters: world, person_id, delta, reason.
+    """
     db = world.db
     _require_enabled(db)
     if not -100 <= delta <= 500 or delta == 0:
@@ -86,6 +101,11 @@ def adjust_lifespan(world, person_id, delta, reason):
 
 
 def grant_coin(world, settlement_id, delta, reason):
+    """
+     * Grant coin.
+     *
+     * Parameters: world, settlement_id, delta, reason.
+    """
     db = world.db
     _require_enabled(db)
     if not -10000 <= delta <= 10000 or delta == 0:
@@ -113,6 +133,11 @@ def grant_coin(world, settlement_id, delta, reason):
 
 
 def command(world, args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     if not args:
         print('Usage: god adjust-qi SITE DELTA REASON | god grant-coin SITE DELTA REASON | god adjust-lifespan PERSON DELTA REASON')
         return
@@ -133,6 +158,11 @@ def command(world, args):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for iid, yr, tick, act, ttype, tid, before, after, reason in page_rows(
         db,
         '''SELECT id,year,tick,action,target_type,target_id,before_value,after_value,reason

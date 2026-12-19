@@ -20,6 +20,11 @@ CREATE TABLE world_forks(
 
 
 def install(db):
+    """
+     * Install.
+     *
+     * Parameters: db.
+    """
     tick=db.execute("SELECT value FROM meta WHERE key='day_tick'").fetchone()
     if tick is None:
         year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
@@ -30,6 +35,11 @@ def install(db):
 
 
 def fork(db):
+    """
+     * Fork.
+     *
+     * Parameters: db.
+    """
     present=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='world_identity'").fetchone()
     if not present:
         return
@@ -49,11 +59,21 @@ def fork(db):
 
 
 def install_forks(db):
+    """
+     * Install forks.
+     *
+     * Parameters: db.
+    """
     db.execute("""INSERT OR IGNORE INTO world_forks(child,parent,parent_tick)
         SELECT world_id,parent_world,parent_tick FROM world_identity WHERE parent_world IS NOT NULL""")
 
 
 def inspect(db):
+    """
+     * Inspect.
+     *
+     * Parameters: db.
+    """
     row=db.execute('SELECT world_id,parent_world,parent_tick,assigned_tick FROM world_identity WHERE singleton=1').fetchone()
     if not row:
         print('World namespace not recorded.')

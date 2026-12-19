@@ -10,6 +10,11 @@ CREATE TABLE excavation_layers(
 
 
 def prepare(db,ruin,integrity):
+    """
+     * Prepare.
+     *
+     * Parameters: db, ruin, integrity.
+    """
     if db.execute('SELECT 1 FROM excavation_layers WHERE ruin=?',(ruin,)).fetchone():
         return
     count=max(1,min(3,1+integrity//35))
@@ -18,11 +23,21 @@ def prepare(db,ruin,integrity):
 
 
 def next_layer(db,ruin):
+    """
+     * Next layer.
+     *
+     * Parameters: db, ruin.
+    """
     return db.execute('''SELECT depth,preservation FROM excavation_layers WHERE ruin=? AND finding IS NULL
         ORDER BY depth LIMIT 1''',(ruin,)).fetchone()
 
 
 def claim(db,ruin,depth,expedition,year):
+    """
+     * Claim.
+     *
+     * Parameters: db, ruin, depth, expedition, year.
+    """
     finding=db.execute('SELECT id FROM ruin_findings WHERE expedition=?',(expedition,)).fetchone()[0]
     db.execute('UPDATE excavation_layers SET excavated=?,finding=? WHERE ruin=? AND depth=?',
                (year,finding,ruin,depth))
@@ -31,6 +46,11 @@ def claim(db,ruin,depth,expedition,year):
 
 
 def inspect(db,ruin):
+    """
+     * Inspect.
+     *
+     * Parameters: db, ruin.
+    """
     for depth,preservation,year,finding in db.execute('''SELECT depth,preservation,excavated,finding
         FROM excavation_layers WHERE ruin=? ORDER BY depth''',(ruin,)):
         print(f'Layer {depth} | preservation {preservation}'+

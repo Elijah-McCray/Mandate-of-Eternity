@@ -43,6 +43,11 @@ LOT_KINDS = (
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     if not rules.get(db, 'auctions-enabled'):
         return 0
@@ -168,6 +173,11 @@ def step(world, year):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for aid, yr, host, kind, title, res, win, wname, fee, status in page_rows(
         db,
         '''SELECT a.id, a.year, s.name, a.lot_kind, a.lot_title, a.reserve_price,
@@ -186,6 +196,11 @@ def inspect(db, page=1):
 
 
 def inspect_site(db, site_id, page=1):
+    """
+     * Inspect site.
+     *
+     * Parameters: db, site_id, page.
+    """
     for aid, yr, kind, title, res, win, wname, status in page_rows(
         db,
         '''SELECT a.id, a.year, a.lot_kind, a.lot_title, a.reserve_price,

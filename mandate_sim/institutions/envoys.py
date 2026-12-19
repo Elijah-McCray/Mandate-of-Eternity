@@ -25,6 +25,11 @@ CREATE TABLE diplomatic_notes(
 
 
 def choose_envoy(db, origin, year):
+    """
+     * Choose envoy.
+     *
+     * Parameters: db, origin, year.
+    """
     return db.execute('''SELECT p.id,p.comprehension,p.loyalty,coalesce(n.reputation,50)
         FROM people p LEFT JOIN npc_state n ON n.person=p.id LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE p.home=? AND p.death IS NULL AND p.birth BETWEEN ?-68 AND ?-24 AND p.loyalty>=52
@@ -37,6 +42,11 @@ def choose_envoy(db, origin, year):
 
 
 def proposals(db, year):
+    """
+     * Proposals.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT r.first,r.second,r.trust,r.pact_since,a.shortage,b.shortage,
         e.treasury,f.treasury,d.condition,d.crossing
         FROM regional_relations r JOIN settlements a ON a.id=r.first JOIN settlements b ON b.id=r.second
@@ -76,6 +86,11 @@ def proposals(db, year):
 
 
 def reception(db, year, destination):
+    """
+     * Reception.
+     *
+     * Parameters: db, year, destination.
+    """
     return db.execute('''SELECT p.id,p.loyalty,p.comprehension,c.policy,s.shortage FROM councils c
         JOIN people p ON p.id=c.leader JOIN settlements s ON s.id=c.settlement
         WHERE c.settlement=? AND p.death IS NULL AND ?-p.birth>=24 AND p.home=s.id''',
@@ -83,6 +98,11 @@ def reception(db, year, destination):
 
 
 def conclude(db, year, mission, origin, destination, envoy, representative, merit, trust, impact, terms, outcome):
+    """
+     * Conclude.
+     *
+     * Parameters: db, year, mission, origin, destination, envoy, representative, merit, trust, impact, terms, outcome.
+    """
     updated=max(0,min(100,trust+impact))
     treasury=destination if outcome=='accepted' else origin
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(terms,treasury))
@@ -103,6 +123,11 @@ def conclude(db, year, mission, origin, destination, envoy, representative, meri
 
 
 def hear(world, year):
+    """
+     * Hear.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     upcoming=db.execute('''SELECT m.id,m.origin,m.destination,m.envoy,m.proposed,m.proposal,m.terms,
@@ -138,11 +163,21 @@ def hear(world, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     hear(world,year)
     proposals(world.db,year)
 
 
 def inspect(db, sid=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for mission,origin,target,envoy,year,issue,outcome,merit,trust in db.execute('''SELECT m.id,m.origin,m.destination,
         m.envoy,m.proposed,m.proposal,m.outcome,n.merit,n.trust_after FROM diplomatic_missions m
         LEFT JOIN diplomatic_notes n ON n.mission=m.id WHERE (? IS NULL OR m.origin=? OR m.destination=?)

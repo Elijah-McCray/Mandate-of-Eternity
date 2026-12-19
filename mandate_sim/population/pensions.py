@@ -25,6 +25,11 @@ CREATE INDEX residents_by_birth ON people(home,birth,id) WHERE death IS NULL;
 
 
 def enroll(db, year):
+    """
+     * Enroll.
+     *
+     * Parameters: db, year.
+    """
     rules=db.execute('''SELECT s.id,s.population,s.shortage FROM settlements s
         WHERE s.population>=35 ORDER BY s.id''').fetchall()
     for home,pop,shortage in rules:
@@ -45,12 +50,22 @@ def enroll(db, year):
 
 
 def close(db, year):
+    """
+     * Close.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE pensions SET ended=? WHERE ended IS NULL AND EXISTS (
         SELECT 1 FROM people p WHERE p.id=pensions.person AND p.death IS NOT NULL
     )''',(year,))
 
 
 def pay(db, year):
+    """
+     * Pay.
+     *
+     * Parameters: db, year.
+    """
     accounts={}
     roster=db.execute('''SELECT a.person,p.home,a.kind,m.household,e.treasury,s.population,s.shortage
         FROM pensions a JOIN people p ON p.id=a.person JOIN settlements s ON s.id=p.home
@@ -80,18 +95,33 @@ def pay(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     close(db,year)
     enroll(db,year)
     pay(db,year)
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for year,total,spent,suspended in db.execute('''SELECT year,enrolled,paid,suspended FROM social_budgets
         WHERE settlement=? ORDER BY year DESC LIMIT 15''',(sid,)):
         print(f'Year {year} | {total:,} eligible | {spent:,} coins paid | {suspended:,} without payment')
 
 
 def person(db, pid):
+    """
+     * Person.
+     *
+     * Parameters: db, pid.
+    """
     record=db.execute('SELECT approved,kind,ended FROM pensions WHERE person=?',(pid,)).fetchone()
     if record:
         approved,kind,ended=record

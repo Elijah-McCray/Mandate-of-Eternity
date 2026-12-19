@@ -57,6 +57,9 @@ CREATE INDEX herb_environment_site ON herb_environment_years(settlement,year DES
 
 @dataclass(frozen=True)
 class Herb:
+    """
+     * Herb data and behavior.
+    """
     name: str
     terrain: tuple
     recovery: int
@@ -71,6 +74,11 @@ HERBS = (
 
 
 def register(db, sid, terrain, qi, capacity):
+    """
+     * Register.
+     *
+     * Parameters: db, sid, terrain, qi, capacity.
+    """
     for herb in HERBS:
         potential=capacity//(5 if terrain in herb.terrain else 28)
         if herb.spiritual:
@@ -82,11 +90,21 @@ def register(db, sid, terrain, qi, capacity):
 
 
 def install(db):
+    """
+     * Install.
+     *
+     * Parameters: db.
+    """
     for row in db.execute('SELECT id,terrain,qi,capacity FROM settlements ORDER BY id').fetchall():
         register(db,*row)
 
 
 def gather(db, year, salt):
+    """
+     * Gather.
+     *
+     * Parameters: db, year, salt.
+    """
     rng=Random(salt ^ 39243943)
     herbs={herb.name:herb for herb in HERBS}
     for sid,kind,wild,capacity,stock,workers,shortage,field_condition,pollution in db.execute('''SELECT
@@ -119,6 +137,11 @@ def gather(db, year, salt):
 
 
 def prepare(db, year):
+    """
+     * Prepare.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity, clinic_operations
 
     for sid,healers,policy,doses in db.execute('''SELECT h.settlement,h.healers,c.policy,m.doses
@@ -165,6 +188,11 @@ def prepare(db, year):
 
 
 def treat(db, year):
+    """
+     * Treat.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity, clinic_operations
     for sid,doses,healers in db.execute('''SELECT m.settlement,m.doses,h.healers FROM medicine_stock m
         JOIN harvest_inputs h ON h.settlement=m.settlement WHERE m.doses>0 AND h.healers>0
@@ -201,6 +229,11 @@ def treat(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('SELECT doses,prepared FROM medicine_stock WHERE settlement=?',(sid,)).fetchone()
     if row is None:
         print('No such settlement.')

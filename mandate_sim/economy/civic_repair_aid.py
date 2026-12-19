@@ -18,6 +18,11 @@ CREATE INDEX civic_aid_by_recipient ON civic_repair_aid(recipient,year DESC);
 
 
 def choose(db, year, town, quantity):
+    """
+     * Choose.
+     *
+     * Parameters: db, year, town, quantity.
+    """
     return db.execute('''WITH neighbors AS (
         SELECT CASE WHEN r.first=? THEN r.second ELSE r.first END donor,r.condition
         FROM roads r JOIN regional_relations p ON p.first=r.first AND p.second=r.second
@@ -36,6 +41,11 @@ def choose(db, year, town, quantity):
 
 
 def send(db, year, facility, donor, town, quantity):
+    """
+     * Send.
+     *
+     * Parameters: db, year, facility, donor, town, quantity.
+    """
     changed=db.execute('''UPDATE civic_repair_reserves SET fittings=fittings-?
         WHERE settlement=? AND fittings>=?''',(quantity,donor,quantity+6)).rowcount
     if not changed:
@@ -46,6 +56,11 @@ def send(db, year, facility, donor, town, quantity):
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for year,facility,donor,recipient,quantity in db.execute('''
         SELECT year,facility,donor,recipient,fittings FROM civic_repair_aid
         WHERE donor=? OR recipient=? ORDER BY year DESC,facility LIMIT 12''',(town,town)):

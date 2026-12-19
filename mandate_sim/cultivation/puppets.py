@@ -75,6 +75,9 @@ CREATE INDEX puppet_logs_by_puppet ON puppet_service_logs(puppet,year DESC,id DE
 
 @dataclass(frozen=True)
 class BlueprintSpec:
+    """
+     * Blueprint spec data and behavior.
+    """
     name: str
     role: str
     tier: int
@@ -112,12 +115,22 @@ def install_blueprints(db):
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
 
 
 def _law_bonus(db, site):
+    """
+     * Law bonus.
+     *
+     * Parameters: db, site.
+    """
     if not _table_exists(db, 'discovered_principles'):
         return 0
     count = db.execute(
@@ -128,6 +141,11 @@ def _law_bonus(db, site):
 
 
 def _fabricate_one(db, year, seed, site, org_id, maker_id, skill, bp):
+    """
+     * Fabricate one.
+     *
+     * Parameters: db, year, seed, site, org_id, maker_id, skill, bp.
+    """
     (bp_id, bp_name, role, tier, ore_cost, tools_cost, coin_cost, core_cap, min_skill, _upkeep) = bp
     if skill < min_skill:
         return None
@@ -391,6 +409,11 @@ def active_role_bonus(db, site, role):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'puppets-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -399,6 +422,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for pid, name, role, tier, qual, integ, chg, cap, status, yr in page_rows(
         db,
         '''SELECT p.id,b.name,p.role,p.tier,p.quality,p.integrity,
@@ -415,6 +443,11 @@ def inspect(db, site, page=1):
 
 
 def inspect_logs(db, puppet_id, page=1):
+    """
+     * Inspect logs.
+     *
+     * Parameters: db, puppet_id, page.
+    """
     for yr, action, out_u, w_d, c_d, detail in page_rows(
         db,
         '''SELECT year,action,output_units,wear_delta,charge_delta,detail

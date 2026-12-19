@@ -56,6 +56,9 @@ CREATE TABLE taint_recoveries(
 
 @dataclass(frozen=True)
 class SchoolSpec:
+    """
+     * School spec data and behavior.
+    """
     school: str
     title: str
     speed: int
@@ -72,6 +75,11 @@ SCHOOL_SPECS = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -192,6 +200,11 @@ def practice_and_recover(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'unorthodox-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -200,6 +213,11 @@ def step(world, year):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for tid, name, school, site, speed, t_rate, secrecy, status, members in page_rows(
         db,
         '''SELECT t.id,t.name,t.school,t.origin_site,t.speed_bonus,t.taint_rate,

@@ -90,6 +90,11 @@ def celestial(year, seed):
 
 
 def install(db, year):
+    """
+     * Install.
+     *
+     * Parameters: db, year.
+    """
     establish(db, year)
 
 
@@ -122,6 +127,11 @@ def establish(db, year):
 
 
 def review(db, year, seed):
+    """
+     * Review.
+     *
+     * Parameters: db, year, seed.
+    """
     from mandate_sim.economy import labor_capacity
 
     state = celestial(year, seed)
@@ -174,6 +184,11 @@ def review(db, year, seed):
 
 
 def _resolve_forecast(db, site, year):
+    """
+     * Resolve forecast.
+     *
+     * Parameters: db, site, year.
+    """
     row = db.execute('''SELECT f.expected_moisture,f.expected_temperature,c.moisture,c.temperature
         FROM sky_forecasts f JOIN town_climate c ON c.settlement=f.settlement
         WHERE f.settlement=? AND f.target_year=? AND f.resolved IS NULL''', (site, year)).fetchone()
@@ -187,6 +202,11 @@ def _resolve_forecast(db, site, year):
 
 
 def _forecast(db, site, year, moisture, temperature, archive, conjunction):
+    """
+     * Forecast.
+     *
+     * Parameters: db, site, year, moisture, temperature, archive, conjunction.
+    """
     history = db.execute('''SELECT moisture,temperature FROM climate_years
         WHERE settlement=? AND year<? ORDER BY year DESC LIMIT 5''', (site, year)).fetchall()
     observations = db.execute('''SELECT clarity FROM sky_observations
@@ -220,10 +240,20 @@ def _forecast(db, site, year, moisture, temperature, archive, conjunction):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     review(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     observatory = db.execute('''SELECT founded,scholar,instrument_quality,archive_quality,condition
         FROM observatories WHERE settlement=?''', (site,)).fetchone()
     if not observatory:

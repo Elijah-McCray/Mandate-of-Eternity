@@ -8,30 +8,54 @@ from time import perf_counter
 
 @dataclass
 class StageMeter:
+    """
+     * Stage meter data and behavior.
+    """
     values: dict
     last: float
     total_start: float
 
     @classmethod
     def start(cls):
+        """
+         * Start.
+        """
         now=perf_counter()
         return cls({},now,now)
 
     def record(self, phase):
+        """
+         * Record.
+         *
+         * Parameters: phase.
+        """
         now=perf_counter()
         self.values[phase]=self.values.get(phase,0.0)+(now-self.last)
         self.last=now
 
     def result(self):
+        """
+         * Result.
+        """
         return self.last-self.total_start,self.values.copy()
 
 
 def mark(meter, phase):
+    """
+     * Mark.
+     *
+     * Parameters: meter, phase.
+    """
     if meter is not None:
         meter.record(phase)
 
 
 def info(db):
+    """
+     * Info.
+     *
+     * Parameters: db.
+    """
     sqlite,=db.execute('SELECT sqlite_version()').fetchone()
     pages,=db.execute('PRAGMA page_count').fetchone()
     page_size,=db.execute('PRAGMA page_size').fetchone()
@@ -42,6 +66,11 @@ def info(db):
 
 
 def print_year(year, meter):
+    """
+     * Print year.
+     *
+     * Parameters: year, meter.
+    """
     total,steps=meter.result()
     phases=sorted(steps.items(),key=lambda item: -item[1])
     print(f'Year {year:,} detailed timing {total:.3f}s')
@@ -50,6 +79,11 @@ def print_year(year, meter):
 
 
 def advance(world, years):
+    """
+     * Advance.
+     *
+     * Parameters: world, years.
+    """
     if not 1<=years<=100:
         raise ValueError('Profile 1 to 100 years at once.')
     totals=[]
@@ -69,6 +103,11 @@ def advance(world, years):
 
 
 def command(world, args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     if not args:
         info(world.db)
     elif len(args)==1:

@@ -8,6 +8,9 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Dataset:
+    """
+     * Dataset data and behavior.
+    """
     description: str
     select: str
     reviewed_year: str
@@ -505,6 +508,11 @@ DATASETS={
 
 
 def query_specification(dataset, start, end):
+    """
+     * Query specification.
+     *
+     * Parameters: dataset, start, end.
+    """
     fields=[]
     args=[]
     if start is not None:
@@ -523,12 +531,22 @@ def query_specification(dataset, start, end):
 
 
 def csv_cell(value):
+    """
+     * Csv cell.
+     *
+     * Parameters: value.
+    """
     if isinstance(value,str) and value[:1] in ('=','+','-','@','\t','\r'):
         return "'"+value
     return value
 
 
 def write_csv(destination, columns, rows):
+    """
+     * Write csv.
+     *
+     * Parameters: destination, columns, rows.
+    """
     writer=csv.writer(destination)
     writer.writerow(columns)
     count=0
@@ -539,6 +557,11 @@ def write_csv(destination, columns, rows):
 
 
 def write_json(destination, columns, rows):
+    """
+     * Write json.
+     *
+     * Parameters: destination, columns, rows.
+    """
     count=0
     for values in rows:
         destination.write(json.dumps(dict(zip(columns,values)),ensure_ascii=False)+'\n')
@@ -550,6 +573,11 @@ WRITERS={'.csv':write_csv,'.jsonl':write_json}
 
 
 def output(world, name, destination, start=None, end=None):
+    """
+     * Output.
+     *
+     * Parameters: world, name, destination, start, end.
+    """
     descriptor=DATASETS.get(name)
     target=Path(destination).expanduser()
     select=WRITERS.get(target.suffix.lower())
@@ -573,6 +601,11 @@ def output(world, name, destination, start=None, end=None):
 
 
 def command(world, args):
+    """
+     * Command.
+     *
+     * Parameters: world, args.
+    """
     if not args:
         for key,dataset in DATASETS.items():
             print(f'{key} | {dataset.description}')

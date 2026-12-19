@@ -25,6 +25,11 @@ CREATE TABLE civic_reserve_repairs(
 
 
 def stock(db, year):
+    """
+     * Stock.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT s.id,g.id,coalesce(r.fittings,0),c.units,e.treasury,
         coalesce(p.price,5),count(f.id) FROM settlements s
         JOIN civic_facilities f ON f.settlement=s.id AND f.closed IS NULL
@@ -51,6 +56,11 @@ def stock(db, year):
 
 
 def repair(db, year, facility, town, condition, priority=0):
+    """
+     * Repair.
+     *
+     * Parameters: db, year, facility, town, condition, priority.
+    """
     available=db.execute('SELECT fittings FROM civic_repair_reserves WHERE settlement=?',(town,)).fetchone()
     donor=None
     if available is None or available[0]<3:
@@ -75,6 +85,11 @@ def repair(db, year, facility, town, condition, priority=0):
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     row=db.execute('SELECT fittings FROM civic_repair_reserves WHERE settlement=?',(town,)).fetchone()
     if row is None:
         return

@@ -50,6 +50,11 @@ CREATE INDEX folio_source_edition_history ON folio_source_editions(edition,folio
 
 
 def cite_folio(db, folio, manuscript):
+    """
+     * Cite folio.
+     *
+     * Parameters: db, folio, manuscript.
+    """
     edition=preserve_edition(db,manuscript,'observed at public copying')
     db.execute('INSERT INTO folio_source_editions VALUES(?,?)',(folio,edition))
     db.execute("""INSERT INTO folio_languages(folio,language,basis)
@@ -58,6 +63,11 @@ def cite_folio(db, folio, manuscript):
 
 
 def cite_learning(db, person, technique, manuscript, folio, source_type, source_id):
+    """
+     * Cite learning.
+     *
+     * Parameters: db, person, technique, manuscript, folio, source_type, source_id.
+    """
     if manuscript is not None:
         edition=preserve_edition(db,manuscript,'observed during study')
     elif source_type=='sect vault':
@@ -80,6 +90,11 @@ def cite_learning(db, person, technique, manuscript, folio, source_type, source_
 
 
 def preserve_edition(db, manuscript, origin, event=None, work=None):
+    """
+     * Preserve edition.
+     *
+     * Parameters: db, manuscript, origin, event, work.
+    """
     author,written,expires,technique,site=db.execute("""
         SELECT m.author,m.written,m.expires,m.technique,o.home FROM manuscripts m
         JOIN organizations o ON o.id=m.organization WHERE m.id=?""",(manuscript,)).fetchone()
@@ -107,6 +122,11 @@ def preserve_edition(db, manuscript, origin, event=None, work=None):
 
 
 def candidate(db, person, site, organization, technique, year):
+    """
+     * Candidate.
+     *
+     * Parameters: db, person, site, organization, technique, year.
+    """
     return db.execute("""SELECT m.id,m.written,t.difficulty FROM memberships a
         JOIN organizations o ON o.id=a.organization
         JOIN knowledge k ON k.person=a.person AND k.technique=?
@@ -118,6 +138,11 @@ def candidate(db, person, site, organization, technique, year):
 
 
 def schedule(db, year, person, site, organization, technique):
+    """
+     * Schedule.
+     *
+     * Parameters: db, year, person, site, organization, technique.
+    """
     row=candidate(db,person,site,organization,technique,year)
     if not row or db.execute("""SELECT 1 FROM manuscript_writing WHERE organization=?
             AND technique=? AND closed_tick IS NULL""",(organization,technique)).fetchone():
@@ -144,6 +169,11 @@ def schedule(db, year, person, site, organization, technique):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     organization,technique,previous,date=db.execute("""SELECT organization,technique,previous,previous_date
         FROM manuscript_writing WHERE work=? AND closed_tick IS NULL""",(order.id,)).fetchone()
@@ -166,12 +196,22 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     material_holds.settle(db,order.id,tick,consume=status=='completed')
     db.execute('UPDATE manuscript_writing SET closed_tick=?,outcome=? WHERE work=? AND closed_tick IS NULL',
                (tick,status,order.id))
 
 
 def inspect(db, manuscript, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, manuscript, page.
+    """
     for eid,author,date,expires,source,work,script,mastery,origin in page_rows(db,"""
         SELECT id,author,written,expires,source_event,work,script,mastery,origin FROM manuscript_editions
         WHERE manuscript=? ORDER BY written DESC,id DESC""",(manuscript,),page):

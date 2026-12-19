@@ -24,6 +24,11 @@ CREATE INDEX high_realm_candidates ON people(realm,progress,id) WHERE death IS N
 
 
 def basic(db, year, lifespan):
+    """
+     * Basic.
+     *
+     * Parameters: db, year, lifespan.
+    """
     db.execute('CREATE TEMP TABLE IF NOT EXISTS ready_for_second(person INTEGER PRIMARY KEY)')
     db.execute('DELETE FROM ready_for_second')
     for person,progress in db.execute(
@@ -49,6 +54,11 @@ def basic(db, year, lifespan):
 
 
 def candidates(db, year, person=None):
+    """
+     * Candidates.
+     *
+     * Parameters: db, year, person.
+    """
     return db.execute('''SELECT p.id,p.realm,p.aptitude,p.comprehension,p.bone,p.physique,s.qi,s.shortage,
         f.quality,f.strain,f.prepared,f.retry_after,
         coalesce((SELECT max(k.mastery) FROM knowledge k WHERE k.person=p.id),0),
@@ -67,6 +77,11 @@ def candidates(db, year, person=None):
 
 
 def recover(db, year):
+    """
+     * Recover.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE cultivation_foundations SET strain=max(0,strain-
         CASE WHEN EXISTS (SELECT 1 FROM path_practitioners q
             WHERE q.person=cultivation_foundations.person AND q.stage>=2) THEN 8 ELSE 5 END)
@@ -74,6 +89,11 @@ def recover(db, year):
 
 
 def attempt(db, year, seed, lifespan, candidate, *, order, gate):
+    """
+     * Attempt.
+     *
+     * Parameters: db, year, seed, lifespan, candidate, order, gate.
+    """
     pid,realm,aptitude,comprehension,bone,physique,qi,shortage,quality,strain,prepared,_,mastery,artifact,tonic,dao,channels=candidate
     initial=max(12,min(93,20+aptitude//4+comprehension//5+5*bone+3*physique))
     progress=db.execute('SELECT progress FROM people WHERE id=?',(pid,)).fetchone()[0]
@@ -114,6 +134,11 @@ def attempt(db, year, seed, lifespan, candidate, *, order, gate):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     lifespan=get(db,'realm-lifespan')
     advanced=basic(db,year,lifespan)
@@ -127,6 +152,11 @@ def step(world, year):
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     foundation=db.execute('SELECT quality,strain,prepared,retry_after FROM cultivation_foundations WHERE person=?',
                           (pid,)).fetchone()
     if foundation:

@@ -19,6 +19,11 @@ CREATE INDEX structure_investment_history ON structure_investments(person,work D
 
 
 def replacement(db,person):
+    """
+     * Replacement.
+     *
+     * Parameters: db, person.
+    """
     from mandate_sim.cultivation import foundations
 
     old=foundations.support_status(db,person)
@@ -30,6 +35,11 @@ def replacement(db,person):
 
 
 def invest(db,work,person,cost,*,rebind=False):
+    """
+     * Invest.
+     *
+     * Parameters: db, work, person, cost, rebind.
+    """
     target=replacement(db,person) if rebind else None
     if rebind and not target:
         raise ValueError('Missing replacement at acceptance')
@@ -47,6 +57,11 @@ def invest(db,work,person,cost,*,rebind=False):
 
 
 def current(db,order):
+    """
+     * Current.
+     *
+     * Parameters: db, order.
+    """
     row=db.execute("""SELECT f.design=i.prior_design AND f.revision=i.revision AND f.built=i.built
         AND f.realm=i.prior_realm AND p.realm=i.prior_realm
         AND s.artifact IS i.previous_artifact AND s.formation IS i.previous_formation
@@ -57,6 +72,11 @@ def current(db,order):
 
 
 def release_support(db,person,year,reason):
+    """
+     * Release support.
+     *
+     * Parameters: db, person, year, reason.
+    """
     row=db.execute('SELECT artifact,formation FROM foundation_supports WHERE person=?',(person,)).fetchone()
     if not row:
         return
@@ -67,6 +87,11 @@ def release_support(db,person,year,reason):
 
 
 def rebind(db,order,year):
+    """
+     * Rebind.
+     *
+     * Parameters: db, order, year.
+    """
     from mandate_sim.cultivation import foundations
 
     identity=db.execute("""SELECT new_artifact,new_formation FROM structure_investments
@@ -94,6 +119,11 @@ def rebind(db,order,year):
 
 
 def close(db,order,tick,status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute("""SELECT i.invested,i.prior_realm,p.realm,p.death FROM structure_investments i
         JOIN people p ON p.id=i.person WHERE i.work=? AND i.closed IS NULL""",(order.id,)).fetchone()
     if not row:
@@ -109,6 +139,11 @@ def close(db,order,tick,status):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for row in page_rows(db,"""SELECT i.work,w.activity,w.started,w.due,i.prior_design,i.revision,
         i.prior_realm,i.invested,i.refunded,i.previous_artifact,i.previous_formation,i.new_artifact,
         i.new_formation,w.status,w.result FROM structure_investments i JOIN work_orders w ON w.id=i.work

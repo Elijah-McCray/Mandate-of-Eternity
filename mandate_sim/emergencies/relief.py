@@ -29,6 +29,11 @@ CREATE TABLE emergency_contributions(
 
 
 def declarations(db, year):
+    """
+     * Declarations.
+     *
+     * Parameters: db, year.
+    """
     active=db.execute('''SELECT s.id,s.population,s.shortage,d.kind,d.intensity,e.id,e.peak_shortage
         FROM settlements s LEFT JOIN climate_years w ON w.settlement=s.id AND w.year=?
         LEFT JOIN disasters d ON d.id=w.disaster
@@ -51,6 +56,11 @@ def declarations(db, year):
 
 
 def shared_funds(db, year, identity, home, need):
+    """
+     * Shared funds.
+     *
+     * Parameters: db, year, identity, home, need.
+    """
     available=db.execute('''SELECT f.id,f.treasury FROM federation_members m JOIN federations f ON f.id=m.federation
         WHERE m.settlement=? AND m.left IS NULL AND f.dissolved IS NULL AND f.mandate='relief' ''',(home,)).fetchone()
     if not available:
@@ -65,6 +75,11 @@ def shared_funds(db, year, identity, home, need):
 
 
 def suppliers(db, year, home):
+    """
+     * Suppliers.
+     *
+     * Parameters: db, year, home.
+    """
     return db.execute('''WITH links AS (
         SELECT CASE WHEN first=? THEN second ELSE first END AS peer,condition
         FROM roads WHERE (first=? OR second=?) AND blocked_until<? AND condition>=34
@@ -76,6 +91,11 @@ def suppliers(db, year, home):
 
 
 def procure(db, year):
+    """
+     * Procure.
+     *
+     * Parameters: db, year.
+    """
     for identity,home,need,treasury in db.execute('''SELECT e.id,e.settlement,s.shortage,g.treasury
         FROM emergencies e JOIN settlements s ON s.id=e.settlement
         JOIN settlement_economy g ON g.settlement=e.settlement
@@ -99,6 +119,11 @@ def procure(db, year):
 
 
 def shelter(db, year):
+    """
+     * Shelter.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
     for identity,home,balance in db.execute('''SELECT a.id,a.settlement,e.treasury FROM emergencies a
         JOIN settlement_economy e ON e.settlement=a.settlement WHERE a.resolved IS NULL ORDER BY a.id''').fetchall():
@@ -136,12 +161,22 @@ def shelter(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     declarations(db,year)
     procure(db,year)
     shelter(db,year)
 
 
 def inspect(db, sid=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for identity,town,year,reason,ended,peak,grain,sheltered in db.execute('''SELECT e.id,e.settlement,e.declared,
         e.reason,e.resolved,e.peak_shortage,
         (SELECT coalesce(sum(o.grain),0) FROM emergency_orders o WHERE o.emergency=e.id),

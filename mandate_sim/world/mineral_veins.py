@@ -71,12 +71,22 @@ def step_veins(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'mineral-veins-enabled'):
         return
     step_veins(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,mineral,richness,reserve,extracted_total,status,discovered_year
                  FROM mineral_veins WHERE settlement=? ORDER BY id DESC'''

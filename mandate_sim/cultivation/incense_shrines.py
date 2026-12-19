@@ -79,12 +79,22 @@ def step_shrines(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'incense-shrines-enabled'):
         return
     step_shrines(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for sid, site, yr, ded, dev, cond, off, status in page_rows(
         db,
         '''SELECT id,settlement,built_year,dedication,devotion,condition,offerings_total,status

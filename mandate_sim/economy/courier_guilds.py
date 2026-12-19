@@ -74,12 +74,22 @@ def step_relays(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'courier-relays-enabled'):
         return
     step_relays(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for rid, site, yr, cond, disp, deliv, rev, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,condition,dispatches_total,delivered_total,revenue_total,status

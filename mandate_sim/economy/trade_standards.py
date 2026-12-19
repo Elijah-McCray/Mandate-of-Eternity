@@ -50,6 +50,11 @@ STANDARD_TEMPLATES = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -158,6 +163,11 @@ def domain_bonus(db, site, domain):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'standards-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -166,6 +176,11 @@ def step(world, year):
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for sid, name, dom, rev, origin, yr, bonus, adopters in page_rows(
         db,
         '''SELECT t.id,t.name,t.domain,t.revision,t.origin_site,t.published_year,t.quality_bonus,
@@ -181,6 +196,11 @@ def inspect(db, page=1):
 
 
 def inspect_site(db, site, page=1):
+    """
+     * Inspect site.
+     *
+     * Parameters: db, site, page.
+    """
     for sid, name, dom, rev, adopted_yr, via, bonus in page_rows(
         db,
         '''SELECT t.id,t.name,t.domain,t.revision,a.adopted_year,a.via_site,t.quality_bonus

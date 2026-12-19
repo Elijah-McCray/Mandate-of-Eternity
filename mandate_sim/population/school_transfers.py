@@ -26,6 +26,11 @@ CREATE INDEX school_transfer_queue ON school_transfers(requested,person) WHERE c
 
 
 def queue_departures(db, year, departures):
+    """
+     * Queue departures.
+     *
+     * Parameters: db, year, departures.
+    """
     for pid,school,started,due in departures:
         alive=db.execute('SELECT death IS NULL FROM people WHERE id=?',(pid,)).fetchone()
         if not alive or not alive[0]:
@@ -39,6 +44,11 @@ def queue_departures(db, year, departures):
 
 
 def close_ineligible(db, year):
+    """
+     * Close ineligible.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE school_transfers SET closed=?,outcome=CASE
         WHEN EXISTS(SELECT 1 FROM people p WHERE p.id=school_transfers.person AND p.death IS NOT NULL)
             THEN 'deceased'
@@ -51,6 +61,11 @@ def close_ineligible(db, year):
 
 
 def candidates(db, year):
+    """
+     * Candidates.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT q.person,q.prior_started,q.remaining,e.learning,coalesce(v.focus,old.curriculum),
         dest.id,dest.curriculum,s.population,coalesce(f.condition,0)
         FROM school_transfers q JOIN school_enrollment e
@@ -69,6 +84,11 @@ def candidates(db, year):
 
 
 def resume(db, year, pid, prior, remaining, learning, old_focus, school, focus):
+    """
+     * Resume.
+     *
+     * Parameters: db, year, pid, prior, remaining, learning, old_focus, school, focus.
+    """
     credit=learning if old_focus==focus else learning*3//4
     db.execute('''INSERT INTO school_enrollment(person,school,started,finish,learning)
         VALUES(?,?,?,?,?)''',(pid,school,year,year+remaining,credit))
@@ -79,6 +99,11 @@ def resume(db, year, pid, prior, remaining, learning, old_focus, school, focus):
 
 
 def step(db, year, capacity):
+    """
+     * Step.
+     *
+     * Parameters: db, year, capacity.
+    """
     close_ineligible(db,year)
     remaining_places={}
     for pid,prior,remaining,learning,old_focus,school,focus,population,facility in candidates(db,year):
@@ -92,6 +117,11 @@ def step(db, year, capacity):
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     for year,expires,source,learning,destination,resumed,credit,outcome in db.execute('''
         SELECT q.requested,q.expires,e.school,e.learning,q.destination,q.resumed,q.credit,q.outcome
         FROM school_transfers q JOIN school_enrollment e ON e.person=q.person AND e.started=q.prior_started

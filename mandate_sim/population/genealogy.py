@@ -2,6 +2,11 @@
 
 
 def prepare(db):
+    """
+     * Prepare.
+     *
+     * Parameters: db.
+    """
     db.execute('''CREATE TEMP TABLE IF NOT EXISTS pedigree_seen(
         person INTEGER PRIMARY KEY, generation INTEGER NOT NULL
     )''')
@@ -10,6 +15,11 @@ def prepare(db):
 
 
 def expand(db, direction):
+    """
+     * Expand.
+     *
+     * Parameters: db, direction.
+    """
     db.execute('DELETE FROM pedigree_next')
     if direction=='ancestors':
         db.execute('''INSERT OR IGNORE INTO pedigree_next
@@ -26,6 +36,11 @@ def expand(db, direction):
 
 
 def tree(db, root, depth, direction):
+    """
+     * Tree.
+     *
+     * Parameters: db, root, depth, direction.
+    """
     if not 1<=depth<=50 or direction not in ('ancestors','descendants'):
         raise ValueError('Use a direction of ancestors or descendants and a depth from 1 to 50.')
     if not db.execute('SELECT 1 FROM people WHERE id=?',(root,)).fetchone():
@@ -48,12 +63,22 @@ def tree(db, root, depth, direction):
 
 
 def selected(db, generation, limit, offset):
+    """
+     * Selected.
+     *
+     * Parameters: db, generation, limit, offset.
+    """
     return db.execute('''SELECT p.id,p.name,p.birth,p.death,p.mother,p.father FROM pedigree_seen a
         JOIN people p ON p.id=a.person WHERE a.generation=? ORDER BY p.id LIMIT ? OFFSET ?''',
         (generation,limit,offset)).fetchall()
 
 
 def render(db, root, direction, depth, generation=None, page=1):
+    """
+     * Render.
+     *
+     * Parameters: db, root, direction, depth, generation, page.
+    """
     if page<1:
         raise ValueError('Page must be positive.')
     if generation is not None and not 1<=generation<=depth:
@@ -79,6 +104,11 @@ def render(db, root, direction, depth, generation=None, page=1):
 
 
 def kinship(db, first, second, depth=5):
+    """
+     * Kinship.
+     *
+     * Parameters: db, first, second, depth.
+    """
     if not 1<=depth<=20:
         raise ValueError('Use a kinship depth of 1 to 20.')
     with db:
@@ -101,6 +131,11 @@ def kinship(db, first, second, depth=5):
 
 
 def household_history(db, pid):
+    """
+     * Household history.
+     *
+     * Parameters: db, pid.
+    """
     person=db.execute('SELECT name,birth,mother,father FROM people WHERE id=?',(pid,)).fetchone()
     if not person:
         raise ValueError(f'No person #{pid}.')

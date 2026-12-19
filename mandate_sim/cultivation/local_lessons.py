@@ -19,6 +19,11 @@ CREATE INDEX local_lesson_pupil_history ON local_technique_lessons(pupil,work DE
 
 
 def schedule(db, year, site, teacher, pupil, technique):
+    """
+     * Schedule.
+     *
+     * Parameters: db, year, site, teacher, pupil, technique.
+    """
     from mandate_sim.cultivation import cultivation
 
     now=scheduler.year_tick(year)
@@ -57,6 +62,11 @@ def schedule(db, year, site, teacher, pupil, technique):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     from mandate_sim.cultivation import cultivation
 
     year=order.due//scheduler.DAYS_PER_YEAR
@@ -82,6 +92,11 @@ def resolve(db, order):
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     row=db.execute('SELECT pupil FROM local_technique_lessons WHERE work=? AND closed_tick IS NULL',
                    (order.id,)).fetchone()
     if row:
@@ -91,6 +106,11 @@ def close(db, order, tick, status):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     for work,teacher,pupil,technique,due,outcome,result in page_rows(db,"""
         SELECT l.work,w.actor,l.pupil,l.technique,w.due,l.outcome,w.result
         FROM local_technique_lessons l JOIN work_orders w ON w.id=l.work

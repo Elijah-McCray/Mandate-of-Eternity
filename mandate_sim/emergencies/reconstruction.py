@@ -27,6 +27,9 @@ CREATE TABLE reconstruction_work(
 
 @dataclass(frozen=True)
 class RepairMaterials:
+    """
+     * Repair materials data and behavior.
+    """
     funds: int
     wood: int
     tools: int
@@ -39,6 +42,11 @@ MATERIALS={
 
 
 def open_sites(db, year):
+    """
+     * Open sites.
+     *
+     * Parameters: db, year.
+    """
     opened=db.execute('''INSERT INTO reconstruction_sites(disaster,opened)
         SELECT d.id,? FROM disasters d
         WHERE d.resolved=? AND EXISTS (
@@ -49,6 +57,11 @@ def open_sites(db, year):
 
 
 def active_sites(db):
+    """
+     * Active sites.
+     *
+     * Parameters: db.
+    """
     return db.execute('''SELECT r.disaster,d.settlement,d.kind,r.restored,sum(c.damage)
         FROM reconstruction_sites r JOIN disasters d ON d.id=r.disaster
         JOIN climate_years c ON c.disaster=d.id AND c.settlement=d.settlement
@@ -58,6 +71,11 @@ def active_sites(db):
 
 
 def repair_capacity(db, year, disaster, sid, material, remaining):
+    """
+     * Repair capacity.
+     *
+     * Parameters: db, year, disaster, sid, material, remaining.
+    """
     state=db.execute('''SELECT s.population,s.shortage,e.treasury,e.tools,coalesce(w.units,0),e.infrastructure
         FROM settlements s JOIN settlement_economy e ON e.settlement=s.id
         LEFT JOIN craft_stock w ON w.settlement=s.id AND w.product='wood'
@@ -73,6 +91,11 @@ def repair_capacity(db, year, disaster, sid, material, remaining):
 
 
 def rebuild(db, year, disaster, sid, kind, restored, damage):
+    """
+     * Rebuild.
+     *
+     * Parameters: db, year, disaster, sid, kind, restored, damage.
+    """
     material=MATERIALS[kind]
     units=repair_capacity(db,year,disaster,sid,material,damage-restored)
     if units<=0:
@@ -94,6 +117,11 @@ def rebuild(db, year, disaster, sid, kind, restored, damage):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     open_sites(db,year)
     worked=set()
     for disaster,sid,kind,restored,damage in active_sites(db):
@@ -102,6 +130,11 @@ def step(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for disaster,kind,opened,restored,damage,finished in db.execute('''SELECT d.id,d.kind,
         r.opened,r.restored,sum(c.damage),r.finished FROM reconstruction_sites r
         JOIN disasters d ON d.id=r.disaster JOIN climate_years c ON c.disaster=d.id

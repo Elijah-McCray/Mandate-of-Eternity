@@ -51,6 +51,9 @@ CREATE INDEX byproduct_uses_by_item ON byproduct_uses(byproduct,year DESC);
 
 @dataclass(frozen=True)
 class ByproductSpec:
+    """
+     * Byproduct spec data and behavior.
+    """
     kind: str
     life: int
     base_units: int
@@ -67,6 +70,11 @@ SPECS = (
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
@@ -175,6 +183,11 @@ def site_signal_count(db, site):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'byproducts-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -183,6 +196,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for bid, kind, purity, rem, units, yr, exp, status, collector in page_rows(
         db,
         '''SELECT id,kind,purity,remaining,units,created_year,expires_year,status,collector

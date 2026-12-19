@@ -11,6 +11,11 @@ CREATE TABLE depot_capacity_adjustments(
 
 
 def settle(db, town, year, capacity, condition, withdraw, market):
+    """
+     * Settle.
+     *
+     * Parameters: db, town, year, capacity, condition, withdraw, market.
+    """
     stock=db.execute("""SELECT product,amount FROM depot_cargo WHERE settlement=? AND amount>0
         ORDER BY amount DESC,product""",(town,)).fetchall()
     excess=max(0,sum(amount for _,amount in stock)-capacity)
@@ -30,6 +35,11 @@ def settle(db, town, year, capacity, condition, withdraw, market):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for year,product,capacity,returned,lost in db.execute("""SELECT year,product,capacity,returned,lost

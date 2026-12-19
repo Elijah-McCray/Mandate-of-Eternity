@@ -31,6 +31,9 @@ CREATE INDEX active_rite_blessings ON rite_blessings(settlement,kind,expires);
 
 @dataclass(frozen=True)
 class Rite:
+    """
+     * Rite data and behavior.
+    """
     name: str
     kind: str
     herb: str
@@ -50,6 +53,11 @@ BY_NAME={rite.name:rite for rite in RITES}
 
 
 def choose(policy, doctrine):
+    """
+     * Choose.
+     *
+     * Parameters: policy, doctrine.
+    """
     if policy=='clinics':
         return RITES[2]
     if policy=='granaries' and doctrine!='seclusion':
@@ -58,6 +66,11 @@ def choose(policy, doctrine):
 
 
 def sponsor(db, year):
+    """
+     * Sponsor.
+     *
+     * Parameters: db, year.
+    """
     candidates=db.execute('''SELECT o.id,o.home,o.leader,c.doctrine,a.policy,s.qi FROM organizations o
         JOIN sect_charters c ON c.organization=o.id JOIN councils a ON a.settlement=o.home
         JOIN settlements s ON s.id=o.home JOIN people p ON p.id=o.leader
@@ -88,6 +101,11 @@ def sponsor(db, year):
 
 
 def qualify(db, home, identity):
+    """
+     * Qualify.
+     *
+     * Parameters: db, home, identity.
+    """
     return db.execute('''SELECT p.id,p.realm,p.comprehension,t.affinity,
         coalesce(r.merit,0) FROM rite_participants t JOIN people p ON p.id=t.person
         JOIN sect_rites s ON s.id=t.rite
@@ -99,6 +117,11 @@ def qualify(db, home, identity):
 
 
 def conduct(world, year):
+    """
+     * Conduct.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     current=db.execute('''SELECT r.id,r.sect,r.settlement,r.organizer,r.rite,s.qi,s.shortage,o.dissolved
@@ -127,6 +150,11 @@ def conduct(world, year):
 
 
 def cultivate(db, year, preset):
+    """
+     * Cultivate.
+     *
+     * Parameters: db, year, preset.
+    """
     db.execute('''WITH blessings AS MATERIALIZED (
         SELECT settlement,max(strength) strength FROM rite_blessings WHERE kind='cultivation'
             AND began<? AND expires>=? GROUP BY settlement
@@ -141,11 +169,21 @@ def cultivate(db, year, preset):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     conduct(world,year)
     sponsor(world.db,year)
 
 
 def inspect(db, sid=None):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for rite,name,home,began,scheduled,outcome,result in db.execute('''SELECT id,rite,settlement,began,
         scheduled,outcome,result FROM sect_rites WHERE (? IS NULL OR settlement=?)
         ORDER BY began DESC,id DESC LIMIT 35''',(sid,sid)):

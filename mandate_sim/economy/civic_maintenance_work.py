@@ -17,6 +17,11 @@ CREATE UNIQUE INDEX active_civic_repair ON civic_repair_work(facility) WHERE clo
 
 
 def plan(db, year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     if not get(db,'scheduled-civic-repairs'):
         return
     rows=db.execute("""SELECT f.id,f.settlement,f.condition FROM civic_facilities f
@@ -52,6 +57,11 @@ def plan(db, year):
 
 
 def settle(db, order, tick, success):
+    """
+     * Settle.
+     *
+     * Parameters: db, order, tick, success.
+    """
     row=db.execute("""SELECT facility,tools,funds FROM civic_repair_work WHERE work=? AND closed IS NULL""",
                    (order.id,)).fetchone()
     if not row:
@@ -77,6 +87,11 @@ def settle(db, order, tick, success):
 
 
 def resolve(db, order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     row=db.execute("""SELECT f.id,f.condition,f.closed FROM civic_repair_work r
         JOIN civic_facilities f ON f.id=r.facility WHERE r.work=? AND r.closed IS NULL""",(order.id,)).fetchone()
     if not row or row[2] is not None:
@@ -90,6 +105,11 @@ def resolve(db, order):
 
 
 def inspect(db, town, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for work,facility,tools,paid,closed,outcome in db.execute("""SELECT r.work,r.facility,r.tools_used,r.paid,

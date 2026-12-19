@@ -13,6 +13,11 @@ CREATE TABLE advisor_requests(
 
 
 def reserve(db, fingerprint, actor, year):
+    """
+     * Reserve.
+     *
+     * Parameters: db, fingerprint, actor, year.
+    """
     prior=db.execute('SELECT outcome FROM advisor_requests WHERE fingerprint=?',(fingerprint,)).fetchone()
     if prior:
         return False
@@ -25,11 +30,21 @@ def reserve(db, fingerprint, actor, year):
 
 
 def finish(db, fingerprint, accepted):
+    """
+     * Finish.
+     *
+     * Parameters: db, fingerprint, accepted.
+    """
     db.execute("UPDATE advisor_requests SET outcome=? WHERE fingerprint=? AND outcome='reserved'",
                ('accepted' if accepted else 'unavailable',fingerprint))
 
 
 def inspect(db):
+    """
+     * Inspect.
+     *
+     * Parameters: db.
+    """
     print(f'Annual advisor request limit: {get(db,"advisor-year-budget")}')
     for year,count,accepted in db.execute("""SELECT year,count(*),sum(outcome='accepted')
         FROM advisor_requests GROUP BY year ORDER BY year DESC LIMIT 20"""):

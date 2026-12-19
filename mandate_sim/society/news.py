@@ -83,6 +83,11 @@ EVENT_SUBJECTS={
 
 
 def install_rumor_lineage(db):
+    """
+     * Install rumor lineage.
+     *
+     * Parameters: db.
+    """
     columns={row[1] for row in db.execute('PRAGMA table_info(news_couriers)')}
     for name,definition in (('headline','TEXT'),('mutation','TEXT'),('source_version','INTEGER')):
         if name not in columns:
@@ -110,6 +115,11 @@ def install_rumor_lineage(db):
 
 
 def add_notice(db, year, home, subject, headline, event=None, witness=None, lifetime=6):
+    """
+     * Add notice.
+     *
+     * Parameters: db, year, home, subject, headline, event, witness, lifetime.
+    """
     if event is not None:
         prior=db.execute('SELECT id FROM news_notices WHERE event=?',(event,)).fetchone()
         if prior:
@@ -123,6 +133,11 @@ def add_notice(db, year, home, subject, headline, event=None, witness=None, life
 
 
 def publish(db, year):
+    """
+     * Publish.
+     *
+     * Parameters: db, year.
+    """
     kinds=tuple(EVENT_SUBJECTS)
     events=db.execute(f'''SELECT p.home,e.id,e.kind,e.detail,e.person FROM events e JOIN people p ON p.id=e.person
         WHERE e.kind IN ({",".join("?" for _ in kinds)}) AND e.year=? AND p.home IS NOT NULL
@@ -144,6 +159,11 @@ def publish(db, year):
 
 
 def routes(db, year):
+    """
+     * Routes.
+     *
+     * Parameters: db, year.
+    """
     result={}
     pairs=db.execute('''SELECT r.first,r.second,r.trust,r.pact_since,coalesce(a.condition,0),
             coalesce(b.condition,0),coalesce(road.condition,50)
@@ -165,6 +185,11 @@ def routes(db, year):
 
 
 def mutate_headline(headline, seed, notice, sender, recipient, hops):
+    """
+     * Mutate headline.
+     *
+     * Parameters: headline, seed, notice, sender, recipient, hops.
+    """
     rng=rng_for(seed,'rumor-mutation',notice,sender,recipient,hops)
     choices=(('opened','was said to open'),('began','may have begun'),
              ('arrived','was said to arrive'),('founded','reportedly founded'),
@@ -183,6 +208,11 @@ def mutate_headline(headline, seed, notice, sender, recipient, hops):
 
 
 def dispatch(world, year):
+    """
+     * Dispatch.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     seed=int(world.meta('seed'))
     corridors=routes(db,year)
@@ -223,6 +253,11 @@ def dispatch(world, year):
 
 
 def receive(db, year):
+    """
+     * Receive.
+     *
+     * Parameters: db, year.
+    """
     arrivals=db.execute('''SELECT c.notice,c.sender,c.recipient,c.confidence,c.hops,n.expires,
             c.headline,c.mutation,c.source_version
         FROM news_couriers c JOIN news_notices n ON n.id=c.notice
@@ -247,6 +282,11 @@ def receive(db, year):
 
 
 def concern(db, sid, year):
+    """
+     * Concern.
+     *
+     * Parameters: db, sid, year.
+    """
     return db.execute('''SELECT 1 FROM town_news t JOIN news_notices n ON n.id=t.notice
         WHERE t.settlement=? AND n.subject='hazard' AND n.origin<>? AND n.expires>=?
         AND t.confidence>=65 ORDER BY t.received DESC LIMIT 1''',(sid,sid,year)).fetchone() is not None
@@ -273,11 +313,21 @@ def opportunity_leads(db, sid, year, *, min_confidence=40):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     publish(world.db,year)
     dispatch(world,year)
 
 
 def inspect(db, sid, year, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid, year, page.
+    """
     if page<1 or page>1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT n.id,n.subject,n.headline,n.origin,n.event,t.received,t.confidence,t.hops,n.expires,
@@ -300,6 +350,11 @@ def inspect(db, sid, year, page=1):
 
 
 def inspect_losses(db, sid, year=None):
+    """
+     * Inspect losses.
+     *
+     * Parameters: db, sid, year.
+    """
     if year is None:
         year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
     rows=local_loss_awareness(db,sid,year)
@@ -312,6 +367,11 @@ def inspect_losses(db, sid, year=None):
 
 
 def inspect_leads(db, sid, year=None):
+    """
+     * Inspect leads.
+     *
+     * Parameters: db, sid, year.
+    """
     if year is None:
         year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
     rows=opportunity_leads(db,sid,year)

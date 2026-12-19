@@ -27,6 +27,11 @@ CREATE TABLE orphan_wards(
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -35,6 +40,11 @@ def _has_table(db, name):
 
 
 def _charity_support(db, settlement):
+    """
+     * Charity support.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'charity_halls'):
         return 0
     row = db.execute(
@@ -100,12 +110,22 @@ def step_wards(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'orphan-wards-enabled'):
         return
     step_wards(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for wid, site, yr, cap, res, care, placed, status in page_rows(
         db,
         '''SELECT id,settlement,opened_year,capacity,residents,care_quality,placements_total,status

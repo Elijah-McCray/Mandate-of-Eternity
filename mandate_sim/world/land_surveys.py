@@ -28,6 +28,11 @@ CREATE INDEX land_surveys_by_site ON land_surveys(settlement,year DESC,id DESC);
 
 
 def _has_table(db, name):
+    """
+     * Has table.
+     *
+     * Parameters: db, name.
+    """
     return bool(
         db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
@@ -36,6 +41,11 @@ def _has_table(db, name):
 
 
 def _mill_accuracy(db, settlement):
+    """
+     * Mill accuracy.
+     *
+     * Parameters: db, settlement.
+    """
     if not _has_table(db, 'paper_mills'):
         return 0
     row = db.execute(
@@ -82,12 +92,22 @@ def step_surveys(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'land-surveys-enabled'):
         return
     step_surveys(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for sid, site, yr, parcels, grade, disp, acc, status in page_rows(
         db,
         '''SELECT id,settlement,year,parcels_mapped,arable_grade,disputed_parcels,accuracy,status

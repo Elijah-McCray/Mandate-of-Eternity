@@ -55,6 +55,11 @@ TECHNIQUE_PREFIXES = ('Silent', 'Radiant', 'Rooted', 'Deep', 'Ascending', 'Clear
 
 
 def gifts(db, pid):
+    """
+     * Gifts.
+     *
+     * Parameters: db, pid.
+    """
     row = db.execute('SELECT root,aptitude,bone,physique FROM people WHERE id=?', (pid,)).fetchone()
     if row is None:
         return None
@@ -72,17 +77,32 @@ def gifts(db, pid):
 
 
 def train(db, year, preset):
+    """
+     * Train.
+     *
+     * Parameters: db, year, preset.
+    """
     from mandate_sim.cultivation import daily_practice
 
     daily_practice.settle(db,year,preset)
 
 
 def compatible(root, physique, affinity):
+    """
+     * Compatible.
+     *
+     * Parameters: root, physique, affinity.
+    """
     return bool(physique or root and affinity in (0, root))
 
 
 def learn(db, year, pid, technique, source=None, manuscript=None, mastery=15,
           source_type=None, source_id=None, folio=None):
+    """
+     * Learn.
+     *
+     * Parameters: db, year, pid, technique, source, manuscript, mastery, source_type, source_id, folio.
+    """
     inserted = db.execute('INSERT OR IGNORE INTO knowledge VALUES(?,?,?,?,?,?)',
                           (pid,technique,year,mastery,source,manuscript)).rowcount
     if inserted:
@@ -99,6 +119,11 @@ def learn(db, year, pid, technique, source=None, manuscript=None, mastery=15,
 
 
 def invent(db, year, person, parent, rng):
+    """
+     * Invent.
+     *
+     * Parameters: db, year, person, parent, rng.
+    """
     pid, _, _, root, _, _, _, _, _, _ = person
     if parent is None:
         name = f'{rng.choice(TECHNIQUE_PREFIXES)} {rng.choice(TECHNIQUE_FORMS)}'
@@ -122,6 +147,11 @@ def invent(db, year, person, parent, rng):
 
 
 def participate(db, year, person, rng):
+    """
+     * Participate.
+     *
+     * Parameters: db, year, person, rng.
+    """
     pid, home, name, root, realm, _, loyalty, _, _, _ = person
     house = name.split()[0]
     for kind, key in (('clan',house),('sect','')):
@@ -151,6 +181,11 @@ def participate(db, year, person, rng):
 
 
 def upkeep(db, year, first_child):
+    """
+     * Upkeep.
+     *
+     * Parameters: db, year, first_child.
+    """
     db.execute('''INSERT INTO memberships(person,organization,kind,joined)
         SELECT c.id,m.organization,'clan',? FROM people c JOIN memberships m ON m.person=c.mother
         JOIN organizations o ON o.id=m.organization
@@ -183,6 +218,11 @@ def upkeep(db, year, first_child):
 
 
 def local_sources(db, home, year):
+    """
+     * Local sources.
+     *
+     * Parameters: db, home, year.
+    """
     teachers = db.execute('''SELECT k.technique,k.person,k.mastery,t.affinity,t.difficulty,NULL
         FROM people p JOIN knowledge k ON k.person=p.id JOIN techniques t ON t.id=k.technique
         WHERE p.home=? AND p.death IS NULL AND k.mastery>=30
@@ -197,12 +237,22 @@ def local_sources(db, home, year):
 
 
 def may_read(db, pid, manuscript):
+    """
+     * May read.
+     *
+     * Parameters: db, pid, manuscript.
+    """
     return manuscript is None or db.execute('''SELECT 1 FROM manuscripts b
         JOIN memberships m ON m.organization=b.organization WHERE b.id=? AND m.person=?''',
         (manuscript,pid)).fetchone() is not None
 
 
 def teach_locally(db, year, seed, home, sources):
+    """
+     * Teach locally.
+     *
+     * Parameters: db, year, seed, home, sources.
+    """
     from mandate_sim.cultivation import local_lessons
 
     # Each advanced mentor can offer one lesson. Joining a mentor's group
@@ -233,6 +283,11 @@ def teach_locally(db, year, seed, home, sources):
 
 
 def enact(db, year, seed, person, plan, sources):
+    """
+     * Enact.
+     *
+     * Parameters: db, year, seed, person, plan, sources.
+    """
     pid, home, _, root, realm, ambition, loyalty, comprehension, bone, physique = person
     rng = rng_for(seed,'planning',year,pid)
     goal, target = plan
@@ -265,6 +320,11 @@ def enact(db, year, seed, person, plan, sources):
 
 
 def select_plan(db, year, seed, person, sources, shortage):
+    """
+     * Select plan.
+     *
+     * Parameters: db, year, seed, person, sources, shortage.
+    """
     pid, home, _, root, realm, ambition, loyalty, comprehension, bone, physique = person
     rng = rng_for(seed,'goals',year,pid)
     memberships = {kind for (kind,) in db.execute('SELECT kind FROM memberships WHERE person=?', (pid,))}
@@ -315,6 +375,11 @@ PERSON_FIELDS = 'p.id,p.home,p.name,p.root,p.realm,p.ambition,p.loyalty,p.compre
 
 
 def step(world, year, first_child):
+    """
+     * Step.
+     *
+     * Parameters: world, year, first_child.
+    """
     from mandate_sim.cultivation import technique_trials
 
     db = world.db
@@ -387,6 +452,11 @@ def step(world, year, first_child):
 
 
 def inspect_person(db, pid):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, pid.
+    """
     print(f'Gifts: {gifts(db,pid)}')
     practice=db.execute('''SELECT y.year,y.technique,t.name,y.mastery,y.progress_gain,y.form_strain,
             y.foundation_strain FROM technique_practice_years y JOIN techniques t ON t.id=y.technique
@@ -404,6 +474,11 @@ def inspect_person(db, pid):
 
 
 def inspect_knowledge(db, pid):
+    """
+     * Inspect knowledge.
+     *
+     * Parameters: db, pid.
+    """
     rows = db.execute('''SELECT t.id,t.name,k.mastery,k.learned,k.source,k.manuscript
             FROM knowledge k JOIN techniques t ON t.id=k.technique
             WHERE k.person=? ORDER BY k.mastery DESC,t.id''', (pid,)).fetchall()
@@ -416,6 +491,11 @@ def inspect_knowledge(db, pid):
 
 
 def print_techniques(db, tid=None, page=1):
+    """
+     * Print techniques.
+     *
+     * Parameters: db, tid, page.
+    """
     for row in db.execute('''SELECT t.id,t.name,t.founder,t.parent,t.year,t.affinity,t.power,t.difficulty,
         t.lost_year,(SELECT count(*) FROM knowledge k JOIN people p ON p.id=k.person
                      WHERE k.technique=t.id AND p.death IS NULL)
@@ -432,6 +512,11 @@ def print_techniques(db, tid=None, page=1):
 
 
 def print_organizations(db, oid=None, page=1):
+    """
+     * Print organizations.
+     *
+     * Parameters: db, oid, page.
+    """
     for row in db.execute('''SELECT o.id,o.kind,o.name,o.home,o.leader,o.founded,o.dissolved,
             (SELECT count(*) FROM memberships m JOIN people p ON p.id=m.person
              WHERE m.organization=o.id AND p.death IS NULL)

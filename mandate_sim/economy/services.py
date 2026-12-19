@@ -68,10 +68,20 @@ CREATE TABLE service_claims(
 
 
 def first(db, sql, site, year):
+    """
+     * First.
+     *
+     * Parameters: db, sql, site, year.
+    """
     return db.execute(sql, {'site': site, 'year': year}).fetchone()
 
 
 def repair(db, site, year, quality):
+    """
+     * Repair.
+     *
+     * Parameters: db, site, year, quality.
+    """
     row = first(db, """
         SELECT f.id,f.integrity FROM formations f JOIN organizations o ON o.id=f.sect
         WHERE f.settlement=:site AND f.retired IS NULL AND f.integrity<80 AND o.dissolved IS NULL
@@ -84,6 +94,11 @@ def repair(db, site, year, quality):
 
 
 def reinforce(db, site, year, quality):
+    """
+     * Reinforce.
+     *
+     * Parameters: db, site, year, quality.
+    """
     row = first(db, """
         SELECT a.id,a.durability FROM artifacts a JOIN people p ON p.id=a.owner
         WHERE p.home=:site AND p.death IS NULL AND a.lost IS NULL AND a.durability BETWEEN 1 AND 64
@@ -98,6 +113,11 @@ def reinforce(db, site, year, quality):
 
 
 def tend(db, site, year, quality):
+    """
+     * Tend.
+     *
+     * Parameters: db, site, year, quality.
+    """
     row = first(db, """
         SELECT q.person,q.channel,q.injury FROM qi_channels q JOIN people p ON p.id=q.person
         WHERE p.home=:site AND p.death IS NULL AND q.injury>0
@@ -114,6 +134,11 @@ def tend(db, site, year, quality):
 
 
 def feed(db, site, year, quality):
+    """
+     * Feed.
+     *
+     * Parameters: db, site, year, quality.
+    """
     row = first(db, """
         SELECT b.id,b.beast,b.trust FROM beast_bonds b JOIN spirit_beasts s ON s.id=b.beast
         JOIN people p ON p.id=b.handler WHERE s.settlement=:site AND p.home=:site
@@ -130,6 +155,11 @@ def feed(db, site, year, quality):
 
 
 def preserve(db, site, year, quality):
+    """
+     * Preserve.
+     *
+     * Parameters: db, site, year, quality.
+    """
     row = first(db, """
         SELECT f.id,f.condition FROM folios f JOIN libraries l ON l.id=f.library
         WHERE l.settlement=:site AND l.closed IS NULL AND f.expires>:year
@@ -144,6 +174,11 @@ def preserve(db, site, year, quality):
 
 
 def safeguard(db, site, year, quality):
+    """
+     * Safeguard.
+     *
+     * Parameters: db, site, year, quality.
+    """
     row = first(db, """
         SELECT f.id FROM folios f JOIN libraries l ON l.id=f.library
         WHERE l.settlement=:site AND l.closed IS NULL AND f.expires BETWEEN :year+1 AND :year+4
@@ -158,6 +193,11 @@ def safeguard(db, site, year, quality):
 
 
 def soothe(db, site, year, quality):
+    """
+     * Soothe.
+     *
+     * Parameters: db, site, year, quality.
+    """
     from mandate_sim.cultivation.inner_life import change
     row = first(db, """
         SELECT h.id,h.person,h.severity FROM heart_trials h JOIN people p ON p.id=h.person
@@ -173,6 +213,11 @@ def soothe(db, site, year, quality):
 
 
 def music(db, site, year, quality):
+    """
+     * Music.
+     *
+     * Parameters: db, site, year, quality.
+    """
     rows = db.execute("""
         SELECT f.person FROM cultivation_foundations f JOIN people p ON p.id=f.person
         WHERE p.home=? AND p.death IS NULL AND f.strain>0
@@ -198,6 +243,11 @@ SIMPLE = {
 
 
 def survey(db, site, year, lot, quality, seed):
+    """
+     * Survey.
+     *
+     * Parameters: db, site, year, lot, quality, seed.
+    """
     candidates = db.execute("""
         SELECT p.id,p.comprehension,f.condition,f.pollution FROM people p
         JOIN professions r ON r.person=p.id JOIN field_sources f ON f.site=p.home
@@ -222,6 +272,11 @@ def survey(db, site, year, lot, quality, seed):
 
 
 def plant(db, site, year, lot, quality, seed):
+    """
+     * Plant.
+     *
+     * Parameters: db, site, year, lot, quality, seed.
+    """
     row = first(db, """
         SELECT herb FROM herb_patches h WHERE settlement=:site AND stock>=1 AND capacity>stock
         AND NOT EXISTS(SELECT 1 FROM cultivated_strains c
@@ -248,6 +303,11 @@ def plant(db, site, year, lot, quality, seed):
 
 
 def harvest(db, year):
+    """
+     * Harvest.
+     *
+     * Parameters: db, year.
+    """
     for identity, site, herb, vigor, tolerance, taint, stock, capacity, moisture in db.execute("""
         SELECT c.id,c.site,c.herb,c.vigor,c.tolerance,f.pollution,h.stock,h.capacity,
             coalesce(t.moisture,50)
@@ -266,6 +326,11 @@ def harvest(db, year):
 
 
 def install_construct(db, site, year, lot, quality):
+    """
+     * Install construct.
+     *
+     * Parameters: db, site, year, lot, quality.
+    """
     candidates = db.execute("""
         SELECT p.id FROM people p JOIN professions r ON r.person=p.id
         WHERE p.home=? AND p.death IS NULL AND r.profession='artisan' AND p.birth<=?-18
@@ -287,6 +352,11 @@ def install_construct(db, site, year, lot, quality):
 
 
 def operate(world, year):
+    """
+     * Operate.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     seed = int(world.meta('seed'))
     rows = db.execute("""
@@ -365,6 +435,11 @@ def apply_lot(db, year, seed, lot, site, name, quality, taint):
 
 
 def allocate(world, year):
+    """
+     * Allocate.
+     *
+     * Parameters: world, year.
+    """
     db = world.db
     seed = int(world.meta('seed'))
     harvest(db, year)
@@ -381,6 +456,11 @@ def allocate(world, year):
 
 
 def inspect(db, site, page):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for year, service, subject, lot, detail in page_rows(db, """
         SELECT c.year,c.service,c.subject,c.lot,u.detail FROM service_claims c
         JOIN service_uses u ON u.lot=c.lot AND u.year=c.year
@@ -391,6 +471,11 @@ def inspect(db, site, page):
 
 
 def strains(db, site, page):
+    """
+     * Strains.
+     *
+     * Parameters: db, site, page.
+    """
     for identity, herb, parent, year, vigor, tolerance, matures, harvest_year, units in page_rows(db, """
         SELECT id,herb,parent,started,vigor,tolerance,maturity,harvest,yield_units
         FROM cultivated_strains WHERE site=? ORDER BY started DESC,id DESC
@@ -401,6 +486,11 @@ def strains(db, site, page):
 
 
 def machine(db, identity, page):
+    """
+     * Machine.
+     *
+     * Parameters: db, identity, page.
+    """
     row = db.execute("""
         SELECT site,steward,installed,reliability,wear,retired FROM civic_constructs WHERE id=?
     """, (identity,)).fetchone()

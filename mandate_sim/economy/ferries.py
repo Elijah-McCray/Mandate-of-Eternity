@@ -27,6 +27,11 @@ CREATE TABLE ferry_passage(
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     for first,second,sponsor in db.execute('''SELECT r.first,r.second,min(r.first,r.second) FROM roads r
         JOIN settlement_economy a ON a.settlement=r.first JOIN settlement_economy b ON b.settlement=r.second
         JOIN settlements x ON x.id=r.first JOIN settlements y ON y.id=r.second
@@ -48,6 +53,11 @@ def commission(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     from mandate_sim.economy import labor_capacity
     for first,second,sponsor,hull,capacity,closed,terrain,water in db.execute('''SELECT f.first,f.second,f.sponsor,
         f.hull,f.capacity,f.closed,r.crossing,coalesce(w.outflow,0)
@@ -93,6 +103,11 @@ def step(db, year):
 
 
 def pass_through(db, year, origin, destination, kind, traveler, units):
+    """
+     * Pass through.
+     *
+     * Parameters: db, year, origin, destination, kind, traveler, units.
+    """
     first,second=sorted((origin,destination))
     exists=db.execute('''SELECT 1 FROM ferry_passage WHERE first=? AND second=? AND year=? AND kind=? AND traveler=?''',
                       (first,second,year,kind,traveler)).fetchone()
@@ -107,6 +122,11 @@ def pass_through(db, year, origin, destination, kind, traveler, units):
 
 
 def inspect(db, town):
+    """
+     * Inspect.
+     *
+     * Parameters: db, town.
+    """
     for first,second,year,hull,capacity,closed in db.execute('''SELECT first,second,opened,hull,capacity,closed
         FROM ferries WHERE first=? OR second=? ORDER BY first,second''',(town,town)):
         peer=second if first==town else first

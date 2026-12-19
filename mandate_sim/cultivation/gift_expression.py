@@ -21,6 +21,11 @@ CREATE TABLE gift_expression_years(
 
 
 def step(db,year,preset):
+    """
+     * Step.
+     *
+     * Parameters: db, year, preset.
+    """
     rows=db.execute("""SELECT p.id,p.aptitude,p.bone,p.physique,p.root,s.qi,
         coalesce(g.expression,min(65,15+p.aptitude/4+p.physique*5)),
         coalesce(g.stability,min(85,35+p.bone*8)),coalesce(f.strain,0),
@@ -50,6 +55,11 @@ def step(db,year,preset):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute("""SELECT year,qi,expression_before,expression_after,stability_before,stability_after,progress

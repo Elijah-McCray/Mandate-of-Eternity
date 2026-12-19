@@ -52,6 +52,11 @@ PAIRS={
 
 
 def dispersal(db,year,site,herb,wild,capacity,base_growth):
+    """
+     * Dispersal.
+     *
+     * Parameters: db, year, site, herb, wild, capacity, base_growth.
+    """
     headroom=max(0,capacity-wild-base_growth)
     if not headroom:
         return 0
@@ -82,6 +87,11 @@ def dispersal(db,year,site,herb,wild,capacity,base_growth):
 
 
 def recruitment(db,year,site,species,headroom):
+    """
+     * Recruitment.
+     *
+     * Parameters: db, year, site, species, headroom.
+    """
     rows=db.execute('''SELECT herb,herb_bonus FROM beast_herb_symbioses
         WHERE settlement=? AND species=? AND year=? ORDER BY herb''',(site,species,year-1)).fetchall()
     gained=0
@@ -95,6 +105,11 @@ def recruitment(db,year,site,species,headroom):
 
 
 def inspect(db,site,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     rows=db.execute('''SELECT s.year,s.species,s.herb,s.beast_population,s.herb_bonus,

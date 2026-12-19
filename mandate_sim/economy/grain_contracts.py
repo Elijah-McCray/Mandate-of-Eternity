@@ -34,6 +34,9 @@ CREATE TABLE grain_contract_delays(
 
 @dataclass(frozen=True)
 class Quote:
+    """
+     * Quote data and behavior.
+    """
     seller: int
     amount: int
     unit_price: int
@@ -41,6 +44,11 @@ class Quote:
 
 
 def buyers(db, year):
+    """
+     * Buyers.
+     *
+     * Parameters: db, year.
+    """
     return db.execute('''SELECT s.id,s.population,e.treasury,s.food,b.capacity,
         coalesce((SELECT sum(g.remaining) FROM grain_lots g WHERE g.bank=s.id AND g.remaining>0),0)
         FROM settlements s JOIN grain_banks b ON b.settlement=s.id
@@ -53,6 +61,11 @@ def buyers(db, year):
 
 
 def quotes(db, year, buyer, desired, funds):
+    """
+     * Quotes.
+     *
+     * Parameters: db, year, buyer, desired, funds.
+    """
     routes=db.execute('''WITH neighbors AS (
         SELECT CASE WHEN first=? THEN second ELSE first END seller,first,second,condition
         FROM roads WHERE (first=? OR second=?) AND opened<=? AND blocked_until<? AND condition>=45
@@ -73,6 +86,11 @@ def quotes(db, year, buyer, desired, funds):
 
 
 def reserve(db, year, buyer, quote):
+    """
+     * Reserve.
+     *
+     * Parameters: db, year, buyer, quote.
+    """
     escrow=quote.amount*quote.unit_price
     db.execute('UPDATE settlements SET food=food-? WHERE id=?',(quote.amount,quote.seller))
     db.execute('UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=?',(escrow,buyer))
@@ -83,6 +101,11 @@ def reserve(db, year, buyer, quote):
 
 
 def commission(db, year):
+    """
+     * Commission.
+     *
+     * Parameters: db, year.
+    """
     for buyer,population,funds,food,capacity,reserves in buyers(db,year):
         desired=min(population//8,capacity-reserves,max(0,population//4-food-reserves))
         if desired<4:
@@ -94,6 +117,11 @@ def commission(db, year):
 
 
 def route_delay(condition, blocked, year, storm):
+    """
+     * Route delay.
+     *
+     * Parameters: condition, blocked, year, storm.
+    """
     if condition is None:
         return 'route gone'
     if blocked>=year or condition<30:
@@ -104,6 +132,11 @@ def route_delay(condition, blocked, year, storm):
 
 
 def detain(db, year, contract, grain, reason):
+    """
+     * Detain.
+     *
+     * Parameters: db, year, contract, grain, reason.
+    """
     waste=min(grain,max(1,grain//12))
     db.execute('''UPDATE grain_contracts SET due=?,delay=delay+1,spoiled=spoiled+? WHERE id=?''',
                (year+1,waste,contract))
@@ -112,6 +145,11 @@ def detain(db, year, contract, grain, reason):
 
 
 def settle(db, year, contract, buyer, seller, grain, price, escrow, cancelled):
+    """
+     * Settle.
+     *
+     * Parameters: db, year, contract, buyer, seller, grain, price, escrow, cancelled.
+    """
     custody=seller if cancelled else buyer
     payment=0 if cancelled else grain*price
     db.execute('UPDATE settlements SET food=food+? WHERE id=?',(grain,custody))
@@ -125,6 +163,11 @@ def settle(db, year, contract, buyer, seller, grain, price, escrow, cancelled):
 
 
 def advance(db, year):
+    """
+     * Advance.
+     *
+     * Parameters: db, year.
+    """
     deliveries=db.execute('''SELECT c.id,c.buyer,c.seller,c.quantity-c.spoiled,c.unit_price,
         c.escrow,c.delay,r.condition,r.blocked_until,EXISTS (
             SELECT 1 FROM disasters d WHERE d.settlement IN (c.buyer,c.seller)
@@ -142,6 +185,11 @@ def advance(db, year):
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     for identity,buyer,seller,signed,due,quantity,price,escrow,spoiled,delivered,returned,outcome in db.execute('''
         SELECT id,buyer,seller,signed,due,quantity,unit_price,escrow,spoiled,delivered,returned,outcome
         FROM grain_contracts WHERE buyer=? OR seller=? ORDER BY signed DESC,id DESC LIMIT 25''',(sid,sid)):

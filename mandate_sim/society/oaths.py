@@ -23,6 +23,11 @@ CREATE INDEX oaths_by_giver ON personal_oaths(giver,receiver,settled);
 
 
 def counterpart(db, pid):
+    """
+     * Counterpart.
+     *
+     * Parameters: db, pid.
+    """
     return db.execute('''SELECT p.home,p.death,p.root,p.physique,p.comprehension,p.loyalty,m.household,
         coalesce(h.savings,0) FROM people p
         LEFT JOIN household_members m ON m.person=p.id AND m.departed IS NULL AND m.role='partner'
@@ -30,6 +35,11 @@ def counterpart(db, pid):
 
 
 def find_instruction(db, giver, receiver, root, physique, skill):
+    """
+     * Find instruction.
+     *
+     * Parameters: db, giver, receiver, root, physique, skill.
+    """
     known=db.execute('''SELECT k.technique,t.affinity,t.difficulty,k.mastery
         FROM knowledge k JOIN techniques t ON t.id=k.technique WHERE k.person=? AND k.mastery>=42
           AND NOT EXISTS (SELECT 1 FROM knowledge learned
@@ -42,6 +52,11 @@ def find_instruction(db, giver, receiver, root, physique, skill):
 
 
 def propose(db, year):
+    """
+     * Propose.
+     *
+     * Parameters: db, year.
+    """
     friends=db.execute('''SELECT b.first,b.second,b.kind FROM social_bonds b
         JOIN people p ON p.id=b.first JOIN people q ON q.id=b.second
         WHERE b.kind IN ('friends','sworn') AND p.death IS NULL AND q.death IS NULL AND p.home=q.home
@@ -57,6 +72,11 @@ def propose(db, year):
 
 
 def create_obligation(db, year, giver, receiver, relation):
+    """
+     * Create obligation.
+     *
+     * Parameters: db, year, giver, receiver, relation.
+    """
     donor=counterpart(db,giver)
     other=counterpart(db,receiver)
     if donor[5]<57:
@@ -77,6 +97,11 @@ def create_obligation(db, year, giver, receiver, relation):
 
 
 def deliver_aid(db, donor, recipient, amount):
+    """
+     * Deliver aid.
+     *
+     * Parameters: db, donor, recipient, amount.
+    """
     if donor[6] is None or recipient[6] is None or donor[6]==recipient[6] or donor[7]<amount:
         return False
     db.execute('UPDATE households SET savings=savings-? WHERE id=?',(amount,donor[6]))
@@ -85,6 +110,11 @@ def deliver_aid(db, donor, recipient, amount):
 
 
 def exchange(db, year, identity, giver, receiver, kind, technique, amount, donor, other):
+    """
+     * Exchange.
+     *
+     * Parameters: db, year, identity, giver, receiver, kind, technique, amount, donor, other.
+    """
     if kind=='aid':
         return deliver_aid(db,donor,other,amount)
     knowledge=db.execute('SELECT 1 FROM knowledge WHERE person=? AND technique=?',(receiver,technique)).fetchone()
@@ -99,6 +129,11 @@ def exchange(db, year, identity, giver, receiver, kind, technique, amount, donor
 
 
 def resolve(db, year):
+    """
+     * Resolve.
+     *
+     * Parameters: db, year.
+    """
     items=db.execute('''SELECT id,giver,receiver,kind,technique,amount,due FROM personal_oaths
         WHERE settled IS NULL AND promised<? ORDER BY due,id''',(year,)).fetchall()
     for identity,giver,receiver,kind,technique,amount,due in items:
@@ -119,6 +154,11 @@ def resolve(db, year):
 
 
 def settle(db, year, identity, giver, receiver, outcome):
+    """
+     * Settle.
+     *
+     * Parameters: db, year, identity, giver, receiver, outcome.
+    """
     db.execute('UPDATE personal_oaths SET settled=?,outcome=? WHERE id=?',(year,outcome,identity))
     if outcome=='kept':
         db.execute('UPDATE relationships SET trust=min(100,trust+7) WHERE actor=? AND target=?',(receiver,giver))
@@ -129,11 +169,21 @@ def settle(db, year, identity, giver, receiver, outcome):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     resolve(db,year)
     propose(db,year)
 
 
 def inspect(db, pid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, pid.
+    """
     for identity,giver,receiver,kind,year,due,outcome,technique,amount in db.execute('''SELECT id,giver,
         receiver,kind,promised,due,outcome,technique,amount FROM personal_oaths
         WHERE giver=? OR receiver=? ORDER BY promised DESC,id DESC LIMIT 25''',(pid,pid)):

@@ -36,6 +36,9 @@ CREATE INDEX public_works_by_site ON public_works(settlement,status,id DESC);
 
 @dataclass(frozen=True)
 class WorkSpec:
+    """
+     * Work spec data and behavior.
+    """
     kind: str
     cost: int
     infra_gain: int
@@ -116,12 +119,22 @@ def step_works(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'public-works-enabled'):
         return
     step_works(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,settlement,kind,started_year,completed_year,progress,condition,status
                  FROM public_works WHERE settlement=? ORDER BY id DESC'''

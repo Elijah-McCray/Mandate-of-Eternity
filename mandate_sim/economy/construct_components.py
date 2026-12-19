@@ -67,6 +67,11 @@ def wear(db,machine,year,successful):
 
 
 def inspect(db,machine,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, machine, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for part,integrity in db.execute('SELECT component,integrity FROM construct_components WHERE machine=? ORDER BY component',(machine,)):

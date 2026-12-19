@@ -2,6 +2,11 @@
 
 
 def close(db, order, tick, status):
+    """
+     * Close.
+     *
+     * Parameters: db, order, tick, status.
+    """
     from mandate_sim.runtime import scheduler
 
     year=tick//scheduler.DAYS_PER_YEAR

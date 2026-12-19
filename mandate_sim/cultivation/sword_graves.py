@@ -91,12 +91,22 @@ def step_graves(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'sword-graves-enabled'):
         return
     step_graves(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for gid, site, oid, yr, blades, res, pilg, status in page_rows(
         db,
         '''SELECT id,settlement,organization,founded_year,blades_interred,

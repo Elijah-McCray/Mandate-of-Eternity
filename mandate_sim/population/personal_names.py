@@ -21,6 +21,11 @@ TITLES={'council_election':'Councilor','school_distinction':'Distinguished Schol
 
 
 def step(db, year, seed):
+    """
+     * Step.
+     *
+     * Parameters: db, year, seed.
+    """
     kinds=tuple(TITLES)
     rows=db.execute(f"""SELECT e.id,e.person,e.kind,p.home,c.leader FROM events e
         JOIN people p ON p.id=e.person JOIN councils c ON c.settlement=p.home
@@ -43,6 +48,11 @@ def step(db, year, seed):
 
 
 def inspect(db, person, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     for name,kind,year,source,registrar,retired in db.execute("""SELECT name,kind,granted,source,registrar,

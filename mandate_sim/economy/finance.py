@@ -33,11 +33,21 @@ CREATE TABLE civic_credit(
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO civic_credit(settlement,score,updated)
         SELECT id,55,? FROM settlements''',(year,))
 
 
 def purpose(db, sid, year, policy, shortage, population):
+    """
+     * Purpose.
+     *
+     * Parameters: db, sid, year, policy, shortage, population.
+    """
     if shortage>population//16:
         return 'food relief'
     opened=db.execute('''SELECT 1 FROM disasters WHERE settlement=? AND began>=? AND intensity>=47''',
@@ -50,6 +60,11 @@ def purpose(db, sid, year, policy, shortage, population):
 
 
 def prospects(db, sid, year, amount):
+    """
+     * Prospects.
+     *
+     * Parameters: db, sid, year, amount.
+    """
     offers=[]
     available=amount
     for pid,balance in db.execute('''SELECT p.id,s.amount FROM personal_savings s JOIN people p ON p.id=s.person
@@ -65,6 +80,11 @@ def prospects(db, sid, year, amount):
 
 
 def issue(db, year):
+    """
+     * Issue.
+     *
+     * Parameters: db, year.
+    """
     rows=db.execute('''SELECT s.id,s.population,s.shortage,c.leader,c.policy,e.treasury,k.score
         FROM settlements s JOIN councils c ON c.settlement=s.id JOIN settlement_economy e ON e.settlement=s.id
         JOIN civic_credit k ON k.settlement=s.id
@@ -95,6 +115,11 @@ def issue(db, year):
 
 
 def payee(db, pid):
+    """
+     * Payee.
+     *
+     * Parameters: db, pid.
+    """
     status=db.execute('SELECT death FROM people WHERE id=?',(pid,)).fetchone()
     if status and status[0] is None:
         return pid
@@ -105,6 +130,11 @@ def payee(db, pid):
 
 
 def close(db, year, bond, sid, repaid, remaining):
+    """
+     * Close.
+     *
+     * Parameters: db, year, bond, sid, repaid, remaining.
+    """
     state='repaid' if repaid else 'settled'
     db.execute('UPDATE civic_bonds SET closed=?,state=? WHERE id=?',(year,state,bond))
     if repaid:
@@ -118,6 +148,11 @@ def close(db, year, bond, sid, repaid, remaining):
 
 
 def redeem(db, year):
+    """
+     * Redeem.
+     *
+     * Parameters: db, year.
+    """
     for bond,sid,issued,treasury,population in db.execute('''SELECT b.id,b.settlement,b.issued,e.treasury,s.population
         FROM civic_bonds b JOIN settlement_economy e ON e.settlement=b.settlement
         JOIN settlements s ON s.id=b.settlement WHERE b.closed IS NULL AND b.due<=? ORDER BY b.id''',
@@ -150,12 +185,22 @@ def redeem(db, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     register(db,year)
     redeem(db,year)
     issue(db,year)
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('SELECT score,repaid,settled FROM civic_credit WHERE settlement=?',(sid,)).fetchone()
     if row is None:
         print('No civic credit record.')

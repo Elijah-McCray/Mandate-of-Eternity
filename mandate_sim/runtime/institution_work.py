@@ -17,6 +17,11 @@ CREATE INDEX institution_work_notice_history ON institution_work_notices(organiz
 
 
 def publish(db, organization, year, source):
+    """
+     * Publish.
+     *
+     * Parameters: db, organization, year, source.
+    """
     work=db.execute('''SELECT work FROM formation_build_work WHERE sect=? AND closed_tick IS NULL
         UNION SELECT w.work FROM formation_repair_work w JOIN formations f ON f.id=w.formation
             WHERE f.sect=? AND w.closed_tick IS NULL
@@ -45,6 +50,11 @@ def publish(db, organization, year, source):
 
 
 def notify(db, event):
+    """
+     * Notify.
+     *
+     * Parameters: db, event.
+    """
     row=db.execute('''SELECT n.organization,n.work,n.version,n.source,o.dissolved
         FROM institution_work_notices n JOIN organizations o ON o.id=n.organization
         WHERE n.event=? AND n.result IS NULL''',(event.id,)).fetchone()
@@ -63,6 +73,11 @@ def notify(db, event):
 
 
 def inspect(db, organization, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, organization, page.
+    """
     for event,work,source,result in page_rows(db,"""SELECT event,work,source,result
         FROM institution_work_notices WHERE organization=? ORDER BY event DESC""",(organization,),page):
         print(f'Notice #{event} | work #{work} | source #{source} | {result or "pending"}')

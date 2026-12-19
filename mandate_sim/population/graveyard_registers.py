@@ -77,12 +77,22 @@ def step_registers(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'graveyard-registers-enabled'):
         return
     step_registers(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for gid, site, yr, cap, interred, upkeep, status in page_rows(
         db,
         '''SELECT id,settlement,consecrated_year,plots_total,interred_count,upkeep,status

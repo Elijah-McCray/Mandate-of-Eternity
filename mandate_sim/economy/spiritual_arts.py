@@ -64,6 +64,9 @@ CREATE INDEX art_uses_by_work ON spiritual_art_uses(work,year DESC,id DESC);
 
 @dataclass(frozen=True)
 class RecipeSpec:
+    """
+     * Recipe spec data and behavior.
+    """
     name: str
     discipline: str
     tier: int
@@ -101,12 +104,22 @@ def install_recipes(db):
 
 
 def _table_exists(db, name):
+    """
+     * Table exists.
+     *
+     * Parameters: db, name.
+    """
     return db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
     ).fetchone() is not None
 
 
 def _law_bonus(db, site):
+    """
+     * Law bonus.
+     *
+     * Parameters: db, site.
+    """
     if not _table_exists(db, 'discovered_principles'):
         return 0
     cnt = db.execute(
@@ -276,6 +289,11 @@ def consume_and_expire(db, year):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'spiritual-arts-enabled'):
         return
     seed = int(world.meta('seed'))
@@ -284,6 +302,11 @@ def step(world, year):
 
 
 def inspect(db, site, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     for wid, rname, disc, yr, exp, qual, rem, qty, eff, mag in page_rows(
         db,
         '''SELECT w.id,r.name,w.discipline,w.year,w.expires,w.quality,

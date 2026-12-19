@@ -35,6 +35,9 @@ CREATE TABLE settlement_cohesion(
 
 @dataclass(frozen=True)
 class Festival:
+    """
+     * Festival data and behavior.
+    """
     key: str
     name: str
     interval: int
@@ -54,11 +57,21 @@ DESCRIPTORS={festival.key:festival for festival in CATALOG}
 
 
 def register(db, year):
+    """
+     * Register.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''INSERT OR IGNORE INTO settlement_cohesion(settlement,cohesion,updated)
         SELECT id,50,? FROM settlements''',(year,))
 
 
 def introduce(world, year):
+    """
+     * Introduce.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.society.society import rng_for
     from mandate_sim.society import festival_packs
 
@@ -82,6 +95,11 @@ def introduce(world, year):
 
 
 def reserve(db, home, food, funds):
+    """
+     * Reserve.
+     *
+     * Parameters: db, home, food, funds.
+    """
     balances=db.execute('''SELECT s.food,e.treasury FROM settlements s
         JOIN settlement_economy e ON e.settlement=s.id WHERE s.id=?''',(home,)).fetchone()
     if balances is None or balances[0]<food or balances[1]<funds:
@@ -92,6 +110,11 @@ def reserve(db, home, food, funds):
 
 
 def attendees(db, year, seed, home, host, cap, event):
+    """
+     * Attendees.
+     *
+     * Parameters: db, year, seed, home, host, cap, event.
+    """
     people=db.execute('''SELECT p.id,f.profession FROM people p JOIN professions f ON f.person=p.id
         WHERE p.home=? AND p.death IS NULL AND ?-p.birth>=12
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
@@ -105,6 +128,11 @@ def attendees(db, year, seed, home, host, cap, event):
 
 
 def convene(world, year):
+    """
+     * Convene.
+     *
+     * Parameters: world, year.
+    """
     from mandate_sim.society import festival_packs
 
     db=world.db
@@ -143,12 +171,22 @@ def convene(world, year):
 
 
 def cool(db, year):
+    """
+     * Cool.
+     *
+     * Parameters: db, year.
+    """
     db.execute('''UPDATE settlement_cohesion SET cohesion=cohesion+
         CASE WHEN cohesion>50 THEN -1 WHEN cohesion<50 THEN 1 ELSE 0 END,updated=?
         WHERE updated<? AND cohesion<>50''',(year,year-1))
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     register(world.db,year)
     cool(world.db,year)
     introduce(world,year)
@@ -156,12 +194,22 @@ def step(world, year):
 
 
 def shared(db, first, second, year):
+    """
+     * Shared.
+     *
+     * Parameters: db, first, second, year.
+    """
     return db.execute('''SELECT 1 FROM festival_attendance a JOIN festival_attendance b ON b.festival=a.festival
         JOIN festivals f ON f.id=a.festival WHERE a.person=? AND b.person=? AND f.success=1 AND f.year>=?
         LIMIT 1''',(first,second,year-4)).fetchone() is not None
 
 
 def inspect(db, sid):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sid.
+    """
     row=db.execute('SELECT cohesion FROM settlement_cohesion WHERE settlement=?',(sid,)).fetchone()
     if row:
         print(f'Settlement #{sid} | civic cohesion {row[0]}/100')

@@ -77,12 +77,22 @@ def step_texts(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'dao-texts-enabled'):
         return
     step_texts(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, site=None, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, site, page.
+    """
     if site is not None:
         sql = '''SELECT id,title,theme,author,parent_text,written_year,clarity,commentaries,readers
                  FROM dao_treatises WHERE settlement=? ORDER BY written_year DESC,id DESC'''

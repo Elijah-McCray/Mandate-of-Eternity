@@ -12,6 +12,11 @@ CREATE INDEX world_event_effects ON world_event_links(cause,effect);
 
 
 def link(db, effect, cause, relation):
+    """
+     * Link.
+     *
+     * Parameters: db, effect, cause, relation.
+    """
     if effect==cause or not relation:
         raise ValueError('Invalid causal link')
     rows=dict(db.execute('SELECT id,year FROM events WHERE id IN (?,?)',(effect,cause)))
@@ -21,6 +26,11 @@ def link(db, effect, cause, relation):
 
 
 def record_after(db, year, kind, person, detail, causes=()):
+    """
+     * Record after.
+     *
+     * Parameters: db, year, kind, person, detail, causes.
+    """
     event=record(db,year,kind,person,detail)
     for cause,relation in causes:
         if cause is not None:
@@ -29,6 +39,11 @@ def record_after(db, year, kind, person, detail, causes=()):
 
 
 def inspect(db, event, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, event, page.
+    """
     if not 1<=page<=1000000:
         raise ValueError('Invalid page')
     root=db.execute('SELECT year,kind,detail FROM events WHERE id=?',(event,)).fetchone()

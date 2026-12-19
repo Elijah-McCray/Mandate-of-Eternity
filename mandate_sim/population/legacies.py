@@ -32,18 +32,31 @@ CREATE INDEX estate_receipts_by_heir ON personal_distributions(heir,estate);
 
 @dataclass(frozen=True)
 class Beneficiary:
+    """
+     * Beneficiary data and behavior.
+    """
     person: int
     weight: int
     entitlement: str
 
 
 def children(db, person):
+    """
+     * Children.
+     *
+     * Parameters: db, person.
+    """
     return db.execute('''SELECT id,birth FROM people WHERE death IS NULL AND id IN (
         SELECT id FROM people WHERE mother=? UNION SELECT id FROM people WHERE father=?
     ) ORDER BY birth,id''',(person,person)).fetchall()
 
 
 def spouse(db, person, year=None):
+    """
+     * Spouse.
+     *
+     * Parameters: db, person, year.
+    """
     row=db.execute('''SELECT p.id FROM household_members m JOIN households h ON h.id=m.household
         JOIN people p ON p.id=CASE WHEN h.founder=m.person THEN h.partner ELSE h.founder END
         WHERE m.person=? AND m.role='partner' AND (m.departed IS NULL OR m.departed=?)
@@ -53,6 +66,11 @@ def spouse(db, person, year=None):
 
 
 def default_heirs(db, person, year=None):
+    """
+     * Default heirs.
+     *
+     * Parameters: db, person, year.
+    """
     beneficiaries={pid:Beneficiary(pid,2,'child') for pid,_ in children(db,person)}
     partner=spouse(db,person,year)
     if partner is not None and partner not in beneficiaries:
@@ -66,12 +84,22 @@ def default_heirs(db, person, year=None):
 
 
 def formal_heirs(db, will):
+    """
+     * Formal heirs.
+     *
+     * Parameters: db, will.
+    """
     return [Beneficiary(person,weight,'will') for person,weight in db.execute('''SELECT a.beneficiary,a.weight
         FROM will_allocations a JOIN people p ON p.id=a.beneficiary
         WHERE a.will=? AND p.death IS NULL ORDER BY a.priority,a.beneficiary''',(will,))]
 
 
 def prepare(db, year):
+    """
+     * Prepare.
+     *
+     * Parameters: db, year.
+    """
     eligible=db.execute('''SELECT w.person,w.amount,p.home,p.loyalty FROM personal_savings w
         JOIN people p ON p.id=w.person WHERE w.amount>=8 AND p.death IS NULL
           AND p.birth<=?-50 AND (w.person*431+?)%5=0
@@ -94,6 +122,11 @@ def prepare(db, year):
 
 
 def split(balance, beneficiaries):
+    """
+     * Split.
+     *
+     * Parameters: balance, beneficiaries.
+    """
     if not beneficiaries:
         return []
     total=sum(item.weight for item in beneficiaries)
@@ -107,6 +140,11 @@ def split(balance, beneficiaries):
 
 
 def settle(db, year):
+    """
+     * Settle.
+     *
+     * Parameters: db, year.
+    """
     people=db.execute('''SELECT p.id,p.home,p.death,b.amount,w.id FROM people p
         JOIN personal_savings b ON b.person=p.id LEFT JOIN wills w ON w.testator=p.id AND w.superseded IS NULL
         WHERE p.death=? AND b.amount>0 ORDER BY p.id''',(year,)).fetchall()
@@ -134,6 +172,11 @@ def settle(db, year):
 
 
 def custodian(db, person, affinity, year):
+    """
+     * Custodian.
+     *
+     * Parameters: db, person, affinity, year.
+    """
     will=db.execute('SELECT id FROM wills WHERE testator=? AND superseded IS NULL',(person,)).fetchone()
     options=formal_heirs(db,will[0]) if will else []
     options=options or default_heirs(db,person,year)
@@ -150,11 +193,21 @@ def custodian(db, person, affinity, year):
 
 
 def step(db, year):
+    """
+     * Step.
+     *
+     * Parameters: db, year.
+    """
     settle(db,year)
     prepare(db,year)
 
 
 def inspect(db, person):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person.
+    """
     for will,year,executor,ended in db.execute('''SELECT id,written,executor,superseded FROM wills
         WHERE testator=? ORDER BY written DESC LIMIT 10''',(person,)):
         print(f'Will #{will} | written {year} | executor #{executor}'

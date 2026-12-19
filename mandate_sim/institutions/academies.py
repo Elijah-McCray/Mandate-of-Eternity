@@ -123,12 +123,22 @@ def step_academies(db, year, seed):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     if not rules.get(world.db, 'academies-enabled'):
         return
     step_academies(world.db, year, int(world.meta('seed')))
 
 
 def inspect(db, page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, page.
+    """
     for aid, name, site, endow, prest, pubs, status, yr in page_rows(
         db,
         '''SELECT id,name,settlement,endowment,prestige,publications,status,founded_year

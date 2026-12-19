@@ -43,6 +43,11 @@ RANKS={'initiate':0,'disciple':10,'steward':20,'elder':35}
 
 
 def roster(db, sect, town, year):
+    """
+     * Roster.
+     *
+     * Parameters: db, sect, town, year.
+    """
     return db.execute('''SELECT p.id,p.realm,p.loyalty,p.comprehension,
         r.rank,r.merit,coalesce(max(k.mastery),0) FROM sect_responsibilities r
         JOIN people p ON p.id=r.person LEFT JOIN knowledge k ON k.person=p.id
@@ -51,6 +56,11 @@ def roster(db, sect, town, year):
 
 
 def office_merit(post, person):
+    """
+     * Office merit.
+     *
+     * Parameters: post, person.
+    """
     _,realm,loyalty,learning,rank,merit,mastery=person
     common=merit+RANKS[rank]
     if post=='archivist':
@@ -62,6 +72,11 @@ def office_merit(post, person):
 
 def assign_posts(db, sect, year, leader, people):
 
+    """
+     * Assign posts.
+     *
+     * Parameters: db, sect, year, leader, people.
+    """
     eligible=set(labor_capacity.service_slots(db,year,[entry[0] for entry in people if entry[0]!=leader],
                                              'sect administration',1))
     available={entry[0]:entry for entry in people if entry[0] in eligible}
@@ -90,6 +105,11 @@ def assign_posts(db, sect, year, leader, people):
 
 
 def choose_candidate(db, seed, sect, year, elector, options, incumbent):
+    """
+     * Choose candidate.
+     *
+     * Parameters: db, seed, sect, year, elector, options, incumbent.
+    """
     pid,_,loyalty,learning,_,_,_=elector
     scores=[]
     for entry in options:
@@ -113,6 +133,11 @@ def choose_candidate(db, seed, sect, year, elector, options, incumbent):
 
 
 def elect(db, seed, sect, year, leader, people):
+    """
+     * Elect.
+     *
+     * Parameters: db, seed, sect, year, leader, people.
+    """
     candidates=sorted((member for member in people if member[0]==leader or member[1]>=2 or member[5]>=25),
                       key=lambda person: (-person[5],-person[1],person[0]))[:5]
     if len(candidates)<2 or len(people)<4:
@@ -142,6 +167,11 @@ def elect(db, seed, sect, year, leader, people):
 
 
 def sponsorship(db, year, sect, town, doctrine):
+    """
+     * Sponsorship.
+     *
+     * Parameters: db, year, sect, town, doctrine.
+    """
     post=next((post for post,policy in POSTS.items() if policy==doctrine),None)
     if post is None or (sect+year)%4:
         return
@@ -171,6 +201,11 @@ def sponsorship(db, year, sect, town, doctrine):
 
 
 def step(world, year):
+    """
+     * Step.
+     *
+     * Parameters: world, year.
+    """
     db=world.db
     db.execute('''UPDATE sect_offices SET relieved=? WHERE relieved IS NULL AND EXISTS (
         SELECT 1 FROM organizations o WHERE o.id=sect_offices.sect AND o.dissolved IS NOT NULL)''',(year,))
@@ -186,6 +221,11 @@ def step(world, year):
 
 
 def inspect(db, sect):
+    """
+     * Inspect.
+     *
+     * Parameters: db, sect.
+    """
     for post,pid,year in db.execute('''SELECT post,person,appointed FROM sect_offices
         WHERE sect=? AND relieved IS NULL ORDER BY post''',(sect,)):
         print(f'{post} | person #{pid} | appointed {year}')

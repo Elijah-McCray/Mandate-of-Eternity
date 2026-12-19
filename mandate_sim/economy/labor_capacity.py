@@ -5,6 +5,11 @@ from mandate_sim.runtime.scheduler import DAYS_PER_YEAR, year_tick
 
 def capture(db, year):
     # Additive lazy migration: historical economy and wage rows remain untouched.
+    """
+     * Capture.
+     *
+     * Parameters: db, year.
+    """
     db.execute("""CREATE TABLE IF NOT EXISTS economic_labor_periods(
         year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
         settlement INTEGER NOT NULL, profession TEXT NOT NULL,
@@ -126,6 +131,11 @@ def whole_capacity(db, year, owner_type, owner, activity, numerator):
 
 
 def working_days(db,year,person):
+    """
+     * Working days.
+     *
+     * Parameters: db, year, person.
+    """
     row=db.execute("""SELECT l.available_days-coalesce(a.days,0)
         FROM economic_labor_periods l LEFT JOIN ordinary_practice a
         ON a.year=l.year AND a.person=l.person WHERE l.year=? AND l.person=?""",(year,person)).fetchone()
@@ -207,6 +217,11 @@ def record_service(db, year, person, activity, source_type, source_id, *, paid=F
 
 
 def inspect_person(db, person):
+    """
+     * Inspect person.
+     *
+     * Parameters: db, person.
+    """
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='economic_labor_periods'").fetchone():
         return
     for year,profession,reserved,available in db.execute('''SELECT year,profession,

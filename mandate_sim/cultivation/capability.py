@@ -31,6 +31,9 @@ CREATE INDEX public_assessments_by_person ON public_assessments(person,year DESC
 
 @dataclass(frozen=True)
 class Snapshot:
+    """
+     * Snapshot data and behavior.
+    """
     tick: int
     actual: int
     peak: int
@@ -46,10 +49,20 @@ class Snapshot:
 
 
 def bounded(value):
+    """
+     * Bounded.
+     *
+     * Parameters: value.
+    """
     return max(0,min(100,value))
 
 
 def snapshot(db,person,tick=None):
+    """
+     * Snapshot.
+     *
+     * Parameters: db, person, tick.
+    """
     row=db.execute("""SELECT p.realm,p.aptitude,p.comprehension,p.death,f.design,f.revision,
         f.integrity,f.control,f.capacity,f.defects,f.phase,f.peak,f.arrears,coalesce(c.strain,0),
         coalesce((SELECT sum(q.reserve) FROM qi_channels q WHERE q.person=p.id AND q.injury<15),0),
@@ -110,11 +123,21 @@ def snapshot(db,person,tick=None):
 
 
 def sealed(db,person):
+    """
+     * Sealed.
+     *
+     * Parameters: db, person.
+    """
     return bool(db.execute('SELECT 1 FROM path_seals WHERE person=? AND ended IS NULL',
                            (person,)).fetchone())
 
 
 def plan(db,year):
+    """
+     * Plan.
+     *
+     * Parameters: db, year.
+    """
     tick=scheduler.year_tick(year)
     db.execute("""UPDATE path_seals SET ended=?,outcome='life ended' WHERE ended IS NULL
         AND EXISTS(SELECT 1 FROM people p WHERE p.id=person AND p.death IS NOT NULL)""",(tick,))
@@ -134,6 +157,11 @@ def plan(db,year):
 
 
 def resolve(db,order):
+    """
+     * Resolve.
+     *
+     * Parameters: db, order.
+    """
     year=order.due//scheduler.DAYS_PER_YEAR
     row=db.execute("""SELECT p.realm,f.integrity,c.strain FROM people p
         JOIN foundation_structures f ON f.person=p.id JOIN cultivation_foundations c ON c.person=p.id
@@ -159,6 +187,11 @@ def resolve(db,order):
 
 
 def public_assessment(db,year,seed,contest,person,profile):
+    """
+     * Public assessment.
+     *
+     * Parameters: db, year, seed, contest, person, profile.
+    """
     from mandate_sim.society import beliefs
 
     examiner,clarity,ambition,loyalty=db.execute("""SELECT t.organizer,
@@ -183,6 +216,11 @@ def public_assessment(db,year,seed,contest,person,profile):
 
 
 def inspect(db,person,page=1):
+    """
+     * Inspect.
+     *
+     * Parameters: db, person, page.
+    """
     profile=snapshot(db,person)
     if not profile:
         print('No such person.')

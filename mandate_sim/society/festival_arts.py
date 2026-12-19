@@ -20,6 +20,11 @@ PROGRAMS={
 
 
 def stage(db,festival,site,kind,year):
+    """
+     * Stage.
+     *
+     * Parameters: db, festival, site, kind, year.
+    """
     from mandate_sim.society import creative_works
 
     benefit=0
