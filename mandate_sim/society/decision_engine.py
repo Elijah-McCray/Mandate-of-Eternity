@@ -98,6 +98,19 @@ def _score_actions(db, person, site, realm, values):
             elif hb[0] == 'tight':
                 scores['work_trade'] += 14
 
+    if _has_table(db, 'failure_cascades'):
+        fc = db.execute(
+            '''SELECT max(severity),status FROM failure_cascades
+               WHERE settlement=? AND year=(SELECT max(year) FROM failure_cascades WHERE settlement=?)''',
+            (site, site),
+        ).fetchone()
+        if fc and fc[0] is not None and fc[1] in ('propagated', 'systemic'):
+            sev, st = fc
+            scores['care_household'] += sev * 3
+            scores['attend_council'] += sev * 2
+            scores['explore_lead'] = max(0, scores['explore_lead'] - sev * 3)
+            reasons['care_household'] += f', local {st} shock (sev {sev})'
+
     if _has_table(db, 'infirmary_cases'):
         ic = db.execute(
             '''SELECT max(severity) FROM infirmary_cases
@@ -116,6 +129,73 @@ def _score_actions(db, person, site, realm, values):
         if cl and cl >= 50:
             scores['explore_lead'] += cl // 2
             reasons['explore_lead'] += f', open lead conf {cl}%'
+
+    if _has_table(db, 'rumor_deliveries') and _has_table(db, 'rumor_claims'):
+        rrows = db.execute(
+            '''SELECT c.topic,c.polarity,d.confidence
+               FROM rumor_deliveries d
+               JOIN rumor_claims c ON c.id=d.claim
+               WHERE d.recipient=? AND c.truth_status<>'discredited'
+               ORDER BY d.year DESC,d.id DESC LIMIT 4''',
+            (person,),
+        ).fetchall()
+        for topic, polarity, conf in rrows:
+            if conf < 40:
+                continue
+            if topic in ('market_shortage', 'harvest_outlook') and polarity == 'negative':
+                scores['work_trade'] += 8
+                scores['care_household'] += 6
+                reasons['work_trade'] += f', heard {topic}'
+            elif topic == 'ruin_sighting':
+                scores['explore_lead'] += 10
+                reasons['explore_lead'] += f', heard ruin rumor ({conf}%)'
+
+    if _has_table(db, 'commitment_memory_impacts'):
+        mrows = db.execute(
+            '''SELECT bias_action,weight_delta,outcome FROM commitment_memory_impacts
+               WHERE person=? ORDER BY year DESC,id DESC LIMIT 4''',
+            (person,),
+        ).fetchall()
+        for act, delta, outcome in mrows:
+            if act in scores:
+                scores[act] += delta
+                reasons[act] += f', {outcome} commitment ({delta:+d})'
+
+    if _has_table(db, 'social_ties'):
+        trow = db.execute(
+            'SELECT max(obligation),max(rivalry) FROM social_ties WHERE actor=?',
+            (person,),
+        ).fetchone()
+        if trow:
+            max_obl, max_riv = trow
+            if max_obl and max_obl >= 20:
+                scores['serve_institution'] += min(8, max_obl // 10)
+                reasons['serve_institution'] += f', obligation {max_obl}'
+            if max_riv and max_riv >= 25:
+                scores['seclude'] += min(6, max_riv // 12)
+                reasons['seclude'] += f', rivalry {max_riv}'
+
+    if _has_table(db, 'household_obligations'):
+        strained = db.execute(
+            "SELECT count(*) FROM household_obligations WHERE sponsor=? AND status='strained'",
+            (person,),
+        ).fetchone()[0]
+        if strained:
+            scores['care_household'] += min(12, strained * 6)
+            scores['work_trade'] += min(8, strained * 4)
+            scores['seclude'] = max(0, scores['seclude'] - min(10, strained * 5))
+            reasons['care_household'] += f', {strained} strained obligation(s)'
+
+    if _has_table(db, 'migration_records'):
+        cmig = db.execute(
+            '''SELECT count(*) FROM migration_records
+               WHERE person=? AND reason_code='climate_stress' ''',
+            (person,),
+        ).fetchone()[0]
+        if cmig:
+            scores['work_trade'] += min(6, cmig * 3)
+            scores['care_household'] += min(6, cmig * 3)
+            reasons['work_trade'] += f', displaced by climate stress'
 
     ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
     best_act, best_score = ranked[0]

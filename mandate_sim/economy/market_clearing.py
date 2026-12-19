@@ -69,7 +69,15 @@ def _supply_for(db, settlement, material):
            WHERE current_site=? AND material=? AND status<>'exhausted' ''',
         (settlement, material),
     ).fetchone()
-    return row[0] if row else 0
+    raw_supply = row[0] if row else 0
+    if _has_table(db, 'husbandry_assignments'):
+        hrow = db.execute(
+            "SELECT count(*) FROM husbandry_assignments WHERE settlement=? AND duty IN ('hauling','courier') AND status='active'",
+            (settlement,),
+        ).fetchone()
+        if hrow and hrow[0] > 0:
+            raw_supply += min(6, hrow[0] * 2)
+    return raw_supply
 
 
 def _drought_penalty(db, settlement, year, material):

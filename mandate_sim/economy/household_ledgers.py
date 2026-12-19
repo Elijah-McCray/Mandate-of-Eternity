@@ -83,7 +83,14 @@ def _site_modifiers(db, settlement):
             (settlement, settlement),
         ).fetchone()
         scarcity_surcharge = min(4, row[0] if row else 0)
-    return upkeep_relief - scarcity_surcharge, charity, rites
+    tech_relief = 0
+    if _has_table(db, 'tech_adoptions'):
+        trow = db.execute(
+            "SELECT count(*) FROM tech_adoptions WHERE settlement=? AND status IN ('spreading','standard')",
+            (settlement,),
+        ).fetchone()
+        tech_relief = min(3, trow[0] if trow else 0)
+    return upkeep_relief + tech_relief - scarcity_surcharge, charity, rites
 
 
 def step_budgets(db, year, seed):

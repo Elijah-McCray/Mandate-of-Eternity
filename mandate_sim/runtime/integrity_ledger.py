@@ -101,6 +101,10 @@ def sweep_invariants(db, year, expire_after=8):
         violations += db.execute(
             'SELECT count(*) FROM household_budgets WHERE savings<0 OR debt<0'
         ).fetchone()[0]
+    if _has_table(db, 'custody_vaults'):
+        violations += db.execute(
+            "SELECT count(*) FROM custody_vaults WHERE status='breached' OR stored_items>capacity"
+        ).fetchone()[0]
 
     db.execute(
         '''INSERT INTO integrity_snapshots

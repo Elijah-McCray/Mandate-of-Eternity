@@ -116,6 +116,23 @@ def _evaluate_order(db, settlement, trade, lot_id, seed, year, oid):
         if row and row[0] is not None:
             bonus = max(0, (row[0] - 45) // 5)
             factors.append(QualityFactor('FURNACE_TUNING', bonus, f'Furnace heat control {row[0]}%.'))
+    if trade == 'alchemy_vessel' and _has_table(db, 'alchemy_recipe_versions'):
+        row = db.execute(
+            "SELECT max(purity) FROM alchemy_recipe_versions WHERE settlement=? AND status='adopted'",
+            (settlement,),
+        ).fetchone()
+        if row and row[0] is not None:
+            bonus = max(0, (row[0] - 50) // 6)
+            factors.append(QualityFactor('RECIPE_LINEAGE', bonus, f'Adopted recipe purity {row[0]}%.'))
+    if _has_table(db, 'artifact_refinements'):
+        row = db.execute(
+            '''SELECT count(*) FROM artifact_refinements ar
+               JOIN tracked_artifacts ta ON ta.id=ar.artifact
+               WHERE ta.settlement=? AND ar.outcome='upgraded' ''',
+            (settlement,),
+        ).fetchone()
+        if row and row[0] > 0:
+            factors.append(QualityFactor('REFINERY_PEDIGREE', min(5, row[0] * 2), f'{row[0]} upgraded local artifact(s).'))
 
     score = max(0, min(100, sum(f.delta for f in factors)))
     if score >= 82:

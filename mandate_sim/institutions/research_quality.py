@@ -73,6 +73,13 @@ def step_research_quality(db, year):
             ).fetchone()
             if row and row[0] is not None:
                 trans_parts.append(row[0])
+        if _has_table(db, 'scripture_editions'):
+            row = db.execute(
+                "SELECT avg(fidelity) FROM scripture_editions WHERE settlement=? AND status IN ('canonical','usable')",
+                (site,),
+            ).fetchone()
+            if row and row[0] is not None:
+                trans_parts.append(row[0])
         if _has_table(db, 'reading_circles'):
             if db.execute(
                 "SELECT 1 FROM reading_circles WHERE settlement=? AND status='active' LIMIT 1",

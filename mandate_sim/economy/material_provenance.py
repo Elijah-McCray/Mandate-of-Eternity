@@ -133,6 +133,15 @@ def step_provenance(db, year, seed):
                     (site,),
                 ).fetchone():
                     qty += 5
+                if _has_table(db, 'qi_crop_terraces'):
+                    qtrow = db.execute(
+                        'SELECT status FROM qi_crop_terraces WHERE settlement=?',
+                        (site,),
+                    ).fetchone()
+                    if qtrow and qtrow[0] == 'lush':
+                        qty += 4
+                    elif qtrow and qtrow[0] == 'depleted':
+                        qty = max(3, qty - 3)
                 if _has_table(db, 'drought_logs') and db.execute(
                     'SELECT 1 FROM drought_logs WHERE settlement=? AND year=? LIMIT 1',
                     (site, year),

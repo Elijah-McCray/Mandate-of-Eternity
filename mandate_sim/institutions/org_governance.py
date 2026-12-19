@@ -79,6 +79,112 @@ def _institution_score(db, oid, site):
         ).fetchone()[0]
         if scarce:
             score = max(0, score - min(12, scarce * 3))
+    if _has_table(db, 'insolvency_events'):
+        insolv = db.execute(
+            '''SELECT count(*) FROM insolvency_events
+               WHERE settlement=? AND scope='settlement'
+                 AND year>=(SELECT coalesce(max(year),0)-2 FROM insolvency_events WHERE settlement=?)''',
+            (site, site),
+        ).fetchone()[0]
+        if insolv:
+            score = max(0, score - min(15, insolv * 5))
+    if _has_table(db, 'failure_cascades'):
+        syst = db.execute(
+            '''SELECT count(*) FROM failure_cascades
+               WHERE settlement=? AND status='systemic'
+                 AND year>=(SELECT coalesce(max(year),0)-2 FROM failure_cascades WHERE settlement=?)''',
+            (site, site),
+        ).fetchone()[0]
+        if syst:
+            score = max(0, score - min(14, syst * 4))
+    if _has_table(db, 'institutional_traditions'):
+        living = db.execute(
+            "SELECT count(*) FROM institutional_traditions WHERE organization=? AND status='living'",
+            (oid,),
+        ).fetchone()[0]
+        if living:
+            score = min(100, score + min(8, living * 2))
+    if _has_table(db, 'territorial_charters'):
+        trow = db.execute(
+            'SELECT authority_score,border_disputes FROM territorial_charters WHERE settlement=?',
+            (site,),
+        ).fetchone()
+        if trow:
+            auth, disp = trow
+            score = max(0, min(100, score + ((auth - 55) // 8) - min(8, disp * 2)))
+    if _has_table(db, 'succession_proceedings'):
+        srow = db.execute(
+            '''SELECT status,legitimacy_score FROM succession_proceedings
+               WHERE organization=? ORDER BY year DESC,id DESC LIMIT 1''',
+            (oid,),
+        ).fetchone()
+        if srow:
+            if srow[0] == 'vacant':
+                score = max(0, score - 12)
+            elif srow[0] == 'contested':
+                score = max(0, score - 7)
+            elif srow[0] == 'seated' and srow[1] >= 70:
+                score = min(100, score + 4)
+    if _has_table(db, 'treaty_instruments'):
+        breached = db.execute(
+            '''SELECT count(*) FROM treaty_instruments
+               WHERE (first_org=? OR second_org=?) AND status='breached' ''',
+            (oid, oid),
+        ).fetchone()[0]
+        if breached:
+            score = max(0, score - min(12, breached * 4))
+    if _has_table(db, 'branch_schisms'):
+        open_schisms = db.execute(
+            "SELECT count(*) FROM branch_schisms WHERE parent_org=? AND status='open'",
+            (oid,),
+        ).fetchone()[0]
+        if open_schisms:
+            score = max(0, score - min(10, open_schisms * 5))
+    if _has_table(db, 'standard_certifications'):
+        rejected = db.execute(
+            '''SELECT count(*) FROM standard_certifications
+               WHERE settlement=? AND verdict='rejected' ''',
+            (site,),
+        ).fetchone()[0]
+        if rejected:
+            score = max(0, score - min(8, rejected * 2))
+    if _has_table(db, 'diplomatic_offers'):
+        rej_offers = db.execute(
+            "SELECT count(*) FROM diplomatic_offers WHERE sender_org=? AND stage='rejected'",
+            (oid,),
+        ).fetchone()[0]
+        if rej_offers:
+            score = max(0, score - min(6, rej_offers * 2))
+    if _has_table(db, 'public_budget_allocations'):
+        unfunded = db.execute(
+            '''SELECT count(*) FROM public_budget_allocations
+               WHERE settlement=? AND status='unfunded'
+                 AND year=(SELECT max(year) FROM public_budget_allocations WHERE settlement=?)''',
+            (site, site),
+        ).fetchone()[0]
+        if unfunded:
+            score = max(0, score - min(10, unfunded * 2))
+    if _has_table(db, 'sect_rank_exams'):
+        promoted = db.execute(
+            "SELECT count(*) FROM sect_rank_exams WHERE organization=? AND outcome='promoted'",
+            (oid,),
+        ).fetchone()[0]
+        if promoted:
+            score = min(100, score + min(6, promoted))
+    if _has_table(db, 'courier_dispatches'):
+        lost = db.execute(
+            "SELECT count(*) FROM courier_dispatches WHERE origin_site=? AND outcome='lost'",
+            (site,),
+        ).fetchone()[0]
+        if lost:
+            score = max(0, score - min(6, lost * 2))
+    if _has_table(db, 'cultural_festivals'):
+        held = db.execute(
+            "SELECT count(*) FROM cultural_festivals WHERE settlement=? AND status='held'",
+            (site,),
+        ).fetchone()[0]
+        if held:
+            score = min(100, score + min(5, held))
     return score
 
 

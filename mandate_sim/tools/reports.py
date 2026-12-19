@@ -754,6 +754,342 @@ DATASETS = {
                                        '''SELECT id,settlement,parent_version,source_experiment,created_year,revision,formula_kind,purity,status
             FROM alchemy_recipe_versions''',
                                        'created_year', 'created_year,id'),
+    'soul_lamp_bonds': Dataset('bounded soul-lamp continuity bonds',
+                               '''SELECT id,subject,custodian_site,bound_year,last_signal_year,lamp_state,signal_strength,seal_digest
+            FROM soul_lamp_bonds''',
+                               'last_signal_year', 'last_signal_year,id'),
+    'freight_manifests': Dataset('multi-hop freight manifests and transit outcomes',
+                                 '''SELECT id,origin_site,dest_site,material_lot,cargo_kind,quantity,delivered_qty,spoiled_qty,dispatched_year,eta_year,resolved_year,toll_paid,delay_penalty,carrier_kind,status
+            FROM freight_manifests''',
+                                 'dispatched_year', 'dispatched_year,id'),
+    'succession_proceedings': Dataset('institutional leadership succession proceedings',
+                                      '''SELECT id,organization,year,prior_leader,successor,charter_mode,candidates_considered,legitimacy_score,status
+            FROM succession_proceedings''',
+                                      'year', 'year,id'),
+    'rumor_claims': Dataset('origin-tracked rumor claims and truth status',
+                            '''SELECT id,root_claim,settlement,origin_year,topic,polarity,truth_status,root_digest,summary
+            FROM rumor_claims''',
+                            'origin_year', 'origin_year,id'),
+    'auction_escrow_lots': Dataset('escrow-backed lot auctions and clearing prices',
+                                   '''SELECT id,settlement,item_kind,item_ref,opened_year,closes_year,true_value,appraised_value,reserve_price,winning_bid,winner_person,hammer_price,status
+            FROM auction_escrow_lots''',
+                                   'opened_year', 'opened_year,id'),
+    'estate_probate_cases': Dataset('post-mortem estate probate and debt settlements',
+                                    '''SELECT id,deceased,settlement,opened_year,gross_savings,gross_debt,debt_paid,debt_written_off,distributed_residue,heirs_count,status
+            FROM estate_probate_cases''',
+                                    'opened_year', 'opened_year,id'),
+    'contribution_ledger': Dataset('stock-backed sect contribution point ledger',
+                                   '''SELECT id,organization,person,year,entry_kind,points,reward_lot,detail
+            FROM contribution_ledger''',
+                                   'year', 'year,id'),
+    'expedition_party_logs': Dataset('multi-member survey expeditions and outcomes',
+                                     '''SELECT id,origin_site,target_site,leader,party_size,provisions_spent,departed_year,returned_year,outcome
+            FROM expedition_party_logs''',
+                                     'departed_year', 'departed_year,id'),
+    'dao_synthesis_works': Dataset('personal Dao concept syntheses and alias digests',
+                                   '''SELECT id,author,settlement,created_year,first_principle,second_principle,coherence,local_modifier_cap,canonical_digest,status
+            FROM dao_synthesis_works''',
+                                   'created_year', 'created_year,id'),
+    'labor_contracts': Dataset('wage-backed employment contracts and payroll history',
+                               '''SELECT id,worker,settlement,role_kind,started_year,daily_hours,annual_wage,paid_total,missed_payrolls,status
+            FROM labor_contracts''',
+                               'started_year', 'started_year,id'),
+    'ruin_weathering_logs': Dataset('ruin stratigraphy weathering and conservation logs',
+                                    '''SELECT id,site,settlement,year,integrity_before,integrity_after,cause_code,status_after
+            FROM ruin_weathering_logs''',
+                                    'year', 'year,id'),
+    'treaty_instruments': Dataset('bilateral treaty instruments and compliance status',
+                                  '''SELECT id,first_org,second_org,treaty_kind,ratified_year,expires_year,annual_tribute,breaches_count,status
+            FROM treaty_instruments''',
+                                  'ratified_year', 'ratified_year,id'),
+    'energy_vessels': Dataset('energy vessel physical mass, Qi charge, and custody status',
+                              '''SELECT id,settlement,vessel_kind,physical_weight_g,seal_quality,current_charge,max_charge,status,created_year
+            FROM energy_vessels''',
+                              'created_year', 'created_year,id'),
+    'institution_charters': Dataset('versioned institutional charters and contestation status',
+                                    '''SELECT id,organization,version,doctrine_code,dues_rate_pct,access_policy,ratified_year,status
+            FROM institution_charters''',
+                                    'ratified_year', 'ratified_year,id'),
+    'service_reservations': Dataset('exclusive facility service slot reservations and refunds',
+                                    '''SELECT id,slot,person,booked_year,start_year,end_year,fee_paid,refund_amount,status
+            FROM service_reservations''',
+                                    'booked_year', 'booked_year,id'),
+    'technique_lineage_nodes': Dataset('multi-parent technique fusion DAG nodes and digests',
+                                       '''SELECT id,author,settlement,created_year,element_tag,node_kind,tier,title,convergence_digest
+            FROM technique_lineage_nodes''',
+                                       'created_year', 'created_year,id'),
+    'asset_leases': Dataset('asset title leases, rent paid, arrears, and defaults',
+                            '''SELECT id,title,lessee,start_year,end_year,annual_rent,rent_paid_total,arrears_count,status
+            FROM asset_leases''',
+                            'start_year', 'start_year,id'),
+    'personal_commitments': Dataset('persistent personal goals, priorities, and resolution status',
+                                    '''SELECT id,person,settlement,goal_kind,priority,created_year,deadline_year,progress_pct,status
+            FROM personal_commitments''',
+                                    'created_year', 'created_year,id'),
+    'offense_records': Dataset('recorded offenses, warrants, fines, and enforcement outcomes',
+                               '''SELECT id,settlement,offender,offense_kind,occurred_year,severity,fine_due,fine_paid,status
+            FROM offense_records''',
+                               'occurred_year', 'occurred_year,id'),
+    'ecological_pollution_sites': Dataset('settlement pollution loads, sources, and remediation status',
+                                          '''SELECT id,settlement,pollution_load,source_kind,status,updated_year
+            FROM ecological_pollution_sites''',
+                                          'updated_year', 'updated_year,id'),
+    'loan_contracts': Dataset('bounded loan contracts, integer interest rates, balances, and defaults',
+                              '''SELECT id,settlement,borrower,issued_year,maturity_year,principal,interest_bps,balance_due,paid_total,status
+            FROM loan_contracts''',
+                              'issued_year', 'issued_year,id'),
+    'meridian_strain_records': Dataset('per-person meridian strain loads, blockages, and recovery status',
+                                       '''SELECT person,strain_load,blockage_count,status,updated_year
+            FROM meridian_strain_records''',
+                                       'updated_year', 'updated_year,person'),
+    'bloodline_expressions': Dataset('dormant, awakened, and faded bloodline expressions',
+                                     '''SELECT id,person,lineage_tag,generation,purity_pct,trigger_kind,status,awakened_year
+            FROM bloodline_expressions''',
+                                     'id', 'id'),
+    'trade_escrow_orders': Dataset('escrowed trade orders, partial fills, payouts, and refunds',
+                                   '''SELECT id,settlement,buyer,good_kind,qty_ordered,qty_filled,escrow_locked,payout_released,refund_released,status
+            FROM trade_escrow_orders''',
+                                   'created_year', 'created_year,id'),
+    'social_ties': Dataset('directed pairwise trust, respect, rivalry, and obligation ties',
+                           '''SELECT actor,target,familiarity,trust,respect,rivalry,obligation,updated_year
+            FROM social_ties''',
+                           'updated_year', 'updated_year,actor,target'),
+    'inner_worlds': Dataset('persistent cultivator inner worlds, stability, and remnants',
+                            '''SELECT id,owner,anchor_site,formed_year,aperture_tier,stability,law_focus,status
+            FROM inner_worlds''',
+                            'formed_year', 'formed_year,id'),
+    'storage_containers': Dataset('nested storage containers, weight capacities, and parent links',
+                                  '''SELECT id,settlement,container_kind,used_weight_g,max_weight_g,parent_container,status
+            FROM storage_containers''',
+                                  'id', 'id'),
+    'dissolution_settlements': Dataset('settled governance cascades for dissolved organizations',
+                                       '''SELECT id,organization,dissolved_year,settled_year,charters_archived,schisms_closed,treaties_expired,note
+            FROM dissolution_settlements''',
+                                       'settled_year', 'settled_year,id'),
+    'redenomination_events': Dataset('currency reform redenomination events and rounding dust',
+                                     '''SELECT id,settlement,old_denomination,new_denomination,year,old_amount,new_amount,rounding_dust
+            FROM redenomination_events''',
+                                     'year', 'year,id'),
+    'legacy_wills': Dataset('registered legacy wills, trusts, and execution status',
+                            '''SELECT id,testator,beneficiary,settlement,will_kind,registered_year,executed_year,amount_allocated,status
+            FROM legacy_wills''',
+                            'registered_year', 'registered_year,id'),
+    'site_discoveries': Dataset('separate site discovery knowledge events and confidence',
+                                '''SELECT id,site,discoverer,discovered_year,source_kind,confidence_pct
+            FROM site_discoveries''',
+                                'discovered_year', 'discovered_year,id'),
+    'research_projects': Dataset('funded staged institutional research projects and outcomes',
+                                 '''SELECT id,settlement,lead_researcher,domain,started_year,funding_allocated,progress_pct,stage
+            FROM research_projects''',
+                                 'started_year', 'started_year,id'),
+    'transmission_events': Dataset('trust-gated scripture and technique transmission events',
+                                   '''SELECT id,teacher,recipient,settlement,year,subject_kind,subject_version,chapters_bitmask,cost_paid,trust_snapshot,outcome
+            FROM transmission_events''',
+                                   'year', 'year,id'),
+    'profession_licenses': Dataset('guild-issued profession licenses, rank tiers, and expiries',
+                                   '''SELECT id,holder,settlement,domain,rank_tier,issued_year,expires_year,status
+            FROM profession_licenses''',
+                                   'issued_year', 'issued_year,id'),
+    'religious_movements': Dataset('religious movements, doctrines, adherents, and faith power',
+                                   '''SELECT id,name,founder,origin_site,founded_year,doctrine,adherents,faith_power,status
+            FROM religious_movements''',
+                                   'founded_year', 'founded_year,id'),
+    'spatial_corridors': Dataset('spatial freight corridors, capacity, stability, and outages',
+                                 '''SELECT id,origin_site,dest_site,opened_year,capacity_units,used_units,stability,upkeep_cost,status
+            FROM spatial_corridors''',
+                                 'opened_year', 'opened_year,id'),
+    'episodic_memories': Dataset('retained NPC episodic memories, salience, and valence',
+                                 '''SELECT id,person,occurred_year,event_kind,salience,valence,retained,detail
+            FROM episodic_memories''',
+                                 'occurred_year', 'occurred_year,id'),
+    'supply_chain_contracts': Dataset('multi-tier supply-chain component contracts and bottlenecks',
+                                      '''SELECT id,supplier_site,buyer_site,component_kind,annual_quota,missed_streak,status
+            FROM supply_chain_contracts''',
+                                      'id', 'id'),
+    'realm_definitions': Dataset('canonical cultivation realm ladder and ceiling-age defaults',
+                                 '''SELECT rank_index,canonical_name,ceiling_age,gate_summary
+            FROM realm_definitions''',
+                                 'rank_index', 'rank_index'),
+    'formation_instances': Dataset('staged formation array instances, condition, and nesting',
+                                   '''SELECT id,settlement,array_kind,stage,power_budget,condition_pct,parent_instance,created_year
+            FROM formation_instances''',
+                                   'created_year', 'created_year,id'),
+    'artifact_maintenance_logs': Dataset('tracked artifact repair, reinforcement, rebind, and recycle logs',
+                                         '''SELECT id,artifact,settlement,year,action_kind,cost_paid,condition_before,condition_after,detail
+            FROM artifact_maintenance_logs''',
+                                         'year', 'year,id'),
+    'standard_certifications': Dataset('cross-profession technical standard certification audit verdicts',
+                                       '''SELECT id,settlement,domain,standard_revision,year,measured_score,threshold_score,verdict
+            FROM standard_certifications''',
+                                       'year', 'year,id'),
+    'household_obligations': Dataset('recurring household care obligations and shortfall streaks',
+                                     '''SELECT id,sponsor,beneficiary,settlement,obligation_kind,annual_cost,started_year,shortfall_streak,status
+            FROM household_obligations''',
+                                     'started_year', 'started_year,id'),
+    'climate_year_states': Dataset('annual per-settlement rainfall, temperature, and harvest modifiers',
+                                   '''SELECT id,settlement,year,rainfall_idx,temp_delta_c,harvest_mod_bps,regime
+            FROM climate_year_states''',
+                                   'year', 'year,id'),
+    'talisman_batches': Dataset('finite-charge talisman batches, potency, and expiry',
+                                '''SELECT id,settlement,maker,talisman_kind,ink_affinity,potency,charges_left,charges_total,crafted_year,expires_year,status
+            FROM talisman_batches''',
+                                'crafted_year', 'crafted_year,id'),
+    'diplomatic_offers': Dataset('multi-round diplomatic offers and counteroffers',
+                                 '''SELECT id,sender_org,recipient_org,offer_kind,proposed_tribute,round_num,opened_year,expires_year,stage
+            FROM diplomatic_offers''',
+                                 'opened_year', 'opened_year,id'),
+    'alchemy_batches': Dataset('refined alchemy pill batches, purity, toxicity, and yields',
+                               '''SELECT id,settlement,alchemist,pill_kind,brewed_year,expires_year,purity_pct,toxicity_pct,remaining_count,yield_count,grade
+            FROM alchemy_batches''',
+                               'brewed_year', 'brewed_year,id'),
+    'ruin_strata': Dataset('multi-layer archaeological ruin strata and excavation status',
+                           '''SELECT id,site,layer_depth,prior_use,destruction_cause,logged_year,excavation_status
+            FROM ruin_strata''',
+                           'logged_year', 'logged_year,id'),
+    'public_budget_allocations': Dataset('annual settlement public budget allocations and shortfalls',
+                                         '''SELECT id,settlement,year,service_line,amount_requested,amount_funded,status
+            FROM public_budget_allocations''',
+                                         'year', 'year,id'),
+    'tribulation_records': Dataset('high-realm breakthrough tribulation trials and outcomes',
+                                   '''SELECT id,person,settlement,year,target_realm,waves,intensity,readiness_snapshot,outcome
+            FROM tribulation_records''',
+                                   'year', 'year,id'),
+    'ascension_attempts': Dataset('staged ascension gate reservations, transitions, and outcomes',
+                                  '''SELECT id,person,settlement,started_year,updated_year,stage,readiness_score,estate_settled
+            FROM ascension_attempts''',
+                                  'started_year', 'started_year,id'),
+    'insurance_pools': Dataset('mutual guild and caravan insurance pools and solvency',
+                               '''SELECT id,settlement,pool_kind,reserve_balance,premium_rate,member_count,status,updated_year
+            FROM insurance_pools''',
+                               'updated_year', 'updated_year,id'),
+    'trade_tariffs': Dataset('inter-settlement trade tariff schedules and duty rates',
+                             '''SELECT id,origin_site,dest_site,good_kind,rate_bps,status,updated_year
+            FROM trade_tariffs''',
+                             'updated_year', 'updated_year,id'),
+    'sect_rank_exams': Dataset('charter-based sect rank promotion exam outcomes',
+                               '''SELECT id,organization,candidate,year,target_rank,realm_snapshot,contrib_snapshot,score,outcome
+            FROM sect_rank_exams''',
+                               'year', 'year,id'),
+    'migration_records': Dataset('inter-settlement migration events and causal reasons',
+                                 '''SELECT id,person,origin_site,dest_site,year,reason_code
+            FROM migration_records''',
+                                 'year', 'year,id'),
+    'pill_consumption_logs': Dataset('finite alchemy pill consumption and meridian strain deltas',
+                                     '''SELECT id,batch,consumer,settlement,year,strain_delta,toxicity_snapshot,effect_note
+            FROM pill_consumption_logs''',
+                                     'year', 'year,id'),
+    'harvest_records': Dataset('climate- and pollution-responsive annual agricultural harvests',
+                               '''SELECT id,settlement,year,crop_kind,base_yield,climate_mod_bps,pollution_penalty_pct,actual_yield
+            FROM harvest_records''',
+                               'year', 'year,id'),
+    'beast_pedigrees': Dataset('spirit-beast breeding pedigrees, generations, and aptitudes',
+                               '''SELECT beast,parent_a,parent_b,generation,aptitude_score,recorded_year
+            FROM beast_pedigrees''',
+                               'recorded_year', 'recorded_year,beast'),
+    'archive_records': Dataset('classified institutional archive records and integrity',
+                               '''SELECT id,organization,recorded_year,topic,classification,integrity_pct,summary
+            FROM archive_records''',
+                               'recorded_year', 'recorded_year,id'),
+    'workshop_queue_jobs': Dataset('serialized finite-capacity workshop bay queue jobs',
+                                   '''SELECT id,bay,worker,queued_year,started_year,finished_year,duration_years,status
+            FROM workshop_queue_jobs''',
+                                   'queued_year', 'queued_year,id'),
+    'llm_budget_windows': Dataset('optional annual LLM advice call and token budgets',
+                                  '''SELECT year,calls_used,call_limit,tokens_used,token_limit
+            FROM llm_budget_windows''',
+                                  'year', 'year'),
+    'sect_tribute_obligations': Dataset('internal sect dues and branch tribute obligations',
+                                        '''SELECT id,payer_org,receiver_org,annual_due,paid_total,arrears_streak,status,updated_year
+            FROM sect_tribute_obligations''',
+                                        'updated_year', 'updated_year,id'),
+    'guild_market_shares': Dataset('guild market-share concentration and monopoly status',
+                                   '''SELECT id,settlement,organization,domain,share_bps,status,updated_year
+            FROM guild_market_shares''',
+                                   'updated_year', 'updated_year,id'),
+    'retreat_sessions': Dataset('exclusive meditation retreat sessions and interruptions',
+                                '''SELECT id,person,settlement,started_year,planned_end_year,ended_year,progress_gained,status
+            FROM retreat_sessions''',
+                                'started_year', 'started_year,id'),
+    'trade_routes': Dataset('maintained overland and river trade routes and condition',
+                            '''SELECT id,origin_site,dest_site,terrain_kind,travel_days,condition_pct,safety_pct,status,updated_year
+            FROM trade_routes''',
+                            'updated_year', 'updated_year,id'),
+    'lineage_memorials': Dataset('physical founder statues, ancestral halls, and memorials',
+                                 '''SELECT id,honoree,settlement,memorial_kind,erected_year,condition_pct,status
+            FROM lineage_memorials''',
+                                 'erected_year', 'erected_year,id'),
+    'tax_exemptions': Dataset('time-bounded settlement tax exemptions and relief waivers',
+                              '''SELECT id,settlement,beneficiary_org,exemption_kind,granted_year,expires_year,annual_waiver,status
+            FROM tax_exemptions''',
+                              'granted_year', 'granted_year,id'),
+    'spiritual_oaths': Dataset('binding spiritual oaths and breach backlash records',
+                               '''SELECT id,swearer,settlement,oath_kind,sworn_year,expires_year,backlash_strain,status
+            FROM spiritual_oaths''',
+                               'sworn_year', 'sworn_year,id'),
+    'construct_units': Dataset('autonomous construct units, charge, integrity, and status',
+                               '''SELECT id,settlement,unit_kind,charge_pct,integrity_pct,status,built_year
+            FROM construct_units''',
+                               'built_year', 'built_year,id'),
+    'cultural_festivals': Dataset('treasury-funded seasonal cultural festivals and attendance',
+                                  '''SELECT id,settlement,year,festival_kind,cost_spent,attendance,cohesion_gain,status
+            FROM cultural_festivals''',
+                                  'year', 'year,id'),
+    'wild_herb_patches': Dataset('wild spiritual herb patches, finite stock, and depletion',
+                                 '''SELECT id,settlement,herb_kind,stock_units,max_units,status,updated_year
+            FROM wild_herb_patches''',
+                                 'updated_year', 'updated_year,id'),
+    'courier_dispatches': Dataset('physical courier dispatches over maintained routes',
+                                  '''SELECT id,origin_site,dest_site,dispatch_kind,sent_year,transit_days,outcome
+            FROM courier_dispatches''',
+                                  'sent_year', 'sent_year,id'),
+    'dao_forum_sessions': Dataset('formal multi-participant Dao forum debates and outcomes',
+                                  '''SELECT id,settlement,year,topic,participant_count,insight_score,outcome
+            FROM dao_forum_sessions''',
+                                  'year', 'year,id'),
+    'granary_reserves': Dataset('municipal granary stock reserves and fill status',
+                                '''SELECT settlement,capacity,stock_units,status,updated_year
+            FROM granary_reserves''',
+                                'updated_year', 'updated_year,settlement'),
+    'mentor_contracts': Dataset('exclusive mentor-apprentice contracts and graduations',
+                                '''SELECT id,mentor,apprentice,settlement,craft_domain,started_year,progress_pct,status
+            FROM mentor_contracts''',
+                                'started_year', 'started_year,id'),
+    'ore_deposits': Dataset('finite non-renewable mineral deposits and depletion',
+                            '''SELECT id,settlement,mineral_kind,initial_units,remaining_units,status,discovered_year
+            FROM ore_deposits''',
+                            'discovered_year', 'discovered_year,id'),
+    'academy_enrollments': Dataset('tuition-backed academy enrollments and curriculum tracks',
+                                   '''SELECT id,student,settlement,track,enrolled_year,tuition_paid,years_completed,status
+            FROM academy_enrollments''',
+                                   'enrolled_year', 'enrolled_year,id'),
+    'water_wells': Dataset('municipal water well levels, contamination, and potable status',
+                           '''SELECT settlement,water_level_pct,contamination_pct,status,updated_year
+            FROM water_wells''',
+                           'updated_year', 'updated_year,settlement'),
+    'scriptorium_copies': Dataset('physical manuscript copies, parent lineage, and fidelity',
+                                  '''SELECT id,settlement,scribe,parent_copy,copied_year,text_kind,fidelity_pct,condition_pct,status
+            FROM scriptorium_copies''',
+                                  'copied_year', 'copied_year,id'),
+    'caravan_escorts': Dataset('armed caravan escort runs and transit safety outcomes',
+                               '''SELECT id,origin_site,dest_site,captain,year,wage_paid,route_safety_snapshot,outcome
+            FROM caravan_escorts''',
+                               'year', 'year,id'),
+    'clinic_admissions': Dataset('settlement clinic admissions, fees, and strain recovery',
+                                 '''SELECT id,patient,settlement,admitted_year,fee_paid,strain_before,strain_after,outcome
+            FROM clinic_admissions''',
+                                 'admitted_year', 'admitted_year,id'),
+    'crossing_bridges': Dataset('maintained crossing bridges, tolls, and structural condition',
+                                '''SELECT id,settlement,bridge_kind,toll_fee,condition_pct,tolls_collected_total,status,updated_year
+            FROM crossing_bridges''',
+                                'updated_year', 'updated_year,id'),
+    'watch_alarms': Dataset('perimeter watch alarms and guard response outcomes',
+                            '''SELECT id,settlement,year,signal_kind,severity,outcome
+            FROM watch_alarms''',
+                            'year', 'year,id'),
+    'textile_batches': Dataset('artisan dye, textile, and protective robe batches',
+                               '''SELECT id,settlement,weaver,year,item_kind,dye_tint,units_made,quality_grade
+            FROM textile_batches''',
+                               'year', 'year,id'),
 }
 
 

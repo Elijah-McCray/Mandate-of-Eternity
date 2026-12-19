@@ -1756,6 +1756,262 @@ CHECKS = (
     Check('alchemy recipe version bounds', '''SELECT id,revision,purity FROM alchemy_recipe_versions
         WHERE revision<1 OR purity<0 OR purity>100 LIMIT 5''',
           'alchemy recipe version revision or purity is out of bounds'),
+    Check('soul lamp signal bounds', '''SELECT id,signal_strength FROM soul_lamp_bonds
+        WHERE signal_strength<0 OR signal_strength>100 LIMIT 5''',
+          'soul lamp signal strength is out of bounds'),
+    Check('freight manifest conservation', '''SELECT id,quantity,delivered_qty,spoiled_qty FROM freight_manifests
+        WHERE delivered_qty<0 OR spoiled_qty<0 OR delivered_qty+spoiled_qty>quantity LIMIT 5''',
+          'freight manifest delivered+spoiled exceeds dispatched quantity'),
+    Check('succession legitimacy bounds', '''SELECT id,legitimacy_score FROM succession_proceedings
+        WHERE legitimacy_score<0 OR legitimacy_score>100 LIMIT 5''',
+          'succession proceeding legitimacy score is out of bounds'),
+    Check('rumor confidence bounds', '''SELECT id,confidence FROM rumor_deliveries
+        WHERE confidence<0 OR confidence>100 LIMIT 5''',
+          'rumor delivery confidence score is out of bounds'),
+    Check('auction reserve enforcement', '''SELECT id,hammer_price,reserve_price FROM auction_escrow_lots
+        WHERE status='sold' AND (hammer_price IS NULL OR hammer_price<reserve_price) LIMIT 5''',
+          'sold auction lot hammer price is below reserve price'),
+    Check('estate probate conservation', '''SELECT id,gross_debt,debt_paid,debt_written_off FROM estate_probate_cases
+        WHERE debt_paid+debt_written_off<>gross_debt LIMIT 5''',
+          'estate probate debt reconciliation failed'),
+    Check('contribution balance bounds', '''SELECT organization,person,balance,earned_total FROM contribution_accounts
+        WHERE balance<0 OR balance>earned_total LIMIT 5''',
+          'contribution account balance exceeds earned total or is negative'),
+    Check('expedition map bounds', '''SELECT id,coverage_pct,confidence_pct FROM expedition_map_entries
+        WHERE coverage_pct<0 OR coverage_pct>100 OR confidence_pct<0 OR confidence_pct>100 LIMIT 5''',
+          'expedition map coverage or confidence is out of bounds'),
+    Check('dao synthesis coherence bounds', '''SELECT id,coherence,local_modifier_cap FROM dao_synthesis_works
+        WHERE coherence<0 OR coherence>100 OR local_modifier_cap<1 OR local_modifier_cap>15 LIMIT 5''',
+          'dao synthesis coherence or modifier cap is out of bounds'),
+    Check('labor payroll conservation', '''SELECT id,wage_due,wage_paid FROM labor_payroll_entries
+        WHERE wage_paid<0 OR wage_paid>wage_due LIMIT 5''',
+          'labor payroll paid amount exceeds wage due'),
+    Check('ruin weathering bounds', '''SELECT id,integrity_before,integrity_after FROM ruin_weathering_logs
+        WHERE integrity_before<0 OR integrity_before>100 OR integrity_after<0 OR integrity_after>100 LIMIT 5''',
+          'ruin weathering integrity score is out of bounds'),
+    Check('treaty ordering and expiry', '''SELECT id,first_org,second_org,ratified_year,expires_year FROM treaty_instruments
+        WHERE first_org>=second_org OR expires_year<=ratified_year LIMIT 5''',
+          'treaty organization ordering or expiry year is invalid'),
+    Check('energy vessel charge bounds', '''SELECT id,current_charge,max_charge FROM energy_vessels
+        WHERE current_charge<0 OR current_charge>max_charge OR physical_weight_g<=0 LIMIT 5''',
+          'energy vessel charge or physical weight is out of bounds'),
+    Check('charter amendment version', '''SELECT a.id,a.version_after FROM charter_amendments a
+        JOIN institution_charters c ON c.id=a.charter
+        WHERE a.version_after<2 OR a.version_after>c.version LIMIT 5''',
+          'charter amendment version exceeds or precedes valid charter range'),
+    Check('service booking bounds', '''SELECT id,start_year,end_year,fee_paid,refund_amount FROM service_reservations
+        WHERE end_year<start_year OR refund_amount<0 OR refund_amount>fee_paid LIMIT 5''',
+          'service reservation dates or refund exceeds fee paid'),
+    Check('technique lineage temporal order', '''SELECT e.parent_node,e.child_node FROM technique_lineage_edges e
+        JOIN technique_lineage_nodes p ON p.id=e.parent_node
+        JOIN technique_lineage_nodes c ON c.id=e.child_node
+        WHERE e.parent_node=e.child_node OR p.created_year>c.created_year LIMIT 5''',
+          'technique lineage edge is cyclic or child predates parent'),
+    Check('asset lease term bounds', '''SELECT id,start_year,end_year,annual_rent FROM asset_leases
+        WHERE end_year<=start_year OR annual_rent<=0 LIMIT 5''',
+          'asset lease end year precedes start or rent is non-positive'),
+    Check('personal commitment bounds', '''SELECT id,created_year,deadline_year,progress_pct FROM personal_commitments
+        WHERE deadline_year<=created_year OR progress_pct<0 OR progress_pct>100 LIMIT 5''',
+          'personal commitment deadline or progress is out of bounds'),
+    Check('offense fine bounds', '''SELECT id,fine_due,fine_paid FROM offense_records
+        WHERE fine_due<=0 OR fine_paid<0 OR fine_paid>fine_due LIMIT 5''',
+          'offense record fine paid exceeds fine due'),
+    Check('pollution load bounds', '''SELECT id,pollution_load FROM ecological_pollution_sites
+        WHERE pollution_load<0 OR pollution_load>100 LIMIT 5''',
+          'ecological pollution load is out of bounds'),
+    Check('loan contract bounds', '''SELECT id,issued_year,maturity_year,principal,interest_bps,balance_due FROM loan_contracts
+        WHERE maturity_year<=issued_year OR principal<=0 OR interest_bps<0 OR balance_due<0 LIMIT 5''',
+          'loan contract dates, principal, rate, or balance is invalid'),
+    Check('meridian strain bounds', '''SELECT person,strain_load,blockage_count FROM meridian_strain_records
+        WHERE strain_load<0 OR strain_load>100 OR blockage_count<0 LIMIT 5''',
+          'meridian strain load or blockage count is out of bounds'),
+    Check('bloodline purity bounds', '''SELECT id,purity_pct,generation FROM bloodline_expressions
+        WHERE purity_pct<5 OR purity_pct>100 OR generation<1 LIMIT 5''',
+          'bloodline purity percentage or generation is out of bounds'),
+    Check('trade escrow balance', '''SELECT id,escrow_locked,payout_released,refund_released,qty_ordered,qty_filled FROM trade_escrow_orders
+        WHERE payout_released+refund_released>escrow_locked OR qty_filled>qty_ordered LIMIT 5''',
+          'trade escrow payouts plus refunds exceed locked escrow or filled qty'),
+    Check('social tie bounds', '''SELECT actor,target,familiarity,trust,respect,rivalry,obligation FROM social_ties
+        WHERE actor=target OR trust<0 OR trust>100 OR obligation<0 OR obligation>100 LIMIT 5''',
+          'social tie is self-referential or metric out of bounds'),
+    Check('inner world stability', '''SELECT id,stability,aperture_tier FROM inner_worlds
+        WHERE stability<0 OR stability>100 OR aperture_tier<1 OR aperture_tier>5 LIMIT 5''',
+          'inner world stability or aperture tier is out of bounds'),
+    Check('storage container bounds', '''SELECT id,used_weight_g,max_weight_g,parent_container FROM storage_containers
+        WHERE used_weight_g<0 OR used_weight_g>max_weight_g OR parent_container=id LIMIT 5''',
+          'storage container weight exceeds capacity or self-contains'),
+    Check('dissolution settlement counts', '''SELECT id,charters_archived,schisms_closed,treaties_expired FROM dissolution_settlements
+        WHERE charters_archived<0 OR schisms_closed<0 OR treaties_expired<0 LIMIT 5''',
+          'dissolution settlement recorded negative cascade counts'),
+    Check('redenomination bounds', '''SELECT id,old_denomination,new_denomination,old_amount,new_amount,rounding_dust FROM redenomination_events
+        WHERE old_denomination=new_denomination OR old_amount<0 OR new_amount<0 OR rounding_dust<0 LIMIT 5''',
+          'redenomination event has invalid denominations or negative amounts'),
+    Check('legacy will participants', '''SELECT id,testator,beneficiary,amount_allocated FROM legacy_wills
+        WHERE testator=beneficiary OR amount_allocated<0 LIMIT 5''',
+          'legacy will is self-addressed or has negative allocation'),
+    Check('site discovery confidence', '''SELECT id,confidence_pct FROM site_discoveries
+        WHERE confidence_pct<10 OR confidence_pct>100 LIMIT 5''',
+          'site discovery confidence is out of bounds'),
+    Check('research project bounds', '''SELECT id,funding_allocated,progress_pct FROM research_projects
+        WHERE funding_allocated<0 OR progress_pct<0 OR progress_pct>100 LIMIT 5''',
+          'research project funding or progress is out of bounds'),
+    Check('transmission event bounds', '''SELECT id,teacher,recipient,chapters_bitmask,trust_snapshot FROM transmission_events
+        WHERE teacher=recipient OR chapters_bitmask<0 OR chapters_bitmask>15 OR trust_snapshot<0 OR trust_snapshot>100 LIMIT 5''',
+          'transmission event is self-directed or has invalid mask/trust'),
+    Check('profession license bounds', '''SELECT id,issued_year,expires_year FROM profession_licenses
+        WHERE expires_year<=issued_year LIMIT 5''',
+          'profession license expires on or before issue year'),
+    Check('religious movement bounds', '''SELECT id,adherents,faith_power FROM religious_movements
+        WHERE adherents<0 OR faith_power<0 LIMIT 5''',
+          'religious movement recorded negative adherents or faith power'),
+    Check('spatial corridor bounds', '''SELECT id,origin_site,dest_site,used_units,capacity_units,stability FROM spatial_corridors
+        WHERE origin_site=dest_site OR used_units>capacity_units OR stability<0 OR stability>100 LIMIT 5''',
+          'spatial corridor endpoints, capacity, or stability is invalid'),
+    Check('episodic memory bounds', '''SELECT id,salience,valence FROM episodic_memories
+        WHERE salience<0 OR salience>100 OR valence<-5 OR valence>5 LIMIT 5''',
+          'episodic memory salience or valence is out of bounds'),
+    Check('supply chain bounds', '''SELECT id,supplier_site,buyer_site,annual_quota FROM supply_chain_contracts
+        WHERE supplier_site=buyer_site OR annual_quota<=0 LIMIT 5''',
+          'supply chain contract is self-referential or quota non-positive'),
+    Check('realm ceiling age bounds', '''SELECT rank_index,ceiling_age FROM realm_definitions
+        WHERE rank_index<0 OR rank_index>9 OR ceiling_age<=0 LIMIT 5''',
+          'realm definition rank or ceiling age is invalid'),
+    Check('formation instance bounds', '''SELECT id,condition_pct,parent_instance FROM formation_instances
+        WHERE condition_pct<0 OR condition_pct>100 OR parent_instance=id LIMIT 5''',
+          'formation instance condition out of bounds or self-nested'),
+    Check('artifact maintenance bounds', '''SELECT id,condition_before,condition_after,cost_paid FROM artifact_maintenance_logs
+        WHERE condition_before<0 OR condition_before>100 OR condition_after<0 OR condition_after>100 OR cost_paid<0 LIMIT 5''',
+          'artifact maintenance condition or cost is out of bounds'),
+    Check('standard certification bounds', '''SELECT id,measured_score,threshold_score FROM standard_certifications
+        WHERE measured_score<0 OR measured_score>100 OR threshold_score<1 OR threshold_score>100 LIMIT 5''',
+          'standard certification score or threshold is out of bounds'),
+    Check('household obligation participants', '''SELECT id,sponsor,beneficiary,annual_cost FROM household_obligations
+        WHERE sponsor=beneficiary OR annual_cost<=0 LIMIT 5''',
+          'household obligation is self-directed or has non-positive cost'),
+    Check('climate state bounds', '''SELECT id,rainfall_idx,harvest_mod_bps FROM climate_year_states
+        WHERE rainfall_idx<0 OR rainfall_idx>100 OR harvest_mod_bps<5000 OR harvest_mod_bps>14000 LIMIT 5''',
+          'climate year state rainfall or harvest modifier is out of bounds'),
+    Check('talisman batch bounds', '''SELECT id,charges_left,charges_total,crafted_year,expires_year FROM talisman_batches
+        WHERE charges_left<0 OR charges_left>charges_total OR expires_year<=crafted_year LIMIT 5''',
+          'talisman batch charge count or expiry year is invalid'),
+    Check('diplomatic offer bounds', '''SELECT id,sender_org,recipient_org,opened_year,expires_year FROM diplomatic_offers
+        WHERE sender_org=recipient_org OR expires_year<=opened_year LIMIT 5''',
+          'diplomatic offer is self-addressed or has invalid expiry'),
+    Check('alchemy batch bounds', '''SELECT id,purity_pct,toxicity_pct,remaining_count,yield_count,brewed_year,expires_year FROM alchemy_batches
+        WHERE remaining_count>yield_count OR expires_year<=brewed_year OR purity_pct>100 OR toxicity_pct>100 LIMIT 5''',
+          'alchemy batch count, expiry, purity, or toxicity is invalid'),
+    Check('ruin strata depth', '''SELECT id,layer_depth FROM ruin_strata
+        WHERE layer_depth<1 LIMIT 5''',
+          'ruin stratum layer depth must be >= 1'),
+    Check('public budget funding bounds', '''SELECT id,amount_requested,amount_funded FROM public_budget_allocations
+        WHERE amount_funded<0 OR amount_funded>amount_requested LIMIT 5''',
+          'public budget funded amount exceeds requested amount'),
+    Check('tribulation trial bounds', '''SELECT id,waves,intensity,readiness_snapshot FROM tribulation_records
+        WHERE waves<1 OR waves>9 OR intensity<10 OR intensity>100 OR readiness_snapshot>100 LIMIT 5''',
+          'tribulation trial wave, intensity, or readiness out of bounds'),
+    Check('ascension readiness bounds', '''SELECT id,readiness_score FROM ascension_attempts
+        WHERE readiness_score<0 OR readiness_score>100 LIMIT 5''',
+          'ascension attempt readiness score out of bounds'),
+    Check('insurance pool balance', '''SELECT id,reserve_balance,premium_rate FROM insurance_pools
+        WHERE reserve_balance<0 OR premium_rate<=0 LIMIT 5''',
+          'insurance pool reserve balance negative or premium non-positive'),
+    Check('trade tariff bounds', '''SELECT id,origin_site,dest_site,rate_bps FROM trade_tariffs
+        WHERE origin_site=dest_site OR rate_bps<0 OR rate_bps>2000 LIMIT 5''',
+          'trade tariff is self-routed or rate out of bounds'),
+    Check('sect exam score bounds', '''SELECT id,score,contrib_snapshot FROM sect_rank_exams
+        WHERE score<0 OR score>100 OR contrib_snapshot<0 LIMIT 5''',
+          'sect rank exam score or contribution snapshot out of bounds'),
+    Check('migration sites distinct', '''SELECT id,origin_site,dest_site FROM migration_records
+        WHERE origin_site=dest_site LIMIT 5''',
+          'migration record origin equals destination'),
+    Check('pill consumption toxicity', '''SELECT id,toxicity_snapshot FROM pill_consumption_logs
+        WHERE toxicity_snapshot<0 OR toxicity_snapshot>100 LIMIT 5''',
+          'pill consumption toxicity snapshot out of bounds'),
+    Check('harvest record bounds', '''SELECT id,base_yield,actual_yield,pollution_penalty_pct FROM harvest_records
+        WHERE base_yield<=0 OR actual_yield<0 OR pollution_penalty_pct>40 LIMIT 5''',
+          'harvest record yield or pollution penalty out of bounds'),
+    Check('beast pedigree acyclicity', '''SELECT beast,parent_a,parent_b,aptitude_score FROM beast_pedigrees
+        WHERE parent_a=beast OR parent_b=beast OR (parent_a IS NOT NULL AND parent_a=parent_b)
+           OR aptitude_score<1 OR aptitude_score>100 LIMIT 5''',
+          'beast pedigree is self-parented or aptitude out of bounds'),
+    Check('archive integrity bounds', '''SELECT id,integrity_pct FROM archive_records
+        WHERE integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'archive record integrity percentage out of bounds'),
+    Check('workshop queue duration', '''SELECT id,duration_years FROM workshop_queue_jobs
+        WHERE duration_years<1 OR duration_years>4 LIMIT 5''',
+          'workshop queue job duration out of bounds'),
+    Check('llm budget bounds', '''SELECT year,calls_used,call_limit,tokens_used,token_limit FROM llm_budget_windows
+        WHERE calls_used>call_limit OR tokens_used>token_limit LIMIT 5''',
+          'llm advice budget usage exceeds configured annual limit'),
+    Check('sect tribute distinct orgs', '''SELECT id,payer_org,receiver_org,annual_due FROM sect_tribute_obligations
+        WHERE payer_org=receiver_org OR annual_due<=0 LIMIT 5''',
+          'sect tribute obligation is self-directed or non-positive'),
+    Check('guild market share bounds', '''SELECT id,share_bps FROM guild_market_shares
+        WHERE share_bps<0 OR share_bps>10000 LIMIT 5''',
+          'guild market share basis points out of bounds'),
+    Check('retreat session bounds', '''SELECT id,started_year,planned_end_year,progress_gained FROM retreat_sessions
+        WHERE planned_end_year<=started_year OR progress_gained<0 LIMIT 5''',
+          'retreat session dates or progress invalid'),
+    Check('trade route bounds', '''SELECT id,origin_site,dest_site,condition_pct,safety_pct FROM trade_routes
+        WHERE origin_site=dest_site OR condition_pct<0 OR condition_pct>100 OR safety_pct>100 LIMIT 5''',
+          'trade route endpoints, condition, or safety out of bounds'),
+    Check('lineage memorial condition', '''SELECT id,condition_pct FROM lineage_memorials
+        WHERE condition_pct<0 OR condition_pct>100 LIMIT 5''',
+          'lineage memorial condition percentage out of bounds'),
+    Check('tax exemption bounds', '''SELECT id,granted_year,expires_year,annual_waiver FROM tax_exemptions
+        WHERE expires_year<=granted_year OR annual_waiver<=0 LIMIT 5''',
+          'tax exemption dates or annual waiver invalid'),
+    Check('spiritual oath bounds', '''SELECT id,sworn_year,expires_year,backlash_strain FROM spiritual_oaths
+        WHERE expires_year<=sworn_year OR backlash_strain<5 OR backlash_strain>30 LIMIT 5''',
+          'spiritual oath dates or backlash strain out of bounds'),
+    Check('construct unit bounds', '''SELECT id,charge_pct,integrity_pct FROM construct_units
+        WHERE charge_pct<0 OR charge_pct>100 OR integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'construct unit charge or integrity out of bounds'),
+    Check('cultural festival bounds', '''SELECT id,cost_spent,attendance,cohesion_gain FROM cultural_festivals
+        WHERE cost_spent<0 OR attendance<0 OR cohesion_gain>10 LIMIT 5''',
+          'cultural festival cost, attendance, or cohesion gain out of bounds'),
+    Check('wild herb patch stock', '''SELECT id,stock_units,max_units FROM wild_herb_patches
+        WHERE stock_units<0 OR stock_units>max_units LIMIT 5''',
+          'wild herb patch stock exceeds capacity or is negative'),
+    Check('courier dispatch sites', '''SELECT id,origin_site,dest_site,transit_days FROM courier_dispatches
+        WHERE origin_site=dest_site OR transit_days<1 LIMIT 5''',
+          'courier dispatch origin equals destination or transit days invalid'),
+    Check('dao forum participants', '''SELECT id,participant_count,insight_score FROM dao_forum_sessions
+        WHERE participant_count<2 OR insight_score>100 LIMIT 5''',
+          'dao forum session has too few participants or invalid insight score'),
+    Check('granary reserve bounds', '''SELECT settlement,stock_units,capacity FROM granary_reserves
+        WHERE stock_units<0 OR stock_units>capacity LIMIT 5''',
+          'granary reserve stock exceeds capacity or is negative'),
+    Check('mentor contract bounds', '''SELECT id,mentor,apprentice,progress_pct FROM mentor_contracts
+        WHERE mentor=apprentice OR progress_pct<0 OR progress_pct>100 LIMIT 5''',
+          'mentor contract self-paired or progress out of bounds'),
+    Check('ore deposit reserve bounds', '''SELECT id,remaining_units,initial_units FROM ore_deposits
+        WHERE remaining_units<0 OR remaining_units>initial_units LIMIT 5''',
+          'ore deposit remaining units exceed initial reserve'),
+    Check('academy enrollment tuition', '''SELECT id,tuition_paid,years_completed FROM academy_enrollments
+        WHERE tuition_paid<0 OR years_completed<0 LIMIT 5''',
+          'academy enrollment tuition or years completed negative'),
+    Check('water well bounds', '''SELECT settlement,water_level_pct,contamination_pct FROM water_wells
+        WHERE water_level_pct<0 OR water_level_pct>100 OR contamination_pct<0 OR contamination_pct>100 LIMIT 5''',
+          'water well level or contamination percentage out of bounds'),
+    Check('scriptorium copy bounds', '''SELECT id,parent_copy,fidelity_pct,condition_pct FROM scriptorium_copies
+        WHERE parent_copy=id OR fidelity_pct>100 OR condition_pct>100 LIMIT 5''',
+          'scriptorium copy self-parented or fidelity/condition out of bounds'),
+    Check('caravan escort bounds', '''SELECT id,origin_site,dest_site,wage_paid FROM caravan_escorts
+        WHERE origin_site=dest_site OR wage_paid<0 LIMIT 5''',
+          'caravan escort endpoints identical or negative wage'),
+    Check('clinic admission bounds', '''SELECT id,fee_paid,strain_before,strain_after FROM clinic_admissions
+        WHERE fee_paid<0 OR strain_before>100 OR strain_after>100 LIMIT 5''',
+          'clinic admission fee or strain out of bounds'),
+    Check('crossing bridge bounds', '''SELECT id,toll_fee,condition_pct FROM crossing_bridges
+        WHERE toll_fee<1 OR condition_pct<0 OR condition_pct>100 LIMIT 5''',
+          'crossing bridge toll fee or condition out of bounds'),
+    Check('watch alarm severity', '''SELECT id,severity FROM watch_alarms
+        WHERE severity<1 OR severity>5 LIMIT 5''',
+          'watch alarm severity out of bounds'),
+    Check('textile batch units', '''SELECT id,units_made FROM textile_batches
+        WHERE units_made<=0 LIMIT 5''',
+          'textile batch recorded non-positive units'),
 )
 
 

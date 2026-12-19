@@ -73,7 +73,46 @@ def step_equilibrium(db, year):
             ).fetchone()
             if trow:
                 tide_mod = (trow[0] - 50) // 6
-        eq_idx = max(0, min(100, (qi // 2) + anchor - (drain // 2) + 25 + tide_mod))
+        residue_mod = 0
+        if _has_table(db, 'site_spiritual_residues'):
+            rrow = db.execute(
+                "SELECT coalesce(sum(intensity),0) FROM site_spiritual_residues WHERE settlement=? AND status='potent'",
+                (site,),
+            ).fetchone()
+            if rrow and rrow[0]:
+                residue_mod = -min(16, rrow[0] // 12)
+        if _has_table(db, 'site_restoration_projects'):
+            srow = db.execute(
+                "SELECT count(*) FROM site_restoration_projects WHERE settlement=? AND status='completed'",
+                (site,),
+            ).fetchone()
+            if srow and srow[0]:
+                residue_mod += min(8, srow[0] * 3)
+        if _has_table(db, 'ecological_pollution_sites'):
+            prow = db.execute(
+                'SELECT pollution_load FROM ecological_pollution_sites WHERE settlement=?',
+                (site,),
+            ).fetchone()
+            if prow and prow[0] >= 20:
+                residue_mod -= min(14, prow[0] // 6)
+        if _has_table(db, 'formation_instances'):
+            active_arrays = db.execute(
+                '''SELECT count(*) FROM formation_instances
+                   WHERE settlement=? AND stage='active'
+                     AND array_kind IN ('qi_gathering','preservation')''',
+                (site,),
+            ).fetchone()[0]
+            if active_arrays:
+                residue_mod += min(9, active_arrays * 3)
+        if _has_table(db, 'talisman_batches'):
+            wards = db.execute(
+                '''SELECT count(*) FROM talisman_batches
+                   WHERE settlement=? AND status='active' AND talisman_kind='ward' ''',
+                (site,),
+            ).fetchone()[0]
+            if wards:
+                residue_mod += min(4, wards * 2)
+        eq_idx = max(0, min(100, (qi // 2) + anchor - (drain // 2) + 25 + tide_mod + residue_mod))
         if eq_idx >= 70 and drain <= 30:
             state = 'harmonious'
         elif drain >= 35 and eq_idx < 55:

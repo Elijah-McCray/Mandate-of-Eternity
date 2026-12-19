@@ -79,6 +79,13 @@ def _local_hazard(db, settlement, year):
         ).fetchone()
         if row:
             return 'FORMATION_FAILURE', f'Collapsed {row[1]} array #{row[0]} disrupted local retreat.'
+    if _has_table(db, 'clinical_triage_records'):
+        row = db.execute(
+            "SELECT id FROM clinical_triage_records WHERE settlement=? AND year=? AND triage_tier='critical' LIMIT 1",
+            (settlement, year),
+        ).fetchone()
+        if row:
+            return 'CLINICAL_EMERGENCY', f'Critical infirmary triage #{row[0]} interrupted retreat.'
     return None
 
 
@@ -157,6 +164,18 @@ def step_seclusion(db, year, seed):
             ).fetchone()
             if row:
                 qi_array = 1
+        if _has_table(db, 'formation_instances'):
+            # Named installations are distinct from civic formation networks;
+            # only calibrated, healthy qi arrays can improve a retreat.
+            from mandate_sim.cultivation import formation_arrays
+            qi_array += formation_arrays.settlement_retreat_support(db, site)
+        if _has_table(db, 'pocket_domains'):
+            prow = db.execute(
+                "SELECT 1 FROM pocket_domains WHERE anchor_site=? AND status='stable' LIMIT 1",
+                (site,),
+            ).fetchone()
+            if prow:
+                qi_array += 1
         gain = 1 + int(qi_entry >= 55) + int(focus in ('consolidation', 'breakthrough_prep')) + qi_array
         accum += gain
         if year >= target_yr:

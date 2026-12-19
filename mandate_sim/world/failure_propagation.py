@@ -88,6 +88,118 @@ def _detect_shocks(db, site, year):
         ).fetchone()
         if row and row[0] > 0:
             shocks.append(('formation_networks', 'ARRAY_COLLAPSE', min(5, 2 + row[0])))
+    if _has_table(db, 'insolvency_events'):
+        row = db.execute(
+            'SELECT count(*), max(amount_adjusted) FROM insolvency_events WHERE settlement=? AND year=?',
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            sev = min(5, 2 + row[0] + (1 if (row[1] or 0) >= 12 else 0))
+            shocks.append(('insolvency_events', 'LIQUIDITY_CRISIS', sev))
+    if _has_table(db, 'freight_manifests'):
+        row = db.execute(
+            '''SELECT count(*) FROM freight_manifests
+               WHERE (origin_site=? OR dest_site=?) AND dispatched_year=? AND status IN ('delayed','lost')''',
+            (site, site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('freight_manifests', 'FREIGHT_DISRUPTION', min(5, 1 + row[0])))
+    if _has_table(db, 'estate_probate_cases'):
+        row = db.execute(
+            "SELECT count(*) FROM estate_probate_cases WHERE settlement=? AND opened_year=? AND status='insolvent'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('estate_probate_cases', 'PROBATE_INSOLVENCY', min(5, 1 + row[0])))
+    if _has_table(db, 'labor_contracts'):
+        row = db.execute(
+            "SELECT count(*) FROM labor_contracts WHERE settlement=? AND status='suspended'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('labor_contracts', 'PAYROLL_SUSPENSION', min(5, 1 + row[0])))
+    if _has_table(db, 'asset_leases') and _has_table(db, 'asset_titles'):
+        row = db.execute(
+            '''SELECT count(*) FROM asset_leases al
+               JOIN asset_titles at ON at.id=al.title
+               WHERE at.settlement=? AND al.status='defaulted' ''',
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('asset_leases', 'LEASE_DEFAULT', min(5, 1 + row[0])))
+    if _has_table(db, 'loan_contracts'):
+        row = db.execute(
+            "SELECT count(*) FROM loan_contracts WHERE settlement=? AND status='defaulted'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('loan_contracts', 'LOAN_DEFAULT', min(5, 1 + row[0])))
+    if _has_table(db, 'spatial_corridors'):
+        row = db.execute(
+            "SELECT count(*) FROM spatial_corridors WHERE origin_site=? AND status='offline'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('spatial_corridors', 'SPATIAL_OUTAGE', min(5, 1 + row[0])))
+    if _has_table(db, 'supply_chain_contracts'):
+        row = db.execute(
+            "SELECT count(*) FROM supply_chain_contracts WHERE buyer_site=? AND status='bottlenecked'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('supply_chain_contracts', 'SUPPLY_CHAIN_BOTTLENECK', min(5, 1 + row[0])))
+    if _has_table(db, 'climate_year_states'):
+        row = db.execute(
+            '''SELECT harvest_mod_bps FROM climate_year_states
+               WHERE settlement=? AND year=? AND harvest_mod_bps<=7600''',
+            (site, year),
+        ).fetchone()
+        if row:
+            shocks.append(('climate_year_states', 'CLIMATE_HARVEST_SHOCK', 3 if row[0] <= 6800 else 2))
+    if _has_table(db, 'public_budget_allocations'):
+        row = db.execute(
+            '''SELECT count(*) FROM public_budget_allocations
+               WHERE settlement=? AND year=? AND status='unfunded' ''',
+            (site, year),
+        ).fetchone()
+        if row and row[0] >= 2:
+            shocks.append(('public_budget_allocations', 'PUBLIC_SERVICE_DEFUND', min(5, row[0])))
+    if _has_table(db, 'insurance_pools'):
+        row = db.execute(
+            "SELECT count(*) FROM insurance_pools WHERE settlement=? AND status='insolvent'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('insurance_pools', 'INSURANCE_INSOLVENCY', 3))
+    if _has_table(db, 'harvest_records'):
+        row = db.execute(
+            '''SELECT count(*) FROM harvest_records
+               WHERE settlement=? AND year=? AND actual_yield*100<base_yield*70''',
+            (site, year),
+        ).fetchone()
+        if row and row[0] >= 2:
+            shocks.append(('harvest_records', 'CROP_SHORTFALL', min(5, row[0])))
+    if _has_table(db, 'granary_reserves'):
+        row = db.execute(
+            "SELECT count(*) FROM granary_reserves WHERE settlement=? AND status='empty'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('granary_reserves', 'GRANARY_EXHAUSTION', 4))
+    if _has_table(db, 'wild_herb_patches'):
+        row = db.execute(
+            "SELECT count(*) FROM wild_herb_patches WHERE settlement=? AND status='depleted'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('wild_herb_patches', 'HERB_DEPLETION', min(4, 1 + row[0])))
+    if _has_table(db, 'water_wells'):
+        row = db.execute(
+            "SELECT status FROM water_wells WHERE settlement=? AND status IN ('dry','contaminated')",
+            (site,),
+        ).fetchone()
+        if row:
+            shocks.append(('water_wells', 'WATER_SHORTAGE', 4 if row[0] == 'dry' else 3))
     return shocks
 
 

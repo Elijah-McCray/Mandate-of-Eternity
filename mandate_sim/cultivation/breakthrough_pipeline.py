@@ -248,6 +248,174 @@ def _gift_curse_factor(db, person):
     return StageFactor(code, net, 'Active traits: ' + ', '.join(notes) + '.')
 
 
+def _karma_factor(db, person):
+    """Factor in karma merit/debt standing and ascension tier (Section 91)."""
+    if not _has_table(db, 'karma_accounts'):
+        return StageFactor('KARMA_UNASSESSED', 0, 'No karma ledger present.')
+    row = db.execute(
+        'SELECT net_karma,ascension_tier FROM karma_accounts WHERE person=?',
+        (person,),
+    ).fetchone()
+    if not row:
+        return StageFactor('KARMA_UNASSESSED', 0, 'No personal karma account.')
+    net_karma, tier = row
+    if tier == 'eligible':
+        return StageFactor('KARMA_ASCENSION_ALIGNED', 6, f'Eligible tier (net karma {net_karma}).')
+    if tier == 'burdened':
+        return StageFactor('KARMA_BURDENED', -8, f'Burdened karma ({net_karma}) adds trial pressure.')
+    return StageFactor('KARMA_NEUTRAL', 2 if net_karma >= 20 else 0, f'Tier {tier} (net karma {net_karma}).')
+
+
+def _composite_and_path_factor(db, settlement, realm):
+    """Factor in local codified composite arts and verified alternate realm paths (Sections 44/66/87)."""
+    bonus = 0
+    notes = []
+    if _has_table(db, 'composite_arts'):
+        row = db.execute(
+            "SELECT max(synergy_score) FROM composite_arts WHERE settlement=? AND status IN ('practiced','codified')",
+            (settlement,),
+        ).fetchone()
+        if row and row[0] is not None and row[0] >= 55:
+            bonus += 4
+            notes.append(f'composite synergy {row[0]}%')
+    if _has_table(db, 'discovered_realm_paths'):
+        row = db.execute(
+            '''SELECT count(*) FROM discovered_realm_paths
+               WHERE settlement=? AND status='verified' AND base_realm<=?''',
+            (settlement, realm),
+        ).fetchone()
+        if row and row[0] > 0:
+            bonus += min(5, row[0] * 2)
+            notes.append(f'{row[0]} verified alt path(s)')
+    if not notes:
+        return StageFactor('NO_ALT_PATH_BONUS', 0, 'Conventional realm path only.')
+    return StageFactor('ALT_PATH_COMPOSITE_SUPPORT', bonus, '; '.join(notes) + '.')
+
+
+def _dao_synthesis_factor(db, person):
+    """Factor in verified personal Dao principle syntheses (Sections 14/46/87)."""
+    if not _has_table(db, 'dao_synthesis_works'):
+        return StageFactor('NO_DAO_SYNTHESIS', 0, 'No Dao synthesis registry present.')
+    row = db.execute(
+        '''SELECT max(local_modifier_cap),count(*) FROM dao_synthesis_works
+           WHERE author=? AND status='verified' ''',
+        (person,),
+    ).fetchone()
+    if not row or not row[1]:
+        return StageFactor('NO_DAO_SYNTHESIS', 0, 'No verified personal Dao synthesis.')
+    cap, cnt = row
+    bonus = max(2, min(10, (cap or 4) // 2 + min(3, cnt)))
+    return StageFactor('DAO_SYNTHESIS_COHERENCE', bonus, f'{cnt} verified Dao synthesis(es), cap +{cap}%.')
+
+
+def _technique_lineage_factor(db, settlement):
+    """Factor in local multi-parent technique fusion DAG archives (Sections 15/47)."""
+    if not _has_table(db, 'technique_lineage_nodes'):
+        return StageFactor('NO_TECHNIQUE_LINEAGE', 0, 'No technique lineage DAG present.')
+    cnt = db.execute(
+        "SELECT count(*) FROM technique_lineage_nodes WHERE settlement=? AND node_kind='fusion'",
+        (settlement,),
+    ).fetchone()[0]
+    if not cnt:
+        return StageFactor('NO_TECHNIQUE_LINEAGE', 0, 'No local fusion lineage nodes.')
+    bonus = min(5, cnt)
+    return StageFactor('TECHNIQUE_FUSION_ARCHIVE', bonus, f'{cnt} fused lineage node(s) available locally.')
+
+
+def _meridian_strain_factor(db, person):
+    """Penalize breakthrough readiness when meridians are strained, blocked, or injured."""
+    if not _has_table(db, 'meridian_strain_records'):
+        return StageFactor('NO_STRAIN_RECORD', 0, 'No meridian strain registry present.')
+    row = db.execute(
+        'SELECT strain_load,status FROM meridian_strain_records WHERE person=?',
+        (person,),
+    ).fetchone()
+    if not row:
+        return StageFactor('MERIDIANS_CLEAR', 0, 'No recorded meridian strain.')
+    load, status = row
+    if status == 'injured':
+        return StageFactor('MERIDIAN_INJURY', -18, f'Meridian strain {load}/100 (injured).')
+    if status == 'blocked':
+        return StageFactor('MERIDIAN_BLOCKED', -11, f'Meridian strain {load}/100 (blocked).')
+    if status == 'strained':
+        return StageFactor('MERIDIAN_STRAINED', -5, f'Meridian strain {load}/100 (strained).')
+    return StageFactor('MERIDIANS_CLEAR', 2, f'Meridian strain {load}/100 (clear).')
+
+
+def _bloodline_awakening_factor(db, person):
+    """Add bounded affinity bonus for awakened bloodline expressions (Sections 14/41/49)."""
+    if not _has_table(db, 'bloodline_expressions'):
+        return StageFactor('NO_BLOODLINE_TABLE', 0, 'No bloodline expression registry present.')
+    row = db.execute(
+        '''SELECT lineage_tag,purity_pct,status FROM bloodline_expressions
+           WHERE person=? AND status='awakened' ''',
+        (person,),
+    ).fetchone()
+    if not row:
+        return StageFactor('BLOODLINE_DORMANT', 0, 'No awakened bloodline expression.')
+    lineage, purity, _ = row
+    bonus = max(1, min(7, purity // 15))
+    return StageFactor('BLOODLINE_AWAKENED', bonus, f'Awakened {lineage} bloodline ({purity}% purity).')
+
+
+def _inner_world_factor(db, person):
+    """Factor in persistent inner-world stability for high-realm breakthroughs."""
+    if not _has_table(db, 'inner_worlds'):
+        return StageFactor('NO_INNER_WORLD', 0, 'No inner-world registry present.')
+    row = db.execute(
+        "SELECT stability,status FROM inner_worlds WHERE owner=? AND status<>'remnant'",
+        (person,),
+    ).fetchone()
+    if not row:
+        return StageFactor('NO_INNER_WORLD', 0, 'No active inner world.')
+    stab, status = row
+    if status == 'fractured':
+        return StageFactor('INNER_WORLD_FRACTURED', -10, f'Inner world fractured ({stab}/100).')
+    if status == 'stable':
+        return StageFactor('INNER_WORLD_STABLE', 6, f'Inner world stable ({stab}/100).')
+    return StageFactor('INNER_WORLD_NASCENT', 2, f'Inner world nascent ({stab}/100).')
+
+
+def _alchemy_batch_factor(db, settlement):
+    """Factor in local availability of masterwork/standard alchemy pill batches."""
+    if not _has_table(db, 'alchemy_batches'):
+        return StageFactor('NO_ALCHEMY_BATCH', 0, 'No alchemy batch ledger present.')
+    row = db.execute(
+        '''SELECT count(*) FROM alchemy_batches
+           WHERE settlement=? AND remaining_count>0 AND grade='masterwork' ''',
+        (settlement,),
+    ).fetchone()
+    if row and row[0]:
+        return StageFactor('MASTERWORK_PILL_ACCESS', min(6, 2 + row[0]), f'{row[0]} masterwork batch(es) stocked locally.')
+    return StageFactor('NO_MASTERWORK_PILL', 0, 'No masterwork pill batches stocked locally.')
+
+
+def _tribulation_scar_factor(db, person):
+    """Account for lingering scarring from prior difficult tribulation trials."""
+    if not _has_table(db, 'tribulation_records'):
+        return StageFactor('NO_TRIBULATION_HISTORY', 0, 'No tribulation ledger present.')
+    scars = db.execute(
+        "SELECT count(*) FROM tribulation_records WHERE person=? AND outcome='passed_scarred'",
+        (person,),
+    ).fetchone()[0]
+    if scars:
+        return StageFactor('TRIBULATION_SCARS', -min(9, scars * 3), f'{scars} prior scarred tribulation(s).')
+    return StageFactor('NO_TRIBULATION_SCARS', 0, 'No prior tribulation scarring.')
+
+
+def _dao_forum_factor(db, settlement):
+    """Factor in local consensus insights produced by formal Dao forums."""
+    if not _has_table(db, 'dao_forum_sessions'):
+        return StageFactor('NO_DAO_FORUMS', 0, 'No Dao forum ledger present.')
+    cnt = db.execute(
+        "SELECT count(*) FROM dao_forum_sessions WHERE settlement=? AND outcome='consensus'",
+        (settlement,),
+    ).fetchone()[0]
+    if cnt:
+        return StageFactor('DAO_FORUM_CONSENSUS', min(5, cnt), f'{cnt} consensus Dao forum(s) held locally.')
+    return StageFactor('NO_DAO_CONSENSUS', 0, 'No consensus Dao forum insights locally.')
+
+
 def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan):
     """Compute a complete, auditable breakthrough readiness assessment."""
     factors = [
@@ -260,6 +428,16 @@ def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan):
         _anatomy_factor(db, person),
         _resonance_factor(db, person),
         _gift_curse_factor(db, person),
+        _karma_factor(db, person),
+        _composite_and_path_factor(db, settlement, realm),
+        _dao_synthesis_factor(db, person),
+        _technique_lineage_factor(db, settlement),
+        _meridian_strain_factor(db, person),
+        _bloodline_awakening_factor(db, person),
+        _inner_world_factor(db, person),
+        _alchemy_batch_factor(db, settlement),
+        _tribulation_scar_factor(db, person),
+        _dao_forum_factor(db, settlement),
     ]
     life_ratio = (age * 100) // max(1, lifespan)
     if life_ratio >= 80:
