@@ -11,6 +11,8 @@ Implements Sections 027, 077, and 080 of the Mandate of Eternity specification:
 from dataclasses import dataclass
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import person_cash
+from mandate_sim.institutions import sect_finance
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -107,15 +109,19 @@ def _seed_titles(db, year, seed):
 
 def _open_leases(db, year, seed):
     titles = db.execute(
-        '''SELECT id,settlement,assessed_value
+        '''SELECT id,settlement,assessed_value,owner_person,owner_org
            FROM asset_titles WHERE status IN ('unencumbered','repossessed')
            ORDER BY id LIMIT 24'''
     ).fetchall()
-    for tid, site_id, val in titles:
+    for tid, site_id, val, owner_person, owner_org in titles:
+        if owner_org is not None and not _organization_account(db, owner_org):
+            continue
         lessee = db.execute(
-            '''SELECT id FROM people WHERE home=? AND death IS NULL AND (?-birth)>=18
-               ORDER BY id DESC LIMIT 1''',
-            (site_id, year),
+            '''SELECT p.id FROM people p JOIN household_budgets b ON p.id=b.head_person
+               WHERE p.home=? AND p.death IS NULL AND (?-p.birth)>=18 AND p.id<>coalesce(?,0)
+                 AND b.savings>=?
+               ORDER BY b.savings DESC,p.id LIMIT 1''',
+            (site_id, year, owner_person, max(2, val // 8)),
         ).fetchone()
         if not lessee:
             continue
@@ -134,15 +140,23 @@ def _open_leases(db, year, seed):
             db.execute("UPDATE asset_titles SET status='leased' WHERE id=?", (tid,))
 
 
+def _organization_account(db, org):
+    if db.execute('SELECT 1 FROM sect_endowments WHERE sect=?', (org,)).fetchone():
+        return 'sect'
+    if db.execute('SELECT 1 FROM clan_treasuries WHERE clan=?', (org,)).fetchone():
+        return 'clan'
+    return None
+
+
 def _settle_leases(db, year):
     rows = db.execute(
         '''SELECT al.id,al.title,al.lessee,al.end_year,al.annual_rent,al.arrears_count,
-                  at.settlement,at.owner_org,p.death
+                  at.settlement,at.owner_org,at.owner_person,p.death
            FROM asset_leases al
            JOIN asset_titles at ON at.id=al.title
            JOIN people p ON p.id=al.lessee
            WHERE al.status='active'
-           ORDER BY al.id LIMIT 48'''
+           ORDER BY al.id'''
     ).fetchall()
     paid = 0
     missed = 0
@@ -150,30 +164,29 @@ def _settle_leases(db, year):
     completed = 0
     has_hb = _has_table(db, 'household_budgets')
     has_se = _has_table(db, 'settlement_economy')
-    for lid, tid, lessee, end_y, rent, arrears, site_id, owner_org, death in rows:
+    for lid, tid, lessee, end_y, rent, arrears, site_id, owner_org, owner_person, death in rows:
         if death is not None or year >= end_y:
             db.execute("UPDATE asset_leases SET status='completed' WHERE id=?", (lid,))
             db.execute("UPDATE asset_titles SET status='unencumbered' WHERE id=?", (tid,))
             completed += 1
             continue
         collected = False
-        if has_hb:
-            rowcount = db.execute(
-                '''UPDATE household_budgets
-                   SET savings=savings-? WHERE person=? AND savings>=?''',
-                (rent, lessee, rent),
-            ).rowcount
-            collected = bool(rowcount)
+        if has_hb and owner_person is not None and owner_person != lessee:
+            collected = person_cash.transfer(db, lessee, owner_person, rent)
+        elif has_hb and owner_org is not None:
+            account = _organization_account(db, owner_org)
+            if account and person_cash.debit(db, lessee, rent):
+                if account == 'sect':
+                    collected = sect_finance.post(db, owner_org, year, 'asset lease rent', rent, lessee)
+                else:
+                    collected = bool(db.execute('UPDATE clan_treasuries SET balance=balance+? WHERE clan=?', (rent, owner_org)).rowcount)
+                if not collected:
+                    raise ValueError('Rent payment has no titleholder account')
         if collected:
             db.execute(
                 'UPDATE asset_leases SET rent_paid_total=rent_paid_total+? WHERE id=?',
                 (rent, lid),
             )
-            if has_se and owner_org is not None:
-                db.execute(
-                    'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-                    (rent, site_id),
-                )
             paid += 1
         else:
             new_arrears = arrears + 1

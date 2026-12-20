@@ -163,6 +163,8 @@ def hear(world, year):
     for mission, origin, destination, envoy, started, proposal, terms, home, death, skill, loyalty, trust in upcoming:
         road = between(db, origin, destination)
         host = reception(db, year, destination)
+        if host and not labor_capacity.service_slots(db, year, [host[0]], 'diplomatic service', 4):
+            host = None
         if death is not None or home != origin:
             conclude(db, year, mission, origin, destination,
                      envoy, None, 0, trust, 0, terms, 'withdrawn')

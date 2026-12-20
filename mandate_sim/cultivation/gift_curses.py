@@ -102,7 +102,9 @@ def step_traits(db, year, seed):
         db.execute(
             '''UPDATE personal_gifts_curses
                SET intensity=?,stability=?,status=? WHERE id=?''',
-            (inten, stab, new_status, gid),
+            # Resolved is the zero-effect state; preserve the historical
+            # minimum intensity required by existing save schemas.
+            (max(1, inten), stab, new_status, gid),
         )
 
 

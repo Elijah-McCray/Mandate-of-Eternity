@@ -36,6 +36,12 @@ CREATE TABLE ecological_history(
 RESOURCES = ('timber', 'ore_vein', 'qi_bed', 'herb_flora')
 
 
+def _has_table(db, name):
+    return db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+    ).fetchone() is not None
+
+
 def ensure_rows(db, year):
     """Ensure rows.
 

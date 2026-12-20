@@ -65,7 +65,7 @@ def step_constructs(db, year, seed):
         mat_used = None
         if _has_table(db, 'material_lots'):
             lot = db.execute(
-                '''SELECT id,material FROM material_lots
+                '''SELECT id,material FROM available_material_lots
                    WHERE current_site=? AND material IN ('ore','timber') AND remaining_qty>=2
                    ORDER BY grade DESC,id LIMIT 1''',
                 (site,),

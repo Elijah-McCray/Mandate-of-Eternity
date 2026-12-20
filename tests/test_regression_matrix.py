@@ -1,8 +1,13 @@
 """Fast in-memory regression checks for schema, scheduling and accounting."""
 import unittest
-from contextlib import closing
+import sqlite3
+import tempfile
+from contextlib import closing, redirect_stdout, redirect_stderr
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
 
-from mandate import World, DOMAINS
+from mandate import World, DOMAINS, interactive, main
 from mandate_sim.runtime import scheduler
 from mandate_sim.economy import labor_capacity
 from mandate_sim.cultivation import beast_bonds, energy
@@ -36,6 +41,28 @@ class RegressionMatrix(unittest.TestCase):
             with self.subTest(command=name):
                 self.assertEqual(name, query.command)
                 self.assertTrue(callable(query.display))
+                self.assertEqual(query.usage.count('[PAGE]'), int(query.paginated))
+
+    def test_registered_observer_queries_execute_read_only(self):
+        for name, query in DOMAINS.queries.items():
+            variants = [[] if query.global_query else ['1']]
+            if query.paginated:
+                variants.append(['2'] if query.global_query else ['1', '2'])
+            if not query.global_query:
+                variants.append(['9223372036854775807'])
+            for args in variants:
+                with self.subTest(command=name, args=args):
+                    with redirect_stdout(StringIO()):
+                        self.assertTrue(DOMAINS.dispatch(self.db, name, args))
+                    self.assertEqual(self.db.execute('PRAGMA query_only').fetchone()[0], 0)
+
+    def test_cli_recovers_from_out_of_range_identity(self):
+        output = StringIO()
+        with patch('builtins.input', side_effect=['person 99999999999999999999999999',
+                                                  'stats', 'quit']), redirect_stdout(output):
+            interactive(self.world)
+        self.assertIn('Invalid command:', output.getvalue())
+        self.assertGreaterEqual(output.getvalue().count('Living:'), 2)
 
     def test_scheduler_deduplication(self):
         first = scheduler.schedule(self.db, due_tick=50, kind='regression',
@@ -149,6 +176,34 @@ for tick in (0, 1, 2, 30, 100, 364, 365, 366, 730, 1000, 10000, 1000000):
 
 
 class WorldRegression(unittest.TestCase):
+    def test_unsupported_version_does_not_attempt_feature_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'future.db'
+            with closing(sqlite3.connect(path)) as db:
+                db.execute('CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+                db.execute("INSERT INTO meta VALUES('version','999')")
+                db.commit()
+            with patch('mandate.research.upgrade_experiment_disciplines') as upgrade:
+                with self.assertRaisesRegex(ValueError, 'Unsupported save version'):
+                    World(path)
+                upgrade.assert_not_called()
+
+    def test_cli_refuses_unrelated_sqlite_file_before_writable_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'unrelated.db'
+            with closing(sqlite3.connect(path)) as db:
+                db.execute('CREATE TABLE unrelated(value TEXT)')
+                db.execute("INSERT INTO unrelated VALUES('untouched')")
+                db.commit()
+            before = path.read_bytes()
+            error_output = StringIO()
+            with patch('sys.argv', ['mandate.py', str(path), '--batch']), redirect_stderr(error_output):
+                with self.assertRaises(SystemExit) as result:
+                    main()
+            self.assertEqual(result.exception.code, 2)
+            self.assertIn('no Mandate metadata', error_output.getvalue())
+            self.assertEqual(path.read_bytes(), before)
+
     def test_deterministic_short_run(self):
         results = []
         for _ in range(2):

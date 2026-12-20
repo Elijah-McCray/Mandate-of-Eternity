@@ -37,6 +37,17 @@ CREATE TABLE craft_order_factors(
 );
 CREATE INDEX craft_orders_by_site ON craft_orders(settlement,status,opened_year DESC);
 CREATE INDEX craft_factors_by_order ON craft_order_factors(order_id,factor_code);
+CREATE TABLE craft_order_outcomes(
+    order_id INTEGER PRIMARY KEY REFERENCES craft_orders(id), year INTEGER NOT NULL,
+    intended_units INTEGER NOT NULL CHECK(intended_units>0), finished_units INTEGER NOT NULL CHECK(finished_units>=0),
+    incomplete_units INTEGER NOT NULL CHECK(incomplete_units>=0), byproduct_units INTEGER NOT NULL CHECK(byproduct_units>=0),
+    knowledge_retained INTEGER NOT NULL CHECK(knowledge_retained IN (0,1)), failure_note TEXT NOT NULL,
+    CHECK(intended_units=finished_units+incomplete_units)
+);
+CREATE TABLE craft_trial_findings(
+    id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES craft_orders(id), year INTEGER NOT NULL,
+    finding TEXT NOT NULL, usable_for_revision INTEGER NOT NULL CHECK(usable_for_revision IN (0,1))
+);
 """
 
 TRADES = ('smithing', 'carpentry', 'textile', 'ceramic', 'alchemy_vessel', 'inscription')
@@ -64,6 +75,14 @@ def _has_table(db, name):
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
         ).fetchone()
     )
+
+
+def _ensure_outcome_schema(db):
+    from mandate_sim.runtime.schema_migrations import execute_script
+    execute_script(db, '''
+    CREATE TABLE IF NOT EXISTS craft_order_outcomes(order_id INTEGER PRIMARY KEY REFERENCES craft_orders(id), year INTEGER NOT NULL, intended_units INTEGER NOT NULL CHECK(intended_units>0), finished_units INTEGER NOT NULL CHECK(finished_units>=0), incomplete_units INTEGER NOT NULL CHECK(incomplete_units>=0), byproduct_units INTEGER NOT NULL CHECK(byproduct_units>=0), knowledge_retained INTEGER NOT NULL CHECK(knowledge_retained IN (0,1)), failure_note TEXT NOT NULL, CHECK(intended_units=finished_units+incomplete_units));
+    CREATE TABLE IF NOT EXISTS craft_trial_findings(id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES craft_orders(id), year INTEGER NOT NULL, finding TEXT NOT NULL, usable_for_revision INTEGER NOT NULL CHECK(usable_for_revision IN (0,1)));
+    ''')
 
 
 def _evaluate_order(db, settlement, trade, lot_id, seed, year, oid):
@@ -128,7 +147,7 @@ def _evaluate_order(db, settlement, trade, lot_id, seed, year, oid):
         row = db.execute(
             '''SELECT count(*) FROM artifact_refinements ar
                JOIN tracked_artifacts ta ON ta.id=ar.artifact
-               WHERE ta.settlement=? AND ar.outcome='upgraded' ''',
+               WHERE ta.current_site=? AND ar.outcome='upgraded' ''',
             (settlement,),
         ).fetchone()
         if row and row[0] > 0:
@@ -150,6 +169,7 @@ def _evaluate_order(db, settlement, trade, lot_id, seed, year, oid):
 
 def step_crafting(db, year, seed):
     """Queue new craft orders and complete existing queued orders with factor logs."""
+    _ensure_outcome_schema(db)
     sites = db.execute(
         'SELECT id FROM settlements WHERE population>=65 ORDER BY population DESC,id LIMIT 10'
     ).fetchall()
@@ -162,7 +182,7 @@ def step_crafting(db, year, seed):
         lot_id = None
         if _has_table(db, 'material_lots'):
             row = db.execute(
-                '''SELECT id FROM material_lots
+                '''SELECT id FROM available_material_lots
                    WHERE current_site=? AND material=? AND status<>'exhausted'
                    ORDER BY grade DESC,id LIMIT 1''',
                 (site, mat),
@@ -197,12 +217,29 @@ def step_crafting(db, year, seed):
                 (lot_id, year, site, f'Consumed by craft order #{oid} ({trade}).'),
             )
         score, grade, factors = _evaluate_order(db, site, trade, lot_id, seed, year, oid)
+        # One order promises one item.  A poor trial cannot silently produce a
+        # finished object: it leaves incomplete work and, sometimes, a real
+        # salvageable byproduct.  The diagnostic remains useful knowledge.
+        finished = 1 if grade != 'rejected' else 0
+        incomplete = 1 - finished
+        byproduct = 1 if grade in ('flawed', 'rejected') else 0
+        retained = 1 if grade in ('flawed', 'rejected') else 0
+        note = ('completed to specification' if finished else
+                'trial failed before a usable finished item existed')
         db.execute(
             '''UPDATE craft_orders
                SET completed_year=?,quality_score=?,grade=?,status='completed'
                WHERE id=?''',
             (year, score, grade, oid),
         )
+        db.execute('''INSERT INTO craft_order_outcomes
+                      (order_id,year,intended_units,finished_units,incomplete_units,byproduct_units,knowledge_retained,failure_note)
+                      VALUES(?,?,?,?,?,?,?,?)''',
+                   (oid, year, 1, finished, incomplete, byproduct, retained, note))
+        if retained:
+            db.execute('''INSERT INTO craft_trial_findings(order_id,year,finding,usable_for_revision)
+                          VALUES(?,?,?,1)''',
+                       (oid, year, f'{trade} trial #{oid}: {grade} result Q{score}; material and process factors retained.'))
         for factor in factors:
             db.execute(
                 '''INSERT INTO craft_order_factors(order_id,factor_code,delta,detail)

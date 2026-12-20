@@ -14,6 +14,7 @@ import hashlib
 import json
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import person_cash
 from mandate_sim.world import rules
 
 
@@ -47,6 +48,46 @@ CREATE INDEX epc_by_status ON estate_probate_cases(status,opened_year DESC);
 CREATE INDEX epe_by_case ON estate_probate_entries(probate_case,id);
 """
 
+# Late escrow refunds and other receipts are not a second probate case and
+# must not mutate the original immutable probate summary/digest.
+SUPPLEMENTAL_SCHEMA = """
+CREATE TABLE estate_supplemental_receipts(
+    id INTEGER PRIMARY KEY, probate_case INTEGER NOT NULL REFERENCES estate_probate_cases(id),
+    received_year INTEGER NOT NULL, amount INTEGER NOT NULL CHECK(amount>0), source TEXT NOT NULL,
+    settlement INTEGER NOT NULL REFERENCES settlements(id)
+);
+CREATE TABLE estate_supplemental_distributions(
+    receipt INTEGER NOT NULL REFERENCES estate_supplemental_receipts(id),
+    recipient_person INTEGER REFERENCES people(id), amount INTEGER NOT NULL CHECK(amount>0)
+);
+CREATE INDEX estate_supplemental_by_case ON estate_supplemental_receipts(probate_case,received_year,id);
+"""
+
+
+def settle_late_receipt(db, deceased, amount, year, source):
+    """Distribute a new receipt against an already-closed estate, once."""
+    case = db.execute('SELECT id,settlement FROM estate_probate_cases WHERE deceased=?',(deceased,)).fetchone()
+    if case is None:
+        return False
+    cid,site=case
+    receipt=db.execute('INSERT INTO estate_supplemental_receipts(probate_case,received_year,amount,source,settlement) VALUES(?,?,?,?,?)',
+                       (cid,year,amount,source,site)).lastrowid
+    heirs=_living_heirs(db,deceased)
+    if heirs:
+        base,remainder=divmod(amount,len(heirs))
+        for index,person in enumerate(heirs):
+            share=base+(index<remainder)
+            if not share:
+                continue
+            if not person_cash.credit(db,person,share):
+                raise ValueError('Supplemental receipt has no living recipient')
+            db.execute('INSERT INTO estate_supplemental_distributions VALUES(?,?,?)',(receipt,person,share))
+    else:
+        if not db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(amount,site)).rowcount:
+            raise ValueError('Supplemental receipt has no site recipient')
+        db.execute('INSERT INTO estate_supplemental_distributions VALUES(?,NULL,?)',(receipt,amount))
+    return True
+
 
 @dataclass(frozen=True)
 class ProbateSummary:
@@ -77,7 +118,7 @@ def _living_heirs(db, deceased_id):
         for r in db.execute(
             '''SELECT id FROM people
                WHERE death IS NULL AND (mother=? OR father=?)
-               ORDER BY birth ASC,id LIMIT 8''',
+               ORDER BY birth ASC,id''',
             (deceased_id, deceased_id),
         ).fetchall()
     ]
@@ -105,15 +146,25 @@ def step_probate(db, year):
     """Settle newly deceased household heads with balanced probate accounting."""
     if not _has_table(db, 'household_budgets'):
         return
+    # Reconcile actual cash that old versions left behind after a probate was
+    # closed. Historical probate claims/digests remain unchanged.
+    for person,amount in db.execute('''SELECT e.deceased,coalesce(b.savings,0)+coalesce(s.amount,0)
+        FROM estate_probate_cases e LEFT JOIN household_budgets b ON b.head_person=e.deceased
+        LEFT JOIN personal_savings s ON s.person=e.deceased
+        WHERE coalesce(b.savings,0)+coalesce(s.amount,0)>0 ORDER BY e.id''').fetchall():
+        db.execute('UPDATE household_budgets SET savings=0 WHERE head_person=?',(person,))
+        db.execute('UPDATE personal_savings SET amount=0 WHERE person=?',(person,))
+        settle_late_receipt(db,person,amount,year,'Reconciled cash remaining after historical probate')
     cases = db.execute(
-        '''SELECT hb.id,hb.head_person,hb.settlement,hb.savings,hb.debt
-           FROM household_budgets hb
-           JOIN people p ON p.id=hb.head_person
-           WHERE p.death IS NOT NULL
+        '''SELECT hb.id,p.id,coalesce(hb.settlement,p.home),coalesce(hb.savings,0)+coalesce(ps.amount,0),coalesce(hb.debt,0)
+           FROM people p LEFT JOIN household_budgets hb ON hb.head_person=p.id
+           LEFT JOIN personal_savings ps ON ps.person=p.id
+           WHERE p.death IS NOT NULL AND (hb.id IS NOT NULL OR coalesce(ps.amount,0)>0)
+             AND coalesce(hb.settlement,p.home) IS NOT NULL
              AND NOT EXISTS (
-                 SELECT 1 FROM estate_probate_cases epc WHERE epc.deceased=hb.head_person
+                 SELECT 1 FROM estate_probate_cases epc WHERE epc.deceased=p.id
              )
-           ORDER BY p.death DESC,hb.id LIMIT 12'''
+           ORDER BY p.death,p.id'''
     ).fetchall()
     for budget_id, deceased_id, site, savings, debt in cases:
         savings = max(0, savings)
@@ -167,10 +218,8 @@ def step_probate(db, year):
                            VALUES(?,'heir_share',?,?,?)''',
                         (cid, heir_id, share, f'Distributed {share} residue to heir #{heir_id}.'),
                     )
-                    db.execute(
-                        'UPDATE household_budgets SET savings=savings+? WHERE head_person=?',
-                        (share, heir_id),
-                    )
+                    if not person_cash.credit(db, heir_id, share):
+                        raise ValueError(f'Missing estate recipient #{heir_id}')
             else:
                 db.execute(
                     '''INSERT INTO estate_probate_entries(probate_case,entry_kind,recipient_person,amount,detail)
@@ -185,6 +234,7 @@ def step_probate(db, year):
             'UPDATE household_budgets SET savings=0,debt=0 WHERE id=?',
             (budget_id,),
         )
+        db.execute('UPDATE personal_savings SET amount=0 WHERE person=?',(deceased_id,))
 
 
 def step(world, year):

@@ -75,6 +75,79 @@ CREATE TABLE formation_operation_log(
 );
 CREATE INDEX fc_by_instance_status ON formation_components(instance,status);
 CREATE INDEX fwr_by_person_year ON formation_work_roles(person,year);
+CREATE TABLE formation_designs(
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    array_kind TEXT NOT NULL CHECK(array_kind IN ('ward','qi_gathering','preservation','signal','boundary')),
+    version INTEGER NOT NULL DEFAULT 1 CHECK(version>0),
+    allowed_footprint INTEGER NOT NULL CHECK(allowed_footprint>0),
+    source_port TEXT NOT NULL CHECK(source_port IN ('ambient_qi','spirit_spring','stored_vessel','manual_charge')),
+    base_capacity INTEGER NOT NULL CHECK(base_capacity>0),
+    stacking_rule TEXT NOT NULL CHECK(stacking_rule IN ('exclusive','diminishing','compatible')),
+    created_year INTEGER NOT NULL,
+    UNIQUE(array_kind,version)
+);
+CREATE TABLE formation_design_nodes(
+    id INTEGER PRIMARY KEY,
+    design INTEGER NOT NULL REFERENCES formation_designs(id),
+    node_key TEXT NOT NULL,
+    anchor_kind TEXT NOT NULL CHECK(anchor_kind IN ('flag','plate','core','pillar','controller')),
+    required INTEGER NOT NULL CHECK(required IN (0,1)),
+    capacity_share INTEGER NOT NULL CHECK(capacity_share BETWEEN 0 AND 100),
+    UNIQUE(design,node_key)
+);
+CREATE TABLE formation_design_links(
+    id INTEGER PRIMARY KEY,
+    design INTEGER NOT NULL REFERENCES formation_designs(id),
+    from_node TEXT NOT NULL,
+    to_node TEXT NOT NULL,
+    link_kind TEXT NOT NULL CHECK(link_kind IN ('conductive','control','resonant')),
+    max_load INTEGER NOT NULL CHECK(max_load>0),
+    CHECK(from_node<>to_node),
+    UNIQUE(design,from_node,to_node,link_kind)
+);
+CREATE TABLE formation_instance_designs(
+    instance INTEGER PRIMARY KEY REFERENCES formation_instances(id),
+    design INTEGER NOT NULL REFERENCES formation_designs(id),
+    owner_person INTEGER REFERENCES people(id),
+    access_policy TEXT NOT NULL CHECK(access_policy IN ('public','members','owner','licensed')),
+    footprint_used INTEGER NOT NULL CHECK(footprint_used>0),
+    link_condition_pct INTEGER NOT NULL CHECK(link_condition_pct BETWEEN 0 AND 100),
+    assigned_year INTEGER NOT NULL
+);
+CREATE TABLE formation_service_requests(
+    id INTEGER PRIMARY KEY,
+    instance INTEGER NOT NULL REFERENCES formation_instances(id),
+    requester INTEGER REFERENCES people(id),
+    service_kind TEXT NOT NULL CHECK(service_kind IN ('cultivation_slot','research_measurement','travel_signal','preservation')),
+    requested_units INTEGER NOT NULL CHECK(requested_units>0),
+    priority INTEGER NOT NULL CHECK(priority BETWEEN 1 AND 9),
+    requested_year INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('queued','allocated','denied','completed')),
+    UNIQUE(instance,requester,service_kind,requested_year)
+);
+CREATE TABLE formation_service_allocations(
+    id INTEGER PRIMARY KEY,
+    request INTEGER NOT NULL UNIQUE REFERENCES formation_service_requests(id),
+    instance INTEGER NOT NULL REFERENCES formation_instances(id),
+    year INTEGER NOT NULL,
+    allocated_units INTEGER NOT NULL CHECK(allocated_units>=0),
+    available_units INTEGER NOT NULL CHECK(available_units>=0),
+    rationale TEXT NOT NULL
+);
+CREATE INDEX fsr_instance_queue ON formation_service_requests(instance,status,priority DESC,requested_year,id);
+CREATE INDEX fsa_instance_year ON formation_service_allocations(instance,year);
+CREATE TABLE formation_disruptions(
+    id INTEGER PRIMARY KEY,
+    instance INTEGER NOT NULL REFERENCES formation_instances(id),
+    year INTEGER NOT NULL,
+    trigger_kind TEXT NOT NULL CHECK(trigger_kind IN ('low_qi','disaster','component_wear','link_fault')),
+    severity INTEGER NOT NULL CHECK(severity BETWEEN 1 AND 100),
+    capacity_lost INTEGER NOT NULL CHECK(capacity_lost>=0),
+    response TEXT NOT NULL CHECK(response IN ('derated','offline','maintenance_due')),
+    UNIQUE(instance,year,trigger_kind)
+);
+CREATE INDEX fd_instance_year ON formation_disruptions(instance,year DESC);
 """
 
 STAGES = (
@@ -94,6 +167,13 @@ COMPONENTS_BY_KIND = {
     'preservation': ('plate', 'core', 'controller'),
     'signal': ('flag', 'pillar', 'controller'),
     'boundary': ('flag', 'plate', 'pillar', 'core'),
+}
+DESIGN_NODES = {
+    'ward': (('core', 'core', 1, 45), ('screen', 'flag', 1, 35), ('control', 'controller', 1, 20)),
+    'qi_gathering': (('core', 'core', 1, 40), ('pillars', 'pillar', 1, 45), ('control', 'controller', 1, 15)),
+    'preservation': (('core', 'core', 1, 50), ('plates', 'plate', 1, 35), ('control', 'controller', 1, 15)),
+    'signal': (('mast', 'pillar', 1, 45), ('flags', 'flag', 1, 35), ('control', 'controller', 1, 20)),
+    'boundary': (('core', 'core', 1, 35), ('pillars', 'pillar', 1, 45), ('plates', 'plate', 1, 20)),
 }
 
 
@@ -170,6 +250,132 @@ def _ensure_components(db, instance, kind, year, seed):
         )
 
 
+def _ensure_design(db, kind, year):
+    """Compile a small, inspectable topology instead of treating a name as a design."""
+    row = db.execute('SELECT id FROM formation_designs WHERE array_kind=? AND version=1', (kind,)).fetchone()
+    if row:
+        return row[0]
+    source = 'ambient_qi' if kind in ('ward', 'qi_gathering', 'boundary') else 'manual_charge'
+    capacity = {'ward': 8, 'qi_gathering': 6, 'preservation': 7, 'signal': 5, 'boundary': 9}[kind]
+    stacking = 'exclusive' if kind == 'boundary' else ('diminishing' if kind == 'qi_gathering' else 'compatible')
+    cur = db.execute(
+        '''INSERT INTO formation_designs(name,array_kind,allowed_footprint,source_port,base_capacity,stacking_rule,created_year)
+           VALUES(?,?,?,?,?,?,?)''',
+        (f'{kind.replace("_", " ").title()} standard array', kind, len(DESIGN_NODES[kind]) * 3,
+         source, capacity, stacking, year),
+    )
+    design = cur.lastrowid
+    nodes = DESIGN_NODES[kind]
+    for key, anchor, required, share in nodes:
+        db.execute('''INSERT INTO formation_design_nodes(design,node_key,anchor_kind,required,capacity_share)
+                       VALUES(?,?,?,?,?)''', (design, key, anchor, required, share))
+    for (left, *_), (right, *__) in zip(nodes, nodes[1:]):
+        db.execute('''INSERT INTO formation_design_links(design,from_node,to_node,link_kind,max_load)
+                       VALUES(?,?,?,'conductive',?)''', (design, left, right, capacity))
+    return design
+
+
+def _assign_design(db, instance, kind, site, year):
+    if db.execute('SELECT 1 FROM formation_instance_designs WHERE instance=?', (instance,)).fetchone():
+        return
+    design = _ensure_design(db, kind, year)
+    owner = db.execute('SELECT id FROM people WHERE home=? AND death IS NULL ORDER BY comprehension DESC,id LIMIT 1', (site,)).fetchone()
+    footprint = db.execute('SELECT coalesce(sum(footprint),1) FROM formation_components WHERE instance=?', (instance,)).fetchone()[0]
+    db.execute('''INSERT INTO formation_instance_designs(instance,design,owner_person,access_policy,footprint_used,link_condition_pct,assigned_year)
+                   VALUES(?,?,?,'public',?,?,?)''', (instance, design, owner[0] if owner else None, footprint, 100, year))
+
+
+def _allocate_services(db, instance, year, available, stage):
+    """Allocate a finite annual output; queued requests never receive phantom full service."""
+    if stage != 'active' or available <= 0:
+        db.execute("UPDATE formation_service_requests SET status='denied' WHERE instance=? AND requested_year=? AND status='queued'", (instance, year))
+        return
+    remaining = available
+    requests = db.execute('''SELECT id,requested_units,service_kind FROM formation_service_requests
+                             WHERE instance=? AND requested_year=? AND status='queued'
+                             ORDER BY priority DESC,id''', (instance, year)).fetchall()
+    for rid, wanted, service in requests:
+        grant = min(remaining, wanted)
+        rationale = 'capacity allocated by recorded priority' if grant else 'capacity exhausted by earlier requests'
+        db.execute('''INSERT OR REPLACE INTO formation_service_allocations
+                       (request,instance,year,allocated_units,available_units,rationale) VALUES(?,?,?,?,?,?)''',
+                   (rid, instance, year, grant, available, rationale))
+        db.execute('UPDATE formation_service_requests SET status=? WHERE id=?', ('allocated' if grant else 'denied', rid))
+        remaining -= grant
+    # A small automatic public request makes active civic arrays observable while staying capacity-bounded.
+    if not requests and available:
+        db.execute('''INSERT OR IGNORE INTO formation_service_requests(instance,requester,service_kind,requested_units,priority,requested_year,status)
+                      VALUES(?,NULL,'cultivation_slot',1,1,?,'queued')''', (instance, year))
+
+
+def request_service(db, instance, requester, service_kind, units, year, priority=1):
+    """Queue a lawful, finite array service request for the current interval.
+
+    This API deliberately accepts an identified requester (or a public NULL
+    request), checks the recorded access policy, and records denial rather
+    than granting an implicit region-wide bonus.
+    """
+    if service_kind not in ('cultivation_slot', 'research_measurement', 'travel_signal', 'preservation'):
+        raise ValueError('unknown formation service')
+    if units <= 0 or not 1 <= priority <= 9:
+        raise ValueError('service units and priority are out of bounds')
+    row = db.execute('''SELECT x.access_policy,x.owner_person,i.stage
+                        FROM formation_instance_designs x JOIN formation_instances i ON i.id=x.instance
+                        WHERE x.instance=?''', (instance,)).fetchone()
+    if not row:
+        raise ValueError('formation has no assigned compiled design')
+    policy, owner, stage = row
+    permitted = policy == 'public' or (policy == 'owner' and requester == owner)
+    status = 'queued' if permitted and stage == 'active' else 'denied'
+    detail = db.execute(
+        '''INSERT OR REPLACE INTO formation_service_requests
+           (instance,requester,service_kind,requested_units,priority,requested_year,status)
+           VALUES(?,?,?,?,?,?,?)''',
+        (instance, requester, service_kind, units, priority, year, status),
+    )
+    return detail.lastrowid
+
+
+def _stacked_capacity(db, instance, site, kind, delivered):
+    """Apply only the topology's declared stacking rule at a shared site."""
+    row = db.execute('''SELECT d.stacking_rule FROM formation_instance_designs x
+                        JOIN formation_designs d ON d.id=x.design WHERE x.instance=?''', (instance,)).fetchone()
+    if not row:
+        return 0
+    rule = row[0]
+    peers = db.execute('''SELECT i.id FROM formation_instances i
+                          JOIN formation_instance_designs x ON x.instance=i.id
+                          JOIN formation_designs d ON d.id=x.design
+                          WHERE i.settlement=? AND i.array_kind=? AND i.stage='active'
+                            AND d.stacking_rule=? ORDER BY i.id''', (site, kind, rule)).fetchall()
+    rank = [p[0] for p in peers].index(instance) if any(p[0] == instance for p in peers) else 0
+    if rule == 'exclusive':
+        return delivered if rank == 0 else 0
+    if rule == 'diminishing':
+        return max(0, delivered // (rank + 1))
+    return delivered
+
+
+def _environmental_derate(db, instance, site, year, condition, link_condition):
+    """Record a local regime shift instead of silently preserving old output."""
+    qi_row = db.execute('SELECT qi FROM settlements WHERE id=?', (site,)).fetchone()
+    qi = qi_row[0] if qi_row else 0
+    disaster = db.execute('''SELECT coalesce(max(intensity),0) FROM disasters
+                             WHERE settlement=? AND resolved IS NULL''', (site,)).fetchone()
+    severity = max(0, 42 - qi) + min(35, (disaster[0] if disaster else 0)) + max(0, 55 - condition) // 3
+    if severity <= 0:
+        return link_condition
+    trigger = 'disaster' if disaster and disaster[0] else ('low_qi' if qi < 42 else 'component_wear')
+    loss = min(link_condition, max(1, severity // 8))
+    new_link = link_condition - loss
+    response = 'offline' if new_link == 0 else ('derated' if loss >= 3 else 'maintenance_due')
+    db.execute('''INSERT OR IGNORE INTO formation_disruptions
+                  (instance,year,trigger_kind,severity,capacity_lost,response) VALUES(?,?,?,?,?,?)''',
+               (instance, year, trigger, min(100, severity), loss, response))
+    db.execute('UPDATE formation_instance_designs SET link_condition_pct=? WHERE instance=?', (new_link, instance))
+    return new_link
+
+
 def _role_worker(db, site, role, year):
     """Select a living local worker while preserving annual assignment evidence."""
     profession = {'geomancer': 'scholar', 'architect': 'artisan', 'refiner': 'artisan',
@@ -240,6 +446,7 @@ def _step_formations(db, year, seed):
     ).fetchall()
     for fid, site, kind, stage, cond, power in rows:
         _ensure_components(db, fid, kind, year, seed)
+        _assign_design(db, fid, kind, site, year)
         rng = rng_for(seed, 'form-step', fid, year)
         idx = STAGES.index(stage)
         if idx < 6:
@@ -283,13 +490,23 @@ def _step_formations(db, year, seed):
         )
         if new_stage in ('active', 'degraded', 'offline'):
             available = max(0, power * new_cond // 100)
+            link = db.execute(
+                'SELECT link_condition_pct FROM formation_instance_designs WHERE instance=?', (fid,)
+            ).fetchone()
+            # Component and link condition both constrain delivery; neither is merely decorative.
+            link_pct = link[0] if link else 0
+            link_pct = _environmental_derate(db, fid, site, year, new_cond, link_pct)
+            delivered = available * link_pct // 100
+            delivered = _stacked_capacity(db, fid, site, kind, delivered)
             result = 'operational' if new_stage == 'active' else ('underpowered' if new_stage == 'degraded' else 'offline')
+            effective = delivered if result == 'operational' else (delivered // 2 if result == 'underpowered' else 0)
             db.execute(
                 '''INSERT OR REPLACE INTO formation_operation_log
                    (instance,year,power_available,power_required,active_effect,result)
                    VALUES(?,?,?,?,?,?)''',
-                (fid, available, power, available if result == 'operational' else available // 2, result),
+                (fid, year, available, power, effective, result),
             )
+            _allocate_services(db, fid, year, effective, new_stage)
 
 
 def step(world, year):
@@ -312,3 +529,23 @@ def inspect(db, page=1):
             f'Formation #{fid} | site #{site_id} | {kind} | {stage} | '
             f'pwr {power} cond {cond}% | parent {par}'
         )
+
+
+def inspect_layout(db, instance=None, page=1):
+    """Show compiled topology and actual service delivery without exposing hidden world state."""
+    if instance is None:
+        sql, args = '''SELECT i.id,d.name,d.source_port,d.base_capacity,x.access_policy,
+                              x.footprint_used,x.link_condition_pct
+                       FROM formation_instances i JOIN formation_instance_designs x ON x.instance=i.id
+                       JOIN formation_designs d ON d.id=x.design ORDER BY i.id DESC''', ()
+    else:
+        sql, args = '''SELECT i.id,d.name,d.source_port,d.base_capacity,x.access_policy,
+                              x.footprint_used,x.link_condition_pct
+                       FROM formation_instances i JOIN formation_instance_designs x ON x.instance=i.id
+                       JOIN formation_designs d ON d.id=x.design WHERE i.id=? ORDER BY i.id DESC''', (instance,)
+    for fid, name, source, cap, access, footprint, links in page_rows(db, sql, args, page):
+        services = db.execute('''SELECT r.service_kind,coalesce(sum(a.allocated_units),0)
+                                 FROM formation_service_allocations a JOIN formation_service_requests r ON r.id=a.request
+                                 WHERE a.instance=? GROUP BY r.service_kind''', (fid,)).fetchall()
+        delivered = ', '.join(f'{kind}:{units}' for kind, units in services) or 'none yet'
+        print(f'Formation #{fid} | {name} | source {source} cap {cap} | {access} | footprint {footprint} | links {links}% | service {delivered}')

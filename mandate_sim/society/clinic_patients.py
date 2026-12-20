@@ -2,7 +2,7 @@
 
 Implements Sections 010, 053, and 101 of the Mandate of Eternity specification:
 - Admits cultivators whose `meridian_strain_records.strain_load` exceeds safe
-  thresholds into local `clinic_admissions`.
+  thresholds into local `strain_clinic_admissions`.
 - Debits treatment fees strictly from `household_budgets.savings` when
   available and lowers meridian strain upon successful treatment.
 """
@@ -14,7 +14,7 @@ from mandate_sim.world import rules
 
 
 SCHEMA = """
-CREATE TABLE clinic_admissions(
+CREATE TABLE strain_clinic_admissions(
     id INTEGER PRIMARY KEY,
     patient INTEGER NOT NULL REFERENCES people(id),
     settlement INTEGER NOT NULL REFERENCES settlements(id),
@@ -24,8 +24,8 @@ CREATE TABLE clinic_admissions(
     strain_after INTEGER NOT NULL CHECK(strain_after BETWEEN 0 AND 100),
     outcome TEXT NOT NULL CHECK(outcome IN ('recovered','stabilized','deferred_funds'))
 );
-CREATE INDEX ca_by_site_yr ON clinic_admissions(settlement,admitted_year DESC,id DESC);
-CREATE INDEX ca_by_patient ON clinic_admissions(patient,admitted_year DESC);
+CREATE INDEX ca_by_site_yr ON strain_clinic_admissions(settlement,admitted_year DESC,id DESC);
+CREATE INDEX ca_by_patient ON strain_clinic_admissions(patient,admitted_year DESC);
 """
 
 
@@ -61,7 +61,7 @@ def _step_clinics(db, year):
         paid = 0
         if has_hb:
             if db.execute(
-                'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
+                'UPDATE household_budgets SET savings=savings-? WHERE head_person=? AND savings>=?',
                 (fee, pid, fee),
             ).rowcount:
                 paid = fee
@@ -83,7 +83,7 @@ def _step_clinics(db, year):
                 (after, year, pid),
             )
         db.execute(
-            '''INSERT INTO clinic_admissions
+            '''INSERT INTO strain_clinic_admissions
                (patient,settlement,admitted_year,fee_paid,strain_before,strain_after,outcome)
                VALUES(?,?,?,?,?,?,?)''',
             (pid, site_id, year, paid, before, after, outcome),
@@ -101,7 +101,7 @@ def inspect(db, page=1):
     for aid, pid, site_id, yr, fee, bef, aft, outcome in page_rows(
         db,
         '''SELECT id,patient,settlement,admitted_year,fee_paid,strain_before,strain_after,outcome
-           FROM clinic_admissions ORDER BY admitted_year DESC,id DESC''',
+           FROM strain_clinic_admissions ORDER BY admitted_year DESC,id DESC''',
         (),
         page,
     ):

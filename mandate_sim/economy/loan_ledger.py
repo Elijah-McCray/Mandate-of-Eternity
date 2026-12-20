@@ -5,13 +5,14 @@ Implements Sections 027 and 077 of the Mandate of Eternity specification:
   bounded annual interest rate (basis points), maturity year, and lender/borrower
   counterparties.
 - Accrues interest deterministically using integer arithmetic (never floats),
-  collects repayments strictly from `household_budgets.savings`, and resolves
+    collects repayments from the borrower's wallet or actual deceased estate, and resolves
   matured unpaid loans as explicit `defaulted` or `written_off` records.
 """
 
 from dataclasses import dataclass
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import person_cash
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -45,6 +46,17 @@ CREATE INDEX lc_by_site_status ON loan_contracts(settlement,status,id);
 CREATE INDEX lp_by_loan ON loan_payments(loan,year DESC,id DESC);
 """
 
+# Older contracts cannot prove that principal reached the borrower. Only
+# actually funded new contracts receive a disbursement record.
+DISBURSEMENT_SCHEMA = """
+CREATE TABLE loan_disbursements(
+    loan INTEGER PRIMARY KEY REFERENCES loan_contracts(id),
+    year INTEGER NOT NULL,
+    amount INTEGER NOT NULL CHECK(amount>0),
+    budget INTEGER NOT NULL REFERENCES household_budgets(id)
+);
+"""
+
 
 @dataclass(frozen=True)
 class LoanStepSummary:
@@ -63,8 +75,9 @@ def _has_table(db, name):
 
 
 def _issue_loans(db, year, seed):
-    sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 16').fetchall()
-    has_se = _has_table(db, 'settlement_economy')
+    if not _has_table(db, 'settlement_economy') or not _has_table(db, 'household_budgets'):
+        return
+    sites = db.execute('SELECT id FROM settlements ORDER BY id').fetchall()
     for (site_id,) in sites:
         active_cnt = db.execute(
             "SELECT count(*) FROM loan_contracts WHERE settlement=? AND status='active'",
@@ -76,78 +89,62 @@ def _issue_loans(db, year, seed):
         if rng.randrange(100) >= 22:
             continue
         borrower = db.execute(
-            '''SELECT p.id FROM people p
+            '''SELECT p.id,b.id FROM household_budgets b JOIN people p ON p.id=b.head_person
                WHERE p.home=? AND p.death IS NULL AND (?-p.birth)>=18
                  AND NOT EXISTS (
                      SELECT 1 FROM loan_contracts l WHERE l.borrower=p.id AND l.status='active'
                  )
-               ORDER BY p.id DESC LIMIT 1''',
+               ORDER BY b.savings,p.id LIMIT 1''',
             (site_id, year),
         ).fetchone()
         if not borrower:
             continue
         principal = 8 + rng.randrange(17)
-        if has_se:
-            debited = db.execute(
-                'UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
-                (principal, site_id, principal + 8),
-            ).rowcount
-            if not debited:
-                continue
-        org_row = db.execute(
-            'SELECT id FROM organizations WHERE home=? AND dissolved IS NULL ORDER BY id LIMIT 1',
-            (site_id,),
-        ).fetchone()
+        debited = db.execute(
+            'UPDATE settlement_economy SET treasury=treasury-? WHERE settlement=? AND treasury>=?',
+            (principal, site_id, principal + 8),
+        ).rowcount
+        if not debited:
+            continue
+        if not person_cash.credit(db, borrower[0], principal):
+            raise ValueError('Loan principal has no recipient account')
         rate_bps = 400 + rng.randrange(8) * 100
         term = 4 + rng.randrange(6)
-        db.execute(
+        contract = db.execute(
             '''INSERT INTO loan_contracts
                (settlement,borrower,lender_org,issued_year,maturity_year,principal,interest_bps,balance_due,status)
                VALUES(?,?,?,?,?,?,?,?,'active')''',
-            (site_id, borrower[0], org_row[0] if org_row else None, year, year + term, principal, rate_bps, principal),
+            (site_id, borrower[0], None, year, year + term, principal, rate_bps, principal),
         )
+        db.execute('INSERT INTO loan_disbursements VALUES(?,?,?,?)', (contract.lastrowid,year,principal,borrower[1]))
 
 
 def _service_loans(db, year):
     rows = db.execute(
         '''SELECT l.id,l.settlement,l.borrower,l.maturity_year,l.interest_bps,
-                  l.balance_due,l.paid_total,l.missed_cycles,p.death
+                  l.balance_due,l.paid_total,l.missed_cycles
            FROM loan_contracts l
            JOIN people p ON p.id=l.borrower
-           WHERE l.status='active'
-           ORDER BY l.id LIMIT 48'''
+           WHERE l.status='active' AND p.death IS NULL AND l.issued_year<?
+             AND NOT EXISTS(SELECT 1 FROM loan_payments lp WHERE lp.loan=l.id AND lp.year=?)
+           ORDER BY l.id''', (year, year)
     ).fetchall()
     has_hb = _has_table(db, 'household_budgets')
     has_se = _has_table(db, 'settlement_economy')
     repaid = 0
     defaulted = 0
     written_off = 0
-    for lid, site_id, borrower, mat_y, bps, bal, paid_total, missed, death in rows:
-        if death is not None:
-            db.execute("UPDATE loan_contracts SET status='written_off' WHERE id=?", (lid,))
-            db.execute(
-                '''INSERT INTO loan_payments(loan,year,interest_accrued,payment_amount,balance_after,outcome)
-                   VALUES(?,?,0,0,?,'written_off')''',
-                (lid, year, bal),
-            )
-            written_off += 1
-            continue
+    for lid, site_id, borrower, mat_y, bps, bal, paid_total, missed in rows:
         interest = (bal * bps) // 10000
         if bal > 0 and interest == 0 and bps > 0:
             interest = 1
         owed = bal + interest
         target_pay = max(1, owed // max(1, mat_y - year + 1))
         pay = 0
-        if has_hb:
-            row = db.execute(
-                'SELECT savings FROM household_budgets WHERE person=?', (borrower,)
-            ).fetchone()
-            if row and row[0] > 0:
-                pay = min(owed, target_pay, row[0])
-                db.execute(
-                    'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
-                    (pay, borrower, pay),
-                )
+        if has_hb and has_se:
+            pay = min(owed, target_pay, person_cash.balance(db, borrower))
+            if pay and not person_cash.debit(db, borrower, pay):
+                pay = 0
         if pay > 0 and has_se:
             db.execute(
                 'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
@@ -186,10 +183,41 @@ def _service_loans(db, year):
     return LoanStepSummary(repaid, defaulted, written_off)
 
 
+def settle_deceased_loans(db, year):
+    """Honor open and previously defaulted claims before testamentary gifts.
+
+    Called after escrow refunds, using both existing cash ledgers. Default
+    does not erase the creditor's claim, and closed write-offs stay closed.
+    Earlier claims have deterministic priority when estate assets are scarce.
+    """
+    rows=db.execute('''SELECT l.id,l.settlement,l.borrower,l.balance_due
+        FROM loan_contracts l JOIN people p ON p.id=l.borrower
+        WHERE l.status IN ('active','defaulted') AND p.death IS NOT NULL
+        ORDER BY l.borrower,l.issued_year,l.id''').fetchall()
+    repaid=written_off=0
+    for lid,site,borrower,balance in rows:
+        payment=min(balance,person_cash.estate_balance(db,borrower))
+        if payment:
+            if not person_cash.debit_estate(db,borrower,payment):
+                raise ValueError('Estate loan debit could not be settled')
+            if not db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
+                              (payment,site)).rowcount:
+                raise ValueError('Estate loan has no municipal creditor account')
+        after=balance-payment
+        status='written_off' if after else 'repaid'
+        db.execute('UPDATE loan_contracts SET balance_due=?,paid_total=paid_total+?,status=? WHERE id=?',
+                   (after,payment,status,lid))
+        db.execute('''INSERT INTO loan_payments(loan,year,interest_accrued,payment_amount,balance_after,outcome)
+            VALUES(?,?,0,?,?,?)''',(lid,year,payment,after,status))
+        written_off+=bool(after)
+        repaid+=not after
+    return LoanStepSummary(repaid,0,written_off)
+
+
 def step(world, year):
+    _service_loans(world.db, year)
     if not rules.get(world.db, 'loan-ledger-enabled'):
         return
-    _service_loans(world.db, year)
     _issue_loans(world.db, year, world.seed)
 
 

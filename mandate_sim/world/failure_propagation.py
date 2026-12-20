@@ -440,7 +440,7 @@ def inspect(db, page=1):
     ):
         print(
             f'Cascade #{cid} site #{site} yr {yr} [{status}] '
-            f'| {origin_table}:{code} sev {sev}/5 | {hops} hops'
+            f'| {orig}:{code} sev {sev}/5 | {hops} hops'
         )
 
 

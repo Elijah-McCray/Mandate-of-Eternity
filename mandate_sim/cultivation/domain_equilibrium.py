@@ -104,9 +104,9 @@ def step_equilibrium(db, year):
             ).fetchone()[0]
             if active_arrays:
                 residue_mod += min(9, active_arrays * 3)
-        if _has_table(db, 'talisman_batches'):
+        if _has_table(db, 'talisman_charge_batches'):
             wards = db.execute(
-                '''SELECT count(*) FROM talisman_batches
+                '''SELECT count(*) FROM talisman_charge_batches
                    WHERE settlement=? AND status='active' AND talisman_kind='ward' ''',
                 (site,),
             ).fetchone()[0]

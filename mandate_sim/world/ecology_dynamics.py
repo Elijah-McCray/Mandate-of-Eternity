@@ -93,7 +93,7 @@ def _site_pressure(db, settlement, year):
 
 def step_ecology(db, year, seed):
     """Ensure habitat zones exist and step carrying-capacity dynamics annually."""
-    sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 16').fetchall()
+    sites = db.execute('SELECT id FROM settlements ORDER BY id').fetchall()
     for (site,) in sites:
         existing = db.execute(
             'SELECT count(*) FROM habitat_zones WHERE settlement=?', (site,)
@@ -128,7 +128,7 @@ def step_ecology(db, year, seed):
                    VALUES(?,?,'disturbance',?,?)''',
                 (zid, year, -loss, reason),
             )
-        elif new_pop < cap and new_forage >= 50:
+        elif pop < cap and new_forage >= 50:
             gain = min(cap - pop, max(1, (cap - pop) // 8 + 1))
             new_pop = pop + gain
             db.execute(

@@ -3,6 +3,7 @@
 from mandate_sim.world.civilization import recount, record
 from mandate_sim.population.mobility import household as track_move
 from mandate_sim.world.rules import get
+from mandate_sim.society.society import rng_for
 
 
 SCHEMA = """
@@ -33,6 +34,15 @@ CREATE TABLE household_estates(
 CREATE TABLE personal_savings(
     person INTEGER PRIMARY KEY REFERENCES people(id), amount INTEGER NOT NULL CHECK(amount>=0)
 );
+CREATE TABLE household_consent_records(
+    id INTEGER PRIMARY KEY, year INTEGER NOT NULL, first_person INTEGER NOT NULL REFERENCES people(id),
+    second_person INTEGER NOT NULL REFERENCES people(id), home INTEGER NOT NULL REFERENCES settlements(id),
+    first_consent INTEGER NOT NULL CHECK(first_consent IN (0,1)), second_consent INTEGER NOT NULL CHECK(second_consent IN (0,1)),
+    resource_ready INTEGER NOT NULL CHECK(resource_ready IN (0,1)), outcome TEXT NOT NULL CHECK(outcome IN ('formed','declined','deferred')),
+    UNIQUE(year,first_person,second_person), CHECK(first_person<>second_person)
+);
+CREATE INDEX household_consent_by_person ON household_consent_records(first_person,year DESC,id DESC);
+CREATE INDEX household_consent_by_second ON household_consent_records(second_person,year DESC,id DESC);
 """
 
 
@@ -158,22 +168,50 @@ def form_partnerships(db, year, salt):
     FROM courtships c JOIN people a ON a.id=c.mother JOIN people b ON b.id=c.father
         LEFT JOIN people am ON am.id=a.mother LEFT JOIN people af ON af.id=a.father
         LEFT JOIN people bm ON bm.id=b.mother LEFT JOIN people bf ON bf.id=b.father
-        WHERE abs(a.birth-b.birth)<=18 ORDER BY c.home,c.mother''')
+        WHERE abs(a.birth-b.birth)<=18 ORDER BY c.home,c.mother''').fetchall()
+    accepted = []
+    for pair in pairs:
+        home, first, first_mother, first_father, *tail = pair
+        # The second person's id follows their four ancestry fields.
+        second = tail[4]
+        second_mother, second_father, *ancestry = tail[5:]
+        if close_kin((first, first_mother, first_father, *tail[:4]),
+                     (second, second_mother, second_father, *ancestry)):
+            continue
+        savings = db.execute('''SELECT coalesce((SELECT sum(amount) FROM personal_savings WHERE person IN (?,?)),0)
+            + coalesce((SELECT sum(max(0,savings-debt)) FROM household_budgets WHERE head_person IN (?,?)),0)''',
+            (first, second, first, second)).fetchone()[0]
+        # Each adult receives an independently seeded consent decision.  A pair
+        # with no start-up resources is recorded as deferred rather than silently
+        # becoming a household merely because demographic capacity exists.
+        first_yes = int(rng_for(salt, 'household-consent', year, first, second).randrange(100) < 72)
+        second_yes = int(rng_for(salt, 'household-consent', year, second, first).randrange(100) < 72)
+        ready = int(savings >= 8)
+        outcome = 'formed' if first_yes and second_yes and ready else ('deferred' if first_yes and second_yes else 'declined')
+        db.execute('''INSERT OR IGNORE INTO household_consent_records
+                      (year,first_person,second_person,home,first_consent,second_consent,resource_ready,outcome)
+                      VALUES(?,?,?,?,?,?,?,?)''',
+                   (year, first, second, home, first_yes, second_yes, ready, outcome))
+        if outcome == 'formed':
+            accepted.append((home, first, second))
     db.executemany('INSERT INTO households(home,founder,partner,steward,founded) VALUES(?,?,?,?,?)',
-                   ((home, a, b, a, year) for home, a, am, af, amm, amf, afm, aff, b, bm, bf, bmm, bmf, bfm, bff in pairs
-                    if not close_kin((a, am, af, amm, amf, afm, aff), (b, bm, bf, bmm, bmf, bfm, bff))))
+                   ((home, first, second, first, year) for home, first, second in accepted))
     db.execute('''INSERT INTO household_members
         SELECT id,founder,'partner',founded,NULL FROM households WHERE founded=?
         UNION ALL SELECT id,partner,'partner',founded,NULL FROM households WHERE founded=?''',
                (year, year))
-    db.execute('''WITH startup AS (
-            SELECT m.household,sum(min(20,s.amount)) total FROM household_members m
-            JOIN personal_savings s ON s.person=m.person
-            WHERE m.joined=? AND m.role='partner' GROUP BY m.household
-        ) UPDATE households SET savings=savings+x.total FROM startup x WHERE households.id=x.household''',
-               (year,))
-    db.execute('''UPDATE personal_savings SET amount=max(0,amount-20) WHERE person IN (
-        SELECT person FROM household_members WHERE joined=? AND role='partner')''', (year,))
+    for household, person, personal, budget in db.execute('''SELECT m.household,m.person,
+        coalesce(s.amount,0),coalesce(max(0,b.savings-b.debt),0) FROM household_members m
+        LEFT JOIN personal_savings s ON s.person=m.person LEFT JOIN household_budgets b ON b.head_person=m.person
+        JOIN households h ON h.id=m.household WHERE h.founded=? AND m.joined=? AND m.role='partner'
+        ORDER BY m.household,m.person''',(year,year)).fetchall():
+        cash=min(20,personal)
+        extra=min(20-cash,budget)
+        if cash:
+            db.execute('UPDATE personal_savings SET amount=amount-? WHERE person=?',(cash,person))
+        if extra:
+            db.execute('UPDATE household_budgets SET savings=savings-? WHERE head_person=?',(extra,person))
+        db.execute('UPDATE households SET savings=savings+? WHERE id=?',(cash+extra,household))
     db.execute('''INSERT INTO events(year,kind,person,detail)
         SELECT ?, 'household_formed',founder,'Household #'||id||' formed with person #'||partner
         FROM households WHERE founded=? ORDER BY id''', (year, year))
@@ -200,9 +238,17 @@ def pair_parents(db, year, salt):
                 PARTITION BY h.home ORDER BY (h.id*48271+?*69621)%2147483647,h.id
             ) AS position
             FROM households h JOIN people m ON m.id=h.founder JOIN people f ON f.id=h.partner
+            JOIN household_members mm ON mm.household=h.id AND mm.person=m.id
+                 AND mm.role='partner' AND mm.departed IS NULL
+            JOIN household_members fm ON fm.household=h.id AND fm.person=f.id
+                 AND fm.role='partner' AND fm.departed IS NULL
             JOIN quotas q ON q.id=h.home AND q.wanted>0
             WHERE h.dissolved IS NULL AND m.death IS NULL AND f.death IS NULL
+              AND m.home=h.home AND f.home=h.home
+              AND h.savings>=4
               AND ?-m.birth BETWEEN 18 AND 44 AND ?-f.birth BETWEEN 18 AND 58
+              AND NOT EXISTS (SELECT 1 FROM illness_episodes i
+                  WHERE i.person IN (m.id,f.id) AND i.resolved IS NULL)
               AND NOT EXISTS (SELECT 1 FROM people c WHERE c.mother=m.id AND c.birth>=?-2)
         )
         SELECT e.founder,e.partner FROM eligible e JOIN quotas q ON q.id=e.home

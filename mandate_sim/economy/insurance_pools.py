@@ -79,33 +79,33 @@ def _step_pools(db, year, seed):
             cur = db.execute(
                 '''INSERT INTO insurance_pools
                    (settlement,pool_kind,reserve_balance,premium_rate,member_count,status,updated_year)
-                   VALUES(?,?,6,?,1,'strained',?)''',
+                   VALUES(?,?,0,?,0,'insolvent',?)''',
                 (site_id, kind, prem, year),
             )
-            row = (cur.lastrowid, 6, prem, 1)
+            row = (cur.lastrowid, 0, prem, 0)
         pid, reserve, prem, members = row
         # Collect premiums from willing solvent households.
         collected = 0
+        members_this_year = []
         if has_hb:
             payers = db.execute(
-                '''SELECT person FROM household_budgets
-                   WHERE savings>=? ORDER BY savings DESC LIMIT 4''',
-                (prem + 4,),
+                '''SELECT b.head_person FROM household_budgets b JOIN people p ON p.id=b.head_person
+                   WHERE p.home=? AND p.death IS NULL AND b.savings>=?
+                   ORDER BY b.savings DESC,b.head_person LIMIT 4''',
+                (site_id, prem + 4),
             ).fetchall()
             for (person_id,) in payers:
                 if db.execute(
-                    'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
+                    'UPDATE household_budgets SET savings=savings-? WHERE head_person=? AND savings>=?',
                     (prem, person_id, prem),
                 ).rowcount:
                     collected += prem
-            members = max(members, len(payers))
+                    members_this_year.append(person_id)
+            members = len(members_this_year)
         reserve += collected
         # Process occasional damage claim strictly capped by live reserve balance.
-        if rng.randrange(100) < 28:
-            claimant = db.execute(
-                'SELECT id FROM people WHERE home=? AND death IS NULL ORDER BY id DESC LIMIT 1',
-                (site_id,),
-            ).fetchone()
+        if members_this_year and rng.randrange(100) < 28:
+            claimant = (members_this_year[rng.randrange(len(members_this_year))],)
             if claimant:
                 claimed = 4 + rng.randrange(12)
                 paid = min(claimed, reserve)
@@ -123,7 +123,7 @@ def _step_pools(db, year, seed):
                 )
                 if has_hb and paid > 0:
                     db.execute(
-                        'UPDATE household_budgets SET savings=savings+? WHERE person=?',
+                        'UPDATE household_budgets SET savings=savings+? WHERE head_person=?',
                         (paid, claimant[0]),
                     )
         db.execute(

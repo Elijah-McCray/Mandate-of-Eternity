@@ -42,6 +42,13 @@ POSTS = {
 RANKS = {'initiate': 0, 'disciple': 10, 'steward': 20, 'elder': 35}
 
 
+def _administration_slots(db, year, people):
+    # One shared rate for appointments, elections and sponsorship. Existing
+    # saves retain their already-recorded service rate and claim history.
+    row = db.execute("SELECT annual_units FROM economic_service_rates WHERE activity='sect administration'").fetchone()
+    return labor_capacity.service_slots(db, year, people, 'sect administration', row[0] if row else 6)
+
+
 def roster(db, sect, town, year):
     """Roster.
 
@@ -73,8 +80,7 @@ def assign_posts(db, sect, year, leader, people):
 
     Parameters: db, sect, year, leader, people.
     """
-    eligible = set(labor_capacity.service_slots(db, year, [entry[0] for entry in people if entry[0] != leader],
-                                                'sect administration', 1))
+    eligible = set(_administration_slots(db, year, [entry[0] for entry in people if entry[0] != leader]))
     available = {entry[0]: entry for entry in people if entry[0] in eligible}
 
     existing = dict(db.execute(
@@ -140,18 +146,22 @@ def elect(db, seed, sect, year, leader, people):
                         key=lambda person: (-person[5], -person[1], person[0]))[:5]
     if len(candidates) < 2 or len(people) < 4:
         return leader
+    available = set(_administration_slots(db, year, (member[0] for member in people)))
+    electors = [member for member in people if member[0] in available][:18]
+    if len(electors) < 4:
+        return leader
     ballots = []
     tally = Counter()
-    for elector in people[:18]:
+    for elector in electors:
         vote, detail = choose_candidate(db, seed, sect, year, elector, candidates, leader)
         ballots.append((sect, year, elector[0], vote, detail))
         tally[vote] += 1
-        labor_capacity.record_service(db, year, elector[0], 'sect administration',
-                                      'sect ballot', sect * 100000 + elector[0])
     winner = max(tally, key=lambda pid: (tally[pid], pid == leader, -pid))
     db.execute('INSERT INTO sect_leadership_ballots VALUES(?,?,?,?,?,?)',
                (sect, year, leader, winner, 'term review', len(ballots)))
-    db.executemany('INSERT INTO sect_elector_votes VALUES(?,?,?,?,?)', ballots)
+    for ballot in ballots:
+        vote_id = db.execute('INSERT INTO sect_elector_votes VALUES(?,?,?,?,?)', ballot).lastrowid
+        labor_capacity.record_service(db, year, ballot[2], 'sect administration', 'sect ballot', vote_id)
     if winner != leader:
         db.execute('UPDATE organizations SET leader=? WHERE id=?', (winner, sect))
         detail = f'Elected to lead sect #{sect} over person #{leader}'
@@ -177,7 +187,7 @@ def sponsorship(db, year, sect, town, doctrine):
                           (sect, post)).fetchone()
     if not official:
         return
-    if not labor_capacity.service_slots(db, year, [official[0]], 'sect administration', 6):
+    if not _administration_slots(db, year, [official[0]]):
         return
     recipient = db.execute('''SELECT r.person FROM sect_responsibilities r JOIN people p ON p.id=r.person
         WHERE r.organization=? AND p.home=? AND p.death IS NULL AND r.rank IN ('initiate','disciple')

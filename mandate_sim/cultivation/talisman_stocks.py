@@ -1,7 +1,7 @@
 """Finite-charge talisman batch inventory, potency decay, consumption, and expiry.
 
 Implements Sections 021, 056, and 096 of the Mandate of Eternity specification:
-- Models talismans as consumable finite-charge batches (`talisman_batches`)
+- Models talismans as consumable finite-charge batches (`talisman_charge_batches`)
   with explicit substrate grade, ink affinity, potency, charge count, and
   shelf-life expiry year.
 - Consumes charges deterministically during annual watch/ward cycles and
@@ -16,7 +16,7 @@ from mandate_sim.world import rules
 
 
 SCHEMA = """
-CREATE TABLE talisman_batches(
+CREATE TABLE talisman_charge_batches(
     id INTEGER PRIMARY KEY,
     settlement INTEGER NOT NULL REFERENCES settlements(id),
     maker INTEGER NOT NULL REFERENCES people(id),
@@ -30,7 +30,7 @@ CREATE TABLE talisman_batches(
     status TEXT NOT NULL CHECK(status IN ('active','spent','expired')),
     CHECK(expires_year>crafted_year)
 );
-CREATE INDEX tb_by_site_status ON talisman_batches(settlement,status,expires_year);
+CREATE INDEX tb_by_site_status ON talisman_charge_batches(settlement,status,expires_year);
 """
 
 KINDS = ('ward', 'flame', 'healing', 'signal', 'binding')
@@ -52,7 +52,7 @@ def consume_ward_charge(db, settlement, year):
     the inventory change safe if another annual system has already spent it.
     """
     row = db.execute(
-        '''SELECT id,potency,charges_left FROM talisman_batches
+        '''SELECT id,potency,charges_left FROM talisman_charge_batches
            WHERE settlement=? AND talisman_kind='ward' AND status='active'
              AND charges_left>0 AND expires_year>?
            ORDER BY potency DESC,id LIMIT 1''',
@@ -63,7 +63,7 @@ def consume_ward_charge(db, settlement, year):
     bid, potency, left = row
     status = 'spent' if left == 1 else 'active'
     changed = db.execute(
-        '''UPDATE talisman_batches SET charges_left=charges_left-1,status=?
+        '''UPDATE talisman_charge_batches SET charges_left=charges_left-1,status=?
            WHERE id=? AND status='active' AND charges_left>0''',
         (status, bid),
     ).rowcount
@@ -74,7 +74,7 @@ def _step_batches(db, year, seed):
     sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 12').fetchall()
     for (site_id,) in sites:
         active_cnt = db.execute(
-            "SELECT count(*) FROM talisman_batches WHERE settlement=? AND status='active'",
+            "SELECT count(*) FROM talisman_charge_batches WHERE settlement=? AND status='active'",
             (site_id,),
         ).fetchone()[0]
         if active_cnt < 2:
@@ -90,26 +90,26 @@ def _step_batches(db, year, seed):
                 charges = 3 + rng.randrange(5)
                 shelf = 4 + rng.randrange(6)
                 db.execute(
-                    '''INSERT INTO talisman_batches
+                    '''INSERT INTO talisman_charge_batches
                        (settlement,maker,talisman_kind,ink_affinity,potency,charges_total,
                         charges_left,crafted_year,expires_year,status)
                        VALUES(?,?,?,?,?,?,?,?,?,'active')''',
                     (site_id, maker[0], kind, aff, pot, charges, charges, year, year + shelf),
                 )
     rows = db.execute(
-        '''SELECT id,charges_left,expires_year FROM talisman_batches
+        '''SELECT id,charges_left,expires_year FROM talisman_charge_batches
            WHERE status='active' ORDER BY id LIMIT 48'''
     ).fetchall()
     for bid, left, exp_y in rows:
         if year >= exp_y:
-            db.execute("UPDATE talisman_batches SET status='expired' WHERE id=?", (bid,))
+            db.execute("UPDATE talisman_charge_batches SET status='expired' WHERE id=?", (bid,))
             continue
         rng = rng_for(seed, 'talisman-use', bid, year)
         if rng.randrange(100) < 42:
             after = max(0, left - 1)
             new_status = 'spent' if after == 0 else 'active'
             db.execute(
-                'UPDATE talisman_batches SET charges_left=?,status=? WHERE id=?',
+                'UPDATE talisman_charge_batches SET charges_left=?,status=? WHERE id=?',
                 (after, new_status, bid),
             )
 
@@ -125,7 +125,7 @@ def inspect(db, page=1):
     for bid, site_id, kind, aff, pot, left, tot, exp_y, status in page_rows(
         db,
         '''SELECT id,settlement,talisman_kind,ink_affinity,potency,charges_left,charges_total,expires_year,status
-           FROM talisman_batches ORDER BY status='active' DESC,id DESC''',
+           FROM talisman_charge_batches ORDER BY status='active' DESC,id DESC''',
         (),
         page,
     ):

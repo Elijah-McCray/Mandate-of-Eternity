@@ -7,6 +7,7 @@ Implements Sections 020, 052 and 079 of the Mandate of Eternity specification:
 """
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import material_provenance
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 from mandate_sim.world.civilization import record
@@ -38,7 +39,7 @@ def step_veins(db, year, seed):
         FROM settlements
            WHERE (SELECT count(*) FROM mineral_veins v
                   WHERE v.settlement=settlements.id AND v.status<>'exhausted')<3
-           ORDER BY qi DESC,id LIMIT 8'''
+           ORDER BY qi DESC,id'''
     ).fetchall()
     for site, qi in sites:
         rng = rng_for(seed, 'vein-disc', site, year)
@@ -65,18 +66,25 @@ def step_veins(db, year, seed):
         FROM mineral_veins WHERE status IN ('active','low') ORDER BY id'''
     ).fetchall()
     for vid, site, mineral, richness, reserve, ext in rows:
+        if material_provenance.output_recorded(db,'mineral_veins',vid,year):
+            continue
         rng = rng_for(seed, 'vein-ext', vid, year)
-        take = 1 + int(richness >= 60) + rng.randrange(2)
+        take = min(reserve//2,1 + int(richness >= 60) + rng.randrange(2))
         new_res = max(0, reserve - take * 2)
-        if mineral in ('iron', 'copper'):
-            db.execute('UPDATE settlement_economy SET ore=ore+1 WHERE settlement=?', (site,))
-        if mineral == 'spirit_stone':
+        aggregate=0
+        if take and mineral in ('iron', 'copper'):
+            aggregate=db.execute('UPDATE settlement_economy SET ore=ore+1 WHERE settlement=?', (site,)).rowcount
+        if take and mineral == 'spirit_stone':
             db.execute('UPDATE settlements SET qi=min(100,qi+1) WHERE id=?', (site,))
-        status = 'exhausted' if new_res == 0 else ('low' if new_res < 25 else 'active')
+        status = 'exhausted' if new_res < 2 else ('low' if new_res < 25 else 'active')
         db.execute(
             'UPDATE mineral_veins SET reserve=?,extracted_total=?,status=? WHERE id=?',
             (new_res, ext + take, status, vid),
         )
+        material_provenance.record_output(db,'mineral_veins',vid,site,year,
+            'stone' if mineral=='slate' else 'ore',richness,take,aggregate_qty=aggregate,
+            other_qty=take if mineral=='spirit_stone' else 0,
+            detail=f'Actual {mineral} extraction; aggregate ore and specialist output allocated separately')
 
 
 def step(world, year):

@@ -387,3 +387,9 @@ Source-line inventories are historical bookkeeping only. They are not completion
 - 031, 062, 081 partial. `mandate_sim/tools/god_mode.py` implements `god_interventions`, `interventions`, `god-mode` (default 0), and `god adjust-qi|grant-coin|adjust-lifespan` (source only, untested).
 
 Source batch: personal styles now influence abstract encounter score and finite encounter/strain costs by specialization, proficiency and coherence. Demonstrated encounter application records bounded, dated coherence adaptations on the established lineage history (sections 018, 051, 068 and 087, partial). Source only; no tests, simulations, benchmarks or profiling were run.
+
+### Stabilization continuation (December 19, 2026)
+- [x] Actual private material succession/resale, storage decay, producer-backed lot creation, and actual freight delivery escrow integrated; targeted regressions pass.
+- [x] Deceased defaulted loan claims collected from actual combined estate before wills/probate; birth eligibility tightened.
+- [ ] Latest full suite and long-run checks after relay/field evidence changes; original save migration only on disposable copies.
+- [ ] Remaining specialist inventory and monetary counterparties, full route topology, acceptance verification, and all individually unreconciled specification units. See STABILIZATION_AUDIT.md and IMPLEMENTATION_REQUIREMENTS.md for scoped evidence.

@@ -1,7 +1,7 @@
 """Persistent cultivator inner-world apertures, stability decay, and remnant archival.
 
 Implements Sections 019, 050, and 088 of the Mandate of Eternity specification:
-- Models high-realm inner worlds (`inner_worlds`) as persistent world-state
+- Models high-realm inner worlds (`inner_world_apertures`) as persistent world-state
   objects with explicit stability, aperture tier, and owner continuity.
 - Degrades stability under severe meridian strain and transitions ownerless
   worlds to `remnant` rather than deleting them, preserving historical sites.
@@ -16,7 +16,7 @@ from mandate_sim.world import rules
 
 
 SCHEMA = """
-CREATE TABLE inner_worlds(
+CREATE TABLE inner_world_apertures(
     id INTEGER PRIMARY KEY,
     owner INTEGER NOT NULL UNIQUE REFERENCES people(id),
     anchor_site INTEGER NOT NULL REFERENCES settlements(id),
@@ -28,13 +28,13 @@ CREATE TABLE inner_worlds(
 );
 CREATE TABLE inner_world_logs(
     id INTEGER PRIMARY KEY,
-    inner_world INTEGER NOT NULL REFERENCES inner_worlds(id),
+    inner_world INTEGER NOT NULL REFERENCES inner_world_apertures(id),
     year INTEGER NOT NULL,
     stability_after INTEGER NOT NULL CHECK(stability_after BETWEEN 0 AND 100),
     event_code TEXT NOT NULL CHECK(event_code IN ('FORMED','STABILIZED','FRACTURED','REMNANT_ARCHIVED')),
     detail TEXT NOT NULL
 );
-CREATE INDEX iw_by_status ON inner_worlds(status,stability DESC);
+CREATE INDEX iw_by_status ON inner_world_apertures(status,stability DESC);
 CREATE INDEX iwl_by_world ON inner_world_logs(inner_world,year DESC,id DESC);
 """
 
@@ -60,7 +60,7 @@ def _seed_inner_worlds(db, year, seed):
     candidates = db.execute(
         '''SELECT p.id,p.home,p.realm FROM people p
            WHERE p.death IS NULL AND p.realm>=3
-             AND NOT EXISTS (SELECT 1 FROM inner_worlds iw WHERE iw.owner=p.id)
+             AND NOT EXISTS (SELECT 1 FROM inner_world_apertures iw WHERE iw.owner=p.id)
            ORDER BY p.realm DESC,p.id LIMIT 12'''
     ).fetchall()
     for pid, site_id, realm in candidates:
@@ -72,7 +72,7 @@ def _seed_inner_worlds(db, year, seed):
         stab = 48 + rng.randrange(25)
         status = 'stable' if stab >= 60 else 'nascent'
         cur = db.execute(
-            '''INSERT OR IGNORE INTO inner_worlds
+            '''INSERT OR IGNORE INTO inner_world_apertures
                (owner,anchor_site,formed_year,aperture_tier,stability,law_focus,status)
                VALUES(?,?,?,?,?,?,?)''',
             (pid, site_id, year, tier, stab, law, status),
@@ -88,7 +88,7 @@ def _seed_inner_worlds(db, year, seed):
 def _step_inner_worlds(db, year, seed):
     rows = db.execute(
         '''SELECT iw.id,iw.owner,iw.stability,iw.status,p.death
-           FROM inner_worlds iw
+           FROM inner_world_apertures iw
            JOIN people p ON p.id=iw.owner
            WHERE iw.status<>'remnant'
            ORDER BY iw.id LIMIT 32'''
@@ -98,7 +98,7 @@ def _step_inner_worlds(db, year, seed):
         if death is not None:
             new_stab = max(10, stab // 2)
             db.execute(
-                "UPDATE inner_worlds SET stability=?,status='remnant' WHERE id=?",
+                "UPDATE inner_world_apertures SET stability=?,status='remnant' WHERE id=?",
                 (new_stab, wid),
             )
             db.execute(
@@ -130,7 +130,7 @@ def _step_inner_worlds(db, year, seed):
         else:
             new_status = 'nascent'
         db.execute(
-            'UPDATE inner_worlds SET stability=?,status=? WHERE id=?',
+            'UPDATE inner_world_apertures SET stability=?,status=? WHERE id=?',
             (after, new_status, wid),
         )
         if new_status != status or strain_hit > 0:
@@ -153,7 +153,7 @@ def inspect(db, page=1):
     for wid, owner, site_id, fy, tier, stab, law, status in page_rows(
         db,
         '''SELECT id,owner,anchor_site,formed_year,aperture_tier,stability,law_focus,status
-           FROM inner_worlds ORDER BY status='remnant' ASC,stability DESC,id DESC''',
+           FROM inner_world_apertures ORDER BY status='remnant' ASC,stability DESC,id DESC''',
         (),
         page,
     ):

@@ -654,6 +654,10 @@ DATASETS = {
                                     '''SELECT id,from_site,to_site,material,quantity,dispatched_year,eta_year,delivered_year,delay_penalty,status
             FROM logistics_dispatches''',
                                     'dispatched_year', 'dispatched_year,id'),
+    'logistics_manifest_links': Dataset('projection of actual freight manifests into the established logistics ledger',
+                                      '''SELECT l.*,f.dispatched_year,f.status,f.delivered_qty,f.spoiled_qty
+                                         FROM logistics_manifest_links l JOIN freight_manifests f ON f.id=l.manifest''',
+                                      'dispatched_year','dispatched_year,manifest'),
     'charter_compliance_audits': Dataset('production network charter compliance audits',
                                          '''SELECT settlement,year,workshops_checked,mean_quality,defects_flagged,tier
             FROM charter_compliance_audits''',
@@ -854,6 +858,14 @@ DATASETS = {
                               '''SELECT id,settlement,borrower,issued_year,maturity_year,principal,interest_bps,balance_due,paid_total,status
             FROM loan_contracts''',
                               'issued_year', 'issued_year,id'),
+    'loan_disbursements': Dataset('actually funded municipal principal disbursements',
+                                  '''SELECT d.loan,d.year,d.amount,d.budget,l.borrower,l.settlement
+                FROM loan_disbursements d JOIN loan_contracts l ON l.id=d.loan''',
+                                  'year', 'year,loan'),
+    'individual_wage_periods': Dataset('unpartnered labor income, subsistence, tax and savings',
+                                     'SELECT * FROM individual_wage_periods', 'year', 'year,person'),
+    'estate_supplemental_receipts': Dataset('actual late estate receipts after original probate',
+                                            'SELECT * FROM estate_supplemental_receipts', 'received_year', 'received_year,id'),
     'meridian_strain_records': Dataset('per-person meridian strain loads, blockages, and recovery status',
                                        '''SELECT person,strain_load,blockage_count,status,updated_year
             FROM meridian_strain_records''',
@@ -870,9 +882,9 @@ DATASETS = {
                            '''SELECT actor,target,familiarity,trust,respect,rivalry,obligation,updated_year
             FROM social_ties''',
                            'updated_year', 'updated_year,actor,target'),
-    'inner_worlds': Dataset('persistent cultivator inner worlds, stability, and remnants',
+    'inner_world_apertures': Dataset('persistent cultivator inner worlds, stability, and remnants',
                             '''SELECT id,owner,anchor_site,formed_year,aperture_tier,stability,law_focus,status
-            FROM inner_worlds''',
+            FROM inner_world_apertures''',
                             'formed_year', 'formed_year,id'),
     'storage_containers': Dataset('nested storage containers, weight capacities, and parent links',
                                   '''SELECT id,settlement,container_kind,used_weight_g,max_weight_g,parent_container,status
@@ -894,9 +906,9 @@ DATASETS = {
                                 '''SELECT id,site,discoverer,discovered_year,source_kind,confidence_pct
             FROM site_discoveries''',
                                 'discovered_year', 'discovered_year,id'),
-    'research_projects': Dataset('funded staged institutional research projects and outcomes',
+    'research_team_projects': Dataset('funded staged institutional research projects and outcomes',
                                  '''SELECT id,settlement,lead_researcher,domain,started_year,funding_allocated,progress_pct,stage
-            FROM research_projects''',
+            FROM research_team_projects''',
                                  'started_year', 'started_year,id'),
     'transmission_events': Dataset('trust-gated scripture and technique transmission events',
                                    '''SELECT id,teacher,recipient,settlement,year,subject_kind,subject_version,chapters_bitmask,cost_paid,trust_snapshot,outcome
@@ -958,17 +970,17 @@ DATASETS = {
                                    '''SELECT id,settlement,year,rainfall_idx,temp_delta_c,harvest_mod_bps,regime
             FROM climate_year_states''',
                                    'year', 'year,id'),
-    'talisman_batches': Dataset('finite-charge talisman batches, potency, and expiry',
+    'talisman_charge_batches': Dataset('finite-charge talisman batches, potency, and expiry',
                                 '''SELECT id,settlement,maker,talisman_kind,ink_affinity,potency,charges_left,charges_total,crafted_year,expires_year,status
-            FROM talisman_batches''',
+            FROM talisman_charge_batches''',
                                 'crafted_year', 'crafted_year,id'),
     'diplomatic_offers': Dataset('multi-round diplomatic offers and counteroffers',
                                  '''SELECT id,sender_org,recipient_org,offer_kind,proposed_tribute,round_num,opened_year,expires_year,stage
             FROM diplomatic_offers''',
                                  'opened_year', 'opened_year,id'),
     'alchemy_batches': Dataset('refined alchemy pill batches, purity, toxicity, and yields',
-                               '''SELECT id,settlement,alchemist,pill_kind,brewed_year,expires_year,purity_pct,toxicity_pct,remaining_count,yield_count,grade
-            FROM alchemy_batches''',
+                               '''SELECT * FROM (SELECT b.id,b.settlement,b.brewer AS alchemist,p.pill_kind,b.made AS brewed_year,b.expires AS expires_year,p.purity_pct,p.toxicity_pct,b.remaining AS remaining_count,b.produced AS yield_count,p.grade
+            FROM alchemy_batches b LEFT JOIN alchemy_batch_profiles p ON p.batch=b.id)''',
                                'brewed_year', 'brewed_year,id'),
     'ruin_strata': Dataset('multi-layer archaeological ruin strata and excavation status',
                            '''SELECT id,site,layer_depth,prior_use,destruction_cause,logged_year,excavation_status
@@ -1094,17 +1106,17 @@ DATASETS = {
                            '''SELECT settlement,water_level_pct,contamination_pct,status,updated_year
             FROM water_wells''',
                            'updated_year', 'updated_year,settlement'),
-    'scriptorium_copies': Dataset('physical manuscript copies, parent lineage, and fidelity',
+    'physical_scriptorium_copies': Dataset('physical manuscript copies, parent lineage, and fidelity',
                                   '''SELECT id,settlement,scribe,parent_copy,copied_year,text_kind,fidelity_pct,condition_pct,status
-            FROM scriptorium_copies''',
+            FROM physical_scriptorium_copies''',
                                   'copied_year', 'copied_year,id'),
     'caravan_escorts': Dataset('armed caravan escort runs and transit safety outcomes',
                                '''SELECT id,origin_site,dest_site,captain,year,wage_paid,route_safety_snapshot,outcome
             FROM caravan_escorts''',
                                'year', 'year,id'),
-    'clinic_admissions': Dataset('settlement clinic admissions, fees, and strain recovery',
+    'strain_clinic_admissions': Dataset('settlement clinic admissions, fees, and strain recovery',
                                  '''SELECT id,patient,settlement,admitted_year,fee_paid,strain_before,strain_after,outcome
-            FROM clinic_admissions''',
+            FROM strain_clinic_admissions''',
                                  'admitted_year', 'admitted_year,id'),
     'crossing_bridges': Dataset('maintained crossing bridges, tolls, and structural condition',
                                 '''SELECT id,settlement,bridge_kind,toll_fee,condition_pct,tolls_collected_total,status,updated_year
@@ -1118,7 +1130,53 @@ DATASETS = {
                                '''SELECT id,settlement,weaver,year,item_kind,dye_tint,units_made,quality_grade
             FROM textile_batches''',
                                'year', 'year,id'),
+    'market_orders': Dataset('buy and sell orders, fills, expiry and residual currency escrow',
+                              'SELECT * FROM market_orders', 'year', 'year,id'),
+    'market_order_events': Dataset('dated order placement, settlement and refund receipts',
+                                    'SELECT * FROM market_order_events', 'year', 'year,id'),
+    'market_sell_lots': Dataset('exclusive sell-order physical custody and eventual release',
+                                'SELECT * FROM market_sell_lots', 'held_year', 'held_year,order_id,lot'),
+    'auction_material_custody': Dataset('actual ownership of purchased material lots',
+                                        'SELECT * FROM auction_material_custody', 'acquired_year', 'acquired_year,auction'),
+    'private_material_owners': Dataset('current private material title after actual inheritance',
+                                        'SELECT * FROM current_private_material_owners', 'acquired_year', 'acquired_year,custody'),
+    'auction_material_title_events': Dataset('material title succession, civic fallback and exhaustion',
+                                              'SELECT * FROM auction_material_title_events', 'year', 'year,id'),
+    'auction_material_listings': Dataset('physical quantities and private seller authorization at listing',
+                                        '''SELECT l.*,a.opened_year FROM auction_material_listings l
+                                           JOIN auction_escrow_lots a ON a.id=l.auction''','opened_year','opened_year,auction'),
+    'material_storage_decay_periods': Dataset('actual annual storage decay by custody and lot',
+                                               'SELECT * FROM material_storage_decay_periods','year','year,lot'),
+    'material_source_outputs': Dataset('actual dated producer output and allocation to physical or aggregate inventory',
+                                     'SELECT * FROM material_source_outputs','year','year,source_table,source_id'),
+    'habitat_disturbance_inputs': Dataset('actual initial disturbance used by each annual species habitat computation',
+                                        'SELECT * FROM habitat_disturbance_inputs','year','year,settlement,species'),
+    'market_delivery_contracts': Dataset('actual shipment commitments, pending goods escrow, delivery payments and loss refunds',
+                                      '''SELECT d.*,c.year,c.material,c.seller_site,c.buyer_site,c.quantity,c.unit_price,c.tariff,
+                                       m.status,m.delivered_qty,m.spoiled_qty,m.eta_year FROM market_delivery_contracts d
+                                       JOIN market_clearings c ON c.id=d.clearing JOIN freight_manifests m ON m.id=d.manifest''',
+                                      'year','year,clearing'),
+    'spatial_freight_manifest_links': Dataset('actual physical freight routed through finite spatial corridor capacity',
+                                         '''SELECT l.*,f.status,f.delivered_qty,f.spoiled_qty FROM spatial_freight_manifest_links l
+                                            JOIN freight_manifests f ON f.id=l.manifest''','year','year,manifest'),
+    'spatial_corridor_periods': Dataset('annual spatial route capacity and actual upkeep payment',
+                                        'SELECT * FROM spatial_corridor_periods','year','year,corridor'),
+    'spiritual_roots': Dataset('recorded innate spiritual roots and parent sources',
+                              'SELECT * FROM spiritual_roots', 'recorded_year', 'recorded_year,person'),
+    'root_observations': Dataset('fallible dated spiritual-root tests and disclosure metadata',
+                                '''SELECT * FROM (SELECT o.*,coalesce(a.disclosed,1) AS disclosed,a.instrument_quality
+                                   FROM root_observations o LEFT JOIN root_observation_access a ON a.observation=o.id)''',
+                                'year', 'year,id'),
 }
+
+# Preserve historical export names; the renamed datasets retain the same public
+# columns and now target their unambiguous schema rather than a different table.
+for _old, _new in {
+    'inner_worlds': 'inner_world_apertures', 'research_projects': 'research_team_projects',
+    'talisman_batches': 'talisman_charge_batches', 'scriptorium_copies': 'physical_scriptorium_copies',
+    'clinic_admissions': 'strain_clinic_admissions',
+}.items():
+    DATASETS.setdefault(_old, DATASETS[_new])
 
 
 def query_specification(dataset, start, end):
@@ -1128,6 +1186,8 @@ def query_specification(dataset, start, end):
     """
     fields = []
     args = []
+    if dataset.reviewed_year is None and (start is not None or end is not None):
+        raise ValueError('This snapshot dataset has no year field; omit year filters.')
     if start is not None:
         fields.append(f'{dataset.reviewed_year}>=?')
         args.append(start)

@@ -11,6 +11,7 @@ Implements Section 088 of the Mandate of Eternity specification:
 from dataclasses import dataclass
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import person_cash
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -90,29 +91,25 @@ def _execute_wills(db, year):
            JOIN people t ON t.id=lw.testator
            JOIN people b ON b.id=lw.beneficiary
            WHERE lw.status='registered' AND t.death IS NOT NULL
-           ORDER BY lw.id LIMIT 32'''
+           ORDER BY lw.id'''
     ).fetchall()
     has_hb = _has_table(db, 'household_budgets')
     executed = 0
     lapsed = 0
     for wid, tid, ben_id, kind, amt, t_death, b_death in rows:
-        if b_death is not None:
+        # The testament can distribute only the portion not owed to creditors.
+        budget = db.execute('SELECT debt FROM household_budgets WHERE head_person=?', (tid,)).fetchone() if has_hb else None
+        outstanding = db.execute("SELECT coalesce(sum(balance_due),0) FROM loan_contracts WHERE borrower=? AND status IN ('active','defaulted')",(tid,)).fetchone()[0]
+        available = max(0, person_cash.estate_balance(db,tid) - (budget[0] if budget else 0) - outstanding)
+        if b_death is not None or (amt and (available < amt or not person_cash.debit_estate(db, tid, amt))):
             db.execute(
                 "UPDATE legacy_wills SET status='lapsed',executed_year=? WHERE id=?",
                 (year, wid),
             )
             lapsed += 1
             continue
-        if amt > 0 and has_hb:
-            moved = db.execute(
-                'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
-                (amt, tid, amt),
-            ).rowcount
-            if moved:
-                db.execute(
-                    'UPDATE household_budgets SET savings=savings+? WHERE person=?',
-                    (amt, ben_id),
-                )
+        if amt and not person_cash.credit(db,ben_id,amt,year=year,source=f'Will #{wid}'):
+            raise ValueError('Will beneficiary has no account')
         db.execute(
             "UPDATE legacy_wills SET status='executed',executed_year=? WHERE id=?",
             (year, wid),

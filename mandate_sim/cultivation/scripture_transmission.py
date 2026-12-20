@@ -11,6 +11,7 @@ Implements Sections 016, 047, and 093 of the Mandate of Eternity specification:
 from dataclasses import dataclass
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import person_cash
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -89,17 +90,8 @@ def _step_transmissions(db, year, seed):
             paid = 0
         else:
             paid = 0
-            if has_hb:
-                moved = db.execute(
-                    'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
-                    (cost, rec_id, cost),
-                ).rowcount
-                if moved:
-                    db.execute(
-                        'UPDATE household_budgets SET savings=savings+? WHERE person=?',
-                        (cost, teacher_id),
-                    )
-                    paid = cost
+            if has_hb and person_cash.transfer(db, rec_id, teacher_id, cost):
+                paid = cost
             if trust >= 60 and paid >= cost:
                 chapters = 15
                 outcome = 'completed'

@@ -107,7 +107,7 @@ def _attempt_redemption(db, oid, pid, site, cost, year):
     if not _has_table(db, 'material_lots'):
         return RedemptionResult('waitlisted', 0, None, 'No material lot ledger installed.')
     row = db.execute(
-        '''SELECT id,material,remaining_qty FROM material_lots
+        '''SELECT id,material,remaining_qty FROM available_material_lots
            WHERE current_site=? AND status='available' AND remaining_qty>=2
            ORDER BY grade DESC,id LIMIT 1''',
         (site,),
@@ -122,12 +122,14 @@ def _attempt_redemption(db, oid, pid, site, cost, year):
         '''UPDATE material_lots
            SET consumed_qty=consumed_qty+1,
                remaining_qty=remaining_qty-1,
-               status=CASE WHEN remaining_qty-1=0 THEN 'exhausted' ELSE status END
+               status=CASE WHEN remaining_qty-1=0 THEN 'exhausted' ELSE 'partial' END
            WHERE id=? AND remaining_qty>=1''',
         (lot_id,),
     ).rowcount
     if not changed:
         return RedemptionResult('waitlisted', 0, None, f'Lot #{lot_id} depleted concurrently.')
+    db.execute('''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
+                  VALUES(?,?,'consumed',1,?,?)''', (lot_id,year,site,f'Sect contribution redemption by person #{pid}.'))
     return RedemptionResult(
         'redeemed', cost, lot_id,
         f'Redeemed {cost} points for 1 {mat} from lot #{lot_id}.',

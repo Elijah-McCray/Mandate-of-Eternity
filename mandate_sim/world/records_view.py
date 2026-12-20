@@ -94,7 +94,7 @@ def settlement(db, identity, page=1):
         parts.append(("""SELECT 'principle',id,'law observation',discovered_year,confidence,local_name
             FROM discovered_principles WHERE site=?""", (identity,)))
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='regional_realm_names'").fetchone():
-        parts.append(("""SELECT 'realm alias',realm_rank,'cultivation',coined_year,100,alias
+        parts.append(("""SELECT 'realm alias',realm_rank,'cultivation',coined_year,100,local_alias
             FROM regional_realm_names WHERE site=?""", (identity,)))
     if not parts:
         print('  No public record tables available in this save.')

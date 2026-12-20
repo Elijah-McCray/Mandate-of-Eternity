@@ -166,7 +166,7 @@ def step(w, year):
             acost, bcost, astrain, bstrain = 10, 7, 4, 1
 
         acost, astrain = _style_costs(db, aid, atech[0], acost, astrain)
-        bcost, bstrain = _style_costs(db, bid, bcost, bstrain)
+        bcost, bstrain = _style_costs(db, bid, btech[0], bcost, bstrain)
 
         # Deduct finite practice progress as abstract energy expenditure without going negative
         db.execute('UPDATE people SET progress=max(0,progress-?) WHERE id=?', (acost, aid))

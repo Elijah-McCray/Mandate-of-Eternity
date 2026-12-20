@@ -16,6 +16,10 @@ from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
 
+def _has_table(db, name):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+
+
 SCHEMA = """
 CREATE TABLE supply_chain_contracts(
     id INTEGER PRIMARY KEY,
@@ -62,6 +66,28 @@ CREATE TABLE supply_component_events(
 CREATE INDEX scc_by_status ON supply_chain_contracts(status,supplier_site,buyer_site);
 CREATE INDEX scd_by_contract ON supply_chain_deliveries(contract,year DESC,id DESC);
 CREATE INDEX component_events_by_site ON supply_component_events(settlement,component_kind,year DESC,id DESC);
+CREATE TABLE manufacturing_batches(
+    id INTEGER PRIMARY KEY, settlement INTEGER NOT NULL REFERENCES settlements(id), year INTEGER NOT NULL,
+    component_kind TEXT NOT NULL CHECK(component_kind IN ('refined_ingot','herb_extract','blank_scroll','cured_timber')),
+    workers INTEGER NOT NULL CHECK(workers>0), tooling_units INTEGER NOT NULL CHECK(tooling_units>=0),
+    capital_spent INTEGER NOT NULL CHECK(capital_spent>=0), input_units INTEGER NOT NULL CHECK(input_units>0),
+    finished_units INTEGER NOT NULL CHECK(finished_units>=0), rejected_units INTEGER NOT NULL CHECK(rejected_units>=0),
+    demand_signal TEXT NOT NULL CHECK(demand_signal IN ('local','scarce_market','contract')), quality INTEGER NOT NULL CHECK(quality BETWEEN 1 AND 100),
+    CHECK(finished_units+rejected_units<=input_units)
+);
+CREATE TABLE production_traditions(
+    settlement INTEGER NOT NULL REFERENCES settlements(id), component_kind TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('functional','documented_unused','lost')), last_practiced_year INTEGER,
+    evidence_note TEXT NOT NULL, PRIMARY KEY(settlement,component_kind)
+);
+CREATE INDEX manufacturing_batch_history ON manufacturing_batches(settlement,year DESC);
+CREATE TABLE supply_chain_adaptations(
+    id INTEGER PRIMARY KEY, contract INTEGER NOT NULL REFERENCES supply_chain_contracts(id), year INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('alternate_supplier','buffer_draw','outsourced_batch')),
+    prior_supplier INTEGER REFERENCES settlements(id), replacement_supplier INTEGER REFERENCES settlements(id),
+    cost INTEGER NOT NULL CHECK(cost>=0), note TEXT NOT NULL
+);
+CREATE INDEX supply_adaptation_history ON supply_chain_adaptations(contract,year DESC);
 """
 
 COMPONENTS = ('refined_ingot', 'herb_extract', 'blank_scroll', 'cured_timber')
@@ -171,7 +197,7 @@ def _convert_local_inputs(db, year):
     if not _has_table(db, 'material_lots'):
         return
     rows = db.execute('''SELECT id,current_site,material,grade,remaining_qty
-                         FROM material_lots WHERE status IN ('available','partial')
+                         FROM available_material_lots WHERE status IN ('available','partial')
                          AND remaining_qty>0 ORDER BY created_year,id LIMIT 96''').fetchall()
     reverse = {raw: component for component, raw in COMPONENT_INPUTS.items()}
     for lot, site, raw, grade, available in rows:
@@ -223,6 +249,120 @@ def _consume_downstream(db, year):
         for (site,) in sites:
             _change_stock(db, site, component, -1, year, 'used',
                           note=f'Used by local {purpose}.')
+
+
+def _ensure_manufacturing_schema(db):
+    """Add batch and tradition evidence without replacing older supply data."""
+    from mandate_sim.runtime.schema_migrations import execute_script
+    execute_script(db, '''
+    CREATE TABLE IF NOT EXISTS manufacturing_batches(id INTEGER PRIMARY KEY, settlement INTEGER NOT NULL REFERENCES settlements(id), year INTEGER NOT NULL, component_kind TEXT NOT NULL CHECK(component_kind IN ('refined_ingot','herb_extract','blank_scroll','cured_timber')), workers INTEGER NOT NULL CHECK(workers>0), tooling_units INTEGER NOT NULL CHECK(tooling_units>=0), capital_spent INTEGER NOT NULL CHECK(capital_spent>=0), input_units INTEGER NOT NULL CHECK(input_units>0), finished_units INTEGER NOT NULL CHECK(finished_units>=0), rejected_units INTEGER NOT NULL CHECK(rejected_units>=0), demand_signal TEXT NOT NULL CHECK(demand_signal IN ('local','scarce_market','contract')), quality INTEGER NOT NULL CHECK(quality BETWEEN 1 AND 100), CHECK(finished_units+rejected_units<=input_units));
+    CREATE TABLE IF NOT EXISTS production_traditions(settlement INTEGER NOT NULL REFERENCES settlements(id), component_kind TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('functional','documented_unused','lost')), last_practiced_year INTEGER, evidence_note TEXT NOT NULL, PRIMARY KEY(settlement,component_kind));
+    CREATE INDEX IF NOT EXISTS manufacturing_batch_history ON manufacturing_batches(settlement,year DESC);
+    CREATE TABLE IF NOT EXISTS supply_chain_adaptations(id INTEGER PRIMARY KEY, contract INTEGER NOT NULL REFERENCES supply_chain_contracts(id), year INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('alternate_supplier','buffer_draw','outsourced_batch')), prior_supplier INTEGER REFERENCES settlements(id), replacement_supplier INTEGER REFERENCES settlements(id), cost INTEGER NOT NULL CHECK(cost>=0), note TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS supply_adaptation_history ON supply_chain_adaptations(contract,year DESC);
+    ''')
+
+
+def _step_manufacturing(db, year, seed):
+    """Turn buffered components into bounded batches only where labor, tools,
+    capital, and a local demand signal coexist.
+
+    Batch output is evidence, not a free inventory credit.  Inputs are removed
+    from the component buffer first; rejected material stays recorded as a
+    loss, while a dormant or lost tradition cannot manufacture merely because
+    an old product survives somewhere.
+    """
+    _ensure_manufacturing_schema(db)
+    rows = db.execute('''SELECT s.id,s.population,e.treasury,e.tools,b.component_kind,b.quantity,b.quality
+                         FROM supply_component_stock b JOIN settlements s ON s.id=b.settlement
+                         JOIN settlement_economy e ON e.settlement=s.id
+                         WHERE b.quantity>=3 ORDER BY b.quantity DESC,s.id LIMIT 24''').fetchall()
+    for site, population, treasury, tools, component, quantity, quality in rows:
+        # Several component batches may share one settlement and therefore one
+        # treasury. Re-read the balance after preceding batches in this year.
+        treasury, tools = db.execute(
+            'SELECT treasury,tools FROM settlement_economy WHERE settlement=?', (site,)
+        ).fetchone()
+        tradition = db.execute('SELECT state,last_practiced_year FROM production_traditions WHERE settlement=? AND component_kind=?', (site, component)).fetchone()
+        if tradition and tradition[0] == 'lost':
+            continue
+        workers = max(1, min(8, population // 90))
+        tooling = min(tools, max(1, workers // 2))
+        capital = max(1, workers + tooling)
+        scarcity = 0
+        if _has_table(db, 'market_price_indices'):
+            scarcity = db.execute("SELECT count(*) FROM market_price_indices WHERE settlement=? AND year=? AND state='scarce'", (site, year)).fetchone()[0]
+        contracted = db.execute('SELECT count(*) FROM supply_chain_contracts WHERE supplier_site=? AND status=\'active\'', (site,)).fetchone()[0]
+        if treasury < capital or (tooling == 0 and workers > 2):
+            continue
+        signal = 'contract' if contracted else 'scarce_market' if scarcity else 'local'
+        input_units = min(quantity, max(2, workers * 2 + tooling))
+        moved = _change_stock(db, site, component, -input_units, year, 'used',
+                              note=f'Manufacturing batch using {workers} workers and {tooling} tools.')
+        if not moved:
+            continue
+        rng = rng_for(seed, 'manufacturing-batch', site, component, year)
+        defect = 1 if rng.randrange(100) >= min(94, 58 + quality // 2 + tooling * 3) else 0
+        finished = max(0, moved - defect)
+        if not db.execute('''UPDATE settlement_economy SET treasury=treasury-?,tools=tools-?
+                             WHERE settlement=? AND treasury>=? AND tools>=?''',
+                          (capital, tooling, site, capital, tooling)).rowcount:
+            raise RuntimeError('Manufacturing inputs changed before settlement')
+        db.execute('''INSERT INTO manufacturing_batches(settlement,year,component_kind,workers,tooling_units,capital_spent,input_units,finished_units,rejected_units,demand_signal,quality)
+                      VALUES(?,?,?,?,?,?,?,?,?,?,?)''',
+                   (site, year, component, workers, tooling, capital, moved, finished, defect, signal,
+                    max(1, min(100, quality + tooling * 2 - defect * 12))))
+        db.execute('''INSERT INTO production_traditions(settlement,component_kind,state,last_practiced_year,evidence_note)
+                      VALUES(?,?,\'functional\',?,?)
+                      ON CONFLICT(settlement,component_kind) DO UPDATE SET state='functional',last_practiced_year=excluded.last_practiced_year,evidence_note=excluded.evidence_note''',
+                   (site, component, year, f'Batch practice recorded in year {year}.'))
+
+    # A tradition is historical state rather than an inference from goods: a
+    # documented practice slowly becomes lost only after a long observed lapse.
+    db.execute('''UPDATE production_traditions SET state='documented_unused',evidence_note='No recorded batch for twelve years.'
+                  WHERE state='functional' AND last_practiced_year<?''', (year - 12,))
+    db.execute('''UPDATE production_traditions SET state='lost',evidence_note='Documented practice unperformed for forty years.'
+                  WHERE state='documented_unused' AND last_practiced_year<?''', (year - 40,))
+
+
+def _adapt_bottlenecks(db, year):
+    """Let an observed shortage fund a concrete substitute or outsource path.
+
+    The buyer pays before a replacement is adopted, and the new supplier must
+    already possess a real component buffer.  Thus resilience is a response to
+    actual production and cost rather than a narrative bypass of scarcity.
+    """
+    rows = db.execute('''SELECT id,supplier_site,buyer_site,component_kind,annual_quota
+                         FROM supply_chain_contracts WHERE status='bottlenecked' AND missed_streak>=2
+                         ORDER BY id LIMIT 12''').fetchall()
+    for cid, old_supplier, buyer, component, quota in rows:
+        alternate = db.execute('''SELECT b.settlement,b.quantity,e.treasury FROM supply_component_stock b
+                                  JOIN settlement_economy e ON e.settlement=b.settlement
+                                  WHERE b.component_kind=? AND b.settlement NOT IN (?,?) AND b.quantity>=?
+                                  ORDER BY b.quantity DESC,b.settlement LIMIT 1''',
+                               (component, old_supplier, buyer, quota)).fetchone()
+        if not alternate:
+            # A buyer with an existing buffer can explicitly survive one cycle.
+            buffered = db.execute('SELECT quantity FROM supply_component_stock WHERE settlement=? AND component_kind=?',
+                                  (buyer, component)).fetchone()
+            if buffered and buffered[0] >= quota:
+                db.execute('''INSERT INTO supply_chain_adaptations(contract,year,kind,prior_supplier,replacement_supplier,cost,note)
+                              VALUES(?,?, 'buffer_draw', ?,NULL,0,?)''',
+                           (cid, year, old_supplier, f'Buyer buffer covered contract #{cid} quota.'))
+            continue
+        new_supplier, available, _ = alternate
+        switching_cost = max(1, quota // 2)
+        paid = db.execute('''UPDATE settlement_economy SET treasury=treasury-?
+                             WHERE settlement=? AND treasury>=?''',
+                          (switching_cost, buyer, switching_cost)).rowcount
+        if not paid:
+            continue
+        db.execute('''UPDATE supply_chain_contracts SET supplier_site=?,missed_streak=0,status='active' WHERE id=?''',
+                   (new_supplier, cid))
+        db.execute('''INSERT INTO supply_chain_adaptations(contract,year,kind,prior_supplier,replacement_supplier,cost,note)
+                      VALUES(?,?, 'alternate_supplier', ?,?,?,?)''',
+                   (cid, year, old_supplier, new_supplier, switching_cost,
+                    f'Changed after repeated shortage; alternate had {available} buffered units.'))
 
 
 def _step_deliveries(db, year, seed):
@@ -283,6 +423,8 @@ def step(world, year):
     _convert_local_inputs(world.db, year)
     _step_deliveries(world.db, year, world.seed)
     _consume_downstream(world.db, year)
+    _step_manufacturing(world.db, year, world.seed)
+    _adapt_bottlenecks(world.db, year)
 
 
 def inspect(db, page=1):
@@ -304,3 +446,8 @@ def inspect(db, page=1):
                FROM supply_component_stock ORDER BY quantity DESC,settlement,component_kind''', (), page
     ):
         print(f'  site #{site} {component}: {qty} on hand (Q{quality}; made {produced}, moved/used {used})')
+    print('Manufacturing traditions:')
+    for site, component, state, practiced in page_rows(
+        db, 'SELECT settlement,component_kind,state,last_practiced_year FROM production_traditions ORDER BY state,settlement,component_kind', (), page
+    ):
+        print(f'  site #{site} {component}: {state} (last practiced {practiced or "never"})')

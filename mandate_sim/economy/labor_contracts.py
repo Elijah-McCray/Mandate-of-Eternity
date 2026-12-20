@@ -73,7 +73,7 @@ def _digest(payload):
 def _pick_role(db, worker, rng):
     if _has_table(db, 'education_records'):
         row = db.execute(
-            'SELECT pathway FROM education_records WHERE person=? ORDER BY id DESC LIMIT 1',
+            'SELECT pathway FROM education_records WHERE person=?',
             (worker,),
         ).fetchone()
         if row:

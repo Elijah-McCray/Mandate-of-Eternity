@@ -11,6 +11,7 @@ Implements Sections 027, 058, and 077 of the Mandate of Eternity specification:
 from dataclasses import dataclass
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import person_cash
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -72,8 +73,9 @@ def _has_table(db, name):
 
 
 def _open_orders(db, year, seed):
-    sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 16').fetchall()
-    has_hb = _has_table(db, 'household_budgets')
+    if not _has_table(db, 'household_budgets') or not _has_table(db, 'settlement_economy'):
+        return
+    sites = db.execute('SELECT id FROM settlements ORDER BY id').fetchall()
     for (site_id,) in sites:
         open_cnt = db.execute(
             "SELECT count(*) FROM trade_escrow_orders WHERE settlement=? AND status IN ('open','partial')",
@@ -84,23 +86,16 @@ def _open_orders(db, year, seed):
         rng = rng_for(seed, 'escrow-open', site_id, year)
         if rng.randrange(100) >= 32:
             continue
-        buyer = db.execute(
-            '''SELECT id FROM people WHERE home=? AND death IS NULL AND (?-birth)>=18
-               ORDER BY id DESC LIMIT 1''',
-            (site_id, year),
-        ).fetchone()
-        if not buyer:
-            continue
         good, price = GOODS[rng.randrange(len(GOODS))]
         qty = 2 + rng.randrange(5)
         total = qty * price
-        if has_hb:
-            locked = db.execute(
-                'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
-                (total, buyer[0], total),
-            ).rowcount
-            if not locked:
-                continue
+        buyer = db.execute(
+            '''SELECT p.id FROM household_budgets b JOIN people p ON p.id=b.head_person
+               WHERE p.home=? AND p.death IS NULL AND (?-p.birth)>=18 AND b.savings>=?
+               ORDER BY b.savings DESC,p.id LIMIT 1''', (site_id, year, total),
+        ).fetchone()
+        if not buyer or not person_cash.debit(db, buyer[0], total):
+            continue
         exp = year + 2 + rng.randrange(3)
         cur = db.execute(
             '''INSERT INTO trade_escrow_orders
@@ -115,24 +110,59 @@ def _open_orders(db, year, seed):
         )
 
 
+def _deliver_available(db, oid, site, good, year, limit):
+    """Deliver only unreserved municipal stock, with actual lot movements."""
+    if limit <= 0:
+        return 0
+    if good == 'grain':
+        row = db.execute('SELECT max(0,food-population) FROM settlements WHERE id=?', (site,)).fetchone()
+        qty = min(limit, row[0]) if row else 0
+        if qty:
+            db.execute('UPDATE settlements SET food=food-? WHERE id=? AND food>=?', (qty, site, qty))
+        return qty
+    material = {'spirit_herb': 'herb', 'ore': 'ore', 'talisman_paper': 'paper'}.get(good)
+    # Sect-owned medicines cannot be sold automatically by a municipal broker.
+    if material is None:
+        return 0
+    delivered = 0
+    for lot, remaining in db.execute('''SELECT id,remaining_qty FROM available_material_lots
+                WHERE current_site=? AND material=? ORDER BY created_year,id''', (site, material)):
+        qty = min(remaining, limit-delivered)
+        if not qty:
+            break
+        if db.execute('''UPDATE material_lots SET remaining_qty=remaining_qty-?,consumed_qty=consumed_qty+?,
+              status=CASE WHEN remaining_qty=? THEN 'exhausted' ELSE 'partial' END
+              WHERE id=? AND remaining_qty>=?''', (qty, qty, qty, lot, qty)).rowcount:
+            db.execute('''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
+                VALUES(?,?,'consumed',?,?,?)''', (lot, year, qty, site, f'Household delivery for escrow #{oid}'))
+            delivered += qty
+    return delivered
+
+
 def _settle_orders(db, year, seed):
     rows = db.execute(
         '''SELECT o.id,o.settlement,o.buyer,o.qty_ordered,o.qty_filled,o.unit_price,
-                  o.escrow_locked,o.payout_released,o.refund_released,o.expires_year,p.death
+                  o.escrow_locked,o.payout_released,o.refund_released,o.expires_year,p.death,o.good_kind
            FROM trade_escrow_orders o
            JOIN people p ON p.id=o.buyer
            WHERE o.status IN ('open','partial')
-           ORDER BY o.id LIMIT 48'''
+           ORDER BY o.id'''
     ).fetchall()
     has_hb = _has_table(db, 'household_budgets')
     has_se = _has_table(db, 'settlement_economy')
     filled = 0
     expired = 0
     cancelled = 0
-    for oid, site_id, buyer, q_ord, q_fill, price, locked, paid_out, refunded, exp_y, death in rows:
+    for oid, site_id, buyer, q_ord, q_fill, price, locked, paid_out, refunded, exp_y, death, good in rows:
         rem_qty = q_ord - q_fill
         rem_funds = locked - paid_out - refunded
         if death is not None:
+            # Escrow is still the household's claim until a delivery settles.
+            # A deceased buyer therefore releases it back to the recorded
+            # household account for ordinary estate handling; it must not
+            # vanish merely because the order is cancelled.
+            if rem_funds and not person_cash.credit(db, buyer, rem_funds, year=year,source=f'Escrow cancellation #{oid}'):
+                raise ValueError('Cannot refund deceased escrow buyer')
             db.execute(
                 '''UPDATE trade_escrow_orders
                    SET refund_released=?,status='cancelled' WHERE id=?''',
@@ -147,11 +177,8 @@ def _settle_orders(db, year, seed):
             continue
         rng = rng_for(seed, 'escrow-settle', oid, year)
         if year >= exp_y:
-            if has_hb and rem_funds > 0:
-                db.execute(
-                    'UPDATE household_budgets SET savings=savings+? WHERE person=?',
-                    (rem_funds, buyer),
-                )
+            if rem_funds and not person_cash.credit(db, buyer, rem_funds, year=year,source=f'Escrow expiry #{oid}'):
+                raise ValueError('Cannot refund escrow buyer')
             db.execute(
                 '''UPDATE trade_escrow_orders
                    SET refund_released=?,status='expired' WHERE id=?''',
@@ -164,14 +191,15 @@ def _settle_orders(db, year, seed):
             )
             expired += 1
             continue
-        fill_now = min(rem_qty, max(1, rng.randrange(rem_qty + 1)))
-        if rng.randrange(100) < 60:
-            payout = min(rem_funds, fill_now * price)
-            if has_se and payout > 0:
-                db.execute(
-                    'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-                    (payout, site_id),
-                )
+        desired = min(rem_qty, rem_funds//price, max(1, rng.randrange(rem_qty + 1)))
+        if has_se and rng.randrange(100) < 60:
+            fill_now = _deliver_available(db, oid, site_id, good, year, desired)
+            if not fill_now:
+                continue
+            payout = fill_now * price
+            if not db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
+                              (payout, site_id)).rowcount:
+                raise ValueError('Escrow seller has no treasury')
             new_q = q_fill + fill_now
             new_status = 'filled' if new_q >= q_ord else 'partial'
             ev_code = 'FILLED' if new_status == 'filled' else 'PARTIAL_FILL'
@@ -191,9 +219,9 @@ def _settle_orders(db, year, seed):
 
 
 def step(world, year):
+    _settle_orders(world.db, year, world.seed)
     if not rules.get(world.db, 'guild-escrow-enabled'):
         return
-    _settle_orders(world.db, year, world.seed)
     _open_orders(world.db, year, world.seed)
 
 

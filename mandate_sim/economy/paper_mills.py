@@ -7,6 +7,7 @@ Implements Sections 021, 055 and 102 of the Mandate of Eternity specification:
 """
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import material_provenance
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -37,7 +38,7 @@ def step_mills(db, year, seed):
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM paper_mills p WHERE p.settlement=s.id)
-           ORDER BY s.population DESC,s.id LIMIT 6'''
+           ORDER BY s.population DESC,s.id'''
     ).fetchall()
     for site, _treas in sites:
         rng = rng_for(seed, 'paper-mill-new', site, year)
@@ -56,18 +57,22 @@ def step_mills(db, year, seed):
             settlement,
             quality,
             condition,
-            batches_total
+            batches_total,kind
         FROM paper_mills WHERE status IN ('active','worn') ORDER BY id'''
     ).fetchall()
-    for mid, site, qual, cond, batches in rows:
+    for mid, site, qual, cond, batches, kind in rows:
+        if material_provenance.output_recorded(db,'paper_mills',mid,year):
+            continue
         rng = rng_for(seed, 'paper-mill-step', mid, year)
         paid = bool(db.execute(
             'UPDATE settlement_economy SET treasury=treasury-1 WHERE settlement=? AND treasury>=15',
             (site,),
         ).rowcount)
         new_cond = min(100, cond + 2) if paid else max(0, cond - 4)
+        output=0
         if new_cond >= 30:
             batches += 1
+            output=4+new_cond//25
             qual = min(100, qual + int(rng.randrange(100) < 25))
             db.execute(
                 'UPDATE settlement_economy SET treasury=treasury+2 WHERE settlement=?',
@@ -78,6 +83,9 @@ def step_mills(db, year, seed):
             'UPDATE paper_mills SET quality=?,condition=?,batches_total=?,status=? WHERE id=?',
             (qual, new_cond, batches, status, mid),
         )
+        material_provenance.record_output(db,'paper_mills',mid,site,year,'paper',qual,output,
+            other_qty=output if kind=='pine_ink' else 0,
+            detail='Finished stationery bundles' if kind!='pine_ink' else 'Ink batch outside paper lot catalog')
 
 
 def step(world, year):

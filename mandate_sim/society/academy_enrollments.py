@@ -98,7 +98,7 @@ def _enroll_students(db, year, seed):
         paid = 0
         if has_hb:
             if db.execute(
-                'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
+                'UPDATE household_budgets SET savings=savings-? WHERE head_person=? AND savings>=?',
                 (tuition, pid, tuition),
             ).rowcount:
                 paid = tuition

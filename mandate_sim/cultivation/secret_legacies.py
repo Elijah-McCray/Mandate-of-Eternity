@@ -27,6 +27,32 @@ CREATE TABLE cache_attempts(
     year INTEGER NOT NULL, reading INTEGER NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN ('opened','incompatible','indecipherable')),
     PRIMARY KEY(cache,person,year)
 );
+-- Terms are immutable creator choices.  They are evaluated only from a
+-- claimant's recorded capabilities, never from hidden player/world truth.
+CREATE TABLE legacy_cache_terms(
+    cache INTEGER PRIMARY KEY REFERENCES legacy_caches(id),
+    required_realm INTEGER NOT NULL CHECK(required_realm BETWEEN 0 AND 4),
+    required_root INTEGER NOT NULL CHECK(required_root BETWEEN 0 AND 9),
+    required_mastery INTEGER NOT NULL CHECK(required_mastery BETWEEN 0 AND 100),
+    named_heir_only INTEGER NOT NULL CHECK(named_heir_only IN (0,1)),
+    created_year INTEGER NOT NULL
+);
+CREATE TABLE legacy_cache_resources(
+    cache INTEGER NOT NULL REFERENCES legacy_caches(id),
+    resource_kind TEXT NOT NULL CHECK(resource_kind IN ('coin','manuscript_paper')),
+    deposited INTEGER NOT NULL CHECK(deposited>0),
+    released INTEGER NOT NULL DEFAULT 0 CHECK(released>=0 AND released<=deposited),
+    PRIMARY KEY(cache,resource_kind)
+);
+CREATE TABLE legacy_resource_releases(
+    id INTEGER PRIMARY KEY,
+    cache INTEGER NOT NULL REFERENCES legacy_caches(id),
+    finder INTEGER NOT NULL REFERENCES people(id),
+    resource_kind TEXT NOT NULL,
+    units INTEGER NOT NULL CHECK(units>0),
+    year INTEGER NOT NULL,
+    UNIQUE(cache,resource_kind)
+);
 """
 
 
@@ -72,6 +98,25 @@ def seal(db, year):
         target = min(92, 29 + difficulty // 2 + mastery // 4)
         identity = db.execute('''INSERT INTO legacy_caches(creator,settlement,technique,named_heir,sealed,expires,difficulty)
             VALUES(?,?,?,?,?,?,?)''', (person, home, technique, heir, year, year + 95, target)).lastrowid
+        # The author fixes restrictions from their own demonstrated practice;
+        # later claimants cannot silently relax them.  A small cash endowment
+        # is removed from the creator's real household budget before it can be
+        # promised by the cache.
+        root = db.execute('SELECT root FROM people WHERE id=?', (person,)).fetchone()[0]
+        if _has_table(db, 'legacy_cache_terms'):
+            db.execute('''INSERT INTO legacy_cache_terms
+                (cache,required_realm,required_root,required_mastery,named_heir_only,created_year)
+                VALUES(?,?,?,?,?,?)''',
+                (identity, max(0, min(3, difficulty // 34)), root if root > 0 else 0,
+                 max(15, mastery - 42), int(heir is not None and mastery >= 92), year))
+        if _has_table(db, 'legacy_cache_resources'):
+            db.execute('INSERT INTO legacy_cache_resources(cache,resource_kind,deposited) VALUES(?,?,?)',
+                       (identity, 'manuscript_paper', 2))
+        paid = (_has_table(db, 'household_budgets') and db.execute('''UPDATE household_budgets SET savings=savings-3
+            WHERE head_person=? AND savings>=3''', (person,)).rowcount)
+        if paid and _has_table(db, 'legacy_cache_resources'):
+            db.execute('INSERT INTO legacy_cache_resources(cache,resource_kind,deposited) VALUES(?,?,?)',
+                       (identity, 'coin', 3))
         if heir:
             db.execute('INSERT INTO legacy_clues VALUES(?,?,?,\'entrusted message\',88)',
                        (identity, heir, year))
@@ -123,22 +168,31 @@ def interpret(db, year, seed):
 
     Parameters: db, year, seed.
     """
-    readers = db.execute('''SELECT c.id,c.technique,c.difficulty,c.settlement,l.person,l.credibility,t.affinity,
-        p.root,p.physique,p.comprehension,coalesce(a.literacy,0) FROM legacy_clues l
+    has_terms = _has_table(db, 'legacy_cache_terms')
+    term_fields = ('q.required_realm,q.required_root,q.required_mastery,q.named_heir_only'
+                   if has_terms else '0,0,0,0')
+    term_join = 'JOIN legacy_cache_terms q ON q.cache=c.id' if has_terms else ''
+    readers = db.execute(f'''SELECT c.id,c.technique,c.difficulty,c.settlement,l.person,l.credibility,t.affinity,
+        p.root,p.physique,p.comprehension,coalesce(a.literacy,0),p.realm,c.named_heir,
+        {term_fields} FROM legacy_clues l
         JOIN legacy_caches c ON c.id=l.cache JOIN people origin ON origin.id=c.creator
         JOIN techniques t ON t.id=c.technique JOIN people p ON p.id=l.person
+        {term_join}
         LEFT JOIN academic_profiles a ON a.person=p.id
         WHERE c.opened IS NULL AND c.retired IS NULL AND c.expires>=? AND origin.death IS NOT NULL
             AND p.death IS NULL AND p.home=c.settlement AND l.recorded<? AND p.birth<=?-16
             AND NOT EXISTS (SELECT 1 FROM cache_attempts x WHERE x.cache=c.id AND x.person=p.id AND x.year>=?-4)
         ORDER BY c.id,l.credibility DESC,l.person''', (year, year, year, year)).fetchall()
     opened = set()
-    for identity, technique, difficulty, home, pid, confidence, affinity, root, physique, learning, literacy in readers:
+    for (identity, technique, difficulty, home, pid, confidence, affinity, root, physique, learning, literacy,
+         realm, named_heir, min_realm, required_root, min_mastery, heir_only) in readers:
         if identity in opened:
             continue
         rng = rng_for(seed, 'cache-reading', identity, pid, year)
         score = learning // 2 + literacy // 4 + confidence // 3 + rng.randint(-12, 12)
-        suited = compatible(root, physique, affinity)
+        suited = (compatible(root, physique, affinity) and realm >= min_realm and learning >= min_mastery
+                  and (required_root == 0 or root == required_root)
+                  and (not heir_only or pid == named_heir))
         result = 'opened' if suited and score >= difficulty else 'indecipherable' if suited else 'incompatible'
         db.execute('INSERT INTO cache_attempts VALUES(?,?,?,?,?)',
                    (identity, pid, year, score, result))
@@ -154,8 +208,32 @@ def interpret(db, year, seed):
                 record(db, year, 'technique_rediscovered', pid,
                        f'Restored technique #{technique} from legacy cache #{identity}')
         db.execute('UPDATE legacy_caches SET opened=?,finder=? WHERE id=?', (year, pid, identity))
+        release_resources(db, year, identity, pid)
         record(db, year, 'legacy_cache_opened', pid,
                f'Opened cache #{identity} in settlement #{home}')
+
+
+def release_resources(db, year, cache, finder):
+    """Release each finite deposited resource once, after a valid opening."""
+    if not _has_table(db, 'legacy_cache_resources') or not _has_table(db, 'legacy_resource_releases'):
+        return
+    for kind, units in db.execute('''SELECT resource_kind,deposited-released
+        FROM legacy_cache_resources WHERE cache=? AND released<deposited''', (cache,)):
+        if kind == 'coin':
+            if not _has_table(db, 'household_budgets'):
+                continue
+            moved = db.execute('UPDATE household_budgets SET savings=savings+? WHERE head_person=?',
+                               (units, finder)).rowcount
+            if not moved:
+                continue
+        db.execute('UPDATE legacy_cache_resources SET released=deposited WHERE cache=? AND resource_kind=?',
+                   (cache, kind))
+        db.execute('INSERT INTO legacy_resource_releases(cache,finder,resource_kind,units,year) VALUES(?,?,?,?,?)',
+                   (cache, finder, kind, units, year))
+
+
+def _has_table(db, name):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
 
 
 def step(world, year):
@@ -190,3 +268,16 @@ def inspect(db, home=None):
         ORDER BY sealed DESC,id DESC LIMIT 25''', (home, home)):
         print(f'Cache #{identity} | creator #{person} | settlement #{sid} | technique #{technique} | sealed {sealed}' +
               (f' | opened {opened}' if opened is not None else f' | expired {retired}' if retired is not None else f' | sealed through {expires}'))
+        terms = (db.execute('''SELECT required_realm,required_root,required_mastery,named_heir_only
+            FROM legacy_cache_terms WHERE cache=?''', (identity,)).fetchone()
+                 if _has_table(db, 'legacy_cache_terms') else None)
+        if terms:
+            min_realm, root, mastery, heir_only = terms
+            root_text = f'root {root}' if root else 'any root/physique'
+            heir_text = ' | named heir only' if heir_only else ''
+            print(f'  Terms | realm >= {min_realm} | {root_text} | comprehension >= {mastery}{heir_text}')
+        resources = (db.execute('''SELECT resource_kind,deposited,released
+            FROM legacy_cache_resources WHERE cache=? ORDER BY resource_kind''', (identity,))
+                     if _has_table(db, 'legacy_cache_resources') else ())
+        for kind, deposited, released in resources:
+            print(f'  Stored {kind} | {released}/{deposited} released')

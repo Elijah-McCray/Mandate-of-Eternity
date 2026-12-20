@@ -13,6 +13,17 @@ import hashlib
 import json
 
 from mandate_sim.runtime.registry import page_rows
+
+
+# A single available-stock relation for every material consumer. Physical lots
+# remain conserved while an auction, carrier or private owner holds custody.
+AVAILABILITY_SCHEMA = """
+CREATE VIEW available_material_lots AS
+SELECT l.* FROM material_lots l WHERE l.remaining_qty>0 AND l.status<>'exhausted'
+  AND NOT EXISTS(SELECT 1 FROM freight_lot_holds f WHERE f.lot=l.id AND f.released_year IS NULL)
+  AND NOT EXISTS(SELECT 1 FROM auction_escrow_lots a WHERE a.item_kind='material_lot' AND a.item_ref=l.id AND a.status='open')
+  AND NOT EXISTS(SELECT 1 FROM auction_material_custody a WHERE a.material_lot=l.id AND a.released_year IS NULL);
+"""
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -47,6 +58,43 @@ CREATE INDEX mat_lots_by_site ON material_lots(current_site,material,status);
 CREATE INDEX mat_events_by_lot ON material_lot_events(lot,year DESC,id DESC);
 """
 
+STORAGE_DECAY_SCHEMA = """
+CREATE TABLE material_storage_decay_periods(
+    lot INTEGER NOT NULL REFERENCES material_lots(id), year INTEGER NOT NULL,
+    custody_kind TEXT NOT NULL CHECK(custody_kind IN ('available','market','auction','private')),
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    before_qty INTEGER NOT NULL CHECK(before_qty>0), spoiled_qty INTEGER NOT NULL CHECK(spoiled_qty>=0),
+    after_qty INTEGER NOT NULL CHECK(after_qty>=0),
+    PRIMARY KEY(lot,year), CHECK(before_qty=spoiled_qty+after_qty)
+);
+CREATE INDEX material_decay_year ON material_storage_decay_periods(year,lot);
+"""
+
+SOURCE_OUTPUT_SCHEMA = """
+CREATE TABLE material_source_outputs(
+    source_table TEXT NOT NULL CHECK(source_table IN ('herb_gardens','timber_yards','quarry_sites','mineral_veins','paper_mills','silk_looms')),
+    source_id INTEGER NOT NULL, year INTEGER NOT NULL,
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    material TEXT NOT NULL CHECK(material IN ('herb','timber','stone','ore','paper','silk')),
+    grade INTEGER NOT NULL CHECK(grade BETWEEN 10 AND 100),
+    gross_qty INTEGER NOT NULL CHECK(gross_qty>=0),
+    lot_qty INTEGER NOT NULL CHECK(lot_qty>=0),
+    aggregate_qty INTEGER NOT NULL CHECK(aggregate_qty>=0),
+    other_qty INTEGER NOT NULL CHECK(other_qty>=0),
+    lot INTEGER UNIQUE REFERENCES material_lots(id),
+    detail TEXT NOT NULL,
+    PRIMARY KEY(source_table,source_id,year),
+    CHECK(gross_qty=lot_qty+aggregate_qty+other_qty),
+    CHECK((lot IS NULL AND lot_qty=0) OR (lot IS NOT NULL AND lot_qty>0))
+);
+CREATE INDEX material_output_by_site ON material_source_outputs(settlement,year,material);
+"""
+
+FLOW_INDEX_SCHEMA = """
+CREATE INDEX material_event_period ON material_lot_events(year,kind,target_site,lot);
+CREATE INDEX market_transaction_period ON market_transactions(year,material,clearing);
+"""
+
 
 @dataclass(frozen=True)
 class MaterialSpec:
@@ -74,153 +122,117 @@ def _has_table(db, name):
     )
 
 
-def _source_grade(db, settlement, spec):
-    if not _has_table(db, spec.source_table):
-        return None
-    if spec.name == 'herb':
-        row = db.execute(
-            "SELECT fertility FROM herb_gardens WHERE settlement=? AND status IN ('thriving','active') LIMIT 1",
-            (settlement,),
-        ).fetchone()
-    elif spec.name == 'timber':
-        row = db.execute(
-            "SELECT seasoning_quality FROM timber_yards WHERE settlement=? AND status='active' LIMIT 1",
-            (settlement,),
-        ).fetchone()
-    elif spec.name == 'stone':
-        row = db.execute(
-            "SELECT safety FROM quarry_sites WHERE settlement=? AND status='active' LIMIT 1",
-            (settlement,),
-        ).fetchone()
-    elif spec.name == 'ore':
-        row = db.execute(
-            "SELECT richness FROM mineral_veins WHERE settlement=? AND status='active' LIMIT 1",
-            (settlement,),
-        ).fetchone()
-    elif spec.name == 'paper':
-        row = db.execute(
-            "SELECT quality FROM paper_mills WHERE settlement=? AND status='active' LIMIT 1",
-            (settlement,),
-        ).fetchone()
-    else:
-        row = db.execute(
-            "SELECT fineness FROM silk_looms WHERE settlement=? AND status='active' LIMIT 1",
-            (settlement,),
-        ).fetchone()
-    return max(10, min(100, row[0])) if (row and row[0] is not None) else None
-
-
-def _lot_digest(site, material, year, qty, grade):
-    payload = {'site': site, 'material': material, 'year': year, 'qty': qty, 'grade': grade}
+def _lot_digest(site, material, year, qty, grade, source=None):
+    payload = {'site': site, 'material': material, 'year': year, 'qty': qty, 'grade': grade, 'source': source}
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
     ).hexdigest()[:24]
 
 
+def output_recorded(db, source_table, source_id, year):
+    return db.execute('SELECT 1 FROM material_source_outputs WHERE source_table=? AND source_id=? AND year=?',
+                      (source_table,source_id,year)).fetchone() is not None
+
+
+def record_output(db, source_table, source_id, site, year, material, grade, gross_qty,
+                  *, aggregate_qty=0, other_qty=0, detail=''):
+    """Allocate actual producer output once, within the producer's transaction.
+
+    Aggregate ore credited to settlement_economy is not also issued as a lot.
+    Specialty goods outside the six-material lot catalog remain explicitly
+    unallocated to physical lots. Older lots retain their original provenance.
+    """
+    if not 0<=aggregate_qty+other_qty<=gross_qty or min(aggregate_qty,other_qty)<0:
+        raise ValueError('Invalid material output allocation')
+    if source_table not in {s.source_table for s in SPECS}:
+        raise ValueError('Unknown material producer')
+    if not db.execute(f'SELECT 1 FROM {source_table} WHERE id=? AND settlement=?',(source_id,site)).fetchone():
+        raise ValueError('Material output has no matching producer at its settlement')
+    spec=next(s for s in SPECS if s.name==material)
+    grade=max(10,min(100,grade))
+    detail=str(detail)
+    lot_qty=gross_qty-aggregate_qty-other_qty
+    if not rules.get(db,'material-provenance-enabled'):
+        other_qty+=lot_qty
+        lot_qty=0
+    prior=db.execute('''SELECT settlement,material,grade,gross_qty,lot_qty,aggregate_qty,other_qty,lot,detail
+        FROM material_source_outputs WHERE source_table=? AND source_id=? AND year=?''',
+        (source_table,source_id,year)).fetchone()
+    if prior:
+        if prior[:7]!=(site,material,grade,gross_qty,lot_qty,aggregate_qty,other_qty) or prior[8]!=detail:
+            raise ValueError('Material source output already recorded with different quantities')
+        return prior[7]
+    lot=None
+    db.execute('SAVEPOINT material_output_allocation')
+    try:
+        if lot_qty:
+            digest=_lot_digest(site,material,year,lot_qty,grade,(source_table,source_id))
+            lot=db.execute('''INSERT INTO material_lots(origin_site,current_site,material,renewable,grade,created_year,
+                initial_qty,remaining_qty,lineage_digest,status) VALUES(?,?,?,?,?,?,?,?,?,'available')''',
+                (site,site,material,spec.renewable,grade,year,lot_qty,lot_qty,digest)).lastrowid
+            db.execute('''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
+                VALUES(?,?,'created',?,?,?)''',(lot,year,lot_qty,site,f'Actual output of {source_table} #{source_id}: {detail}'))
+        db.execute('''INSERT INTO material_source_outputs(source_table,source_id,year,settlement,material,grade,
+            gross_qty,lot_qty,aggregate_qty,other_qty,lot,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''',
+            (source_table,source_id,year,site,material,grade,gross_qty,lot_qty,aggregate_qty,other_qty,lot,detail))
+    except BaseException:
+        db.execute('ROLLBACK TO material_output_allocation')
+        raise
+    finally:
+        db.execute('RELEASE material_output_allocation')
+    return lot
+
+
+def settle_storage_decay(db,year,seed):
+    """Age actual stored perishable stock regardless of who holds its title.
+
+    Freight remains under the carrier's own loss accounting. A sell order
+    cannot promise the original quantity after spoilage; affected orders
+    expire explicitly, and auction listings are validated against their
+    recorded quantity before the buyer's escrow is released.
+    """
+    from mandate_sim.economy import market_clearing
+    specs={spec.name:spec for spec in SPECS if spec.spoil_pct>0}
+    rows=db.execute('''SELECT l.id,l.current_site,l.material,l.remaining_qty,m.order_id,
+            CASE WHEN m.order_id IS NOT NULL THEN 'market'
+                 WHEN EXISTS(SELECT 1 FROM auction_escrow_lots a WHERE a.item_kind='material_lot' AND a.item_ref=l.id AND a.status='open') THEN 'auction'
+                 WHEN EXISTS(SELECT 1 FROM auction_material_custody c WHERE c.material_lot=l.id AND c.released_year IS NULL) THEN 'private'
+                 ELSE 'available' END
+        FROM material_lots l LEFT JOIN market_sell_lots m ON m.lot=l.id AND m.released_year IS NULL
+        WHERE l.created_year<? AND l.remaining_qty>0 AND l.material IN ('herb','timber','paper','silk')
+          AND NOT EXISTS(SELECT 1 FROM freight_lot_holds f WHERE f.lot=l.id AND f.released_year IS NULL)
+          AND NOT EXISTS(SELECT 1 FROM material_storage_decay_periods d WHERE d.lot=l.id AND d.year=?)
+        ORDER BY l.id''',(year,year)).fetchall()
+    damaged_orders=set()
+    for lot,site,material,qty,order,custody in rows:
+        spec=specs[material]
+        rng=rng_for(seed,'material-storage-decay',lot,year)
+        loss=min(qty,max(1,qty*spec.spoil_pct//100)) if rng.randrange(100)<spec.spoil_pct*3 else 0
+        if loss:
+            if not db.execute('''UPDATE material_lots SET spoiled_qty=spoiled_qty+?,remaining_qty=remaining_qty-?,
+                status=CASE WHEN remaining_qty=? THEN 'exhausted' ELSE 'partial' END WHERE id=? AND remaining_qty=?''',
+                (loss,loss,loss,lot,qty)).rowcount:
+                raise ValueError('Storage decay encountered a changed lot')
+            db.execute("INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note) VALUES(?,?,'spoiled',?,?,?)",
+                       (lot,year,loss,site,f'Annual storage loss in {custody} custody.'))
+            if order is not None:
+                damaged_orders.add(order)
+        db.execute('INSERT INTO material_storage_decay_periods VALUES(?,?,?,?,?,?,?)',
+                   (lot,year,custody,site,qty,loss,qty-loss))
+    for order in sorted(damaged_orders):
+        row=db.execute("SELECT settlement FROM market_orders WHERE id=? AND status IN ('open','partial')",(order,)).fetchone()
+        if row:
+            market_clearing.expire_order(db,order,row[0],year,'Held physical lot changed through recorded storage spoilage.')
+
+
 def step_provenance(db, year, seed):
-    """Mint new lots from active extraction/workshop sites and consume/transfer stock."""
-    sites = [r[0] for r in db.execute('SELECT id FROM settlements ORDER BY id LIMIT 14').fetchall()]
-    for site in sites:
-        rng = rng_for(seed, 'mat-lot-new', site, year)
-        for spec in SPECS:
-            grade = _source_grade(db, site, spec)
-            if grade is None or rng.randrange(100) >= 34:
-                continue
-            qty = 8 + rng.randrange(16)
-            if spec.name == 'herb':
-                if _has_table(db, 'herb_gardens') and db.execute(
-                    "SELECT 1 FROM herb_gardens WHERE settlement=? AND status='thriving' LIMIT 1",
-                    (site,),
-                ).fetchone():
-                    qty += 5
-                if _has_table(db, 'qi_crop_terraces'):
-                    qtrow = db.execute(
-                        'SELECT status FROM qi_crop_terraces WHERE settlement=?',
-                        (site,),
-                    ).fetchone()
-                    if qtrow and qtrow[0] == 'lush':
-                        qty += 4
-                    elif qtrow and qtrow[0] == 'depleted':
-                        qty = max(3, qty - 3)
-                if _has_table(db, 'drought_logs') and db.execute(
-                    'SELECT 1 FROM drought_logs WHERE settlement=? AND year=? LIMIT 1',
-                    (site, year),
-                ).fetchone():
-                    qty = max(3, qty - 6)
-            elif spec.name == 'timber' and _has_table(db, 'timber_yards'):
-                trow = db.execute(
-                    "SELECT grove_reserve FROM timber_yards WHERE settlement=? AND status='active'",
-                    (site,),
-                ).fetchone()
-                if trow and trow[0] >= 65:
-                    qty += 4
-            digest = _lot_digest(site, spec.name, year, qty, grade)
-            cur = db.execute(
-                '''INSERT INTO material_lots
-                   (origin_site,current_site,material,renewable,grade,created_year,
-                    initial_qty,consumed_qty,spoiled_qty,remaining_qty,lineage_digest,status)
-                   VALUES(?,?,?,?,?,?,?,0,0,?,?,'available')''',
-                (site, site, spec.name, spec.renewable, grade, year, qty, qty, digest),
-            )
-            db.execute(
-                '''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
-                   VALUES(?,?,'created',?,?,?)''',
-                (cur.lastrowid, year, qty, site, f'Harvested/produced from {spec.source_table}.'),
-            )
-
-    active_lots = db.execute(
-        '''SELECT id,current_site,material,initial_qty,consumed_qty,spoiled_qty,remaining_qty
-           FROM material_lots WHERE status<>'exhausted' ORDER BY id LIMIT 80'''
-    ).fetchall()
-    spec_map = {s.name: s for s in SPECS}
-    for lid, site, mat, init_q, cons_q, spoil_q, rem_q in active_lots:
-        rng = rng_for(seed, 'mat-lot-step', lid, year)
-        spec = spec_map[mat]
-
-        spoil_now = 0
-        if spec.spoil_pct > 0 and rem_q > 0 and rng.randrange(100) < spec.spoil_pct * 3:
-            spoil_now = min(rem_q, max(1, (rem_q * spec.spoil_pct) // 100))
-            rem_q -= spoil_now
-            spoil_q += spoil_now
-            db.execute(
-                '''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
-                   VALUES(?,?,'spoiled',?,?,?)''',
-                (lid, year, spoil_now, site, f'Storage loss ({spec.spoil_pct}% class).'),
-            )
-
-        consume_now = 0
-        if rem_q > 0 and rng.randrange(100) < 58:
-            consume_now = min(rem_q, 2 + rng.randrange(6))
-            rem_q -= consume_now
-            cons_q += consume_now
-            db.execute(
-                '''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
-                   VALUES(?,?,'consumed',?,?,?)''',
-                (lid, year, consume_now, site, 'Local craft/civic consumption.'),
-            )
-
-        new_site = site
-        if rem_q >= 4 and len(sites) > 1 and rng.randrange(100) < 12:
-            dest = sites[rng.randrange(len(sites))]
-            if dest != site:
-                new_site = dest
-                db.execute(
-                    '''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
-                       VALUES(?,?,'transferred',?,?,?)''',
-                    (lid, year, rem_q, dest, f'Moved from site #{site} to #{dest}.'),
-                )
-
-        status = 'exhausted' if rem_q == 0 else ('partial' if rem_q < init_q else 'available')
-        db.execute(
-            '''UPDATE material_lots
-               SET current_site=?,consumed_qty=?,spoiled_qty=?,remaining_qty=?,status=?
-               WHERE id=?''',
-            (new_site, cons_q, spoil_q, rem_q, status, lid),
-        )
+    """Age storage; producers, actual consumers and markets own all stock flows."""
+    settle_storage_decay(db,year,seed)
 
 
 def step(world, year):
     if not rules.get(world.db, 'material-provenance-enabled'):
+        settle_storage_decay(world.db,year,world.seed)
         return
     step_provenance(world.db, year, int(world.meta('seed')))
 

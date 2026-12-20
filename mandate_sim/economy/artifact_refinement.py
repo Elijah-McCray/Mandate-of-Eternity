@@ -47,7 +47,7 @@ def step_refinements(db, year, seed):
         if rng.randrange(100) >= 24:
             continue
         lot = db.execute(
-            '''SELECT id,grade FROM material_lots
+            '''SELECT id,grade FROM available_material_lots
                WHERE current_site=? AND material IN ('ore','stone') AND remaining_qty>=1
                ORDER BY grade DESC,id LIMIT 1''',
             (site,),
@@ -63,6 +63,8 @@ def step_refinements(db, year, seed):
         ).rowcount
         if not consumed:
             continue
+        db.execute('''INSERT INTO material_lot_events(lot,year,kind,qty,target_site,note)
+                      VALUES(?,?,'consumed',1,?,?)''', (lot[0],year,site,f'Artifact refinement #{aid}.'))
         chance = min(90, 42 + lot[1] // 3 + integ // 6)
         roll = rng.randrange(100)
         if roll < chance:

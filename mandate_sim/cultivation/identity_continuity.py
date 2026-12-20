@@ -128,7 +128,7 @@ def step_continuity(db, year, seed):
                 status = 'continuous'
 
         db.execute(
-            '''UPDATE identity_anchors
+            '''UPDATE continuity_anchors
                SET continuity_score=?,dormant_since=?,awakenings_total=?,status=?
                WHERE person=?''',
             (new_score, dormant_since, awake, status, pid),

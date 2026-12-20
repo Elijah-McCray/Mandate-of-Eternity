@@ -132,6 +132,10 @@ def resolve(db, order):
             VALUES(?,?,?,?,?,?,?,100)''',
                               (model, order.actor, sect, beneficiary, year, affinity, quality)).lastrowid
         db.execute("INSERT INTO artifact_growth VALUES(?,0,0,?,'observed')", (identity, year))
+        # A commission consumes escrowed craft inputs; persist the resulting
+        # fitted components and the exact design revision rather than treating
+        # the item name as its whole specification.
+        artifacts.install_instance(db, year, identity, model, order.actor, affinity, quality, order.site)
         infuse(db, identity, order.site, year)
         artifacts.provenance(db, year, identity, 'forged', order.actor, order.site)
         artifacts.provenance(db, year, identity, 'granted', beneficiary, order.site)

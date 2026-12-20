@@ -124,7 +124,7 @@ def _settle_obligations(db, year):
         if has_hb:
             paid = bool(
                 db.execute(
-                    'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
+                    'UPDATE household_budgets SET savings=savings-? WHERE head_person=? AND savings>=?',
                     (cost, sponsor, cost),
                 ).rowcount
             )

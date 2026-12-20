@@ -3,7 +3,9 @@ import argparse
 import random
 import sqlite3
 import shlex
+import sys
 import time
+from contextlib import closing
 from pathlib import Path
 from mandate_sim.society import society
 from mandate_sim.world import civilization
@@ -264,6 +266,7 @@ DOMAINS.register(
         Query('heart', 'PERSON', inner_life.inspect),
         Query('work', 'PERSON', tasks.inspect),
         Query('knowledge', 'PERSON', knowledge_provenance.inspect),
+        Query('technique-knowledge', 'PERSON', cultivation.inspect_knowledge, paginated=False),
         Query('reservations', 'PERSON', reservations.inspect),
         Query('reservation-board', '', reservations.inspect_all, global_query=True),
         Query('public-care', 'SETTLEMENT', guardianship.inspect_settlement),
@@ -332,6 +335,7 @@ DOMAINS.register(
         Query('caravans', '', lambda db, page=1: merchant_caravans.inspect(
             db, None, page), global_query=True),
         Query('site-caravans', 'SITE', merchant_caravans.inspect),
+        Query('caravan-journeys', '', caravans.inspect, paginated=False, global_query=True),
         Query('innate-gifts', '', lambda db,
               page=1: special_gifts.inspect(db, None, page), global_query=True),
         Query('public-works', '', lambda db,
@@ -386,6 +390,7 @@ DOMAINS.register(
         Query('granary-ledgers', '', granary_ledgers.inspect, global_query=True),
         Query('toll-bridges', '', toll_bridges.inspect, global_query=True),
         Query('apprenticeships', '', artisan_apprentices.inspect, global_query=True),
+        Query('site-apprenticeships', 'SETTLEMENT', education.inspect),
         Query('civic-censuses', '', civic_censuses.inspect, global_query=True),
         Query('archive-catalogs', '', archive_catalogs.inspect, global_query=True),
         Query('local-legends', '', local_legends.inspect, global_query=True),
@@ -449,6 +454,8 @@ DOMAINS.register(
         Query('org-governance', '', org_governance.inspect, global_query=True),
         Query('diplomacy-relations', '', diplomacy_ledger.inspect, global_query=True),
         Query('market-clearings', '', market_clearing.inspect, global_query=True),
+        Query('market-orders', '', market_clearing.inspect_orders, global_query=True),
+        Query('spiritual-roots', 'PERSON', genetics_expression.inspect_roots),
         Query('technique-drafts', '', technique_invention.inspect, global_query=True),
         Query('domain-equilibrium', '', domain_equilibrium.inspect, global_query=True),
         Query('spiritual-tides', '', era_dynamics.inspect, global_query=True),
@@ -713,13 +720,13 @@ DOMAINS.register(
         Query('lecture', 'WORK', lectures.inspect),
         Query('curriculum', 'SECT', lectures.curriculum),
         Query('services', 'SITE', services.inspect),
-        Query('construct-components', 'MACHINE [PAGE]', construct_components.inspect),
-        Query('written-language', 'PERSON [PAGE]', written_languages.inspect),
-        Query('calligraphy', 'PERSON [PAGE]', calligraphy.inspect),
-        Query('scripture', 'PERSON [PAGE]', scripture.inspect),
-        Query('spatial-storage', 'SITE [PAGE]', spatial_storage.inspect),
+        Query('construct-components', 'MACHINE', construct_components.inspect),
+        Query('written-language', 'PERSON', written_languages.inspect),
+        Query('calligraphy', 'PERSON', calligraphy.inspect),
+        Query('scripture', 'PERSON', scripture.inspect),
+        Query('spatial-storage', 'SITE', spatial_storage.inspect),
         Query('incident', 'DISASTER', incident_history.inspect, paginated=False),
-        Query('clinical-followups', 'PERSON [PAGE]', clinical_followups.inspect),
+        Query('clinical-followups', 'PERSON', clinical_followups.inspect),
         Query('strains', 'SITE', services.strains),
         Query('construct', 'ID', services.machine),
         Query('field', 'SITE', fields.inspect),
@@ -1352,6 +1359,23 @@ FEATURE_SCHEMAS = {
     'artisan_textile_batches': (dye_textiles.SCHEMA,),
     'unified_content_packs': (pack_registry.SCHEMA,),
     'audited_god_mode': (god_mode.SCHEMA,),
+    'worker_additive_schema_reconciliation_v1': (),
+    'worker_root_observation_access_v1': (genetics_expression.OBSERVATION_ACCESS_SCHEMA,),
+    'worker_market_order_recovery_v1': (),
+    'material_custody_reconciliation_v1': (),
+    'technique_practice_calculation_evidence_v1': (daily_practice.CALCULATION_SCHEMA,),
+    'funded_loan_disbursements_v1': (loan_ledger.DISBURSEMENT_SCHEMA,),
+    'market_sell_custody_v1': (market_clearing.SELL_CUSTODY_SCHEMA,),
+    'unpartnered_wage_accounting_v1': (economy.INDIVIDUAL_WAGE_SCHEMA,),
+    'estate_supplemental_receipts_v1': (estate_settlement.SUPPLEMENTAL_SCHEMA,),
+    'private_material_title_history_v1': (),
+    'material_storage_decay_v1': (material_provenance.STORAGE_DECAY_SCHEMA,),
+    'material_source_outputs_v1': (material_provenance.SOURCE_OUTPUT_SCHEMA,),
+    'market_freight_delivery_v1': (market_clearing.DELIVERY_SCHEMA,),
+    'relay_manifest_projection_v1': (relay_logistics.MANIFEST_PROJECTION_SCHEMA,),
+    'habitat_disturbance_inputs_v1': (fauna.HABITAT_INPUT_SCHEMA,),
+    'material_flow_period_indexes_v1': (material_provenance.FLOW_INDEX_SCHEMA,),
+    'spatial_manifest_capacity_v1': (spatial_freight.MANIFEST_SCHEMA,),
 }
 
 # Install incremental schemas after the domain tables they reference.
@@ -1376,16 +1400,23 @@ class World:
 
     def __init__(self, filename):
         self.db = sqlite3.connect(filename)
-        self.db.execute('PRAGMA foreign_keys=ON')
-        self.db.execute('PRAGMA journal_mode=WAL')
-        self.db.execute('PRAGMA synchronous=NORMAL')
-        if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone():
-            self.migrate()
+        try:
+            self.db.execute('PRAGMA foreign_keys=ON')
+            self.db.execute('PRAGMA journal_mode=WAL')
+            self.db.execute('PRAGMA synchronous=NORMAL')
+            if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone():
+                self.migrate()
+        except BaseException:
+            self.db.close()
+            raise
 
     def migrate(self):
         """Migrate."""
-        research.upgrade_experiment_disciplines(self.db)
+        from mandate_sim.runtime import schema_migrations
         version = int(self.meta('version'))
+        if version not in (1, 2, 3, 4):
+            raise ValueError('Unsupported save version.')
+        research.upgrade_experiment_disciplines(self.db)
         if version == 4 and not self.pending_features():
             return
         with self.db:
@@ -1406,9 +1437,39 @@ class World:
             for feature in features:
                 schemas.extend(FEATURE_SCHEMAS[feature])
             for schema in schemas:
-                for statement in schema.split(';'):
-                    if statement.strip():
-                        self.db.execute(statement)
+                schema_migrations.execute_script(self.db, schema)
+            if 'worker_additive_schema_reconciliation_v1' in features:
+                # Earlier workers added tables to already-registered schema
+                # constants. Install those additions on existing saves too.
+                for schema in (
+                    artifacts.REFINEMENT_SCHEMA, fauna.SCHEMA,
+                    formation_arrays.SCHEMA, genetics_expression.SCHEMA,
+                    secret_legacies.SCHEMA, technique_invention.SCHEMA,
+                    auction_clearing.SCHEMA, crafting_engine.SCHEMA,
+                    currency_reform.SCHEMA, economic_edge_cases.SCHEMA,
+                    freight_network.SCHEMA, market_clearing.SCHEMA,
+                    production_networks.SCHEMA, quarry_sites.SCHEMA,
+                    demography.SCHEMA, education_outcomes.SCHEMA,
+                    genealogy_graph.SCHEMA, guardianship.SCHEMA,
+                    households.SCHEMA, relationship_ties.SCHEMA,
+                    religion_doctrines.SCHEMA, society.SCHEMA,
+                    inner_world_states.SCHEMA, research_teams.SCHEMA,
+                    talisman_stocks.SCHEMA, sect_scriptorium_copies.SCHEMA,
+                    clinic_patients.SCHEMA, alchemy_batches.SCHEMA,
+                ):
+                    schema_migrations.install_additions(self.db, schema)
+            if 'worker_market_order_recovery_v1' in features:
+                schema_migrations.install_additions(self.db, market_clearing.ORDER_SCHEMA)
+            if 'material_custody_reconciliation_v1' in features:
+                freight_network.upgrade_holds(self.db)
+                schema_migrations.install_additions(self.db, auction_clearing.MATERIAL_CUSTODY_SCHEMA)
+                schema_migrations.install_additions(self.db, material_provenance.AVAILABILITY_SCHEMA)
+            if 'market_sell_custody_v1' in features:
+                self.db.execute('DROP VIEW IF EXISTS available_material_lots')
+                self.db.execute(material_provenance.AVAILABILITY_SCHEMA.rstrip().rstrip(';') +
+                    ' AND NOT EXISTS(SELECT 1 FROM market_sell_lots h WHERE h.lot=l.id AND h.released_year IS NULL)')
+            if 'private_material_title_history_v1' in features:
+                schema_migrations.install_additions(self.db, auction_clearing.PRIVATE_TITLE_SCHEMA)
             if 'production_equipment_properties' in features:
                 self.db.execute('''ALTER TABLE process_designs ADD COLUMN equipment INTEGER NOT NULL
                     DEFAULT 1 CHECK(equipment>=0)''')
@@ -1572,6 +1633,11 @@ class World:
 
     @property
     def year(self): return int(self.meta('year'))
+
+    @property
+    def seed(self):
+        """Persisted deterministic seed, shared by all simulation modules."""
+        return int(self.meta('seed'))
 
     @property
     def day_tick(self):
@@ -2036,6 +2102,8 @@ class World:
             anatomy_blueprints.step(self, y)
             org_governance.step(self, y)
             diplomacy_ledger.step(self, y)
+            spatial_freight.step(self,y)
+            freight_network.step_arrivals(self, y)
             market_clearing.step(self, y)
             technique_invention.step(self, y)
             domain_equilibrium.step(self, y)
@@ -2052,7 +2120,6 @@ class World:
             pocket_domain_ops.step(self, y)
             collective_insight.step(self, y)
             cultural_crafts.step(self, y)
-            relay_logistics.step(self, y)
             standards_compliance.step(self, y)
             karma_recognition.step(self, y)
             realm_discoveries.step(self, y)
@@ -2079,11 +2146,11 @@ class World:
             artifact_refinement.step(self, y)
             recipe_lineages.step(self, y)
             soul_lineage.step(self, y)
-            freight_network.step(self, y)
+            freight_network.step_dispatch(self, y)
+            relay_logistics.step(self, y)
             succession_engine.step(self, y)
             rumor_provenance.step(self, y)
             auction_clearing.step(self, y)
-            estate_settlement.step(self, y)
             sect_contributions.step(self, y)
             expedition_parties.step(self, y)
             dao_synthesis.step(self, y)
@@ -2108,13 +2175,17 @@ class World:
             containment_custody.step(self, y)
             institutional_dissolution.step(self, y)
             currency_reform.step(self, y)
+            loan_ledger.settle_deceased_loans(self.db, y)
             legacy_wills.step(self, y)
+            # Refund escrow and settle outstanding municipal loans before
+            # distributing discretionary estate balances. Wills may only
+            # allocate cash remaining after recorded creditor obligations.
+            estate_settlement.step(self, y)
             site_knowledge.step(self, y)
             research_teams.step(self, y)
             scripture_transmission.step(self, y)
             guild_licensing.step(self, y)
             religion_doctrines.step(self, y)
-            spatial_freight.step(self, y)
             episodic_memory.step(self, y)
             production_networks.step(self, y)
             realm_catalog.step(self, y)
@@ -2245,6 +2316,7 @@ class World:
             if late_processed or late_failed:
                 scheduler.record_run(self.db, through_tick, through_tick,
                                      late_processed, late_failed)
+            market_clearing.finalize_period_statistics(self.db,y)
             economy.snapshot_balances(self.db, y)
             workshops.snapshot_balances(self.db, y)
             civilization.snapshot(self.db, y)
@@ -2565,11 +2637,11 @@ class World:
 
 EXPLORATION_COMMANDS = (
     'map | settlement ID | economy SETTLEMENT_ID | health SETTLEMENT_ID | household ID\n'
-    'apprenticeships SETTLEMENT_ID [PAGE]\n'
+    'apprenticeships [PAGE] | site-apprenticeships SETTLEMENT_ID [PAGE]\n'
     'council SETTLEMENT_ID | frontier [SETTLEMENT_ID]\n'
     'herbs SETTLEMENT_ID | alchemy [SECT_ID|all] [PAGE]\n'
     'sites [SETTLEMENT_ID] | expeditions | expedition ID\n'
-    'cases [SETTLEMENT_ID] | caravans | caravan ID\n'
+    'cases [SETTLEMENT_ID] | caravans [PAGE] | caravan-journeys | caravan ID\n'
     'watch | watch metrics | watch signals [PAGE] [YEAR] | advance-until WATCH_ID MAX_YEARS\n'
     'climate SETTLEMENT_ID\n'
     'defenses SETTLEMENT_ID\n'
@@ -2636,7 +2708,7 @@ EXPLORATION_COMMANDS = (
     'estate PERSON_ID | dynasty CLAN_ID | past-life PERSON_ID | caches [SETTLEMENT_ID]\n'
     'hall-study CLAN_ID\n'
     'river-trade SETTLEMENT_ID | grain-bank SETTLEMENT_ID | warehouse SETTLEMENT_ID | ferries SETTLEMENT_ID\n'
-    'knowledge ID | plan ID | memories PERSON_ID OTHER_ID | techniques [PAGE] | technique ID\n'
+    'knowledge PERSON_ID [PAGE] | technique-knowledge PERSON_ID | plan ID | memories PERSON_ID OTHER_ID | techniques [PAGE] | technique ID\n'
     'technique-search [NAME] [founder=ID] [affinity=N] [state=STATE] [page=N]\n'
     'technique-history ID [PAGE]\n'
     'gift-guidance PERSON_ID\n'
@@ -2699,6 +2771,7 @@ def interactive(w):
                 years = int(parts[1])
                 if not 0 < years <= 100000:
                     raise ValueError('Use 1–100000 years.')
+                print(f'Advancing from year {w.year:,} to {w.year + years:,}...', flush=True)
                 for i in range(years):
                     w.step()
                     if i % 10 == 0 or i == years - 1:
@@ -2817,8 +2890,6 @@ def interactive(w):
                 expeditions.inspect(w.db, int(parts[1]))
             elif cmd == 'cases':
                 community.inspect(w.db, int(parts[1]) if len(parts) > 1 else None)
-            elif cmd == 'caravans':
-                caravans.inspect(w.db)
             elif cmd == 'caravan':
                 caravans.inspect(w.db, int(parts[1]))
             elif cmd == 'watch':
@@ -3138,13 +3209,6 @@ def interactive(w):
                 pack_registry.set_enabled(w.db, parts[1], int(parts[2]), w.year)
             elif cmd == 'god':
                 god_mode.command(w, parts[1:])
-            elif cmd == 'apprenticeships':
-                page = int(parts[2]) if len(parts) > 2 else 1
-                if page < 1:
-                    raise ValueError('Page must be positive.')
-                education.inspect(w.db, int(parts[1]), page)
-            elif cmd == 'knowledge':
-                cultivation.inspect_knowledge(w.db, int(parts[1]))
             elif cmd == 'plan':
                 cultivation.inspect_person(w.db, int(parts[1]))
             elif cmd == 'technique':
@@ -3192,12 +3256,47 @@ def interactive(w):
             print('\nInterrupted. Last committed year:', w.year)
         except EOFError:
             break
-        except (ValueError, IndexError, AssertionError, argparse.ArgumentError) as e:
+        except (ValueError, IndexError, OverflowError, AssertionError, argparse.ArgumentError) as e:
             print('Invalid command:', e)
-        except (OSError, EOFError) as e:
+        except OSError as e:
             print('File operation failed:', e)
         except sqlite3.DatabaseError as e:
             print('Database operation failed:', e)
+
+
+def interactive_explorer(w):
+    """Navigable observer; retain the original command loop as advanced mode."""
+    from mandate_sim.tools.explorer import Explorer
+
+    readers = {
+        'people': (
+            ('Complete person inspection', w.person),
+            ('Biography and major life events', lambda pid: biographies.inspect(w.db, pid)),
+            ('Personal history', w.history),
+            ('Personality', lambda pid: society.profile(w, pid)),
+            ('Relationships', lambda pid: society.relationships(w, pid)),
+            ('Recorded decisions', lambda pid: society.decisions(w, pid)),
+            ('Ancestors', w.ancestors), ('Descendants', w.descendants),
+        ),
+        'organizations': (('Organization overview', lambda oid: cultivation.print_organizations(w.db, oid)),),
+        'settlements': (('Settlement overview', lambda sid: civilization.overview(w.db, sid)),
+                        ('Economic overview', lambda sid: economy.inspect(w.db, sid)),
+                        ('Health overview', lambda sid: health.inspect(w.db, sid))),
+        'techniques': (('Technique overview', lambda tid: cultivation.print_techniques(w.db, tid)),),
+        'artifacts': (('Artifact history', lambda aid: artifacts.inspect(w.db, aid)),),
+        'events': (('Event details and provenance', w.event),),
+    }
+    actions = {
+        'sect-details': lambda oid: sects.inspect(w.db, oid),
+        'clan-details': lambda oid: clans.inspect(w.db, oid),
+        'audit': lambda: audit.inspect(w, ['full']),
+        'watches': lambda: observer.command(w, []),
+        'watch-metrics': lambda: observer.command(w, ['metrics']),
+        'watch-signals': lambda: observer.command(w, ['signals']),
+        'watch-add': lambda: observer.create(w, shlex.split(input('Metric [ID] comparison threshold (see Watchable conditions): '))),
+        'watch-advance': lambda: observer.advance_until(w, int(input('Watch ID: ')), int(input('Maximum years: '))),
+    }
+    Explorer(w, DOMAINS, REALMS, interactive, readers=readers, actions=actions).run()
 
 
 def main():
@@ -3215,6 +3314,9 @@ def main():
     p.add_argument('--preset', choices=['dawn', 'mortals', 'cultivation'], default='mortals')
     p.add_argument('--advance', type=int, default=0)
     p.add_argument('--batch', action='store_true')
+    interface = p.add_mutually_exclusive_group()
+    interface.add_argument('--classic', action='store_true', help='Use the original command prompt')
+    interface.add_argument('--explorer', action='store_true', help='Use navigable observer menus (default in an interactive terminal)')
     p.add_argument('--profile', action='store_true',
                    help='Report per-phase timing for batch advancement')
     a = p.parse_args()
@@ -3237,15 +3339,26 @@ def main():
         if a.new:
             checkpoints.reserve(a.file)
         elif a.from_save is not None:
+            print('Copying source save to a new world; the source will not be modified.', flush=True)
             checkpoints.branch(a.from_save, a.file)
+        else:
+            with closing(checkpoints.open_readonly(a.file)) as source:
+                checkpoints.verify_world(source, a.file)
     except (ValueError, sqlite3.DatabaseError) as error:
         p.error(str(error))
-    w = World(a.file)
+    if not a.new:
+        print('Opening world and checking for save upgrades. Large older worlds may take time.', flush=True)
+    try:
+        w = World(a.file)
+    except (ValueError, sqlite3.DatabaseError) as error:
+        p.error(f'Unable to open world: {error}')
     try:
         if a.new:
             t = time.perf_counter()
             w.initialize(a.population, a.seed, a.preset, a.root_frequency)
             print(f'Created world in {time.perf_counter()-t:.2f}s')
+        if a.advance:
+            print(f'Advancing from year {w.year:,} to {w.year + a.advance:,}...', flush=True)
         for _ in range(a.advance):
             t = time.perf_counter()
             meter = benchmark.StageMeter.start() if a.profile else None
@@ -3256,6 +3369,8 @@ def main():
                 benchmark.print_year(w.year, meter)
         if a.batch:
             w.stats()
+        elif a.explorer or (not a.classic and sys.stdin.isatty()):
+            interactive_explorer(w)
         else:
             interactive(w)
     finally:

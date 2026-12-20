@@ -44,6 +44,22 @@ CREATE VIEW professions AS
 
 OCCUPATIONS = ('farmer', 'miner', 'artisan', 'merchant', 'healer', 'scribe')
 
+# Explicit source records for unpartnered workers who otherwise had no way
+# to earn the startup capital required by household consent. Existing family
+# payroll stays in household_wage_periods; eligibility sets do not overlap.
+INDIVIDUAL_WAGE_SCHEMA = """
+CREATE TABLE individual_wage_periods(
+    year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    earned INTEGER NOT NULL CHECK(earned>=0),
+    subsistence INTEGER NOT NULL CHECK(subsistence>=0),
+    tax INTEGER NOT NULL CHECK(tax>=0),
+    saved INTEGER NOT NULL CHECK(saved>=0),
+    PRIMARY KEY(year,person), CHECK(earned=subsistence+tax+saved)
+);
+CREATE INDEX individual_wages_site ON individual_wage_periods(settlement,year);
+"""
+
 
 @dataclass
 class TownEconomy:
@@ -263,7 +279,7 @@ def wages_and_tax(db, year):
     )''')
     db.execute('DELETE FROM household_accounts')
     db.execute('''INSERT INTO household_accounts
-        SELECT m.household,sum(CASE WHEN ?-p.birth BETWEEN 16 AND 70 AND NOT EXISTS (
+        SELECT m.household,sum(CASE WHEN l.person IS NOT NULL AND NOT EXISTS (
                 SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL) THEN
             (CASE f.profession WHEN 'merchant' THEN 9 WHEN 'artisan' THEN 8 ELSE 6 END)+2*f.qualified+
             2*EXISTS (SELECT 1 FROM guild_certifications g WHERE g.person=p.id AND g.profession=f.profession)
@@ -275,7 +291,7 @@ def wages_and_tax(db, year):
         LEFT JOIN economic_labor_periods l ON l.person=p.id AND l.year=?
         LEFT JOIN ordinary_practice pr ON pr.person=l.person AND pr.year=l.year
         WHERE m.departed IS NULL AND p.death IS NULL
-        GROUP BY m.household''', (year, year, year))
+        GROUP BY m.household''', (year, year))
     db.execute("""INSERT INTO household_wage_periods
         SELECT ?,household,wages,dependents,wages/8 FROM household_accounts""", (year,))
     household_credit.advance(db, year)
@@ -288,6 +304,28 @@ def wages_and_tax(db, year):
             JOIN households h ON h.id=a.household GROUP BY h.home HAVING sum(a.wages/8)>0''').fetchall():
         db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?', (tax, sid))
         db.execute('UPDATE economy_years SET taxes=? WHERE settlement=? AND year=?', (tax, sid, year))
+    # Unpartnered residents can earn money using the same base labor income
+    # calculation as family members. Record the source, upkeep and tax before
+    # crediting only the liquid residual, never an invented second wage.
+    db.execute('''WITH eligible AS (
+        SELECT p.id,p.home,
+          ((CASE f.profession WHEN 'merchant' THEN 9 WHEN 'artisan' THEN 8 ELSE 6 END)+2*f.qualified+
+            2*EXISTS(SELECT 1 FROM guild_certifications g WHERE g.person=p.id AND g.profession=f.profession))
+            *max(0,l.available_days-coalesce(pr.days,0)-coalesce((SELECT sum(c.days) FROM economic_labor_claims c
+                WHERE c.year=l.year AND c.person=p.id AND c.paid=1),0))/365 AS earned
+        FROM economic_labor_periods l JOIN people p ON p.id=l.person JOIN professions f ON f.person=p.id
+        LEFT JOIN ordinary_practice pr ON pr.person=l.person AND pr.year=l.year
+        WHERE l.year=? AND p.death IS NULL AND NOT EXISTS(SELECT 1 FROM household_members m WHERE m.person=p.id AND m.departed IS NULL)
+            AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+    ) INSERT INTO individual_wage_periods SELECT ?,id,home,earned,min(2,earned-earned/8),earned/8,
+        max(0,earned-earned/8-2) FROM eligible WHERE earned>0''',(year,year))
+    db.execute('''INSERT INTO personal_savings(person,amount)
+        SELECT person,saved FROM individual_wage_periods WHERE year=? AND saved>0
+        ON CONFLICT(person) DO UPDATE SET amount=amount+excluded.amount''',(year,))
+    for sid,tax in db.execute('''SELECT settlement,sum(tax) FROM individual_wage_periods WHERE year=?
+        GROUP BY settlement HAVING sum(tax)>0''',(year,)).fetchall():
+        db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',(tax,sid))
+        db.execute('UPDATE economy_years SET taxes=taxes+? WHERE settlement=? AND year=?',(tax,sid,year))
     db.execute('INSERT INTO household_payroll_closures VALUES(?)', (year,))
 
 

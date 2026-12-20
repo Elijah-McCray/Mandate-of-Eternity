@@ -39,7 +39,7 @@ def step_restoration(db, year):
     if _has_table(db, 'habitat_zones'):
         stressed = db.execute(
             '''SELECT DISTINCT settlement FROM habitat_zones
-               WHERE status IN ('stressed','depleted') ORDER BY settlement LIMIT 6'''
+               WHERE status IN ('stressed','depleted') ORDER BY settlement'''
         ).fetchall()
         for (site,) in stressed:
             exists = db.execute(
@@ -58,7 +58,7 @@ def step_restoration(db, year):
     if _has_table(db, 'timber_yards'):
         low_groves = db.execute(
             '''SELECT settlement FROM timber_yards
-               WHERE status IN ('replanting','depleted') ORDER BY settlement LIMIT 6'''
+               WHERE status IN ('replanting','depleted') ORDER BY settlement'''
         ).fetchall()
         for (site,) in low_groves:
             exists = db.execute(

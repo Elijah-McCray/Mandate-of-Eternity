@@ -1,10 +1,8 @@
-"""Spatial relay logistics, freight capacity, delays, and delivery receipts.
+"""Spatial relay logistics projection and historical abstract dispatches.
 
 Implements Section 106 of the Mandate of Eternity specification:
-- Tracks scheduled inter-settlement freight dispatches seeded from
-  `market_clearings`, measuring transit delays and route congestion.
-- Uses `toll_bridges` condition and `river_flood_events` crests to compute
-  realistic delay penalties and loss/arrival outcomes.
+- Projects actual freight manifests and their resolution into the established
+  observer dispatch ledger. Old unlinked records retain their history.
 """
 
 from mandate_sim.runtime.registry import page_rows
@@ -27,6 +25,13 @@ CREATE TABLE logistics_dispatches(
     CHECK(from_site<>to_site)
 );
 CREATE INDEX log_disp_by_status ON logistics_dispatches(status,eta_year,id);
+"""
+
+MANIFEST_PROJECTION_SCHEMA = """
+CREATE TABLE logistics_manifest_links(
+    dispatch INTEGER PRIMARY KEY REFERENCES logistics_dispatches(id),
+    manifest INTEGER UNIQUE NOT NULL REFERENCES freight_manifests(id)
+);
 """
 
 
@@ -60,26 +65,35 @@ def _route_delay(db, a, b, year):
 
 
 def step_logistics(db, year, seed):
-    """Spawn freight dispatches from market clearings and settle in-transit deliveries."""
-    if _has_table(db, 'market_clearings'):
-        trades = db.execute(
-            '''SELECT id,seller_site,buyer_site,material,quantity
-               FROM market_clearings WHERE year=? ORDER BY id LIMIT 10''',
-            (year,),
-        ).fetchall()
-        for tid, src, dst, mat, qty in trades:
-            delay = _route_delay(db, src, dst, year)
-            db.execute(
-                '''INSERT INTO logistics_dispatches
-                   (from_site,to_site,material,quantity,dispatched_year,eta_year,
-                    delay_penalty,status)
-                   VALUES(?,?,?,?,?,?,?,'in_transit')''',
-                (src, dst, mat, qty, year, year + 1 + delay, delay),
-            )
+    """Mirror real freight results; do not generate another cargo or risk roll."""
+    rows=db.execute('''SELECT f.id,f.origin_site,f.dest_site,f.cargo_kind,f.quantity,f.dispatched_year,
+        f.eta_year,f.resolved_year,f.delay_penalty,f.status,f.delivered_qty,l.dispatch
+        FROM freight_manifests f LEFT JOIN logistics_manifest_links l ON l.manifest=f.id
+        WHERE (l.dispatch IS NULL AND (f.dispatched_year=? OR f.status IN ('in_transit','delayed')))
+           OR (l.dispatch IS NOT NULL AND EXISTS(SELECT 1 FROM logistics_dispatches d WHERE d.id=l.dispatch AND d.status IN ('in_transit','delayed')))
+        ORDER BY f.id''',(year,)).fetchall()
+    for manifest,src,dst,mat,qty,dispatched,eta,resolved,delay,status,delivered,dispatch in rows:
+        projection=('delivered' if delivered else 'lost') if status=='partial_loss' else status
+        delivery_year=resolved if projection=='delivered' else None
+        if dispatch is None:
+            dispatch=db.execute('''INSERT INTO logistics_dispatches(from_site,to_site,material,quantity,dispatched_year,
+                eta_year,delivered_year,delay_penalty,status) VALUES(?,?,?,?,?,?,?,?,?)''',
+                (src,dst,mat,qty,dispatched,eta,delivery_year,delay,projection)).lastrowid
+            db.execute('INSERT INTO logistics_manifest_links VALUES(?,?)',(dispatch,manifest))
+        else:
+            db.execute('UPDATE logistics_dispatches SET eta_year=?,delivered_year=?,delay_penalty=?,status=? WHERE id=?',
+                       (eta,delivery_year,delay,projection,dispatch))
+
+    settle_legacy_dispatches(db,year,seed)
+
+
+def settle_legacy_dispatches(db,year,seed):
+    """Drain old observer-only dispatches without creating or moving stock."""
 
     pending = db.execute(
         '''SELECT id,from_site,to_site,eta_year,delay_penalty
-           FROM logistics_dispatches WHERE status IN ('in_transit','delayed') ORDER BY id'''
+           FROM logistics_dispatches d WHERE status IN ('in_transit','delayed')
+             AND NOT EXISTS(SELECT 1 FROM logistics_manifest_links l WHERE l.dispatch=d.id) ORDER BY id'''
     ).fetchall()
     for did, src, dst, eta, delay in pending:
         rng = rng_for(seed, 'log-disp', did, year)
@@ -107,6 +121,14 @@ def step_logistics(db, year, seed):
 
 def step(world, year):
     if not rules.get(world.db, 'relay-logistics-enabled'):
+        # Existing projections need to remain accurate even while new views
+        # are disabled; actual freight and cash settlement are independent.
+        world.db.execute('''UPDATE logistics_dispatches SET eta_year=f.eta_year, delay_penalty=f.delay_penalty,
+            delivered_year=CASE WHEN f.delivered_qty>0 THEN f.resolved_year END,
+            status=CASE WHEN f.status='partial_loss' THEN CASE WHEN f.delivered_qty>0 THEN 'delivered' ELSE 'lost' END ELSE f.status END
+            FROM logistics_manifest_links l JOIN freight_manifests f ON f.id=l.manifest
+            WHERE logistics_dispatches.id=l.dispatch AND logistics_dispatches.status IN ('in_transit','delayed')''')
+        settle_legacy_dispatches(world.db,year,world.seed)
         return
     step_logistics(world.db, year, int(world.meta('seed')))
 

@@ -226,7 +226,7 @@ def inspect(db, person, page=1):
     Parameters: db, person, page.
     """
     for row in page_rows(db, """SELECT a.id,a.year,a.target,a.chance,a.roll,t.kind,t.grade,t.personal,
-        t.environmental,t.protection,t.quality,t.severity,t.invested_progress,t.integrity_loss,
+        t.environmental,t.protection,t.quality_score,t.severity,t.invested_progress,t.integrity_loss,
         t.defects_delta,t.prior_milestone,m.practice_credit,m.ended,m.reason,
         (SELECT count(*) FROM trial_signals s WHERE s.attempt=a.id)
         FROM breakthrough_attempts a LEFT JOIN trial_judgments t ON t.attempt=a.id

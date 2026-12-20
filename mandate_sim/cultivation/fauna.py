@@ -41,6 +41,40 @@ CREATE TABLE artifact_materials(
     settlement INTEGER NOT NULL, material TEXT NOT NULL, year INTEGER NOT NULL,
     FOREIGN KEY(settlement,material) REFERENCES beast_materials(settlement,material)
 );
+-- A mutation is an ecological event, not a free bonus.  It consumes actual
+-- shed stock and leaves a named, finite transformed material behind.
+CREATE TABLE habitat_mutations(
+    id INTEGER PRIMARY KEY,
+    settlement INTEGER NOT NULL REFERENCES settlements(id),
+    species TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    mutation TEXT NOT NULL,
+    trigger_qi INTEGER NOT NULL CHECK(trigger_qi BETWEEN 0 AND 100),
+    trigger_disturbance INTEGER NOT NULL CHECK(trigger_disturbance BETWEEN 0 AND 100),
+    source_material TEXT NOT NULL,
+    source_units INTEGER NOT NULL CHECK(source_units>0),
+    result_material TEXT NOT NULL,
+    result_units INTEGER NOT NULL CHECK(result_units>0),
+    potential_before INTEGER NOT NULL CHECK(potential_before>0),
+    potential_after INTEGER NOT NULL CHECK(potential_after>0),
+    UNIQUE(settlement,species,year),
+    FOREIGN KEY(settlement,species) REFERENCES spirit_habitats(settlement,species),
+    FOREIGN KEY(settlement,source_material) REFERENCES beast_materials(settlement,material),
+    FOREIGN KEY(settlement,result_material) REFERENCES beast_materials(settlement,material)
+);
+CREATE INDEX habitat_mutation_history ON habitat_mutations(settlement,species,year DESC,id DESC);
+CREATE TABLE habitat_mutation_movements(
+    id INTEGER PRIMARY KEY,
+    mutation INTEGER NOT NULL REFERENCES habitat_mutations(id),
+    settlement INTEGER NOT NULL,
+    material TEXT NOT NULL,
+    year INTEGER NOT NULL,
+    direction TEXT NOT NULL CHECK(direction IN ('consumed','created')),
+    units INTEGER NOT NULL CHECK(units>0),
+    UNIQUE(mutation,direction),
+    FOREIGN KEY(settlement,material) REFERENCES beast_materials(settlement,material)
+);
+CREATE INDEX habitat_mutation_material_history ON habitat_mutation_movements(settlement,material,year DESC,id DESC);
 """
 
 ECOLOGY_HISTORY_SCHEMA = """
@@ -59,6 +93,15 @@ CREATE TABLE habitat_conditions(
     FOREIGN KEY(settlement,species,year) REFERENCES habitat_years(settlement,species,year)
 );
 CREATE INDEX habitat_condition_history ON habitat_conditions(settlement,species,year DESC);
+"""
+
+HABITAT_INPUT_SCHEMA = """
+CREATE TABLE habitat_disturbance_inputs(
+    settlement INTEGER NOT NULL, species TEXT NOT NULL, year INTEGER NOT NULL,
+    before_disturbance INTEGER NOT NULL CHECK(before_disturbance BETWEEN 0 AND 100),
+    PRIMARY KEY(settlement,species,year),
+    FOREIGN KEY(settlement,species,year) REFERENCES habitat_conditions(settlement,species,year)
+);
 """
 
 INTERACTION_HISTORY_SCHEMA = """
@@ -204,6 +247,7 @@ SPECIES = (
             21, 'amber scale', ('Golden', 'Redfin', 'River')),
 )
 BEAST_STAGES = ('awakened', 'spirit core', 'soul transformation', 'ancient spirit')
+MUTATION_FORMS = ('jade-blooded', 'moon-veined', 'storm-touched', 'ancient-boned')
 
 # Directed pair definitions are intentionally small and legible. They describe
 # persistent ecological relationships rather than per-year random encounters.
@@ -290,6 +334,7 @@ def grow(world, year):
     for sid, kind, population, potential, disturbance, qi, shortage, people, works, damage, pollution in rows:
         shape = species_by_name[kind]
         rng = rng_for(seed, 'habitat', sid, kind, year)
+        before_disturbance=disturbance
         disturbance = max(0, min(100, disturbance - 4 + works // 18 + damage * 2 + pollution // 20 +
                                  min(8, people // 250) + int(shortage > 0)))
         ceiling = max(3, potential * (110 - disturbance) // 100)
@@ -318,6 +363,7 @@ def grow(world, year):
             qi,shortage,residents,infrastructure,hazard_damage,pollution,pollution_known,condition_model)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,1,1)''',
                    (sid, kind, year, potential, disturbance, qi, int(shortage > 0), people, works, damage, pollution))
+        db.execute('INSERT INTO habitat_disturbance_inputs VALUES(?,?,?,?)',(sid,kind,year,before_disturbance))
         if stored:
             db.execute('''INSERT INTO beast_material_movements
                 (settlement,material,year,action,units,species,habitat_year)
@@ -328,6 +374,7 @@ def grow(world, year):
                 VALUES(?,?,?,'overflow',?,?,?)''', (sid, shape.material, year, overflow, kind, year))
         if living >= 9 and qi >= shape.qi and rng.randrange(850) < living // 12:
             awaken(db, year, sid, qi, shape, rng)
+        mutate_habitat(db, year, seed, sid, shape, qi, disturbance, living, potential)
     db.executemany('''INSERT INTO habitat_interactions
         (settlement,year,species,other_species,relationship,species_population,species_potential,
          other_population,other_potential,relationship_weight,pressure,recruitment_effect,loss_effect)
@@ -337,6 +384,71 @@ def grow(world, year):
         counts[interaction[0]] += 1
     db.executemany('INSERT INTO habitat_interaction_years VALUES(?,?,?)',
                    ((sid, year, count) for sid, count in sorted(counts.items())))
+
+
+def mutate_habitat(db, year, seed, sid, shape, qi, disturbance, living, potential):
+    """Perform at most one deterministic habitat mutation for a species-year.
+
+    Mutation is deliberately rare and only possible where a habitat has both a
+    substantial living population and previously gathered physical material.
+    The input is removed first, then one transformed unit is created; an
+    ecological potential cost prevents repeatedly extracting an unlimited
+    lineage benefit from the same site.
+    """
+    if (not _has_table(db, 'habitat_mutations') or
+            living < 12 or qi < shape.qi + 12 or disturbance > 48 or
+            db.execute('SELECT 1 FROM habitat_mutations WHERE settlement=? AND species=? AND year=?',
+                       (sid, shape.name, year)).fetchone()):
+        return
+    stock_row = db.execute('SELECT stock FROM beast_materials WHERE settlement=? AND material=?',
+                           (sid, shape.material)).fetchone()
+    available = stock_row[0] if stock_row else 0
+    required = 2 + (1 if qi >= 80 else 0)
+    if available < required or potential <= 4:
+        return
+    rng = rng_for(seed, 'habitat-mutation', sid, shape.name, year)
+    # The roll is keyed only to this actual candidate event; inspection never
+    # samples randomness and a failed roll consumes no resource.
+    chance = min(9, 1 + (qi - shape.qi) // 10 + living // 45)
+    if rng.randrange(100) >= chance:
+        return
+    mutation = MUTATION_FORMS[rng.randrange(len(MUTATION_FORMS))]
+    result_material = f'{mutation} {shape.material}'
+    resulting = 1 + int(qi >= 88 and rng.randrange(3) == 0)
+    potential_after = max(3, potential - 1)
+    db.execute('INSERT OR IGNORE INTO beast_materials(settlement,material,stock) VALUES(?,?,0)',
+               (sid, result_material))
+    result_opening = db.execute('SELECT stock FROM beast_materials WHERE settlement=? AND material=?',
+                               (sid,result_material)).fetchone()[0]
+    ensure_material_opening(db,sid,result_material,year,result_opening)
+    db.execute('UPDATE beast_materials SET stock=stock-? WHERE settlement=? AND material=? AND stock>=?',
+               (required, sid, shape.material, required))
+    # The guarded decrement is intentionally paired with the preflight query:
+    # no output is created if another annual system consumed the material.
+    changed = db.execute('SELECT changes()').fetchone()[0]
+    if not changed:
+        return
+    db.execute('UPDATE beast_materials SET stock=stock+? WHERE settlement=? AND material=?',
+               (resulting, sid, result_material))
+    db.execute('UPDATE spirit_habitats SET potential=? WHERE settlement=? AND species=?',
+               (potential_after, sid, shape.name))
+    mid = db.execute('''INSERT INTO habitat_mutations
+        (settlement,species,year,mutation,trigger_qi,trigger_disturbance,source_material,source_units,
+         result_material,result_units,potential_before,potential_after)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''',
+        (sid, shape.name, year, mutation, qi, disturbance, shape.material, required,
+         result_material, resulting, potential, potential_after)).lastrowid
+    db.executemany('''INSERT INTO habitat_mutation_movements
+        (mutation,settlement,material,year,direction,units) VALUES(?,?,?,?,?,?)''',
+        ((mid, sid, shape.material, year, 'consumed', required),
+         (mid, sid, result_material, year, 'created', resulting)))
+    record(db, year, 'habitat_mutation', None,
+           f'{shape.name} habitat at settlement #{sid} became {mutation}; '
+           f'{required} {shape.material} transformed into {resulting} {result_material}')
+
+
+def _has_table(db, name):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
 
 
 def awaken(db, year, sid, qi, shape, rng):
@@ -613,6 +725,18 @@ def inspect(db, sid, page=1):
     if db.execute('''SELECT 1 FROM beast_material_movements WHERE settlement=?
         ORDER BY year DESC,id DESC LIMIT 1 OFFSET ?''', (sid, page * 15)).fetchone():
         print(f'More material ledger entries on page {page+1}.')
+    mutations = (db.execute('''SELECT
+        year,species,mutation,source_material,source_units,result_material,result_units,
+        potential_before,potential_after
+        FROM habitat_mutations WHERE settlement=? ORDER BY year DESC,id DESC LIMIT 16 OFFSET ?''',
+                           (sid, (page - 1) * 15)).fetchall()[:15]
+                 if _has_table(db, 'habitat_mutations') else ())
+    for year, species, mutation, source, spent, result, made, before, after in mutations:
+        print(f'  Habitat mutation | {year} | {species} {mutation} | '
+              f'consumed {source} x{spent}, created {result} x{made} | potential {before}->{after}')
+    if _has_table(db, 'habitat_mutations') and db.execute('''SELECT 1 FROM habitat_mutations WHERE settlement=?
+        ORDER BY year DESC,id DESC LIMIT 1 OFFSET ?''', (sid, page * 15)).fetchone():
+        print(f'More habitat mutations on page {page+1}.')
     for year, species, source, destination, units, source_after, destination_after in db.execute('''SELECT
         year,
         species,
@@ -716,7 +840,18 @@ def ensure_material_opening(db, sid, material, year, stock):
 
     Parameters: db, sid, material, year, stock.
     """
-    certainty = 'reconstructed' if stock else 'observed'
+    if db.execute('SELECT 1 FROM beast_material_openings WHERE settlement=? AND material=?', (sid,material)).fetchone():
+        return
+    # Older mutation-produced stock may already have movements even though
+    # its opening row was never created. Do not double-count those movements.
+    balance, earliest = db.execute('''SELECT coalesce(sum(delta),0),min(year) FROM (
+        SELECT year,CASE action WHEN 'shed' THEN units WHEN 'infused' THEN -units ELSE 0 END delta
+        FROM beast_material_movements WHERE settlement=? AND material=?
+        UNION ALL SELECT year,CASE direction WHEN 'created' THEN units ELSE -units END
+        FROM habitat_mutation_movements WHERE settlement=? AND material=?)''', (sid,material,sid,material)).fetchone()
+    opening = max(0,stock-balance)
+    certainty = 'reconstructed' if stock or earliest is not None else 'observed'
+    year = min(year,earliest) if earliest is not None else year
     db.execute('''INSERT OR IGNORE INTO beast_material_openings
         (settlement,material,baseline_year,stock,certainty) VALUES(?,?,?,?,?)''',
-               (sid, material, year, stock, certainty))
+               (sid, material, year, opening, certainty))

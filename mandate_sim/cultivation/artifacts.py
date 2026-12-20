@@ -5,6 +5,7 @@ from mandate_sim.cultivation.fauna import infuse
 from mandate_sim.economy.workshops import adjust as craft_material
 from mandate_sim.population.expertise import proficiency
 from mandate_sim.society.society import rng_for
+from mandate_sim.world.rules import get
 
 
 SCHEMA = """
@@ -50,10 +51,255 @@ CREATE TABLE artifact_growth_history(
 CREATE INDEX artifact_growth_timeline ON artifact_growth_history(artifact,year DESC,id);
 CREATE INDEX artifact_growth_by_owner ON artifact_growth_history(owner,year DESC,id);
 CREATE INDEX artifact_growth_stage ON artifact_growth(stage,artifact);
+
+-- A design is deliberately separate from the durable item.  This permits a
+-- sect to own a diagram without claiming that every later implement has the
+-- same provenance or capabilities.
+CREATE TABLE artifact_blueprints(
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK(category IN (
+        'cultivation_instrument','spiritual_sensor','preservation_vessel',
+        'record_holder','storage_vessel','communication_relay','warding_focus'
+    )),
+    version INTEGER NOT NULL CHECK(version>0),
+    designer INTEGER NOT NULL REFERENCES people(id),
+    created INTEGER NOT NULL,
+    affinity INTEGER NOT NULL,
+    effect_kind TEXT NOT NULL,
+    capacity INTEGER NOT NULL CHECK(capacity>0),
+    limitation TEXT NOT NULL,
+    parent INTEGER REFERENCES artifact_blueprints(id),
+    status TEXT NOT NULL DEFAULT 'validated' CHECK(status IN ('draft','validated','retired')),
+    UNIQUE(name,version)
+);
+CREATE INDEX artifact_blueprint_catalog ON artifact_blueprints(category,status,created DESC);
+CREATE TABLE artifact_blueprint_components(
+    blueprint INTEGER NOT NULL REFERENCES artifact_blueprints(id),
+    slot TEXT NOT NULL,
+    required_property TEXT NOT NULL,
+    compatible_material TEXT NOT NULL,
+    min_grade INTEGER NOT NULL CHECK(min_grade BETWEEN 1 AND 100),
+    max_grade INTEGER NOT NULL CHECK(max_grade BETWEEN min_grade AND 100),
+    replaceable INTEGER NOT NULL CHECK(replaceable IN (0,1)),
+    PRIMARY KEY(blueprint,slot)
+);
+CREATE TABLE artifact_instances(
+    artifact INTEGER PRIMARY KEY REFERENCES artifacts(id),
+    blueprint INTEGER NOT NULL REFERENCES artifact_blueprints(id),
+    blueprint_version INTEGER NOT NULL CHECK(blueprint_version>0),
+    custodian INTEGER REFERENCES people(id),
+    installed_capacity INTEGER NOT NULL CHECK(installed_capacity>=0),
+    stored_charge INTEGER NOT NULL DEFAULT 0 CHECK(stored_charge>=0),
+    binding_state TEXT NOT NULL DEFAULT 'unbound' CHECK(binding_state IN ('unbound','bound','severed')),
+    unique_scope TEXT CHECK(unique_scope IN ('world','site','lineage')),
+    destroyed INTEGER,
+    CHECK(stored_charge<=installed_capacity)
+);
+CREATE INDEX artifact_instance_custody ON artifact_instances(custodian,destroyed,artifact);
+CREATE TABLE artifact_components(
+    id INTEGER PRIMARY KEY,
+    artifact INTEGER NOT NULL REFERENCES artifacts(id),
+    slot TEXT NOT NULL,
+    material TEXT NOT NULL,
+    grade INTEGER NOT NULL CHECK(grade BETWEEN 1 AND 100),
+    source_settlement INTEGER REFERENCES settlements(id),
+    installed INTEGER NOT NULL,
+    removed INTEGER,
+    condition INTEGER NOT NULL CHECK(condition BETWEEN 0 AND 100),
+    provenance TEXT NOT NULL,
+    CHECK(removed IS NULL OR removed>=installed),
+    UNIQUE(artifact,slot,installed)
+);
+CREATE INDEX artifact_component_history ON artifact_components(artifact,slot,installed DESC);
+CREATE TABLE artifact_bindings(
+    artifact INTEGER NOT NULL REFERENCES artifacts(id),
+    owner INTEGER NOT NULL REFERENCES people(id),
+    bound INTEGER NOT NULL,
+    severed INTEGER,
+    compatibility INTEGER NOT NULL CHECK(compatibility BETWEEN 0 AND 100),
+    terms TEXT NOT NULL,
+    consented INTEGER NOT NULL CHECK(consented IN (0,1)),
+    PRIMARY KEY(artifact,bound),
+    CHECK(severed IS NULL OR severed>=bound)
+);
+CREATE UNIQUE INDEX active_artifact_binding ON artifact_bindings(artifact) WHERE severed IS NULL;
+CREATE TABLE artifact_appraisals(
+    id INTEGER PRIMARY KEY,
+    artifact INTEGER NOT NULL REFERENCES artifacts(id),
+    appraiser INTEGER NOT NULL REFERENCES people(id),
+    year INTEGER NOT NULL,
+    claimed_quality INTEGER NOT NULL CHECK(claimed_quality BETWEEN 1 AND 100),
+    estimated_capacity INTEGER NOT NULL CHECK(estimated_capacity>=0),
+    confidence INTEGER NOT NULL CHECK(confidence BETWEEN 0 AND 100),
+    signature_claim TEXT,
+    verified INTEGER NOT NULL CHECK(verified IN (0,1)),
+    UNIQUE(artifact,appraiser,year)
+);
+CREATE INDEX artifact_appraisal_timeline ON artifact_appraisals(artifact,year DESC,id);
+CREATE TABLE artifact_spirits(
+    artifact INTEGER PRIMARY KEY REFERENCES artifacts(id),
+    awakened INTEGER NOT NULL,
+    disposition TEXT NOT NULL,
+    memory_limit INTEGER NOT NULL CHECK(memory_limit>=0),
+    status TEXT NOT NULL CHECK(status IN ('active','dormant','ended')),
+    ended INTEGER
+);
 """
 
 MODELS = ('Jade Focus', 'Spirit Compass', 'Meridian Ring', 'Stillness Bell', 'Resonance Tablet')
 GROWTH_STAGES = ('unattuned', 'resonant', 'bonded', 'living treasure')
+
+BLUEPRINT_PROFILE = {
+    'Jade Focus': ('cultivation_instrument', 'practice stabilization', 'only assists one uninterrupted practice'),
+    'Spirit Compass': ('spiritual_sensor', 'nearby field sensing', 'cannot reveal hidden persons or distant sites'),
+    'Meridian Ring': ('cultivation_instrument', 'meridian circulation', 'requires matching root affinity'),
+    'Stillness Bell': ('warding_focus', 'quiet field', 'affects only its present settlement'),
+    'Resonance Tablet': ('record_holder', 'recorded principle replay', 'contains only deliberately inscribed impressions'),
+}
+
+
+def ensure_blueprint(db, year, name, designer, affinity, quality):
+    """Return a validated versioned blueprint suitable for one forged model."""
+    row = db.execute('''SELECT id,version FROM artifact_blueprints
+        WHERE name=? AND status='validated' ORDER BY version DESC,id DESC LIMIT 1''', (name,)).fetchone()
+    if row:
+        return row
+    category, effect, limitation = BLUEPRINT_PROFILE.get(
+        name, ('cultivation_instrument', 'bounded Qi handling', 'requires compatible supervised use'))
+    capacity = max(1, min(100, quality * 2))
+    bid = db.execute('''INSERT INTO artifact_blueprints
+        (name,category,version,designer,created,affinity,effect_kind,capacity,limitation,status)
+        VALUES(?,?,1,?,?,?,?,?,?,'validated')''',
+        (name, category, designer, year, affinity, effect, capacity, limitation)).lastrowid
+    # Grade ranges encode compatibility: a delicate resonant core can reject a
+    # merely rarer but overbearing component.
+    db.executemany('''INSERT INTO artifact_blueprint_components
+        (blueprint,slot,required_property,compatible_material,min_grade,max_grade,replaceable)
+        VALUES(?,?,?,?,?,?,?)''', (
+            (bid, 'vessel', 'stable containment', 'refined ore', max(1, quality // 3), 100, 0),
+            (bid, 'resonant_core', 'affinity resonance', 'spirit material', max(1, quality // 2), min(100, quality + 30), 1),
+            (bid, 'inscription', 'legible intent', 'jade fitting', 1, min(100, quality + 45), 1),
+        ))
+    return bid, 1
+
+
+def install_instance(db, year, artifact, name, maker, affinity, quality, settlement):
+    """Install an item's actual, finite components after a successful forge."""
+    blueprint, version = ensure_blueprint(db, year, name, maker, affinity, quality)
+    capacity = max(1, min(100, quality * 2))
+    db.execute('''INSERT OR IGNORE INTO artifact_instances
+        (artifact,blueprint,blueprint_version,custodian,installed_capacity,stored_charge)
+        VALUES(?,?,?,?,?,0)''', (artifact, blueprint, version, maker, capacity))
+    components = (
+        ('vessel', 'refined ore', max(1, min(100, quality)), 'municipal forge escrow'),
+        ('resonant_core', 'spirit material', max(1, min(100, quality // 2 + 12)), 'attuned forging input'),
+        ('inscription', 'jade fitting', max(1, min(100, quality // 2)), 'maker inscription'),
+    )
+    for slot, material, grade, provenance_note in components:
+        db.execute('''INSERT OR IGNORE INTO artifact_components
+            (artifact,slot,material,grade,source_settlement,installed,condition,provenance)
+            VALUES(?,?,?,?,?,?,100,?)''',
+            (artifact, slot, material, grade, settlement, year, provenance_note))
+
+
+def bind_owner(db, year, artifact, owner, compatibility, terms, consented=True):
+    """Create an explicit, willing life-binding; ownership alone never binds."""
+    if not consented or not 0 <= compatibility <= 100:
+        return False
+    item = db.execute('''SELECT a.owner,i.destroyed FROM artifacts a JOIN artifact_instances i ON i.artifact=a.id
+        WHERE a.id=? AND a.lost IS NULL''', (artifact,)).fetchone()
+    if item is None or item[0] != owner or item[1] is not None:
+        return False
+    if db.execute('SELECT 1 FROM artifact_bindings WHERE artifact=? AND severed IS NULL', (artifact,)).fetchone():
+        return False
+    db.execute('''INSERT INTO artifact_bindings(artifact,owner,bound,compatibility,terms,consented)
+        VALUES(?,?,?,?,?,1)''', (artifact, owner, year, compatibility, terms[:240]))
+    db.execute("UPDATE artifact_instances SET binding_state='bound',custodian=? WHERE artifact=?", (owner, artifact))
+    provenance(db, year, artifact, 'willingly_bound', owner,
+               db.execute('SELECT home FROM people WHERE id=?', (owner,)).fetchone()[0])
+    return True
+
+
+def appraise(db, year, artifact, appraiser):
+    """Record bounded, uncertain evidence rather than revealing an item's truth."""
+    row = db.execute('''SELECT a.quality,i.installed_capacity,p.comprehension FROM artifacts a
+        JOIN artifact_instances i ON i.artifact=a.id JOIN people p ON p.id=?
+        WHERE a.id=?''', (appraiser, artifact)).fetchone()
+    if row is None:
+        return None
+    quality, capacity, skill = row
+    rng = rng_for(year, 'artifact-appraisal', artifact, appraiser)
+    uncertainty = max(2, 28 - skill // 5)
+    estimate = max(1, min(100, quality + rng.randrange(-uncertainty, uncertainty + 1)))
+    cap_estimate = max(0, capacity + rng.randrange(-uncertainty * 2, uncertainty * 2 + 1))
+    confidence = min(95, 35 + skill // 2)
+    db.execute('''INSERT OR REPLACE INTO artifact_appraisals
+        (artifact,appraiser,year,claimed_quality,estimated_capacity,confidence,signature_claim,verified)
+        VALUES(?,?,?,?,?,?,?,?)''',
+        (artifact, appraiser, year, estimate, cap_estimate, confidence,
+         'maker signature observed' if skill >= 55 else None, int(skill >= 85 and uncertainty <= 8)))
+    return estimate, cap_estimate, confidence
+
+
+def charge_instance(db, year, artifact, amount, actor, settlement):
+    """Deposit finite Qi in an installed vessel, never creating overflow."""
+    if amount <= 0:
+        return 0
+    row = db.execute('''SELECT installed_capacity,stored_charge,destroyed FROM artifact_instances
+        WHERE artifact=?''', (artifact,)).fetchone()
+    if row is None or row[2] is not None:
+        return 0
+    accepted = min(amount, row[0] - row[1])
+    if accepted:
+        db.execute('UPDATE artifact_instances SET stored_charge=stored_charge+? WHERE artifact=?',
+                   (accepted, artifact))
+        provenance(db, year, artifact, 'charged', actor, settlement)
+    return accepted
+
+
+def replace_component(db, year, artifact, slot, material, grade, source_settlement, actor):
+    """Replace only a declared compatible, replaceable component slot.
+
+    The retired component remains in the historical ledger.  A higher grade
+    outside the blueprint's allowed range is rejected rather than treated as
+    an unconditional upgrade.
+    """
+    if not 1 <= grade <= 100:
+        return False
+    rule = db.execute('''SELECT c.compatible_material,c.min_grade,c.max_grade,c.replaceable
+        FROM artifact_instances i JOIN artifact_blueprint_components c ON c.blueprint=i.blueprint
+        WHERE i.artifact=? AND c.slot=? AND i.destroyed IS NULL''', (artifact, slot)).fetchone()
+    if rule is None or not rule[3] or rule[0] != material or not rule[1] <= grade <= rule[2]:
+        return False
+    db.execute('''UPDATE artifact_components SET removed=?,condition=0
+        WHERE artifact=? AND slot=? AND removed IS NULL''', (year, artifact, slot))
+    db.execute('''INSERT INTO artifact_components
+        (artifact,slot,material,grade,source_settlement,installed,condition,provenance)
+        VALUES(?,?,?,?,?,?,100,'lawful replacement')''',
+        (artifact, slot, material, grade, source_settlement, year))
+    provenance(db, year, artifact, f'replaced_{slot}', actor, source_settlement)
+    return True
+
+
+def salvage(db, year, artifact, actor, settlement):
+    """Retire a destroyed implement and return only bounded surviving parts."""
+    row = db.execute('''SELECT a.durability,i.destroyed FROM artifacts a JOIN artifact_instances i ON i.artifact=a.id
+        WHERE a.id=? AND a.lost IS NULL''', (artifact,)).fetchone()
+    if row is None or row[1] is not None or row[0] > 0:
+        return ()
+    parts = db.execute('''SELECT material,grade,condition FROM artifact_components
+        WHERE artifact=? AND removed IS NULL ORDER BY id''', (artifact,)).fetchall()
+    # Each component is consumed by retirement; at most one degraded salvage
+    # unit per physical component can leave the artifact ledger.
+    recovered = tuple((material, max(1, grade * condition // 100))
+                      for material, grade, condition in parts if condition >= 20)
+    db.execute('UPDATE artifact_components SET removed=?,condition=0 WHERE artifact=? AND removed IS NULL',
+               (year, artifact))
+    db.execute('UPDATE artifact_instances SET stored_charge=0,destroyed=? WHERE artifact=?', (year, artifact))
+    db.execute('UPDATE artifacts SET owner=NULL,lost=? WHERE id=?', (year, artifact))
+    provenance(db, year, artifact, 'salvaged', actor, settlement)
+    return recovered
 
 
 def provenance(db, year, aid, action, person, settlement):
@@ -127,6 +373,18 @@ def train(db, year, preset):
             if stage_after == 3:
                 provenance(db, year, aid, 'awakened', owner,
                            db.execute('SELECT home FROM people WHERE id=?', (owner,)).fetchone()[0])
+                # Consciousness is not implied by quality or age.  It only
+                # arises under an enabled setting and records a separate,
+                # vessel-limited agent state.
+                # Artifact lineages are the existing optional world law for
+                # extraordinary treasures; worlds that disable it never gain
+                # a conscious vessel merely through ordinary practice.
+                if get(db, 'artifact-lineages-enabled'):
+                    db.execute('''INSERT OR IGNORE INTO artifact_spirits
+                        (artifact,awakened,disposition,memory_limit,status)
+                        VALUES(?,?,?,?,'active')''',
+                        (aid, year, ('reserved', 'curious', 'steadfast')[aid % 3],
+                         min(100, 12 + quality)))
 
 
 def settle_ownership(db, year):
@@ -279,6 +537,16 @@ def inspect(db, aid=None, page=1):
             stage, resonance, last_year, certainty = growth
             print(f'  Refinement | {GROWTH_STAGES[stage]} | resonance {resonance}/100 '
                   f'| last cultivated {last_year} | {certainty}')
+        instance = db.execute('''SELECT i.blueprint,i.blueprint_version,i.custodian,i.installed_capacity,
+            i.stored_charge,i.binding_state,i.unique_scope,i.destroyed,b.category,b.effect_kind,b.limitation
+            FROM artifact_instances i JOIN artifact_blueprints b ON b.id=i.blueprint WHERE i.artifact=?''',
+                              (identity,)).fetchone()
+        if instance:
+            blueprint, version, custodian, capacity, charge, binding, unique, destroyed, category, effect, limit = instance
+            print(f'  Design #{blueprint} v{version} | {category}: {effect} | capacity {charge}/{capacity}'
+                  f' | custody #{custodian if custodian is not None else "-"} | {binding}'
+                  + (f' | unique {unique}' if unique else '') + (f' | destroyed {destroyed}' if destroyed else ''))
+            print(f'  Limitation: {limit}')
     if aid is not None:
         material = db.execute('''SELECT
             settlement,
@@ -301,6 +569,29 @@ def inspect(db, aid=None, page=1):
             settlement
         FROM artifact_provenance WHERE artifact=? ORDER BY year,id''', (aid,)):
             print(f'  Year {year} | {action} | person #{person} | settlement #{home}')
+        for slot, material_name, grade, source, installed, removed, condition, source_note in db.execute('''SELECT
+            slot,material,grade,source_settlement,installed,removed,condition,provenance
+            FROM artifact_components WHERE artifact=? ORDER BY installed,slot''', (identity,)):
+            state = f'removed {removed}' if removed is not None else f'condition {condition}/100'
+            print(f'  Component {slot}: {material_name} grade {grade} from site #{source} | {state} | {source_note}')
+        binding = db.execute('''SELECT owner,bound,severed,compatibility,terms FROM artifact_bindings
+            WHERE artifact=? ORDER BY bound DESC LIMIT 1''', (identity,)).fetchone()
+        if binding:
+            owner, bound, severed, compatibility, terms = binding
+            print(f'  Binding: owner #{owner}, compatibility {compatibility}/100, begun {bound}'
+                  + (f', severed {severed}' if severed else '') + f' | {terms}')
+        spirit = db.execute('SELECT awakened,disposition,memory_limit,status,ended FROM artifact_spirits WHERE artifact=?',
+                            (identity,)).fetchone()
+        if spirit:
+            awakened, disposition, memory, status, ended = spirit
+            print(f'  Vessel spirit: {status}, awakened {awakened}, {disposition}, memory limit {memory}'
+                  + (f', ended {ended}' if ended else ''))
+        for appraiser, appraisal_year, estimate, estimated_capacity, confidence, signature, verified in db.execute('''SELECT
+            appraiser,year,claimed_quality,estimated_capacity,confidence,signature_claim,verified
+            FROM artifact_appraisals WHERE artifact=? ORDER BY year DESC,id DESC LIMIT 5''', (identity,)):
+            claim = f', signature {signature}' if signature else ''
+            print(f'  Appraisal {appraisal_year} by #{appraiser}: quality ~{estimate}, capacity ~{estimated_capacity}'
+                  f', confidence {confidence}%{claim}' + (' (verified)' if verified else ''))
         for year, owner, home, owner_realm, gain, before, after, stage_before, stage_after in db.execute('''SELECT
             year,
             owner,

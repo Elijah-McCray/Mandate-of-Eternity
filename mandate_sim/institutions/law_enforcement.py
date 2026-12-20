@@ -136,12 +136,12 @@ def _process_enforcement(db, year, seed):
         paid_now = 0
         if has_hb:
             row = db.execute(
-                'SELECT savings FROM household_budgets WHERE person=?', (offender,)
+                'SELECT savings FROM household_budgets WHERE head_person=?', (offender,)
             ).fetchone()
             if row and row[0] > 0:
                 paid_now = min(owed, row[0])
                 db.execute(
-                    'UPDATE household_budgets SET savings=savings-? WHERE person=? AND savings>=?',
+                    'UPDATE household_budgets SET savings=savings-? WHERE head_person=? AND savings>=?',
                     (paid_now, offender, paid_now),
                 )
         if paid_now > 0:

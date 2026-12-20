@@ -89,18 +89,31 @@ def capture(db, year):
             occupied_days[person] = occupied
     db.executemany('INSERT INTO activity_occupancy VALUES(?,?,?)',
                    ((year, person, days) for person, days in occupied_days.items()))
-    rows = []
-    for person, home, profession in db.execute("""SELECT
-        p.id,
-        p.home,
-        f.profession
-    FROM people p JOIN professions f ON f.person=p.id
-        WHERE (p.death IS NULL OR p.death>=?) AND ?-p.birth BETWEEN 16 AND 70 ORDER BY p.id""",
-                                               (year, year)):
-        occupied = occupied_days.get(person, 0)
-        rows.append((year, person, home, profession, occupied, DAYS_PER_YEAR - occupied))
-    db.executemany('INSERT INTO economic_labor_periods VALUES(?,?,?,?,?,?)', rows)
+    # The occupied-day records above are already persisted. One set-based
+    # insertion avoids constructing a second population-wide Python list and
+    # allows long-lived practitioners to retain ordinary economic capacity.
+    db.execute('''INSERT INTO economic_labor_periods
+        SELECT ?,p.id,p.home,f.profession,coalesce(o.occupied,0),?-coalesce(o.occupied,0)
+        FROM people p JOIN professions f ON f.person=p.id
+        LEFT JOIN activity_occupancy o ON o.person=p.id AND o.year=?
+        WHERE (p.death IS NULL OR p.death>=?) AND p.birth<=?-16
+          AND (p.birth>=?-70 OR p.realm>0 OR EXISTS (SELECT 1 FROM path_practitioners q WHERE q.person=p.id))
+        ORDER BY p.id''', (year,DAYS_PER_YEAR,year,year,year,year))
     db.execute('INSERT INTO economic_labor_closures VALUES(?,?,?)', (year, start, end))
+
+
+def _ensure_capacity_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_capacity_carry(
+        owner_type TEXT NOT NULL, owner INTEGER NOT NULL, activity TEXT NOT NULL,
+        remainder INTEGER NOT NULL CHECK(remainder BETWEEN 0 AND 364),
+        PRIMARY KEY(owner_type,owner,activity))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS economic_capacity_history(
+        year INTEGER NOT NULL, owner_type TEXT NOT NULL, owner INTEGER NOT NULL,
+        activity TEXT NOT NULL, numerator INTEGER NOT NULL, prior INTEGER NOT NULL,
+        units INTEGER NOT NULL, remainder INTEGER NOT NULL,
+        PRIMARY KEY(year,owner_type,owner,activity))""")
+    db.execute('''CREATE INDEX IF NOT EXISTS economic_capacity_by_owner
+        ON economic_capacity_history(owner_type,owner,activity,year)''')
 
 
 def whole_capacity(db, year, owner_type, owner, activity, numerator):
@@ -111,15 +124,7 @@ def whole_capacity(db, year, owner_type, owner, activity, numerator):
     """
     if numerator < 0:
         raise ValueError('Capacity cannot be negative')
-    db.execute("""CREATE TABLE IF NOT EXISTS economic_capacity_carry(
-        owner_type TEXT NOT NULL, owner INTEGER NOT NULL, activity TEXT NOT NULL,
-        remainder INTEGER NOT NULL CHECK(remainder BETWEEN 0 AND 364),
-        PRIMARY KEY(owner_type,owner,activity))""")
-    db.execute("""CREATE TABLE IF NOT EXISTS economic_capacity_history(
-        year INTEGER NOT NULL, owner_type TEXT NOT NULL, owner INTEGER NOT NULL,
-        activity TEXT NOT NULL, numerator INTEGER NOT NULL, prior INTEGER NOT NULL,
-        units INTEGER NOT NULL, remainder INTEGER NOT NULL,
-        PRIMARY KEY(year,owner_type,owner,activity))""")
+    _ensure_capacity_tables(db)
     key = (owner_type, owner, activity)
     existing = db.execute("""SELECT units FROM economic_capacity_history
         WHERE year=? AND owner_type=? AND owner=? AND activity=?""", (year, *key)).fetchone()
@@ -183,19 +188,46 @@ def service_slots(db, year, people, activity, annual_units):
                    (activity, annual_units, rate))
     elif configured != (annual_units, rate):
         raise ValueError('Annual service rate changed after use')
+    _ensure_capacity_tables(db)
     slots = []
-    for person in dict.fromkeys(people):
-        row = db.execute('''SELECT available_days FROM economic_labor_periods
-            WHERE year=? AND person=?''', (year, person)).fetchone()
-        if row is None:
-            continue
-        capacity = whole_capacity(db, year, 'person', person, activity, row[0] * annual_units)
-        used = db.execute('''SELECT count(*) FROM economic_labor_services
-            WHERE year=? AND person=? AND activity=?''', (year, person, activity)).fetchone()[0]
-        claimed = db.execute('''SELECT coalesce(sum(days),0) FROM economic_labor_claims
-            WHERE year=? AND person=?''', (year, person)).fetchone()[0]
-        remaining = max(0, working_days(db, year, person) - claimed)
-        slots.append([person, max(0, min(capacity - used, remaining // rate))])
+    ordered = list(dict.fromkeys(people))
+    # Read capacity, used service units and all labor claims in bounded SQL
+    # batches rather than executing seven statements for every candidate.
+    # Preserve supplied order, snapshot math and fractional carry exactly.
+    for begin in range(0,len(ordered),300):
+        batch = ordered[begin:begin+300]
+        values = ','.join('(?)' for _ in batch)
+        rows = db.execute(f'''WITH selected(person) AS (VALUES {values})
+            SELECT l.person,l.available_days,coalesce(a.days,0),h.units,coalesce(c.remainder,0),
+                EXISTS(SELECT 1 FROM economic_capacity_history later WHERE later.owner_type='person'
+                    AND later.owner=l.person AND later.activity=? AND later.year>?),
+                (SELECT count(*) FROM economic_labor_services s WHERE s.year=l.year AND s.person=l.person AND s.activity=?),
+                (SELECT coalesce(sum(k.days),0) FROM economic_labor_claims k WHERE k.year=l.year AND k.person=l.person)
+            FROM selected i JOIN economic_labor_periods l ON l.person=i.person AND l.year=?
+            LEFT JOIN ordinary_practice a ON a.year=l.year AND a.person=l.person
+            LEFT JOIN economic_capacity_history h ON h.year=l.year AND h.owner_type='person' AND h.owner=l.person AND h.activity=?
+            LEFT JOIN economic_capacity_carry c ON c.owner_type='person' AND c.owner=l.person AND c.activity=?''',
+            (*batch,activity,year,activity,year,activity,activity)).fetchall()
+        by_person = {row[0]:row for row in rows}
+        new_history=[]
+        new_carry=[]
+        for person in batch:
+            row = by_person.get(person)
+            if row is None:
+                continue
+            _,available,practice,capacity,prior,later,used,claimed=row
+            if capacity is None:
+                if later:
+                    raise ValueError('Cannot settle capacity before an existing later period')
+                numerator=available*annual_units
+                capacity,remainder=divmod(numerator+prior,DAYS_PER_YEAR)
+                new_history.append((year,'person',person,activity,numerator,prior,capacity,remainder))
+                new_carry.append(('person',person,activity,remainder))
+            remaining=max(0,available-practice-claimed)
+            slots.append([person,max(0,min(capacity-used,remaining//rate))])
+        db.executemany('INSERT INTO economic_capacity_history VALUES(?,?,?,?,?,?,?,?)',new_history)
+        db.executemany('''INSERT INTO economic_capacity_carry VALUES(?,?,?,?)
+            ON CONFLICT(owner_type,owner,activity) DO UPDATE SET remainder=excluded.remainder''',new_carry)
     # Round-robin assignment avoids placing every patient with the first healer.
     result = []
     while any(remaining for _, remaining in slots):

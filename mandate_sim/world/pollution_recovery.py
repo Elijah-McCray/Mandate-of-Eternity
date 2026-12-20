@@ -67,7 +67,7 @@ def _has_table(db, name):
 
 
 def _step_pollution(db, year, seed):
-    sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 16').fetchall()
+    sites = db.execute('SELECT id FROM settlements ORDER BY id').fetchall()
     has_restoration = _has_table(db, 'site_restoration_projects')
     has_field_restoration = _has_table(db, 'restoration_projects')
     has_crafts = _has_table(db, 'craft_orders')

@@ -282,7 +282,7 @@ def inspect(db, sid):
         FROM medicine_preparation_services WHERE settlement=? GROUP BY year ORDER BY year DESC LIMIT 10''', (sid,)):
         print(f'Year {year} | {prepared:,} medicine doses prepared by {healers:,} recorded healers')
     for year, healer, name, treated, recovered, deaths, ongoing in db.execute('''SELECT t.year,t.healer,p.name,
-            count(*),coalesce(sum(e.outcome='recovered'),0),coalesce(sum(e.outcome='died'),0),
+            count(*) AS treated,coalesce(sum(e.outcome='recovered'),0),coalesce(sum(e.outcome='died'),0),
             coalesce(sum(e.resolved IS NULL),0)
         FROM treatments t JOIN illness_episodes e ON e.id=t.episode
         LEFT JOIN people p ON p.id=t.healer WHERE t.settlement=?

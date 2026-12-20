@@ -77,7 +77,7 @@ def _step_migrations(db, year, seed):
         pid = mover[0]
         if not stressed and has_hb:
             brow = db.execute(
-                'SELECT solvency FROM household_budgets WHERE person=?', (pid,)
+                'SELECT solvency FROM household_budgets WHERE head_person=?', (pid,)
             ).fetchone()
             if brow and brow[0] == 'distressed':
                 reason = 'economic_distress'

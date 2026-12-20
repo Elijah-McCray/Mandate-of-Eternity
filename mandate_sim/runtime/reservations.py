@@ -178,15 +178,18 @@ def revise(db, person, slot, owner_type, owner_id, tick, due, reason):
     """
     row = db.execute('''SELECT
         id,
-        due
+        due,started
     FROM practice_reservations
         WHERE person=? AND slot=? AND owner_type=? AND owner_id=? AND released IS NULL''',
                      (person, slot, owner_type, owner_id)).fetchone()
     if not row:
         return False
-    identity, prior_due = row
+    identity, prior_due, started = row
     if due <= tick:
         raise ValueError('Reservation deadline must follow its revision tick')
+    previous = db.execute('SELECT tick FROM practice_reservation_changes WHERE reservation=? ORDER BY id DESC LIMIT 1',(identity,)).fetchone()
+    if tick < started or (previous and tick<previous[0]):
+        raise ValueError('Reservation deadline revisions cannot be backdated')
     if due == prior_due:
         return True
     db.execute('UPDATE practice_reservations SET due=? WHERE id=?', (due, identity))

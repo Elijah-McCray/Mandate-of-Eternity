@@ -5,7 +5,7 @@ Implements Section 058 of the Mandate of Eternity specification:
   `forestry`, `mining`, `artisan`, `mercantile`, `balanced`) from live
   installed registries (`herb_gardens`, `fish_ponds`, `timber_yards`,
   `quarry_sites`, `kiln_works`, `silk_looms`, `dye_works`, `paper_mills`,
-  `market_clearings`).
+  `market_transactions`).
 - Persists historical profiles so observers can track structural shifts over time.
 """
 
@@ -67,7 +67,7 @@ def step_specialization(db, year):
             + _count(db, 'paper_mills', "settlement=? AND status='active'", (site,)) * 10
         )
         mrc = (
-            _count(db, 'market_clearings', 'seller_site=? AND year>=?', (site, max(0, year - 5))) * 8
+            _count(db, 'market_transactions', 'seller_site=? AND year>=?', (site, max(0, year - 5))) * 8
             + _count(db, 'local_teahouses', "settlement=? AND status='open'", (site,)) * 8
             + _count(db, 'shrine_fairs', 'settlement=? AND year>=?', (site, max(0, year - 5))) * 6
         )

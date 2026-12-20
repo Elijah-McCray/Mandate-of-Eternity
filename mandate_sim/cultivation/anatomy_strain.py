@@ -81,8 +81,8 @@ def _step_strain(db, year, seed):
         if has_triage:
             healed = bool(
                 db.execute(
-                    "SELECT 1 FROM clinical_triage_records WHERE patient=? AND status='stabilized' LIMIT 1",
-                    (pid,),
+                    "SELECT 1 FROM clinical_triage_records t JOIN infirmary_cases c ON c.id=t.infirmary_case WHERE c.person=? AND c.outcome IN ('stabilized','recovered') AND c.resolved_year=? LIMIT 1",
+                    (pid, year),
                 ).fetchone()
             )
         roll = rng.randrange(100)

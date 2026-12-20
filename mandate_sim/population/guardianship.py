@@ -18,6 +18,20 @@ CREATE TABLE public_care(
     settlement INTEGER NOT NULL REFERENCES settlements(id), year INTEGER NOT NULL,
     dependents INTEGER NOT NULL, stipend INTEGER NOT NULL, PRIMARY KEY(settlement,year)
 );
+CREATE TABLE adoption_records(
+    id INTEGER PRIMARY KEY,
+    child INTEGER NOT NULL REFERENCES people(id),
+    guardian INTEGER NOT NULL REFERENCES people(id),
+    household INTEGER NOT NULL REFERENCES households(id),
+    placement INTEGER NOT NULL UNIQUE REFERENCES care_placements(id),
+    year INTEGER NOT NULL,
+    child_assent INTEGER NOT NULL CHECK(child_assent IN (0,1)),
+    guardian_consent INTEGER NOT NULL CHECK(guardian_consent IN (0,1)),
+    status TEXT NOT NULL CHECK(status IN ('completed','declined','deferred')),
+    UNIQUE(child,guardian,placement), CHECK(child<>guardian)
+);
+CREATE INDEX adoption_by_child ON adoption_records(child,year DESC);
+CREATE INDEX adoption_by_guardian ON adoption_records(guardian,year DESC);
 """
 
 
@@ -154,7 +168,43 @@ def support(db, year):
         db.execute('INSERT INTO public_care VALUES(?,?,?,?)', (sid, year, total, stipend))
 
 
-def step(db, year):
+def review_adoptions(db, year, seed=0):
+    """Offer durable legal adoption only after documented care and assent.
+
+    Adoption is a legal/social relation, not a rewrite of mother/father fields.
+    A declined or under-resourced offer remains historical evidence rather than
+    being retried invisibly every year.
+    """
+    from mandate_sim.society.society import rng_for
+
+    rows = db.execute(
+        '''SELECT c.id,c.person,c.guardian,c.household,c.began,p.birth,h.savings
+           FROM care_placements c JOIN people p ON p.id=c.person
+           JOIN people g ON g.id=c.guardian JOIN households h ON h.id=c.household
+           WHERE c.ended IS NULL AND c.reason IN ('kinship','foster')
+             AND c.guardian IS NOT NULL AND c.household IS NOT NULL
+             AND p.death IS NULL AND g.death IS NULL AND ?-c.began>=4
+             AND ?-p.birth BETWEEN 7 AND 17
+             AND NOT EXISTS(SELECT 1 FROM adoption_records a WHERE a.placement=c.id)
+           ORDER BY c.id LIMIT 24''', (year, year),
+    ).fetchall()
+    for placement, child, guardian, household, began, birth, savings in rows:
+        child_assent = int(rng_for(seed, 'adoption-assent', child, guardian, year).randrange(100) < 68)
+        guardian_consent = int(rng_for(seed, 'adoption-consent', guardian, child, year).randrange(100) < 74)
+        status = 'completed' if child_assent and guardian_consent and savings >= 18 else (
+            'deferred' if child_assent and guardian_consent else 'declined'
+        )
+        db.execute('''INSERT INTO adoption_records
+                      (child,guardian,household,placement,year,child_assent,guardian_consent,status)
+                      VALUES(?,?,?,?,?,?,?,?)''',
+                   (child, guardian, household, placement, year, child_assent, guardian_consent, status))
+        if status == 'completed':
+            db.execute("UPDATE care_placements SET reason='adoption' WHERE id=?", (placement,))
+            record(db, year, 'legal_adoption', child,
+                   f'Entered legal family of guardian #{guardian} after care placement #{placement}')
+
+
+def step(db, year, seed=0):
     """Step.
 
     Parameters: db, year.
@@ -162,6 +212,7 @@ def step(db, year):
     close_invalid(db, year)
     place(db, year)
     support(db, year)
+    review_adoptions(db, year, seed)
 
 
 def inspect(db, pid):

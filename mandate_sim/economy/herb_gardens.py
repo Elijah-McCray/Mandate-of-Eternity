@@ -8,6 +8,7 @@ Implements Sections 022, 054, and 095 of the Mandate of Eternity specification:
 """
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import material_provenance
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -89,7 +90,7 @@ def step_gardens(db, year, seed):
            WHERE s.population>=60 AND e.treasury>=20
              AND (SELECT count(*) FROM herb_gardens g
                   WHERE g.settlement=s.id AND g.status<>'lost')<2
-           ORDER BY s.qi DESC,s.id LIMIT 8'''
+           ORDER BY s.qi DESC,s.id'''
     ).fetchall()
     for site, qi, _treas in sites:
         rng = rng_for(seed, 'herb-garden-new', site, year)
@@ -118,6 +119,8 @@ def step_gardens(db, year, seed):
         FROM herb_gardens WHERE status IN ('thriving','active','fallow') ORDER BY id'''
     ).fetchall()
     for gid, site, plots, fert, harvests, blights, status in rows:
+        if material_provenance.output_recorded(db,'herb_gardens',gid,year):
+            continue
         rng = rng_for(seed, 'herb-garden-step', gid, year)
         irr = _irrigation_bonus(db, site)
         blight_chance = 12 if irr == 0 else 6
@@ -130,8 +133,10 @@ def step_gardens(db, year, seed):
                 'UPDATE herb_gardens SET fertility=?,status=? WHERE id=?',
                 (new_fert, new_status, gid),
             )
+            material_provenance.record_output(db,'herb_gardens',gid,site,year,'herb',new_fert,0,detail='Fallow soil recovery')
             continue
 
+        output=0
         if hit_blight:
             blights += 1
             new_fert = max(0, fert - (12 + rng.randrange(8)))
@@ -147,6 +152,19 @@ def step_gardens(db, year, seed):
             if new_fert >= 35:
                 harvests += 1
                 yield_val = 1 + int(plots >= 4) + int(new_fert >= 75)
+                # Physical bundles come from harvested plots, not a separate
+                # roll in the provenance subsystem. Terraces and drought
+                # modify this very harvest rather than creating a second one.
+                output=max(1,plots*new_fert//25)
+                terrace=db.execute('SELECT status FROM qi_crop_terraces WHERE settlement=?',(site,)).fetchone()
+                if terrace and terrace[0]=='lush':
+                    output+=4
+                elif terrace and terrace[0]=='depleted':
+                    output=max(1,output-3)
+                drought=db.execute('SELECT max(severity) FROM drought_logs WHERE settlement=? AND year>=? AND year<=?',
+                                   (site,year-1,year)).fetchone()[0]
+                if drought:
+                    output=max(1,output-drought)
                 db.execute(
                     'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
                     (yield_val, site),
@@ -161,6 +179,8 @@ def step_gardens(db, year, seed):
                WHERE id=?''',
             (new_fert, harvests, blights, new_status, gid),
         )
+        material_provenance.record_output(db,'herb_gardens',gid,site,year,'herb',new_fert,output,
+            detail='Harvested herb bundles' if output else ('Blighted crop' if hit_blight else 'Insufficient fertility'))
 
 
 def step(world, year):

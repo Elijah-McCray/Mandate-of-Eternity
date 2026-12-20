@@ -360,10 +360,10 @@ def _bloodline_awakening_factor(db, person):
 
 def _inner_world_factor(db, person):
     """Factor in persistent inner-world stability for high-realm breakthroughs."""
-    if not _has_table(db, 'inner_worlds'):
+    if not _has_table(db, 'inner_world_apertures'):
         return StageFactor('NO_INNER_WORLD', 0, 'No inner-world registry present.')
     row = db.execute(
-        "SELECT stability,status FROM inner_worlds WHERE owner=? AND status<>'remnant'",
+        "SELECT stability,status FROM inner_world_apertures WHERE owner=? AND status<>'remnant'",
         (person,),
     ).fetchone()
     if not row:
@@ -381,8 +381,9 @@ def _alchemy_batch_factor(db, settlement):
     if not _has_table(db, 'alchemy_batches'):
         return StageFactor('NO_ALCHEMY_BATCH', 0, 'No alchemy batch ledger present.')
     row = db.execute(
-        '''SELECT count(*) FROM alchemy_batches
-           WHERE settlement=? AND remaining_count>0 AND grade='masterwork' ''',
+        '''SELECT count(*) FROM alchemy_batches b
+           JOIN alchemy_batch_profiles p ON p.batch=b.id
+           WHERE b.settlement=? AND b.remaining>0 AND p.grade='masterwork' ''',
         (settlement,),
     ).fetchone()
     if row and row[0]:

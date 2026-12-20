@@ -46,7 +46,8 @@ CHECKS = (
         WHERE l.outcome='completed' AND p.person IS NULL LIMIT 5''',
           'completed local lesson lacks the instructor citation'),
     Check('restoration funding evidence', '''SELECT p.id,p.site,p.year FROM restoration_projects p
-        WHERE NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=p.site AND f.year=p.year
+        LEFT JOIN restoration_work w ON w.project=p.id
+        WHERE NOT EXISTS(SELECT 1 FROM field_flux f WHERE f.site=p.site AND f.year=coalesce(w.field_year,p.year)
             AND f.issue='restoration project' AND f.origin=p.id AND f.restoration=p.field_relief) LIMIT 5''',
           'restoration project lacks its recorded field effect'),
     Check('archaeological evidence', '''SELECT s.id,s.ruin,s.depth,s.year FROM archaeological_studies s
@@ -146,7 +147,7 @@ CHECKS = (
         FROM beast_discipline_guidance g JOIN beast_disciplines d ON d.beast=g.beast
         JOIN expedition_beast_guides e ON e.expedition=g.expedition
         WHERE d.discipline<>'sky pathfinder' OR e.beast<>g.beast OR g.bonus<>min(3,g.skill/30)
-          OR e.assistance<g.bonus+2 LIMIT 5''', 'expedition guidance has inconsistent beast discipline evidence'),
+          OR e.bonus<g.bonus+2 LIMIT 5''', 'expedition guidance has inconsistent beast discipline evidence'),
     Check('nonhuman discipline history', '''SELECT h.beast,h.year,h.discipline,h.skill_after,d.skill
         FROM beast_discipline_years h JOIN beast_disciplines d ON d.beast=h.beast
         LEFT JOIN beast_training_years t ON t.beast=h.beast AND t.year=h.year
@@ -689,27 +690,26 @@ CHECKS = (
         JOIN habitat_conditions c ON c.settlement=i.settlement AND c.species=i.species AND c.year=i.year
         JOIN habitat_conditions o ON o.settlement=i.settlement AND o.species=i.other_species AND o.year=i.year
         WHERE i.species_potential<>c.potential OR i.other_potential<>o.potential
-          OR (i.relationship='predation' AND (i.species,i.other_species) NOT IN
-              (('Jade Stag','Glass Lynx'),('Glass Lynx','Jade Stag'),
-               ('Amber Carp','Cloud Crane'),('Cloud Crane','Amber Carp')))
-          OR (i.relationship='predation' AND i.species IN ('Jade Stag','Amber Carp')
-              AND i.other_species NOT IN ('Glass Lynx','Cloud Crane'))
-          OR (i.relationship='predation' AND i.species IN ('Glass Lynx','Cloud Crane')
-              AND i.other_species NOT IN ('Jade Stag','Amber Carp'))
-          OR (i.relationship='competition' AND (i.species,i.other_species) NOT IN
-              (('Cloud Crane','Amber Carp'),('Amber Carp','Cloud Crane')))
+          OR i.relationship_weight<>CASE
+              WHEN i.relationship='predation' AND
+                ((i.species='Jade Stag' AND i.other_species='Glass Lynx') OR
+                 (i.species='Glass Lynx' AND i.other_species='Jade Stag')) THEN 24
+              WHEN i.relationship='predation' AND
+                ((i.species='Amber Carp' AND i.other_species='Cloud Crane') OR
+                 (i.species='Cloud Crane' AND i.other_species='Amber Carp')) THEN 14
+              WHEN i.relationship='competition' AND
+                ((i.species='Amber Carp' AND i.other_species='Cloud Crane') OR
+                 (i.species='Cloud Crane' AND i.other_species='Amber Carp')) THEN 18
+              ELSE -1 END
           OR i.pressure<>CASE i.relationship
-              WHEN 'competition' THEN min(100,i.other_population*100/i.other_potential)
-              ELSE min(100,i.other_population*100/i.other_potential)*i.relationship_weight/100 END
-          OR i.recruitment_effect<>CASE i.relationship
-              WHEN 'competition' THEN -min(7,i.pressure*i.relationship_weight/100)
-              WHEN 'predation' AND i.species IN ('Jade Stag','Amber Carp') THEN -min(8,i.other_population*100/i.other_potential*
-                  i.relationship_weight/100)
-              WHEN 'predation' AND i.species IN ('Glass Lynx','Cloud Crane') THEN min(3,i.other_population*100/i.other_potential*
-                  i.relationship_weight/100)
-              ELSE 0 END
+              WHEN 'competition' THEN min(100,i.other_population*100/max(1,i.other_potential))
+              ELSE min(100,i.other_population*100/max(1,i.other_potential))*i.relationship_weight/100 END
+          OR i.recruitment_effect<>CASE
+              WHEN i.relationship='competition' THEN -min(7,i.pressure*i.relationship_weight/100)
+              WHEN i.species IN ('Jade Stag','Amber Carp') THEN -min(8,i.pressure)
+              ELSE min(3,i.pressure) END
           OR i.loss_effect<>CASE WHEN i.relationship='predation' AND i.species IN ('Jade Stag','Amber Carp')
-              THEN min(8,i.other_population*100/i.other_potential*i.relationship_weight/100) ELSE 0 END
+              THEN min(8,i.pressure) ELSE 0 END
         LIMIT 5''', 'annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
     Check('habitat interaction coverage', '''WITH expected AS (
             SELECT a.settlement,a.year,'Jade Stag' AS species,'Glass Lynx' AS other_species,'predation' AS relationship
@@ -757,14 +757,17 @@ CHECKS = (
           OR (p.state='completed' AND p.result IS NOT s.id)
           OR (p.state<>'completed' AND p.result IS NOT NULL)
         LIMIT 5''', 'fauna ecology study and reviewed project identity do not reconcile'),
-    Check('beast material stock balance', '''SELECT b.settlement,b.material,b.stock,o.stock,
-            o.stock+coalesce(sum(CASE WHEN m.action='shed' THEN m.units
-                WHEN m.action='infused' THEN -m.units ELSE 0 END),0) AS expected
-        FROM beast_materials b JOIN beast_material_openings o
-          ON o.settlement=b.settlement AND o.material=b.material
-        LEFT JOIN beast_material_movements m ON m.settlement=b.settlement AND m.material=b.material
-        GROUP BY b.settlement,b.material
-        HAVING b.stock<>expected LIMIT 5''', 'living beast-material stocks differ from their opening balance and recorded movements'),
+    Check('beast material stock balance', '''WITH moves AS (
+        SELECT settlement,material,sum(delta) AS balance FROM (
+          SELECT settlement,material,CASE action WHEN 'shed' THEN units WHEN 'infused' THEN -units ELSE 0 END AS delta
+          FROM beast_material_movements
+          UNION ALL SELECT settlement,material,CASE direction WHEN 'created' THEN units ELSE -units END
+          FROM habitat_mutation_movements
+        ) GROUP BY settlement,material)
+        SELECT b.settlement,b.material,b.stock,coalesce(o.stock,0),coalesce(o.stock,0)+coalesce(m.balance,0) AS expected
+        FROM beast_materials b LEFT JOIN beast_material_openings o ON o.settlement=b.settlement AND o.material=b.material
+        LEFT JOIN moves m ON m.settlement=b.settlement AND m.material=b.material
+        WHERE b.stock<>coalesce(o.stock,0)+coalesce(m.balance,0) LIMIT 5''', 'living beast-material stocks differ from opening balances and actual mutations/movements'),
     Check('beast material harvest accounting', '''SELECT h.settlement,h.species,h.year,h.collected,
             coalesce(sum(m.units),0) AS accounted
         FROM habitat_years h JOIN habitat_conditions c
@@ -837,10 +840,14 @@ CHECKS = (
         FROM spirit_beasts b JOIN spirit_beast_training g ON g.beast=b.id
         LEFT JOIN beast_training_years h ON h.beast=b.id AND h.year=(SELECT max(x.year)
             FROM beast_training_years x WHERE x.beast=b.id)
-        WHERE g.last_year<b.awakened OR (h.year IS NULL AND (g.stage<>0 OR g.qi_progress<>0
+        WHERE g.last_year<b.awakened OR (h.year IS NULL AND (g.stage<>0 OR g.qi_progress<>min(999,coalesce((
+                SELECT sum(y.beast_bonus) FROM beast_bond_years y JOIN beast_bonds z ON z.id=y.bond
+                WHERE z.beast=b.id),0))
                 OR g.last_year<>b.awakened))
           OR (h.year IS NOT NULL AND (g.last_year<>h.year OR g.stage<>h.stage_after
-                OR g.qi_progress<>h.progress_after)) LIMIT 5''',
+                OR g.qi_progress<>min(999,h.progress_after+coalesce((
+                    SELECT sum(y.beast_bonus) FROM beast_bond_years y JOIN beast_bonds z ON z.id=y.bond
+                    WHERE z.beast=b.id AND y.year>=h.year),0)))) LIMIT 5''',
           'spirit-beast cultivation state differs from its dated habitat training records'),
     Check('spirit beast cultivation chronology', '''SELECT h.id,h.beast,h.year,h.settlement,h.qi,h.disturbance,
             h.qi_gain,h.progress_before,h.progress_after,h.stage_before,h.stage_after
@@ -898,10 +905,24 @@ CHECKS = (
             c.infrastructure,c.hazard_damage,c.pollution,c.shortage
         FROM habitat_conditions c JOIN habitat_conditions p ON p.settlement=c.settlement
           AND p.species=c.species AND p.year=c.year-1
+        LEFT JOIN habitat_disturbance_inputs i ON i.settlement=c.settlement AND i.species=c.species AND i.year=c.year
         WHERE c.condition_model=1 AND c.pollution_known=1 AND p.pollution_known=1
-          AND c.disturbance<>max(0,min(100,p.disturbance-4+c.infrastructure/18+
-              c.hazard_damage*2+c.pollution/20+min(8,c.residents/250)+c.shortage)) LIMIT 5''',
+          AND c.disturbance<>max(0,min(100,coalesce(i.before_disturbance,p.disturbance)-4+c.infrastructure/18+
+              c.hazard_damage*2+c.pollution/20+min(8,c.residents/250)+c.shortage))
+          AND (i.before_disturbance IS NOT NULL OR NOT EXISTS(
+              SELECT 1 FROM habitat_restorations h JOIN restoration_projects r ON r.id=h.project
+              WHERE r.site=c.settlement AND h.species=c.species AND r.year BETWEEN p.year AND c.year
+                AND h.before=p.disturbance AND c.disturbance=max(0,min(100,h.after-4+c.infrastructure/18+
+                    c.hazard_damage*2+c.pollution/20+min(8,c.residents/250)+c.shortage)))) LIMIT 5''',
           'habitat disturbance does not reconcile with prior disturbance and current pressure factors'),
+    Check('habitat restoration transition', '''SELECT c.settlement,c.species,c.year,p.disturbance,i.before_disturbance
+        FROM habitat_disturbance_inputs i JOIN habitat_conditions c USING(settlement,species,year)
+        JOIN habitat_conditions p ON p.settlement=c.settlement AND p.species=c.species AND p.year=c.year-1
+        WHERE i.before_disturbance<>p.disturbance AND NOT EXISTS(
+           SELECT 1 FROM habitat_restorations h JOIN restoration_projects r ON r.id=h.project
+           WHERE r.site=c.settlement AND h.species=c.species AND r.year BETWEEN p.year AND c.year
+             AND h.before=p.disturbance AND h.after=i.before_disturbance) LIMIT 5''',
+          'recorded starting habitat disturbance changed since the prior observation without a restoration receipt'),
     Check('habitat interaction source snapshots', '''SELECT i.id,i.settlement,i.year,i.species,i.other_species,
             i.species_population,i.other_population
         FROM habitat_interactions i
@@ -911,33 +932,18 @@ CHECKS = (
           OR i.species NOT IN ('Jade Stag','Cloud Crane','Glass Lynx','Amber Carp')
           OR i.other_species NOT IN ('Jade Stag','Cloud Crane','Glass Lynx','Amber Carp')
         LIMIT 5''', 'recorded species interactions lack a same-year habitat source for each participant'),
-    Check('habitat interaction calculations', '''SELECT id,relationship,species,other_species,
-            species_population,species_potential,other_population,other_potential,
-            relationship_weight,pressure,recruitment_effect,loss_effect
-        FROM habitat_interactions
-        WHERE pressure<>CASE relationship
-              WHEN 'competition' THEN min(100,other_population*100/other_potential)
-              ELSE min(100,other_population*100/other_potential)*relationship_weight/100 END
-          OR recruitment_effect<>CASE relationship
-              WHEN 'competition' THEN -min(7,pressure*relationship_weight/100)
-              WHEN 'predation' AND species='Jade Stag' THEN -min(8,other_population*100/other_potential*
-                  relationship_weight/100)
-              WHEN 'predation' AND species='Glass Lynx' THEN min(3,other_population*100/other_potential*
-                  relationship_weight/100)
-              ELSE 0 END
-          OR loss_effect<>CASE WHEN relationship='predation' AND species='Jade Stag'
-              THEN min(8,other_population*100/other_potential*relationship_weight/100) ELSE 0 END
-        LIMIT 5''', 'annual wildlife recruitment and loss effects do not match their recorded interaction inputs'),
     Check('technique practice evidence', '''SELECT y.person,y.year,y.technique,y.mastery,y.power,y.root,y.coherence,
             y.efficiency,y.form_strain,y.foundation_strain,y.progress_gain,y.applied
         FROM technique_practice_years y JOIN techniques t ON t.id=y.technique
+        LEFT JOIN ordinary_practice a ON a.person=y.person AND a.year=y.year
+        LEFT JOIN technique_practice_calculations c ON c.person=y.person AND c.year=y.year
         WHERE y.mastery<15 OR y.year<(SELECT birth+14 FROM people WHERE id=y.person)
           OR y.coherence NOT BETWEEN 0 AND 100 OR y.efficiency NOT BETWEEN 0 AND 100
           OR y.form_strain NOT BETWEEN 0 AND 100
-          OR y.foundation_strain<>max(0,(y.form_strain-35)/12)
-          OR y.progress_gain<>1+y.mastery/18+y.power/5
-              +(t.affinity=y.root)*2
-              +(y.coherence+y.efficiency)/50
+          OR (a.person IS NOT NULL AND (y.progress_gain<>a.method_gain OR y.foundation_strain<>a.strain))
+          OR (c.person IS NOT NULL AND (a.person IS NULL OR c.potential<>1+y.mastery/18+y.power/5+c.affinity_match*2+(y.coherence+y.efficiency)/50
+              OR y.progress_gain<>max(0,c.potential*c.compatibility_pct/100*a.days/a.desired_days-c.interference_penalty)
+              OR y.foundation_strain<>max(0,(y.form_strain-35)/12)*a.days/a.desired_days))
           OR y.applied<>1 LIMIT 5''',
           'yearly technique practice does not reconcile with its saved form and training effect'),
     Check('process compiler history', '''SELECT c.design,c.year,c.status,c.issue,d.year
@@ -1015,7 +1021,7 @@ CHECKS = (
           AND e.detail LIKE '%local courier notice posted'
           AND NOT EXISTS(SELECT 1 FROM news_notices n WHERE n.event=e.id
               AND n.subject='discovery'
-              AND e.detail LIKE '%'||'settlement #'||n.origin)
+              AND e.detail LIKE '%'||'settlement #'||n.origin||'; local courier notice posted')
         LIMIT 5''', 'discovered spirit site has no local notice for downstream courier delivery'),
     Check('formation failure local notice', '''SELECT e.id,e.year,e.detail
         FROM events e WHERE e.kind='formation_failed' AND e.detail LIKE '%; local notice posted'
@@ -1054,7 +1060,9 @@ CHECKS = (
           'freight route endpoints differ from its contract'),
     Check('reservation revision chain', '''SELECT c.reservation,c.tick,c.prior_due,c.due,r.started,r.due
         FROM practice_reservation_changes c JOIN practice_reservations r ON r.id=c.reservation
-        WHERE c.tick<r.started OR c.due<=c.tick OR c.prior_due<=c.tick
+        WHERE c.tick<r.started OR c.due<=c.tick OR c.prior_due<=r.started
+           OR c.tick<(SELECT p.tick FROM practice_reservation_changes p
+                WHERE p.reservation=c.reservation AND p.id<c.id ORDER BY p.id DESC LIMIT 1)
            OR c.due<>(SELECT n.prior_due FROM practice_reservation_changes n
                 WHERE n.reservation=c.reservation AND n.id>c.id ORDER BY n.id LIMIT 1)
         LIMIT 5''', 'reservation deadline revisions do not form a valid chronological chain'),
@@ -1080,7 +1088,17 @@ CHECKS = (
              AND (m.departed IS NULL OR m.departed>=e.year)
         WHERE m.person IS NULL LIMIT 5''',
           'research evidence was submitted outside the contributor membership dates'),
-    Check('active reservation owner alignment', '''SELECT r.id,r.person,r.owner_type,r.owner_id FROM practice_reservations r
+    Check('active reservation owner alignment', '''WITH work_participants(work,person,slot) AS (
+          SELECT id,actor,slot FROM work_orders WHERE status='active'
+          UNION ALL SELECT work,pupil,'instruction' FROM local_technique_lessons WHERE closed_tick IS NULL
+          UNION ALL SELECT work,student,'instruction' FROM architecture_lessons WHERE closed IS NULL
+          UNION ALL SELECT work,student,'instruction' FROM craft_lessons WHERE closed IS NULL
+          UNION ALL SELECT work,peer,'instruction' FROM colloquia WHERE closed IS NULL
+          UNION ALL SELECT work,pupil,'instruction' FROM school_tutoring WHERE closed IS NULL
+          UNION ALL SELECT work,teacher,'instruction' FROM technique_replications WHERE closed_tick IS NULL AND teacher IS NOT NULL
+          UNION ALL SELECT work,patient,'inner practice' FROM spiritual_appointments WHERE closed IS NULL
+          UNION ALL SELECT work,person,'inner practice' FROM group_places WHERE accepted=1 AND ended IS NULL
+        ) SELECT r.id,r.person,r.owner_type,r.owner_id FROM practice_reservations r
         LEFT JOIN work_orders w ON r.owner_type='work' AND w.id=r.owner_id
         LEFT JOIN cultivation_regimens c ON r.owner_type='regimen' AND c.id=r.owner_id
         LEFT JOIN secluded_studies d ON r.owner_type='seclusion' AND d.id=r.owner_id
@@ -1090,7 +1108,8 @@ CHECKS = (
         LEFT JOIN study_journeys j ON r.owner_type='journey' AND j.id=r.owner_id
         LEFT JOIN research_partnerships p ON r.owner_type='research' AND p.project=r.owner_id
         WHERE r.released IS NULL AND (
-            (r.owner_type='work' AND (w.id IS NULL OR w.actor<>r.person OR w.slot<>r.slot OR w.status<>'active'))
+            (r.owner_type='work' AND (w.id IS NULL OR w.status<>'active' OR NOT EXISTS (
+                SELECT 1 FROM work_participants p WHERE p.work=r.owner_id AND p.person=r.person AND p.slot=r.slot)))
             OR (r.owner_type='regimen' AND (c.id IS NULL OR c.person<>r.person OR c.ended IS NOT NULL OR r.slot<>'inner practice'))
             OR (r.owner_type='seclusion' AND (d.id IS NULL OR d.person<>r.person OR d.ended IS NOT NULL OR r.slot<>'inner practice'))
             OR (r.owner_type='expedition' AND (m.person IS NULL OR e.ended IS NOT NULL OR r.slot<>'expedition travel'))
@@ -1595,6 +1614,36 @@ CHECKS = (
     Check('material lot conservation', '''SELECT id,initial_qty,consumed_qty,spoiled_qty,remaining_qty FROM material_lots
         WHERE remaining_qty<>(initial_qty-consumed_qty-spoiled_qty) OR remaining_qty<0 LIMIT 5''',
           'material lot quantities violate conservation invariant'),
+    Check('material source output allocation', '''SELECT o.source_table,o.source_id,o.year,o.gross_qty,o.lot_qty,o.lot
+        FROM material_source_outputs o LEFT JOIN material_lots l ON l.id=o.lot
+        WHERE o.gross_qty<>o.lot_qty+o.aggregate_qty+o.other_qty
+          OR (o.lot_qty>0 AND (l.id IS NULL OR l.initial_qty<>o.lot_qty OR l.origin_site<>o.settlement
+              OR l.material<>o.material OR l.created_year<>o.year OR l.grade<>o.grade
+              OR NOT EXISTS(SELECT 1 FROM material_lot_events e WHERE e.lot=l.id AND e.kind='created'
+                 AND e.year=o.year AND e.qty=o.lot_qty AND e.target_site=o.settlement)))
+          OR (o.lot_qty=0 AND o.lot IS NOT NULL) LIMIT 5''',
+          'producer output does not match the actual conserved physical lot'),
+    Check('quarry output reconciliation', '''SELECT o.source_id,o.year,o.gross_qty,o.lot_qty,q.raw_blocks,q.usable_blocks
+        FROM material_source_outputs o LEFT JOIN quarry_extraction_ledger q ON q.quarry=o.source_id AND q.year=o.year
+        WHERE o.source_table='quarry_sites' AND (q.id IS NULL OR o.gross_qty<>q.raw_blocks
+           OR o.aggregate_qty<>0 OR o.other_qty<q.waste_blocks OR o.lot_qty>q.usable_blocks) LIMIT 5''',
+          'quarry producer allocation contradicts the extraction ledger'),
+    Check('material producer identity', '''WITH sources(source_table,source_id,settlement) AS (
+          SELECT 'herb_gardens',id,settlement FROM herb_gardens UNION ALL
+          SELECT 'timber_yards',id,settlement FROM timber_yards UNION ALL
+          SELECT 'quarry_sites',id,settlement FROM quarry_sites UNION ALL
+          SELECT 'mineral_veins',id,settlement FROM mineral_veins UNION ALL
+          SELECT 'paper_mills',id,settlement FROM paper_mills UNION ALL
+          SELECT 'silk_looms',id,settlement FROM silk_looms)
+        SELECT o.source_table,o.source_id,o.year,o.settlement FROM material_source_outputs o
+        LEFT JOIN sources s ON s.source_table=o.source_table AND s.source_id=o.source_id
+        WHERE s.source_id IS NULL OR o.settlement<>s.settlement LIMIT 5''',
+          'a material lot creation receipt has no matching producer identity or origin'),
+    Check('storage decay evidence', '''SELECT d.lot,d.year,d.spoiled_qty,coalesce(sum(e.qty),0)
+        FROM material_storage_decay_periods d LEFT JOIN material_lot_events e ON e.lot=d.lot AND e.year=d.year
+         AND e.kind='spoiled' AND e.note='Annual storage loss in '||d.custody_kind||' custody.'
+        GROUP BY d.lot,d.year HAVING d.spoiled_qty<>coalesce(sum(e.qty),0) LIMIT 5''',
+          'annual storage losses do not match actual material movement entries'),
     Check('household budget bounds', '''SELECT id,savings,debt,income FROM household_budgets
         WHERE savings<0 OR debt<0 OR income<0 LIMIT 5''',
           'household budget savings, debt, or income is negative'),
@@ -1643,6 +1692,67 @@ CHECKS = (
     Check('market clearing bounds', '''SELECT id,quantity,unit_price,tariff,seller_site,buyer_site FROM market_clearings
         WHERE quantity<=0 OR unit_price<1 OR tariff<0 OR seller_site=buyer_site LIMIT 5''',
           'market clearing quantity, price, tariff, or endpoints are invalid'),
+    Check('market order escrow', '''SELECT id,side,status,quantity,filled_qty,escrow_currency FROM market_orders
+        WHERE filled_qty>quantity OR escrow_currency<0 OR (side='sell' AND escrow_currency<>0)
+           OR (status IN ('filled','expired','cancelled') AND escrow_currency<>0)
+           OR (status IN ('open','partial') AND side='buy' AND escrow_currency<(quantity-filled_qty)*limit_price)
+        LIMIT 5''', 'open order escrow is insufficient or closed order retained funds'),
+    Check('market reserved lot ownership', '''SELECT h.order_id,h.lot,h.quantity,l.remaining_qty,l.current_site
+        FROM market_sell_lots h JOIN market_orders o ON o.id=h.order_id JOIN material_lots l ON l.id=h.lot
+        WHERE h.released_year IS NULL AND (o.side<>'sell' OR o.status NOT IN ('open','partial')
+          OR o.material<>l.material OR l.current_site<>o.settlement OR h.quantity<>l.remaining_qty
+          OR EXISTS(SELECT 1 FROM freight_lot_holds f WHERE f.lot=h.lot AND f.released_year IS NULL)
+          OR EXISTS(SELECT 1 FROM auction_escrow_lots a WHERE a.item_kind='material_lot' AND a.item_ref=h.lot AND a.status='open')
+          OR EXISTS(SELECT 1 FROM auction_material_custody a WHERE a.material_lot=h.lot AND a.released_year IS NULL)) LIMIT 5''',
+          'active sell order holds a stale, incompatible or multiply reserved physical lot'),
+    Check('market reserved lot settlement', '''SELECT o.id,o.quantity,o.filled_qty,sum(h.quantity),
+        sum(CASE WHEN h.disposition='delivered' THEN h.quantity ELSE 0 END)
+        FROM market_orders o JOIN market_sell_lots h ON h.order_id=o.id GROUP BY o.id
+        HAVING o.quantity<>sum(h.quantity) OR o.filled_qty<>sum(CASE WHEN h.disposition='delivered' THEN h.quantity ELSE 0 END) LIMIT 5''',
+          'order quantity or physical fills differ from its reserved lot history'),
+    Check('market match evidence', '''SELECT m.clearing,b.id,s.id,c.quantity,t.total_paid FROM market_order_matches m
+        JOIN market_orders b ON b.id=m.buy_order JOIN market_orders s ON s.id=m.sell_order
+        JOIN market_clearings c ON c.id=m.clearing LEFT JOIN market_transactions t ON t.clearing=c.id
+        LEFT JOIN market_delivery_contracts d ON d.clearing=c.id
+        WHERE b.side<>'buy' OR s.side<>'sell' OR b.settlement<>c.buyer_site OR s.settlement<>c.seller_site
+           OR b.material<>c.material OR s.material<>c.material OR c.unit_price NOT BETWEEN s.limit_price AND b.limit_price
+           OR (d.clearing IS NULL AND (t.clearing IS NULL OR t.total_paid<>c.quantity*c.unit_price+c.tariff))
+           OR (d.clearing IS NOT NULL AND t.clearing IS NOT NULL AND t.total_paid<>t.quantity*c.unit_price+c.tariff)
+        LIMIT 5''', 'clearing differs from matched orders or paid currency'),
+    Check('market freight delivery escrow', '''SELECT d.clearing,d.manifest,d.goods_escrow,d.seller_paid,d.buyer_refund,m.status
+        FROM market_delivery_contracts d JOIN market_clearings c ON c.id=d.clearing JOIN freight_manifests m ON m.id=d.manifest
+        LEFT JOIN market_transactions t ON t.clearing=d.clearing
+        LEFT JOIN market_order_matches o ON o.clearing=d.clearing
+        LEFT JOIN market_sell_lots h ON h.order_id=o.sell_order AND h.lot=m.material_lot
+        WHERE d.goods_escrow<>c.quantity*c.unit_price OR m.quantity<>c.quantity OR m.cargo_kind<>c.material
+           OR m.origin_site<>c.seller_site OR m.dest_site<>c.buyer_site OR m.toll_paid<>c.tariff
+           OR h.lot IS NULL OR h.disposition<>'delivered' OR h.quantity<>m.quantity OR h.released_year<>m.dispatched_year
+           OR (d.resolved_year IS NULL AND (m.status NOT IN ('in_transit','delayed') OR t.clearing IS NOT NULL))
+           OR (d.resolved_year IS NOT NULL AND (m.resolved_year IS NOT d.resolved_year OR m.delivered_qty+m.spoiled_qty<>c.quantity
+               OR d.seller_paid<>m.delivered_qty*c.unit_price OR d.buyer_refund<>m.spoiled_qty*c.unit_price
+               OR (m.delivered_qty>0 AND (t.clearing IS NULL OR t.quantity<>m.delivered_qty OR t.year<>m.resolved_year))
+               OR (m.delivered_qty=0 AND t.clearing IS NOT NULL))) LIMIT 5''',
+        'market carrier custody, actual delivery and escrow disposition disagree'),
+    Check('material custody conflicts', '''SELECT f.lot,f.manifest,a.auction FROM freight_lot_holds f
+        JOIN auction_material_custody a ON a.material_lot=f.lot
+        WHERE f.released_year IS NULL AND a.released_year IS NULL LIMIT 5''', 'a physical material lot has two simultaneous custodians'),
+    Check('private material title history', '''SELECT e.id,e.custody,e.prior_owner,e.heir,e.disposition
+        FROM auction_material_title_events e JOIN auction_material_custody c ON c.auction=e.custody
+        WHERE e.year<c.acquired_year OR e.prior_owner<>coalesce((SELECT p.heir FROM auction_material_title_events p
+            WHERE p.custody=e.custody AND p.id<e.id ORDER BY p.id DESC LIMIT 1),c.owner_person)
+          OR EXISTS(SELECT 1 FROM auction_material_title_events p WHERE p.custody=e.custody AND p.id<e.id
+                 AND (p.year>e.year OR p.disposition<>'inherited'))
+          OR (e.disposition='inherited' AND e.quantity<=0)
+          OR (e.disposition<>'inherited' AND c.released_year IS NOT e.year) LIMIT 5''',
+          'private title succession is not a valid chain from the original purchaser'),
+    Check('private auction sale custody', '''SELECT a.id,l.seller_custody,l.seller_person,a.winner_person
+        FROM auction_material_listings l JOIN auction_escrow_lots a ON a.id=l.auction
+        LEFT JOIN auction_material_custody prior ON prior.auction=l.seller_custody
+        LEFT JOIN auction_material_custody received ON received.auction=a.id
+        WHERE a.status='sold' AND (received.auction IS NULL OR received.material_lot<>a.item_ref
+          OR received.owner_person<>a.winner_person OR (l.seller_person IS NOT NULL AND
+            (prior.material_lot<>a.item_ref OR prior.released_year IS NOT received.acquired_year OR a.winner_person=l.seller_person))) LIMIT 5''',
+          'sold material auction does not preserve ownership transfer and actual seller identity'),
     Check('technique draft bounds', '''SELECT id,novelty,coherence,strain_est FROM technique_drafts
         WHERE novelty<0 OR novelty>100 OR coherence<0 OR coherence>100 OR strain_est<0 OR strain_est>100 LIMIT 5''',
           'technique draft novelty, coherence, or strain estimate is out of bounds'),
@@ -1692,6 +1802,13 @@ CHECKS = (
     Check('logistics dispatch bounds', '''SELECT id,quantity,delay_penalty,from_site,to_site FROM logistics_dispatches
         WHERE quantity<=0 OR delay_penalty<0 OR from_site=to_site LIMIT 5''',
           'logistics dispatch quantity, delay, or endpoints are invalid'),
+    Check('logistics manifest projection', '''SELECT d.id,m.id,d.status,m.status FROM logistics_manifest_links l
+        JOIN logistics_dispatches d ON d.id=l.dispatch JOIN freight_manifests m ON m.id=l.manifest
+        WHERE d.from_site<>m.origin_site OR d.to_site<>m.dest_site OR d.material<>m.cargo_kind OR d.quantity<>m.quantity
+          OR d.eta_year<>m.eta_year OR d.delay_penalty<>m.delay_penalty OR d.dispatched_year<>m.dispatched_year
+          OR d.status<>CASE WHEN m.status='partial_loss' THEN CASE WHEN m.delivered_qty>0 THEN 'delivered' ELSE 'lost' END ELSE m.status END
+          OR d.delivered_year IS NOT CASE WHEN m.delivered_qty>0 THEN m.resolved_year END LIMIT 5''',
+          'relay observer projection differs from actual freight state'),
     Check('charter audit bounds', '''SELECT settlement,year,mean_quality,defects_flagged FROM charter_compliance_audits
         WHERE mean_quality<0 OR mean_quality>100 OR defects_flagged<0 LIMIT 5''',
           'charter compliance audit quality or defects are out of bounds'),
@@ -1791,6 +1908,13 @@ CHECKS = (
     Check('freight manifest conservation', '''SELECT id,quantity,delivered_qty,spoiled_qty FROM freight_manifests
         WHERE delivered_qty<0 OR spoiled_qty<0 OR delivered_qty+spoiled_qty>quantity LIMIT 5''',
           'freight manifest delivered+spoiled exceeds dispatched quantity'),
+    Check('freight physical hold conservation', '''SELECT h.manifest,h.lot,h.held_qty,m.spoiled_qty,l.remaining_qty
+        FROM freight_lot_holds h JOIN freight_manifests m ON m.id=h.manifest JOIN material_lots l ON l.id=h.lot
+        WHERE h.held_qty<>m.quantity OR m.material_lot IS NOT h.lot
+          OR (h.released_year IS NULL AND (m.status NOT IN ('in_transit','delayed')
+              OR l.remaining_qty<>h.held_qty-m.spoiled_qty OR l.current_site<>h.origin_site))
+          OR (h.released_year IS NOT NULL AND m.status IN ('in_transit','delayed')) LIMIT 5''',
+          'carrier custody does not match its actual remaining physical cargo'),
     Check('succession legitimacy bounds', '''SELECT id,legitimacy_score FROM succession_proceedings
         WHERE legitimacy_score<0 OR legitimacy_score>100 LIMIT 5''',
           'succession proceeding legitimacy score is out of bounds'),
@@ -1851,6 +1975,27 @@ CHECKS = (
     Check('loan contract bounds', '''SELECT id,issued_year,maturity_year,principal,interest_bps,balance_due FROM loan_contracts
         WHERE maturity_year<=issued_year OR principal<=0 OR interest_bps<0 OR balance_due<0 LIMIT 5''',
           'loan contract dates, principal, rate, or balance is invalid'),
+    Check('funded loan disbursement identity', '''SELECT l.id,l.borrower,d.amount,b.head_person
+        FROM loan_disbursements d JOIN loan_contracts l ON l.id=d.loan
+        JOIN household_budgets b ON b.id=d.budget
+        WHERE d.year<>l.issued_year OR d.amount<>l.principal OR b.head_person<>l.borrower OR l.lender_org IS NOT NULL LIMIT 5''',
+          'new municipal loan disbursement does not match the actual borrower and principal'),
+    Check('funded loan payment reconciliation', '''SELECT l.id,l.balance_due,l.paid_total,
+          d.amount+coalesce(sum(p.interest_accrued-p.payment_amount),0),coalesce(sum(p.payment_amount),0)
+        FROM loan_disbursements d JOIN loan_contracts l ON l.id=d.loan LEFT JOIN loan_payments p ON p.loan=l.id
+        GROUP BY l.id HAVING l.balance_due<>d.amount+coalesce(sum(p.interest_accrued-p.payment_amount),0)
+            OR l.paid_total<>coalesce(sum(p.payment_amount),0) LIMIT 5''',
+          'new funded loan balance or repayments do not reconcile with recorded events'),
+    Check('individual wage source accounting', '''SELECT w.year,w.person,w.earned,w.saved,w.tax,w.subsistence
+        FROM individual_wage_periods w LEFT JOIN economic_labor_periods l ON l.year=w.year AND l.person=w.person
+        WHERE l.person IS NULL OR w.earned<>w.saved+w.tax+w.subsistence
+          OR EXISTS(SELECT 1 FROM household_members m WHERE m.person=w.person AND m.joined<=w.year
+              AND (m.departed IS NULL OR m.departed>w.year)) LIMIT 5''',
+          'individual wage was not matched to an exclusive annual labor source'),
+    Check('supplemental estate distribution balance', '''SELECT r.id,r.amount,coalesce(sum(d.amount),0)
+        FROM estate_supplemental_receipts r LEFT JOIN estate_supplemental_distributions d ON d.receipt=r.id
+        GROUP BY r.id HAVING r.amount<>coalesce(sum(d.amount),0) LIMIT 5''',
+          'late estate receipt has not been completely distributed'),
     Check('meridian strain bounds', '''SELECT person,strain_load,blockage_count FROM meridian_strain_records
         WHERE strain_load<0 OR strain_load>100 OR blockage_count<0 LIMIT 5''',
           'meridian strain load or blockage count is out of bounds'),
@@ -1863,7 +2008,7 @@ CHECKS = (
     Check('social tie bounds', '''SELECT actor,target,familiarity,trust,respect,rivalry,obligation FROM social_ties
         WHERE actor=target OR trust<0 OR trust>100 OR obligation<0 OR obligation>100 LIMIT 5''',
           'social tie is self-referential or metric out of bounds'),
-    Check('inner world stability', '''SELECT id,stability,aperture_tier FROM inner_worlds
+    Check('inner world stability', '''SELECT id,stability,aperture_tier FROM inner_world_apertures
         WHERE stability<0 OR stability>100 OR aperture_tier<1 OR aperture_tier>5 LIMIT 5''',
           'inner world stability or aperture tier is out of bounds'),
     Check('storage container bounds', '''SELECT id,used_weight_g,max_weight_g,parent_container FROM storage_containers
@@ -1881,7 +2026,7 @@ CHECKS = (
     Check('site discovery confidence', '''SELECT id,confidence_pct FROM site_discoveries
         WHERE confidence_pct<10 OR confidence_pct>100 LIMIT 5''',
           'site discovery confidence is out of bounds'),
-    Check('research project bounds', '''SELECT id,funding_allocated,progress_pct FROM research_projects
+    Check('research project bounds', '''SELECT id,funding_allocated,progress_pct FROM research_team_projects
         WHERE funding_allocated<0 OR progress_pct<0 OR progress_pct>100 LIMIT 5''',
           'research project funding or progress is out of bounds'),
     Check('transmission event bounds', '''SELECT id,teacher,recipient,chapters_bitmask,trust_snapshot FROM transmission_events
@@ -1896,6 +2041,23 @@ CHECKS = (
     Check('spatial corridor bounds', '''SELECT id,origin_site,dest_site,used_units,capacity_units,stability FROM spatial_corridors
         WHERE origin_site=dest_site OR used_units>capacity_units OR stability<0 OR stability>100 LIMIT 5''',
           'spatial corridor endpoints, capacity, or stability is invalid'),
+    Check('spatial freight actual dispatch', '''SELECT l.manifest,l.dispatch,l.corridor,l.units,d.outcome,m.status
+        FROM spatial_freight_manifest_links l JOIN spatial_dispatches d ON d.id=l.dispatch
+        JOIN spatial_corridors c ON c.id=l.corridor JOIN freight_manifests m ON m.id=l.manifest
+        LEFT JOIN spatial_corridor_periods p ON p.corridor=l.corridor AND p.year=l.year
+        WHERE p.corridor IS NULL OR d.corridor<>l.corridor OR d.year<>l.year OR d.units<>l.units OR l.units<>m.quantity
+           OR m.dispatched_year<>l.year OR c.origin_site<>m.origin_site OR c.dest_site<>m.dest_site
+           OR l.initial_stability<>p.stability_after
+           OR d.outcome<>CASE WHEN m.status IN ('delivered','partial_loss') AND m.delivered_qty>0 THEN 'delivered'
+               WHEN m.status IN ('lost','partial_loss') THEN 'blocked' ELSE 'delayed' END LIMIT 5''',
+          'spatial freight history contradicts the single actual carrier manifest'),
+    Check('spatial freight annual capacity', '''SELECT p.corridor,p.year,p.capacity,coalesce(sum(l.units),0),c.used_units
+        FROM spatial_corridor_periods p JOIN spatial_corridors c ON c.id=p.corridor
+        LEFT JOIN spatial_freight_manifest_links l ON l.corridor=p.corridor AND l.year=p.year
+        GROUP BY p.corridor,p.year HAVING coalesce(sum(l.units),0)>p.capacity
+        OR (p.year=(SELECT max(q.year) FROM spatial_corridor_periods q WHERE q.corridor=p.corridor)
+            AND c.used_units<>coalesce(sum(l.units),0)) LIMIT 5''',
+          'spatial corridor used units do not reconcile with actual reserved shipment volume'),
     Check('episodic memory bounds', '''SELECT id,salience,valence FROM episodic_memories
         WHERE salience<0 OR salience>100 OR valence<-5 OR valence>5 LIMIT 5''',
           'episodic memory salience or valence is out of bounds'),
@@ -1927,14 +2089,15 @@ CHECKS = (
     Check('climate state bounds', '''SELECT id,rainfall_idx,harvest_mod_bps FROM climate_year_states
         WHERE rainfall_idx<0 OR rainfall_idx>100 OR harvest_mod_bps<5000 OR harvest_mod_bps>14000 LIMIT 5''',
           'climate year state rainfall or harvest modifier is out of bounds'),
-    Check('talisman batch bounds', '''SELECT id,charges_left,charges_total,crafted_year,expires_year FROM talisman_batches
+    Check('talisman batch bounds', '''SELECT id,charges_left,charges_total,crafted_year,expires_year FROM talisman_charge_batches
         WHERE charges_left<0 OR charges_left>charges_total OR expires_year<=crafted_year LIMIT 5''',
           'talisman batch charge count or expiry year is invalid'),
     Check('diplomatic offer bounds', '''SELECT id,sender_org,recipient_org,opened_year,expires_year FROM diplomatic_offers
         WHERE sender_org=recipient_org OR expires_year<=opened_year LIMIT 5''',
           'diplomatic offer is self-addressed or has invalid expiry'),
-    Check('alchemy batch bounds', '''SELECT id,purity_pct,toxicity_pct,remaining_count,yield_count,brewed_year,expires_year FROM alchemy_batches
-        WHERE remaining_count>yield_count OR expires_year<=brewed_year OR purity_pct>100 OR toxicity_pct>100 LIMIT 5''',
+    Check('alchemy batch bounds', '''SELECT b.id,p.purity_pct,p.toxicity_pct,b.remaining,b.produced,b.made,b.expires
+        FROM alchemy_batches b LEFT JOIN alchemy_batch_profiles p ON p.batch=b.id
+        WHERE b.remaining>b.produced OR b.expires<=b.made OR p.purity_pct>100 OR p.toxicity_pct>100 LIMIT 5''',
           'alchemy batch count, expiry, purity, or toxicity is invalid'),
     Check('ruin strata depth', '''SELECT id,layer_depth FROM ruin_strata
         WHERE layer_depth<1 LIMIT 5''',
@@ -2030,13 +2193,13 @@ CHECKS = (
     Check('water well bounds', '''SELECT settlement,water_level_pct,contamination_pct FROM water_wells
         WHERE water_level_pct<0 OR water_level_pct>100 OR contamination_pct<0 OR contamination_pct>100 LIMIT 5''',
           'water well level or contamination percentage out of bounds'),
-    Check('scriptorium copy bounds', '''SELECT id,parent_copy,fidelity_pct,condition_pct FROM scriptorium_copies
+    Check('scriptorium copy bounds', '''SELECT id,parent_copy,fidelity_pct,condition_pct FROM physical_scriptorium_copies
         WHERE parent_copy=id OR fidelity_pct>100 OR condition_pct>100 LIMIT 5''',
           'scriptorium copy self-parented or fidelity/condition out of bounds'),
     Check('caravan escort bounds', '''SELECT id,origin_site,dest_site,wage_paid FROM caravan_escorts
         WHERE origin_site=dest_site OR wage_paid<0 LIMIT 5''',
           'caravan escort endpoints identical or negative wage'),
-    Check('clinic admission bounds', '''SELECT id,fee_paid,strain_before,strain_after FROM clinic_admissions
+    Check('clinic admission bounds', '''SELECT id,fee_paid,strain_before,strain_after FROM strain_clinic_admissions
         WHERE fee_paid<0 OR strain_before>100 OR strain_after>100 LIMIT 5''',
           'clinic admission fee or strain out of bounds'),
     Check('crossing bridge bounds', '''SELECT id,toll_fee,condition_pct FROM crossing_bridges

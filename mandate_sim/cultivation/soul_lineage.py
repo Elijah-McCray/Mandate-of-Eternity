@@ -182,7 +182,7 @@ def _link_reincarnations(db, year, seed):
              AND NOT EXISTS (
                  SELECT 1 FROM soul_incarnation_links sil WHERE sil.prior_person=p.id
              )
-           ORDER BY p.death DESC,p.id LIMIT 4'''
+           ORDER BY p.death DESC,p.id LIMIT 4''', (year,)
     ).fetchall()
     for prior_id, site, realm in priors:
         rng = rng_for(seed, 'soul-reincarnate', prior_id, year)

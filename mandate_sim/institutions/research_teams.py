@@ -1,7 +1,7 @@
 """Staged institutional research projects with hypotheses, funding, teams, and outcomes.
 
 Implements Sections 016, 047, and 069 of the Mandate of Eternity specification:
-- Models formal `research_projects` with explicit hypothesis text, target
+- Models formal `research_team_projects` with explicit hypothesis text, target
   domain, allocated funding debited from `settlement_economy.treasury`, stage
   progression (`proposed` -> `experimenting` -> `validated` / `abandoned`),
   and team membership (`research_project_members`).
@@ -15,7 +15,7 @@ from mandate_sim.world import rules
 
 
 SCHEMA = """
-CREATE TABLE research_projects(
+CREATE TABLE research_team_projects(
     id INTEGER PRIMARY KEY,
     settlement INTEGER NOT NULL REFERENCES settlements(id),
     lead_researcher INTEGER NOT NULL REFERENCES people(id),
@@ -27,12 +27,12 @@ CREATE TABLE research_projects(
     stage TEXT NOT NULL CHECK(stage IN ('proposed','experimenting','validated','abandoned'))
 );
 CREATE TABLE research_project_members(
-    project INTEGER NOT NULL REFERENCES research_projects(id),
+    project INTEGER NOT NULL REFERENCES research_team_projects(id),
     member INTEGER NOT NULL REFERENCES people(id),
     role TEXT NOT NULL CHECK(role IN ('lead','assistant','scribe')),
     PRIMARY KEY(project,member)
 );
-CREATE INDEX rp_by_site_stage ON research_projects(settlement,stage,id DESC);
+CREATE INDEX rp_by_site_stage ON research_team_projects(settlement,stage,id DESC);
 CREATE INDEX rpm_by_member ON research_project_members(member);
 """
 
@@ -67,7 +67,7 @@ def _open_projects(db, year, seed):
     has_se = _has_table(db, 'settlement_economy')
     for (site_id,) in sites:
         active = db.execute(
-            "SELECT count(*) FROM research_projects WHERE settlement=? AND stage IN ('proposed','experimenting')",
+            "SELECT count(*) FROM research_team_projects WHERE settlement=? AND stage IN ('proposed','experimenting')",
             (site_id,),
         ).fetchone()[0]
         if active >= 2:
@@ -92,7 +92,7 @@ def _open_projects(db, year, seed):
                 continue
         domain = DOMAINS[rng.randrange(len(DOMAINS))]
         cur = db.execute(
-            '''INSERT INTO research_projects
+            '''INSERT INTO research_team_projects
                (settlement,lead_researcher,domain,hypothesis,started_year,funding_allocated,progress_pct,stage)
                VALUES(?,?,?,?,?,?,0,'proposed')''',
             (site_id, lead[0], domain, HYPOTHESES[domain], year, fund),
@@ -108,7 +108,7 @@ def _open_projects(db, year, seed):
 def _advance_projects(db, year, seed):
     rows = db.execute(
         '''SELECT rp.id,rp.lead_researcher,rp.started_year,rp.progress_pct,rp.stage,p.death
-           FROM research_projects rp
+           FROM research_team_projects rp
            JOIN people p ON p.id=rp.lead_researcher
            WHERE rp.stage IN ('proposed','experimenting')
            ORDER BY rp.id LIMIT 32'''
@@ -118,7 +118,7 @@ def _advance_projects(db, year, seed):
     for proj_id, lead_id, start_y, prog, stage, death in rows:
         if death is not None or year - start_y >= 12:
             db.execute(
-                "UPDATE research_projects SET stage='abandoned' WHERE id=?",
+                "UPDATE research_team_projects SET stage='abandoned' WHERE id=?",
                 (proj_id,),
             )
             abandoned += 1
@@ -128,14 +128,14 @@ def _advance_projects(db, year, seed):
         new_prog = min(100, prog + gain)
         if new_prog >= 100:
             db.execute(
-                "UPDATE research_projects SET progress_pct=100,stage='validated' WHERE id=?",
+                "UPDATE research_team_projects SET progress_pct=100,stage='validated' WHERE id=?",
                 (proj_id,),
             )
             validated += 1
         else:
             new_stage = 'experimenting' if new_prog >= 20 else 'proposed'
             db.execute(
-                'UPDATE research_projects SET progress_pct=?,stage=? WHERE id=?',
+                'UPDATE research_team_projects SET progress_pct=?,stage=? WHERE id=?',
                 (new_prog, new_stage, proj_id),
             )
     return ProjectStepSummary(validated, abandoned)
@@ -153,7 +153,7 @@ def inspect(db, page=1):
     for pid, site_id, lead_id, domain, start_y, fund, prog, stage in page_rows(
         db,
         '''SELECT id,settlement,lead_researcher,domain,started_year,funding_allocated,progress_pct,stage
-           FROM research_projects ORDER BY stage IN ('proposed','experimenting') DESC,id DESC''',
+           FROM research_team_projects ORDER BY stage IN ('proposed','experimenting') DESC,id DESC''',
         (),
         page,
     ):

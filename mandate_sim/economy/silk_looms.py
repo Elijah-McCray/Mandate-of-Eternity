@@ -8,6 +8,7 @@ Implements Sections 021, 055, and 100 of the Mandate of Eternity specification:
 """
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import material_provenance
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -64,7 +65,7 @@ def step_looms(db, year, seed):
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=80 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM silk_looms l WHERE l.settlement=s.id)
-           ORDER BY s.population DESC,s.id LIMIT 6'''
+           ORDER BY s.population DESC,s.id'''
     ).fetchall()
     for site, _treas in sites:
         rng = rng_for(seed, 'silk-loom-new', site, year)
@@ -88,6 +89,8 @@ def step_looms(db, year, seed):
         FROM silk_looms WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for lid, site, fine, cond, bolts in rows:
+        if material_provenance.output_recorded(db,'silk_looms',lid,year):
+            continue
         rng = rng_for(seed, 'silk-loom-step', lid, year)
         paid = bool(
             db.execute(
@@ -96,9 +99,11 @@ def step_looms(db, year, seed):
             ).rowcount
         )
         new_cond = max(0, min(100, cond + (2 if paid else -4)))
+        output=0
         if new_cond >= 30:
             dye = _dye_bonus(db, site)
             bolts += 1
+            output=1
             fine = max(10, min(100, fine + int(rng.randrange(100) < (24 + dye * 14))))
             rev = 2 + int(fine >= 75) + dye
             db.execute(
@@ -110,6 +115,7 @@ def step_looms(db, year, seed):
             'UPDATE silk_looms SET fineness=?,condition=?,bolts_woven=?,status=? WHERE id=?',
             (fine, new_cond, bolts, status, lid),
         )
+        material_provenance.record_output(db,'silk_looms',lid,site,year,'silk',fine,output,detail='Actual finished bolt')
 
 
 def step(world, year):

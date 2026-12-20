@@ -32,6 +32,28 @@ CREATE INDEX IF NOT EXISTS decisions_target ON decisions(target,year);
 CREATE TABLE IF NOT EXISTS social_yearly(year INTEGER PRIMARY KEY, decisions INTEGER NOT NULL,
  agreements INTEGER NOT NULL, cooperation INTEGER NOT NULL, betrayals INTEGER NOT NULL,
  reconciliations INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS person_minds(
+ person INTEGER PRIMARY KEY REFERENCES people(id), temperament TEXT NOT NULL,
+ affect INTEGER NOT NULL DEFAULT 50 CHECK(affect BETWEEN 0 AND 100),
+ needs_pressure INTEGER NOT NULL DEFAULT 0 CHECK(needs_pressure BETWEEN 0 AND 100),
+ current_goal TEXT NOT NULL, last_update INTEGER NOT NULL, version INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS goal_plans(
+ id INTEGER PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id), goal TEXT NOT NULL,
+ created_year INTEGER NOT NULL, target_year INTEGER NOT NULL, progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),
+ status TEXT NOT NULL CHECK(status IN ('active','suspended','completed','failed','abandoned')),
+ suspended_year INTEGER, outcome_year INTEGER, reason TEXT NOT NULL DEFAULT 'self-directed');
+CREATE INDEX IF NOT EXISTS goal_plans_person_status ON goal_plans(person,status,target_year,id);
+CREATE TABLE IF NOT EXISTS goal_plan_history(
+ id INTEGER PRIMARY KEY, plan INTEGER NOT NULL REFERENCES goal_plans(id), year INTEGER NOT NULL,
+ transition TEXT NOT NULL CHECK(transition IN ('created','advanced','suspended','resumed','completed','failed','abandoned')),
+ progress INTEGER NOT NULL CHECK(progress BETWEEN 0 AND 100), detail TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS goal_plan_history_plan ON goal_plan_history(plan,year,id);
+CREATE TABLE IF NOT EXISTS personality_development(
+ id INTEGER PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id), year INTEGER NOT NULL,
+ trigger_kind TEXT NOT NULL, trait TEXT NOT NULL, delta INTEGER NOT NULL CHECK(delta BETWEEN -5 AND 5),
+ evidence_event INTEGER REFERENCES events(id), note TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS personality_development_person ON personality_development(person,year DESC,id DESC);
 '''
 
 
@@ -57,6 +79,35 @@ def traits(seed, pid, ambition, loyalty):
 
 
 def clamp(n): return max(0, min(100, int(n)))
+
+
+def expressed_traits(db, seed, pid, ambition, loyalty):
+    """Return stable temperament with small, evidence-backed acquired adjustment.
+
+    The adjustment changes preferences, never turns a recorded social outcome into
+    an intrinsic moral category.  It is capped so experience informs rather than
+    overwrites an adult's baseline temperament.
+    """
+    result = traits(seed, pid, ambition, loyalty)
+    for trait, delta in db.execute('''SELECT trait,sum(delta) FROM personality_development
+                                      WHERE person=? GROUP BY trait''', (pid,)):
+        if trait in result:
+            result[trait] = clamp(result[trait] + max(-18, min(18, delta)))
+    return result
+
+
+def develop_personality(db, pid, year, action, event=None):
+    """Record slow temperament plasticity after an observable lived choice."""
+    changes = {
+        'betray': (('forgiveness', -2), ('cunning', 1)),
+        'cooperate': (('kindness', 1), ('patience', 1)),
+        'reconcile': (('forgiveness', 2),),
+        'avoid': (('risk_tolerance', -1),),
+    }.get(action, ())
+    for trait, delta in changes:
+        db.execute('''INSERT INTO personality_development(person,year,trigger_kind,trait,delta,evidence_event,note)
+                      VALUES(?,?,?,?,?,?,?)''',
+                   (pid, year, action, trait, delta, event, 'bounded adaptation from recorded social choice'))
 
 
 def choose_goal(t, root, realm, age):
@@ -155,6 +206,69 @@ def consider_memories(db, scores, factors, observer, other, year, personality):
         scores['reconcile'] += warmth * .35 + caution * personality['forgiveness'] / 450
 
 
+def _temperament(trait):
+    """Return a stable, descriptive temperament without treating it as destiny."""
+    if trait['curiosity'] >= 70 and trait['risk_tolerance'] >= 55:
+        return 'inquisitive'
+    if trait['family_devotion'] >= 70 or trait['empathy'] >= 72:
+        return 'protective'
+    if trait['discipline'] >= 70 and trait['patience'] >= 55:
+        return 'methodical'
+    if trait['ambition'] >= 72:
+        return 'driven'
+    return 'even-tempered'
+
+
+def _mind_and_plan(db, pid, home, year, trait, goal, action):
+    """Persist a bounded plan whose progress is interrupted by actual urgent conditions.
+
+    This intentionally stores only one active plan per person: sparse persistent
+    state scales while the old decision ledger remains the detailed social memory.
+    """
+    hardship = db.execute('''SELECT coalesce(max(s.shortage),0) FROM settlements s
+                              WHERE s.id=?''', (home,)).fetchone()[0]
+    illness = bool(db.execute("SELECT 1 FROM infirmary_cases WHERE person=? AND outcome IN ('admitted','chronic') LIMIT 1", (pid,)).fetchone()) \
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='infirmary_cases'").fetchone() else False
+    pressure = min(100, hardship * 8 + (35 if illness else 0))
+    affect = max(0, min(100, 58 + trait['patience'] // 4 + trait['kindness'] // 8 - pressure // 2))
+    db.execute('''INSERT INTO person_minds(person,temperament,affect,needs_pressure,current_goal,last_update)
+                  VALUES(?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET
+                  temperament=excluded.temperament,affect=excluded.affect,needs_pressure=excluded.needs_pressure,
+                  current_goal=excluded.current_goal,last_update=excluded.last_update,version=person_minds.version+1''',
+               (pid, _temperament(trait), affect, pressure, goal, year))
+    plan = db.execute("SELECT id,goal,progress,status FROM goal_plans WHERE person=? AND status IN ('active','suspended') ORDER BY id DESC LIMIT 1", (pid,)).fetchone()
+    urgent = illness or hardship > 0
+    if plan is None:
+        target = year + 2 + (pid % 5)
+        plan_id = db.execute('''INSERT INTO goal_plans(person,goal,created_year,target_year,status,reason)
+                                VALUES(?,?,?,?, 'active',?)''', (pid, goal, year, target, f'chosen action {action}')).lastrowid
+        db.execute("INSERT INTO goal_plan_history(plan,year,transition,progress,detail) VALUES(?,?, 'created',0,?)", (plan_id, year, f'goal={goal}; action={action}'))
+        return
+    plan_id, plan_goal, progress, status = plan
+    if urgent and status == 'active':
+        db.execute("UPDATE goal_plans SET status='suspended',suspended_year=?,reason=? WHERE id=?", (year, 'urgent health or household need', plan_id))
+        db.execute("INSERT INTO goal_plan_history(plan,year,transition,progress,detail) VALUES(?,?, 'suspended',?,?)", (plan_id, year, progress, 'urgent need displaced ordinary plan'))
+        return
+    if not urgent and status == 'suspended':
+        db.execute("UPDATE goal_plans SET status='active',suspended_year=NULL,reason='resumed after urgent need' WHERE id=?", (plan_id,))
+        db.execute("INSERT INTO goal_plan_history(plan,year,transition,progress,detail) VALUES(?,?, 'resumed',?,?)", (plan_id, year, progress, 'urgent condition cleared'))
+        status = 'active'
+    if status != 'active':
+        return
+    gain = 14 + trait['discipline'] // 12 + (5 if plan_goal == goal else 0)
+    updated = min(100, progress + gain)
+    if updated >= 100:
+        db.execute("UPDATE goal_plans SET progress=100,status='completed',outcome_year=?,reason=? WHERE id=?", (year, f'completed through {action}', plan_id))
+        transition, detail = 'completed', f'action={action}'
+    elif year >= db.execute('SELECT target_year FROM goal_plans WHERE id=?', (plan_id,)).fetchone()[0]:
+        db.execute("UPDATE goal_plans SET progress=?,status='failed',outcome_year=?,reason=? WHERE id=?", (updated, year, 'deadline elapsed', plan_id))
+        transition, detail = 'failed', 'deadline elapsed before completion'
+    else:
+        db.execute('UPDATE goal_plans SET progress=? WHERE id=?', (updated, plan_id))
+        transition, detail = 'advanced', f'action={action}'
+    db.execute('INSERT INTO goal_plan_history(plan,year,transition,progress,detail) VALUES(?,?,?,?,?)', (plan_id, year, transition, updated, detail))
+
+
 def step(world, y):
     """Step.
 
@@ -191,7 +305,7 @@ def step(world, y):
     totals = {a: 0 for a in ('make_agreement', 'cooperate', 'betray', 'reconcile', 'avoid')}
     for pid, amb, loy, root, realm, birth, home in cohort:
         r = rng_for(seed, 'social', y, pid)
-        t = traits(seed, pid, amb, loy)
+        t = expressed_traits(db, seed, pid, amb, loy)
         goal = choose_goal(t, root, realm, y - birth)
         if amb + loy >= 100:
             aspiration, drive = current_aspiration(db, pid)
@@ -241,7 +355,7 @@ def step(world, y):
             # The target may have been selected outside this year's cohort.
             row = db.execute(
                 'SELECT ambition,loyalty,root,realm,birth FROM people WHERE id=?', (target,)).fetchone()
-            tt = traits(seed, target, row[0], row[1])
+            tt = expressed_traits(db, seed, target, row[0], row[1])
             tg = choose_goal(tt, row[2], row[3], y - row[4])
             consent_scores, consent_factors = evaluate(tt, tg, *b[:4], 0)
             bonds.adjust(consent_scores, consent_factors, relation)
@@ -258,6 +372,7 @@ def step(world, y):
             if not consent:
                 scores['make_agreement'] = -1000
                 action = max(scores, key=scores.get)
+        _mind_and_plan(db, pid, home, y, t, goal, action)
         totals[action] += 1
         reputation_delta = 0
         event = None
@@ -305,6 +420,7 @@ def step(world, y):
         if event is not None or full:
             db.execute('INSERT INTO decisions(year,actor,target,goal,action,scores,factors,event) VALUES(?,?,?,?,?,?,?,?)',
                        (y, pid, target, goal, action, json.dumps(scores, sort_keys=True), json.dumps(factors, sort_keys=True), event))
+        develop_personality(db, pid, y, action, event)
         db.execute('''INSERT INTO npc_state VALUES(?,?,?,1,?) ON CONFLICT(person) DO UPDATE SET
             goal=excluded.goal,reputation=max(0,min(100,npc_state.reputation+?)),decisions=npc_state.decisions+1,last_year=excluded.last_year''', (pid, goal, clamp(50 + reputation_delta), y, reputation_delta))
     db.execute('INSERT INTO social_yearly VALUES(?,?,?,?,?,?)', (y, sum(totals.values()),
@@ -317,7 +433,8 @@ def install(db):
 
     Parameters: db.
     """
-    db.executescript(SCHEMA)
+    from mandate_sim.runtime.schema_migrations import execute_script
+    execute_script(db, SCHEMA)
     with db:
         db.execute("INSERT OR IGNORE INTO meta VALUES('full_logging','0')")
 
@@ -333,7 +450,7 @@ def profile(world, pid):
         print('No such person.')
         return
     a, l, root, realm, birth, death = row
-    for k, v in sorted(traits(int(world.meta('seed')), pid, a, l).items()):
+    for k, v in sorted(expressed_traits(world.db, int(world.meta('seed')), pid, a, l).items()):
         print(f'{k:20} {v:3}/100')
     state = world.db.execute(
         'SELECT goal,reputation,decisions,last_year FROM npc_state WHERE person=?', (pid,)).fetchone()
@@ -343,6 +460,15 @@ def profile(world, pid):
     else:
         print('Initial goal:', choose_goal(traits(int(world.meta('seed')), pid, a, l), root,
               realm, (death if death is not None else world.year) - birth), '(not yet evaluated)')
+    mind = world.db.execute('''SELECT temperament,affect,needs_pressure,current_goal,last_update
+                               FROM person_minds WHERE person=?''', (pid,)).fetchone()
+    if mind:
+        print(f'Mind: {mind[0]} | affect {mind[1]}/100 | needs pressure {mind[2]}/100 | '
+              f'current goal {mind[3]} | updated {mind[4]}')
+    plan = world.db.execute('''SELECT id,goal,progress,status,created_year,target_year,reason
+                               FROM goal_plans WHERE person=? ORDER BY id DESC LIMIT 1''', (pid,)).fetchone()
+    if plan:
+        print(f'Plan #{plan[0]}: {plan[1]} | {plan[2]}% | {plan[3]} | years {plan[4]}-{plan[5]} | {plan[6]}')
 
 
 def relationships(world, pid, limit=30):

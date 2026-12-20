@@ -1,6 +1,6 @@
 """Funded field and habitat restoration with material and outcome records."""
 from mandate_sim.world import fields
-from mandate_sim.economy import material_holds
+from mandate_sim.economy import material_holds,person_cash
 from mandate_sim.runtime import scheduler, tasks
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.world.civilization import record
@@ -142,8 +142,8 @@ def close(db, order, tick, status):
     db.execute('UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
                (row[0] - paid, order.site))
     if paid:
-        db.execute('INSERT INTO personal_savings VALUES(?,?) ON CONFLICT(person) '
-                   'DO UPDATE SET amount=personal_savings.amount+excluded.amount', (order.actor, paid))
+        if not person_cash.credit(db,order.actor,paid,year=tick//scheduler.DAYS_PER_YEAR,source=f'Restoration work #{order.id}'):
+            raise ValueError('Completed restoration has no payment recipient')
     db.execute('UPDATE restoration_work SET paid=?,closed_tick=?,result=? WHERE work=?',
                (paid, tick, status, order.id))
 

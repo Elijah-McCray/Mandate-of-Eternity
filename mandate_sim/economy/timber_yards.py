@@ -8,6 +8,7 @@ Implements Sections 021, 055, and 101 of the Mandate of Eternity specification:
 """
 
 from mandate_sim.runtime.registry import page_rows
+from mandate_sim.economy import material_provenance
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
 
@@ -39,7 +40,7 @@ def step_yards(db, year, seed):
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=75 AND e.treasury>=22
              AND NOT EXISTS (SELECT 1 FROM timber_yards t WHERE t.settlement=s.id)
-           ORDER BY s.population DESC,s.id LIMIT 6'''
+           ORDER BY s.population DESC,s.id'''
     ).fetchall()
     for site, _treas in sites:
         rng = rng_for(seed, 'timber-yard-new', site, year)
@@ -65,6 +66,8 @@ def step_yards(db, year, seed):
         FROM timber_yards WHERE status<>'closed' ORDER BY id'''
     ).fetchall()
     for yid, site, reserve, qual, loads, replanted, status in rows:
+        if material_provenance.output_recorded(db,'timber_yards',yid,year):
+            continue
         rng = rng_for(seed, 'timber-yard-step', yid, year)
         if status in ('replanting', 'depleted'):
             paid = bool(
@@ -83,13 +86,14 @@ def step_yards(db, year, seed):
                    WHERE id=?''',
                 (new_res, replanted, new_status, yid),
             )
+            material_provenance.record_output(db,'timber_yards',yid,site,year,'timber',qual,0,detail='Replanting and grove recovery')
             continue
 
-        cut = 4 + rng.randrange(6)
+        cut = min(reserve,4 + rng.randrange(6))
         new_res = max(0, reserve - cut)
-        loads += 1
+        loads += int(cut>0)
         qual = max(10, min(100, qual + (1 if rng.randrange(100) < 30 else 0)))
-        rev = 2 + int(qual >= 75)
+        rev = (2 + int(qual >= 75)) if cut else 0
         db.execute(
             'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
             (rev, site),
@@ -109,6 +113,7 @@ def step_yards(db, year, seed):
                WHERE id=?''',
             (new_res, qual, loads, replanted, new_status, yid),
         )
+        material_provenance.record_output(db,'timber_yards',yid,site,year,'timber',qual,cut,detail='Seasoned lumber from actual grove depletion')
 
 
 def step(world, year):
