@@ -1,5 +1,7 @@
 # Implementation Checklist — Mandate of Eternity
 
+Latest UI integration: sections 062 and 081 now include a default navigable terminal observer, realm-to-individual and organization-to-member drill-down, search, filters, ordering, comparisons, categorized inspectors, and an automatically discovered read-only catalog for all installed SQLite tables and views. The original CLI remains available. This is partial specification reconciliation: consistent historical as-of reconstruction, every bespoke domain view, persisted bookmarks, and representative million-person navigation performance are still outstanding.
+
 The expanded [requirement reconciliation index](IMPLEMENTATION_REQUIREMENTS.md) tracks source-line review units across all 111 sections. Its initial statuses track individual reconciliation work. Candidate source files are navigation aids, and implementation evidence still needs to be recorded per unit.
 
 Latest source batch: higher-complexity foundations now carry actual annual household-funded maintenance where a practitioner has a recorded budget. Dated constraint rows expose upkeep, savings payment, debt, dependents, remaining lifespan, and the resulting availability; short household capacity contributes to actual foundation arrears while established advancement burden remains structural (section 109, partial). `foundation-life` is observer-visible. Static syntax compilation only; no tests, simulations, benchmarks or profiling were run.

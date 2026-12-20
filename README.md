@@ -4,7 +4,7 @@ An offline cultivation world simulator. Advance the world year by year and explo
 
 ## Run
 
-Install Python 3.10+ with SQLite 3.35+, then double-click `Launch.cmd`. It opens the local `world.db` save or creates a world if none exists.
+Install Python 3.10+ with SQLite 3.35+, then double-click `Launch.cmd`. It opens the local `world.db` save or creates a world if none exists. In an interactive terminal, the navigable world explorer is the default. No additional package is required.
 
 For a smaller new world, run this from the project folder with an unused filename:
 
@@ -12,7 +12,11 @@ For a smaller new world, run this from the project folder with an unused filenam
 python mandate.py trial.db --new --population 10000 --preset cultivation
 ```
 
-In the simulator, type `help` for commands, `stats` for a world summary, or `advance 1` to advance a year. `advance-days N` moves the event clock within the current year and resolves scheduled events; annual population, cultivation, and institution phases still run only when you use `advance`.
+In the explorer, enter numbered choices to open categories, records, and their related entities. Use `b` to return one level, `h` to return home, `q` to quit, `n`/`p` to page, `/text` to search, and `s` to sort record lists. The cultivation menu has a realm census that drills down to living or deceased individuals. The organization menu lists sects/clans and their members, leadership, treasury-related inspectors and linked records. Every installed SQLite table and view is accessible from **All stored simulation records**, including systems with no bespoke display. Relationships declared by database foreign keys can be followed in both directions; historical records are displayed only where actually retained.
+
+The directory additionally supports `g` (go to a page), `i` (open an exact ID within the current scope), `f` (search a chosen field), `e` (add an exact filter), and `c` (clear your additional filters). Named-record search covers installed record types that have a `name` column. Person screens offer categorized cultivation, cognitive, family, labor and institutional inspectors, plus explicit realm and lifespan watches. Sect screens include living members by cultivation realm, council, treasury, vault, instruction, and research. Rankings can be drilled into individual records; comparisons show two stored records side by side. Bookmarks currently last only for the open explorer session. Use **Find populated related records** to discover linked history and activities without listing empty relationships; this explicit scan can take time in large worlds.
+
+Select **Classic command prompt** from the explorer to use the original commands (`quit` returns to the explorer). You can also launch directly into the original interface with `python mandate.py trial.db --classic`, or force the menu with `--explorer`. Batch mode and piped classic commands retain their original behavior. In classic mode, type `help` for commands, `stats` for a world summary, or `advance 1` to advance a year. `advance-days N` moves the event clock within the current year and resolves scheduled events; annual population, cultivation, and institution phases still run only when you use `advance`.
 
 Opening an older save can automatically upgrade its schema, which may take considerable time for very large worlds. To try the current simulator without upgrading the original, branch the save into an unused filename with `python mandate.py trial.db --from-save world.db`. For a quick first run, prefer a fresh small world.
 

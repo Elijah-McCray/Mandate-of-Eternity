@@ -3279,9 +3279,26 @@ def interactive_explorer(w):
             ('Ancestors', w.ancestors), ('Descendants', w.descendants),
         ),
         'organizations': (('Organization overview', lambda oid: cultivation.print_organizations(w.db, oid)),),
+        'organization:sect': (
+            ('Council, leadership and appointments', lambda oid: sect_councils.inspect(w.db, oid)),
+            ('Treasury, revenue and expenditure', lambda oid: sect_finance.inspect(w.db, oid)),
+            ('Vault, artifacts and institutional custody', lambda oid: sect_vaults.inspect(w.db, oid)),
+            ('Instruction, curriculum and disciples', lambda oid: sect_instruction.inspect(w.db, oid)),
+            ('Research and discoveries', lambda oid: sect_research.inspect(w.db, oid)),
+            ('Sect rivalries', lambda oid: rivalries.inspect(w.db, oid)),
+        ),
+        'organization:clan': (
+            ('Dynasty and family branches', lambda oid: dynasties.inspect(w.db, oid)),
+            ('Ancestral hall and education', lambda oid: clan_education.inspect(w.db, oid)),
+        ),
+        'households': (('Household overview', lambda hid: households.inspect(w.db, hid)),
+                       ('Household goods and trade', lambda hid: household_markets.inspect(w.db, hid))),
         'settlements': (('Settlement overview', lambda sid: civilization.overview(w.db, sid)),
                         ('Economic overview', lambda sid: economy.inspect(w.db, sid)),
-                        ('Health overview', lambda sid: health.inspect(w.db, sid))),
+                        ('Health overview', lambda sid: health.inspect(w.db, sid)),
+                        ('Local government', lambda sid: governance.inspect(w.db, sid)),
+                        ('Library and knowledge', lambda sid: libraries.inspect(w.db, sid)),
+                        ('Housing', lambda sid: housing.inspect(w.db, sid))),
         'techniques': (('Technique overview', lambda tid: cultivation.print_techniques(w.db, tid)),),
         'artifacts': (('Artifact history', lambda aid: artifacts.inspect(w.db, aid)),),
         'events': (('Event details and provenance', w.event),),
@@ -3293,10 +3310,51 @@ def interactive_explorer(w):
         'watches': lambda: observer.command(w, []),
         'watch-metrics': lambda: observer.command(w, ['metrics']),
         'watch-signals': lambda: observer.command(w, ['signals']),
-        'watch-add': lambda: observer.create(w, shlex.split(input('Metric [ID] comparison threshold (see Watchable conditions): '))),
-        'watch-advance': lambda: observer.advance_until(w, int(input('Watch ID: ')), int(input('Maximum years: '))),
     }
-    Explorer(w, DOMAINS, REALMS, interactive, readers=readers, actions=actions).run()
+    explorer = Explorer(w, DOMAINS, REALMS, interactive, roots=ROOTS, readers=readers, actions=actions)
+
+    def select_setting(change=False):
+        def selected(key):
+            if not change:
+                explorer.show(key, lambda: rules.inspect(w.db, key))
+                return
+            rules.inspect(w.db, key)
+            value = int(explorer.ask('New value: '))
+            if explorer.ask(f'Apply {key}={value}? (y/N): ').lower() == 'y':
+                rules.set_value(w, key, value)
+        explorer.menu('World settings', [(f'{key} = {rules.get(w.db,key)} | {rule.description}',
+                      lambda key=key: selected(key)) for key, rule in sorted(rules.SETTINGS.items())])
+
+    def export_dataset():
+        def selected(key):
+            destination = explorer.ask('New .csv or .jsonl file path: ')
+            if destination:
+                reports.output(w, key, destination)
+        explorer.menu('Export dataset', [(f'{key} | {dataset.description}', lambda key=key: selected(key))
+                                         for key, dataset in sorted(reports.DATASETS.items())])
+
+    def add_watch():
+        def selected(key, metric):
+            subject = [explorer.ask('Subject ID: ')] if metric.subject else []
+            comparator = explorer.ask('Comparison (>, >=, =, !=, <=, <): ')
+            threshold = explorer.ask('Threshold: ')
+            observer.create(w, [key, *subject, comparator, threshold])
+        explorer.menu('Watchable conditions', [(f'{key} | {metric.description}', lambda key=key, metric=metric: selected(key, metric))
+                                               for key, metric in sorted(observer.METRICS.items())])
+
+    actions.update({
+        'watch-add': add_watch,
+        'watch-advance': lambda: observer.advance_until(w, int(explorer.ask('Watch ID: ')), int(explorer.ask('Maximum years: '))),
+        'watch-person-realm': lambda pid, realm: observer.create(w, ['realm', str(pid), '>=', str(realm + 1)]),
+        'watch-person-life': lambda pid: observer.create(w, ['alive', str(pid), '=', '0']),
+        'settings': select_setting,
+        'setting': lambda: select_setting(True),
+        'backup': lambda: checkpoints.backup(w, explorer.ask('New save path: ')),
+        'compare-save': lambda: checkpoints.compare(w, explorer.ask('Other save path: ')),
+        'export': export_dataset,
+        'god': lambda: god_mode.command(w, shlex.split(explorer.ask('God action and arguments (Enter for help): '))),
+    })
+    explorer.run()
 
 
 def main():
