@@ -60,7 +60,7 @@ def opportunity(db, year, seed):
     participants = db.execute('''SELECT p.id,p.home,p.realm,p.root,p.comprehension,s.terrain,s.qi,
         coalesce((SELECT max(k.mastery) FROM knowledge k WHERE k.person=p.id),0)
         FROM people p JOIN settlements s ON s.id=p.home
-        WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 4 AND ?-p.birth>=21 AND p.comprehension>=65
+        WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 10 AND ?-p.birth>=21 AND p.comprehension>=65
           AND s.shortage=0 AND (p.id*4877+?)%29=0
           AND NOT EXISTS(SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
           AND NOT EXISTS (SELECT 1 FROM work_orders w WHERE w.actor=p.id

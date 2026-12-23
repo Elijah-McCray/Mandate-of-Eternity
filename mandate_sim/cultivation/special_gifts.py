@@ -106,8 +106,8 @@ def discover_and_grow(db, year, seed):
             )
             record(db, year, 'gift_' + new_stage, pid,
                    f'Innate gift {gift} reached {new_stage} stage ({new_expr}%)')
-            if new_stage == 'mature' and realm < 4:
-                db.execute('UPDATE people SET progress=progress+5 WHERE id=? AND realm<4', (pid,))
+            if new_stage == 'mature' and realm < 10:
+                db.execute('UPDATE people SET progress=progress+5 WHERE id=? AND realm<10', (pid,))
 
 
 def step(world, year):

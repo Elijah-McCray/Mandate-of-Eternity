@@ -329,7 +329,7 @@ def train(db, year, preset):
             JOIN people p ON p.id=a.owner
             JOIN ordinary_practice pr ON pr.person=p.id AND pr.year=? AND pr.outcome='practiced'
             WHERE a.lost IS NULL AND a.durability>0 AND p.death IS NULL
-                AND p.realm<4 AND ?-p.birth>=14
+                AND p.realm<10 AND ?-p.birth>=14
                 AND (p.root>0 OR p.physique>0) AND (a.affinity=0 OR a.affinity=p.root OR p.physique>0)
                 AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
                 AND NOT EXISTS (SELECT 1 FROM expedition_members x WHERE x.person=p.id AND x.released IS NULL)

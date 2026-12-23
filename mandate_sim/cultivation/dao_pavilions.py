@@ -109,7 +109,7 @@ def step_pavilions(db, year, seed):
         new_clarity = min(100, clarity + 1) if paid else max(0, clarity - 3)
         if new_cond >= 35 and new_clarity >= 30:
             attendees = db.execute(
-                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<4
+                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<10
                    ORDER BY realm DESC,id LIMIT 3''',
                 (site,),
             ).fetchall()
@@ -119,7 +119,7 @@ def step_pavilions(db, year, seed):
                 for (person_id,) in attendees:
                     gain = 1 + int(new_clarity >= 78)
                     db.execute(
-                        'UPDATE people SET progress=progress+? WHERE id=? AND realm<4',
+                        'UPDATE people SET progress=progress+? WHERE id=? AND realm<10',
                         (gain, person_id),
                     )
             if rng.randrange(100) < 12:

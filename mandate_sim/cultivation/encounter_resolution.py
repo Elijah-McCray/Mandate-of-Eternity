@@ -151,9 +151,9 @@ def step_encounters(db, year, seed):
                 (eid, fac.side, fac.code, fac.delta, fac.detail),
             )
         if outcome == 'mutual_insight':
-            db.execute('UPDATE people SET progress=progress+1 WHERE id=? AND realm<4', (a_id,))
+            db.execute('UPDATE people SET progress=progress+1 WHERE id=? AND realm<10', (a_id,))
             if b_id is not None:
-                db.execute('UPDATE people SET progress=progress+1 WHERE id=? AND realm<4', (b_id,))
+                db.execute('UPDATE people SET progress=progress+1 WHERE id=? AND realm<10', (b_id,))
 
 
 def step(world, year):

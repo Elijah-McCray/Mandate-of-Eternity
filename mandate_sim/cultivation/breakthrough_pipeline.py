@@ -359,32 +359,29 @@ def _bloodline_awakening_factor(db, person):
 
 
 def _inner_world_factor(db, person):
-    """Factor in persistent inner-world stability for high-realm breakthroughs."""
-    if not _has_table(db, 'inner_world_apertures'):
-        return StageFactor('NO_INNER_WORLD', 0, 'No inner-world registry present.')
-    row = db.execute(
-        "SELECT stability,status FROM inner_world_apertures WHERE owner=? AND status<>'remnant'",
-        (person,),
-    ).fetchone()
+    """Inspect the canonical inner-world reservoir, or an active legacy aperture."""
+    row = db.execute("SELECT stability FROM inner_worlds WHERE person=?", (person,)).fetchone()
+    if row is None:
+        row = db.execute("SELECT stability FROM inner_world_apertures WHERE owner=? AND status<>'remnant'", (person,)).fetchone()
     if not row:
         return StageFactor('NO_INNER_WORLD', 0, 'No active inner world.')
-    stab, status = row
-    if status == 'fractured':
-        return StageFactor('INNER_WORLD_FRACTURED', -10, f'Inner world fractured ({stab}/100).')
-    if status == 'stable':
-        return StageFactor('INNER_WORLD_STABLE', 6, f'Inner world stable ({stab}/100).')
-    return StageFactor('INNER_WORLD_NASCENT', 2, f'Inner world nascent ({stab}/100).')
+    stability = row[0]
+    if stability < 42:
+        return StageFactor('INNER_WORLD_FRACTURED', -10, f'Inner world stability {stability}/100.')
+    if stability >= 68:
+        return StageFactor('INNER_WORLD_STABLE', 6, f'Inner world stability {stability}/100.')
+    return StageFactor('INNER_WORLD_NASCENT', 2, f'Inner world stability {stability}/100.')
 
 
-def _alchemy_batch_factor(db, settlement):
+def _alchemy_batch_factor(db, settlement, year):
     """Factor in local availability of masterwork/standard alchemy pill batches."""
     if not _has_table(db, 'alchemy_batches'):
         return StageFactor('NO_ALCHEMY_BATCH', 0, 'No alchemy batch ledger present.')
     row = db.execute(
         '''SELECT count(*) FROM alchemy_batches b
            JOIN alchemy_batch_profiles p ON p.batch=b.id
-           WHERE b.settlement=? AND b.remaining>0 AND p.grade='masterwork' ''',
-        (settlement,),
+           WHERE b.settlement=? AND b.remaining>0 AND b.made<=? AND b.expires>? AND p.grade='masterwork' ''',
+        (settlement, year, year),
     ).fetchone()
     if row and row[0]:
         return StageFactor('MASTERWORK_PILL_ACCESS', min(6, 2 + row[0]), f'{row[0]} masterwork batch(es) stocked locally.')
@@ -417,8 +414,98 @@ def _dao_forum_factor(db, settlement):
     return StageFactor('NO_DAO_CONSENSUS', 0, 'No consensus Dao forum insights locally.')
 
 
-def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan):
+def _pill_trial_factor(db, settlement, year):
+    """Factor in local high-purity breakthroughs achieved by alchemy furnace trials."""
+    if not _has_table(db, 'pill_trials'):
+        return StageFactor('NO_PILL_TRIALS', 0, 'No pill trial ledger present.')
+    cnt = db.execute(
+        "SELECT count(*) FROM pill_trials WHERE settlement=? AND year BETWEEN ? AND ? AND outcome='breakthrough'",
+        (settlement, year-1, year),
+    ).fetchone()[0]
+    if cnt:
+        return StageFactor('PILL_TRIAL_BREAKTHROUGH', min(4, cnt), f'{cnt} breakthrough alchemy trial(s) recorded locally.')
+    return StageFactor('NO_BREAKTHROUGH_TRIALS', 0, 'No breakthrough alchemy trials recorded locally.')
+
+
+def _scripture_exam_factor(db, settlement, year):
+    """Factor in local distinction-level scripture comprehension exam results."""
+    if not _has_table(db, 'scripture_exam_logs'):
+        return StageFactor('NO_SCRIPTURE_EXAMS', 0, 'No scripture exam ledger present.')
+    cnt = db.execute(
+        "SELECT count(*) FROM scripture_exam_logs WHERE settlement=? AND year BETWEEN ? AND ? AND outcome='distinction'",
+        (settlement, year-1, year),
+    ).fetchone()[0]
+    if cnt:
+        return StageFactor('SCRIPTURE_DISTINCTION', min(4, cnt), f'{cnt} distinction scripture exam(s) recorded locally.')
+    return StageFactor('NO_SCRIPTURE_DISTINCTION', 0, 'No distinction scripture exams recorded locally.')
+
+
+def _tribulation_prep_factor(db, settlement, year):
+    """Factor in local tribulation preparation checklists reaching ready state."""
+    if not _has_table(db, 'tribulation_prep_logs'):
+        return StageFactor('NO_TRIBULATION_PREPS', 0, 'No tribulation prep ledger present.')
+    cnt = db.execute(
+        "SELECT count(*) FROM tribulation_prep_logs WHERE settlement=? AND year BETWEEN ? AND ? AND status='ready'",
+        (settlement, year-1, year),
+    ).fetchone()[0]
+    if cnt:
+        return StageFactor('TRIBULATION_PREP_READY', min(4, cnt), f'{cnt} ready tribulation prep checklist(s) recorded locally.')
+    return StageFactor('NO_READY_PREPS', 0, 'No ready tribulation prep checklists recorded locally.')
+
+
+def _foundation_state_factor(db, person):
+    """Use current personal strain and architectural integrity at assessment time."""
+    row = db.execute("""SELECT f.quality,f.strain,s.integrity
+        FROM cultivation_foundations f LEFT JOIN foundation_structures s ON s.person=f.person
+        WHERE f.person=?""", (person,)).fetchone()
+    if not row:
+        return StageFactor('FOUNDATION_UNASSESSED', 0, 'No personal foundation recorded.')
+    quality, strain, integrity = row
+    stability = min(100-strain, integrity if integrity is not None else quality)
+    code = 'FOUNDATION_FRACTURED' if stability<42 else 'FOUNDATION_INTACT' if stability>=68 else 'FOUNDATION_FLAWED'
+    impact = max(-12, min(8, (stability-55)//4))
+    return StageFactor(code, impact, f'Personal foundation stability {stability}/100 (strain {strain}).')
+
+
+def _personal_audit_evidence(db, person, year):
+    """Recent personal observations explain state without applying it twice."""
+    factors=[]
+    for table,subject,field,code in (
+        ('karma_audit_logs','cultivator','standing','KARMA_AUDIT_EVIDENCE'),
+        ('foundation_audit_logs','cultivator','status','FOUNDATION_AUDIT_EVIDENCE'),
+        ('meridian_audit_logs','cultivator','status','MERIDIAN_AUDIT_EVIDENCE'),
+        ('inner_world_audits','cultivator','status','INNER_WORLD_AUDIT_EVIDENCE'),
+        ('bloodline_audit_logs','carrier','status','BLOODLINE_AUDIT_EVIDENCE'),
+    ):
+        row=db.execute(f"""SELECT year,{field} FROM {table} WHERE {subject}=?
+            AND year BETWEEN ? AND ? ORDER BY year DESC,id DESC LIMIT 1""",
+            (person,year-1,year)).fetchone()
+        if row:
+            factors.append(StageFactor(code,0,f'Personal observation in year {row[0]}: {row[1]}; current state is evaluated separately.'))
+    return factors
+
+
+def _recent_local_audit_factors(db, settlement, year):
+    """Apply recent facility hazards only, rather than permanent historical penalties."""
+    factors=[]
+    for table,condition,code,maximum in (
+        ('technique_audit_logs',"status='hazardous'",'TECHNIQUE_HAZARDOUS',5),
+        ('alchemy_audit_logs',"status='hazardous'",'ALCHEMY_HAZARDOUS',5),
+        ('seclusion_audit_logs',"status='unsafe'",'SECLUSION_UNSAFE',5),
+        ('pill_vault_audits',"status='spoiled'",'PILL_VAULT_SPOILED',5),
+    ):
+        num=db.execute(f"""SELECT count(*) FROM {table} WHERE settlement=?
+            AND year BETWEEN ? AND ? AND {condition}""",(settlement,year-1,year)).fetchone()[0]
+        if num:
+            factors.append(StageFactor(code,-min(maximum,num*2),
+                f'{num} relevant observations during years {year-1}–{year}.'))
+    return factors
+
+
+def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan, year=None):
     """Compute a complete, auditable breakthrough readiness assessment."""
+    if year is None:
+        year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
     factors = [
         _qi_factor(db, settlement),
         _body_factor(db, person),
@@ -436,10 +523,16 @@ def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan):
         _meridian_strain_factor(db, person),
         _bloodline_awakening_factor(db, person),
         _inner_world_factor(db, person),
-        _alchemy_batch_factor(db, settlement),
+        _alchemy_batch_factor(db, settlement, year),
         _tribulation_scar_factor(db, person),
         _dao_forum_factor(db, settlement),
+        _pill_trial_factor(db, settlement, year),
+        _scripture_exam_factor(db, settlement, year),
+        _tribulation_prep_factor(db, settlement, year),
+        _foundation_state_factor(db, person),
     ]
+    factors.extend(_personal_audit_evidence(db,person,year))
+    factors.extend(_recent_local_audit_factors(db,settlement,year))
     life_ratio = (age * 100) // max(1, lifespan)
     if life_ratio >= 80:
         factors.append(StageFactor('LIFESPAN_PRESSURE', -9, f'Age {age}/{lifespan} reduces reserve vitality.'))
@@ -447,10 +540,10 @@ def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan):
         factors.append(StageFactor('VITALITY_PRIME', 6, f'Age {age}/{lifespan} offers peak vitality.'))
 
     net_impact = sum(f.impact for f in factors)
-    prep_base = min(95, 25 + max(0, progress) // 2 + max(0, net_impact))
+    prep_base = min(95, 25 + min(40, max(0, progress) * 40 // max(100,100*(realm+1))) + net_impact // 2)
     preparation = max(0, min(100, prep_base))
 
-    debt = max(0, min(100, 18 + realm * 10 + max(0, -net_impact)))
+    debt = max(0, min(100, 18 + realm * 3 + max(0, -net_impact) - max(0, net_impact)//4))
     success = max(0, min(100, 35 + preparation // 2 - debt // 3))
     backlash = max(0, min(100, 12 + debt // 2 + max(0, 50 - preparation) // 3))
 
@@ -487,51 +580,52 @@ def evaluate_candidate(db, person, settlement, realm, progress, age, lifespan):
     )
 
 
+def _persist_assessment(db, pid, site, year, realm, report):
+    """Persist the first assessment for a person-year, preserving historical evidence."""
+    cur=db.execute("""INSERT OR IGNORE INTO breakthrough_assessments
+        (person,settlement,year,current_realm,target_realm,preparation,
+         structural_debt,success_probability,backlash_risk,verdict,vector_digest)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+        (pid,site,year,realm,realm+1,report.preparation,report.structural_debt,
+         report.success_probability,report.backlash_risk,report.verdict,report.digest))
+    if cur.rowcount:
+        db.executemany("""INSERT INTO breakthrough_stage_factors(assessment,factor_code,impact,detail)
+            VALUES(?,?,?,?)""",((cur.lastrowid,f.code,f.impact,f.detail) for f in report.factors))
+
+
+def assess_for_attempt(db, person, year):
+    """Assess any actual trial candidate, regardless of population size or ranking."""
+    row=db.execute("""SELECT home,realm,progress,?-birth,lifespan FROM people
+        WHERE id=? AND death IS NULL AND home IS NOT NULL""",(year,person)).fetchone()
+    if not row:
+        return None
+    site,realm,progress,age,lifespan=row
+    cached=db.execute("""SELECT verdict,structural_debt,backlash_risk
+        FROM breakthrough_assessments WHERE person=? AND year=? AND current_realm=?""",
+        (person,year,realm)).fetchone()
+    if cached:
+        return cached
+    report=evaluate_candidate(db,person,site,realm,progress,age,lifespan,year)
+    _persist_assessment(db,person,site,year,realm,report)
+    return report.verdict,report.structural_debt,report.backlash_risk
+
+
 def step_pipeline(db, year):
-    """Assess up to 24 active cultivators annually and persist factor breakdowns."""
-    candidates = db.execute(
-        '''SELECT id,home,realm,progress,(?-birth) AS age,lifespan FROM people
-           WHERE death IS NULL AND realm>=1 AND realm<10
-             AND NOT EXISTS (
-                 SELECT 1 FROM breakthrough_assessments b
-                 WHERE b.person=people.id AND b.year=?
-             )
-           ORDER BY realm DESC,progress DESC,id LIMIT 24''',
-        (year, year),
-    ).fetchall()
-    for pid, site, realm, progress, age, lifespan in candidates:
-        report = evaluate_candidate(db, pid, site, realm, progress, age, lifespan)
-        cur = db.execute(
-            '''INSERT OR IGNORE INTO breakthrough_assessments
-               (person,settlement,year,current_realm,target_realm,preparation,
-                structural_debt,success_probability,backlash_risk,verdict,vector_digest)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?)''',
-            (
-                pid, site, year, realm, realm + 1,
-                report.preparation, report.structural_debt,
-                report.success_probability, report.backlash_risk,
-                report.verdict, report.digest,
-            ),
-        )
-        aid = cur.lastrowid
-        if cur.rowcount:
-            for factor in report.factors:
-                db.execute(
-                    '''INSERT INTO breakthrough_stage_factors(assessment,factor_code,impact,detail)
-                       VALUES(?,?,?,?)''',
-                    (aid, factor.code, factor.impact, factor.detail),
-                )
+    """Assess all living practitioners approaching a conventional bottleneck."""
+    candidates=db.execute("""SELECT id,home,realm,progress,?-birth,lifespan FROM people
+        WHERE death IS NULL AND home IS NOT NULL AND realm>=1 AND realm<10
+        AND progress>=70*(realm+1)
+        AND NOT EXISTS(SELECT 1 FROM breakthrough_assessments b WHERE b.person=people.id AND b.year=?)
+        ORDER BY id""",(year,year))
+    for pid,site,realm,progress,age,lifespan in candidates:
+        report=evaluate_candidate(db,pid,site,realm,progress,age,lifespan,year)
+        _persist_assessment(db,pid,site,year,realm,report)
 
 
 def latest_assessment(db, person):
-    """Return (verdict, structural_debt, backlash_risk) for latest assessment, or None."""
-    if not _has_table(db, 'breakthrough_assessments'):
-        return None
-    return db.execute(
-        '''SELECT verdict,structural_debt,backlash_risk FROM breakthrough_assessments
-           WHERE person=? ORDER BY year DESC,id DESC LIMIT 1''',
-        (person,),
-    ).fetchone()
+    """Latest historical assessment, for observer use rather than current trial gating."""
+    return db.execute("""SELECT verdict,structural_debt,backlash_risk FROM breakthrough_assessments
+        WHERE person=? ORDER BY year DESC,id DESC LIMIT 1""",(person,)).fetchone()
 
 
 def step(world, year):

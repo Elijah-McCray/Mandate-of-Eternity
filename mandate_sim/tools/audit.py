@@ -1966,6 +1966,25 @@ CHECKS = (
     Check('personal commitment bounds', '''SELECT id,created_year,deadline_year,progress_pct FROM personal_commitments
         WHERE deadline_year<=created_year OR progress_pct<0 OR progress_pct>100 LIMIT 5''',
           'personal commitment deadline or progress is out of bounds'),
+    Check('tribunal receipt linkage', """SELECT r.enforcement_action,r.ruling,a.amount,t.fine
+        FROM tribunal_fine_receipts r JOIN enforcement_actions a ON a.id=r.enforcement_action
+        JOIN tribunal_rulings t ON t.id=r.ruling JOIN tribunal_benches b ON b.id=t.bench
+        JOIN offense_records o ON o.id=a.offense
+        WHERE a.action_code<>'FINE_COLLECTED' OR a.amount<>t.fine OR a.year<>t.year
+        OR b.settlement<>o.settlement OR t.verdict<>'fined' LIMIT 5""",
+          'tribunal collection must mirror a real local enforcement receipt exactly once'),
+    Check('verified tribunal offense locality', """SELECT r.id,r.offense_id,r.settlement
+        FROM institutional_tribunal_rulings r LEFT JOIN offense_records o ON o.id=r.offense_id
+        WHERE r.offense_link_verified=1 AND (o.id IS NULL OR o.settlement<>r.settlement
+        OR o.occurred_year>r.year) LIMIT 5""",
+          'a verified ruling must reference a real offense from its own jurisdiction'),
+    Check('pill audit source locality', """SELECT a.id,a.batch,a.settlement FROM pill_audit_logs a
+        JOIN alchemy_batches b ON b.id=a.batch
+        WHERE a.settlement<>b.settlement OR a.year<b.made OR a.year>=b.expires LIMIT 5""",
+          'a source-linked pill audit must inspect an actual local unexpired batch'),
+    Check('furnace audit source locality', """SELECT a.id,a.furnace,a.settlement FROM alchemy_audit_logs a
+        JOIN pill_furnaces f ON f.id=a.furnace WHERE a.settlement<>f.settlement OR a.year<f.cast_year LIMIT 5""",
+          'a source-linked furnace audit must refer to a real local furnace'),
     Check('offense fine bounds', '''SELECT id,fine_due,fine_paid FROM offense_records
         WHERE fine_due<=0 OR fine_paid<0 OR fine_paid>fine_due LIMIT 5''',
           'offense record fine paid exceeds fine due'),
@@ -2072,7 +2091,7 @@ CHECKS = (
         WHERE o.id IS NULL OR e.condition_before<0 OR e.condition_after<0 LIMIT 5''',
           'ordinary object history has a missing object or invalid condition'),
     Check('realm ceiling age bounds', '''SELECT rank_index,ceiling_age FROM realm_definitions
-        WHERE rank_index<0 OR rank_index>9 OR ceiling_age<=0 LIMIT 5''',
+        WHERE rank_index<0 OR rank_index>11 OR ceiling_age<=0 LIMIT 5''',
           'realm definition rank or ceiling age is invalid'),
     Check('formation instance bounds', '''SELECT id,condition_pct,parent_instance FROM formation_instances
         WHERE condition_pct<0 OR condition_pct>100 OR parent_instance=id LIMIT 5''',
@@ -2211,6 +2230,369 @@ CHECKS = (
     Check('textile batch units', '''SELECT id,units_made FROM textile_batches
         WHERE units_made<=0 LIMIT 5''',
           'textile batch recorded non-positive units'),
+    Check('cuisine batch bounds', '''SELECT id,portions_made,shelf_years FROM cuisine_batches
+        WHERE portions_made<=0 OR shelf_years<1 LIMIT 5''',
+          'cuisine batch recorded invalid portions or shelf life'),
+    Check('divination confidence bounds', '''SELECT id,confidence_pct FROM divination_logs
+        WHERE confidence_pct<1 OR confidence_pct>100 LIMIT 5''',
+          'divination reading confidence out of bounds'),
+    Check('translation fidelity bounds', '''SELECT id,fidelity_pct FROM translation_editions
+        WHERE fidelity_pct<1 OR fidelity_pct>100 LIMIT 5''',
+          'translation edition fidelity out of bounds'),
+    Check('tribunal restitution bounds', '''SELECT id,restitution FROM institutional_tribunal_rulings
+        WHERE restitution<0 LIMIT 5''',
+          'tribunal ruling recorded negative restitution'),
+    Check('music performance bounds', '''SELECT id,attendance,patronage FROM music_performances
+        WHERE attendance<1 OR patronage<0 LIMIT 5''',
+          'music performance attendance or patronage out of bounds'),
+    Check('formation calibration drift bounds', '''SELECT id,drift_before,drift_after FROM formation_calibrations
+        WHERE drift_before<0 OR drift_before>100 OR drift_after<0 OR drift_after>100 LIMIT 5''',
+          'formation calibration drift out of bounds'),
+    Check('guild auction price bounds', '''SELECT id,reserve_price,hammer_price FROM guild_auction_lots
+        WHERE reserve_price<1 OR hammer_price<0 LIMIT 5''',
+          'guild auction lot reserve or hammer price out of bounds'),
+    Check('ruin expedition bounds', '''SELECT id,crew_size,relic_units FROM ruin_expeditions
+        WHERE crew_size<1 OR relic_units<0 LIMIT 5''',
+          'ruin expedition crew or relic count out of bounds'),
+    Check('boundary inspection upkeep', '''SELECT id,upkeep_spent FROM boundary_inspections
+        WHERE upkeep_spent<0 LIMIT 5''',
+          'boundary inspection recorded negative upkeep'),
+    Check('talisman QA stability bounds', '''SELECT id,stability_pct FROM talisman_qa_tests
+        WHERE stability_pct<1 OR stability_pct>100 LIMIT 5''',
+          'talisman QA stability out of bounds'),
+    Check('pill trial bounds', '''SELECT id,yield_count,impurity_pct FROM pill_trials
+        WHERE yield_count<0 OR impurity_pct<0 OR impurity_pct>100 LIMIT 5''',
+          'pill trial yield or impurity out of bounds'),
+    Check('ferry crossing bounds', '''SELECT id,passengers,fare_revenue FROM ferry_crossings
+        WHERE passengers<0 OR fare_revenue<0 LIMIT 5''',
+          'ferry crossing passenger or revenue out of bounds'),
+    Check('orphan placement stipend', '''SELECT id,stipend FROM orphan_placements
+        WHERE stipend<0 LIMIT 5''',
+          'orphan placement recorded negative stipend'),
+    Check('beacon transmission hops', '''SELECT id,hops FROM beacon_transmissions
+        WHERE hops<1 LIMIT 5''',
+          'beacon transmission recorded non-positive hops'),
+    Check('canal dredging bounds', '''SELECT id,silt_cleared,cost_spent FROM canal_dredging_logs
+        WHERE silt_cleared<0 OR cost_spent<0 LIMIT 5''',
+          'canal dredging silt or cost out of bounds'),
+    Check('artifact appraisal bounds', '''SELECT id,flaw_count,appraised_value FROM artifact_provenance_appraisals
+        WHERE flaw_count<0 OR appraised_value<0 LIMIT 5''',
+          'artifact appraisal flaw count or value out of bounds'),
+    Check('night patrol bounds', '''SELECT id,incidents,detentions FROM night_patrol_logs
+        WHERE incidents<0 OR detentions<0 LIMIT 5''',
+          'night patrol incident or detention count out of bounds'),
+    Check('timber grove bounds', '''SELECT id,timber_cut,saplings_planted FROM timber_grove_logs
+        WHERE timber_cut<0 OR saplings_planted<0 LIMIT 5''',
+          'timber grove cut or replant count out of bounds'),
+    Check('census audit counts', '''SELECT id,actual_count,reported_count FROM census_audit_logs
+        WHERE actual_count<0 OR reported_count<0 LIMIT 5''',
+          'census audit recorded negative population counts'),
+    Check('salt batch bounds', '''SELECT id,units_made,duty_paid FROM salt_batches
+        WHERE units_made<1 OR duty_paid<0 LIMIT 5''',
+          'salt batch recorded invalid units or duty'),
+    Check('relic audit integrity', '''SELECT id,integrity_pct,upkeep_spent FROM relic_audit_logs
+        WHERE integrity_pct<0 OR integrity_pct>100 OR upkeep_spent<0 LIMIT 5''',
+          'relic audit integrity or upkeep out of bounds'),
+    Check('paper batch sheets', '''SELECT id,sheets_made FROM paper_batches
+        WHERE sheets_made<1 LIMIT 5''',
+          'paper batch recorded non-positive sheets'),
+    Check('guild election bounds', '''SELECT id,turnout,margin FROM guild_election_logs
+        WHERE turnout<1 OR margin<0 LIMIT 5''',
+          'guild election turnout or margin out of bounds'),
+    Check('river gauge bounds', '''SELECT id,crest_cm,silt_index FROM river_gauge_readings
+        WHERE crest_cm<0 OR silt_index<0 OR silt_index>100 LIMIT 5''',
+          'river gauge crest or silt index out of bounds'),
+    Check('archive vault audit bounds', '''SELECT id,volumes_checked,restoration_spent FROM archive_vault_audits
+        WHERE volumes_checked<1 OR restoration_spent<0 LIMIT 5''',
+          'archive vault audit volume or spend out of bounds'),
+    Check('granary audit spoilage', '''SELECT id,spoilage_units FROM granary_audit_logs
+        WHERE spoilage_units<0 LIMIT 5''',
+          'granary audit recorded negative spoilage'),
+    Check('charter review quorum', '''SELECT id,quorum_count FROM charter_review_logs
+        WHERE quorum_count<1 LIMIT 5''',
+          'charter review recorded non-positive quorum'),
+    Check('spring audit bounds', '''SELECT id,flow_index,purity_pct FROM spring_audit_logs
+        WHERE flow_index<0 OR flow_index>100 OR purity_pct<0 OR purity_pct>100 LIMIT 5''',
+          'spring audit flow or purity out of bounds'),
+    Check('dye harvest units', '''SELECT id,units_gathered FROM dye_harvest_logs
+        WHERE units_gathered<0 LIMIT 5''',
+          'dye harvest recorded negative units'),
+    Check('courier station bounds', '''SELECT id,mounts_ready,upkeep_spent FROM courier_station_logs
+        WHERE mounts_ready<0 OR upkeep_spent<0 LIMIT 5''',
+          'courier station mounts or upkeep out of bounds'),
+    Check('herb curing bounds', '''SELECT id,bundles_in,bundles_cured FROM herb_curing_logs
+        WHERE bundles_in<1 OR bundles_cured<0 LIMIT 5''',
+          'herb curing bundle count out of bounds'),
+    Check('tax remittance bounds', '''SELECT id,assessed_due,amount_paid FROM tax_remittance_logs
+        WHERE assessed_due<1 OR amount_paid<0 LIMIT 5''',
+          'tax remittance due or payment out of bounds'),
+    Check('levee repair spend', '''SELECT id,work_spent FROM levee_repair_logs
+        WHERE work_spent<0 LIMIT 5''',
+          'levee repair recorded negative spend'),
+    Check('scholar debate attendees', '''SELECT id,attendees FROM scholar_debate_logs
+        WHERE attendees<2 LIMIT 5''',
+          'scholar debate recorded fewer than two attendees'),
+    Check('tomb watch bounds', '''SELECT id,ward_pct,incense_spent FROM tomb_watch_logs
+        WHERE ward_pct<0 OR ward_pct>100 OR incense_spent<0 LIMIT 5''',
+          'tomb watch ward or incense spend out of bounds'),
+    Check('smelting batch ingots', '''SELECT id,ingots_made FROM smelting_batches
+        WHERE ingots_made<0 LIMIT 5''',
+          'smelting batch recorded negative ingots'),
+    Check('almanac edition copies', '''SELECT id,copies_printed FROM almanac_editions
+        WHERE copies_printed<1 LIMIT 5''',
+          'almanac edition recorded non-positive copies'),
+    Check('granary transfer units', '''SELECT id,grain_units FROM granary_transfer_logs
+        WHERE grain_units<1 LIMIT 5''',
+          'granary transfer recorded non-positive grain'),
+    Check('pill audit potency', '''SELECT id,potency_pct FROM pill_audit_logs
+        WHERE potency_pct<0 OR potency_pct>100 LIMIT 5''',
+          'pill audit potency out of bounds'),
+    Check('warehouse audit shrinkage', '''SELECT id,shrinkage_units FROM warehouse_audit_logs
+        WHERE shrinkage_units<0 LIMIT 5''',
+          'warehouse audit recorded negative shrinkage'),
+    Check('drought ration bounds', '''SELECT id,allocation_pct FROM drought_ration_logs
+        WHERE allocation_pct<10 OR allocation_pct>100 LIMIT 5''',
+          'drought ration allocation out of bounds'),
+    Check('apprentice exam score', '''SELECT id,score FROM apprentice_exam_logs
+        WHERE score<0 OR score>100 LIMIT 5''',
+          'apprentice exam score out of bounds'),
+    Check('scripture exam score', '''SELECT id,score FROM scripture_exam_logs
+        WHERE score<0 OR score>100 LIMIT 5''',
+          'scripture exam score out of bounds'),
+    Check('guild fine amount', '''SELECT id,fine_amount FROM guild_fine_logs
+        WHERE fine_amount<1 LIMIT 5''',
+          'guild fine recorded non-positive amount'),
+    Check('clinic supply reserve days', '''SELECT id,reserve_days FROM clinic_supply_logs
+        WHERE reserve_days<0 LIMIT 5''',
+          'clinic supply audit recorded negative reserve days'),
+    Check('quarry audit stability', '''SELECT id,stability_pct FROM quarry_audit_logs
+        WHERE stability_pct<0 OR stability_pct>100 LIMIT 5''',
+          'quarry audit stability out of bounds'),
+    Check('alchemy order bounds', '''SELECT id,qty_ordered,qty_delivered FROM alchemy_order_logs
+        WHERE qty_ordered<1 OR qty_delivered<0 LIMIT 5''',
+          'alchemy order quantity out of bounds'),
+    Check('toll audit bounds', '''SELECT id,expected_toll,collected_toll FROM toll_audit_logs
+        WHERE expected_toll<0 OR collected_toll<0 LIMIT 5''',
+          'toll audit recorded negative values'),
+    Check('school audit cohort', '''SELECT id,cohort_size FROM school_audit_logs
+        WHERE cohort_size<0 LIMIT 5''',
+          'school audit recorded negative cohort size'),
+    Check('well repair cost', '''SELECT id,cost_spent FROM well_repair_logs
+        WHERE cost_spent<0 LIMIT 5''',
+          'well repair recorded negative cost'),
+    Check('fire watch brigade', '''SELECT id,brigade_size FROM fire_watch_logs
+        WHERE brigade_size<1 LIMIT 5''',
+          'fire watch recorded non-positive brigade size'),
+    Check('guild audit reserve', '''SELECT id,reserve_coin FROM guild_audit_logs
+        WHERE reserve_coin<0 LIMIT 5''',
+          'guild audit recorded negative reserve'),
+    Check('ward patrol strength', '''SELECT id,ward_strength FROM ward_patrol_logs
+        WHERE ward_strength<0 OR ward_strength>100 LIMIT 5''',
+          'ward patrol strength out of bounds'),
+    Check('relief audit parcels', '''SELECT id,parcels_checked FROM relief_audit_logs
+        WHERE parcels_checked<0 LIMIT 5''',
+          'relief audit recorded negative parcels'),
+    Check('tribulation prep readiness', '''SELECT id,readiness_pct FROM tribulation_prep_logs
+        WHERE readiness_pct<0 OR readiness_pct>100 LIMIT 5''',
+          'tribulation prep readiness out of bounds'),
+    Check('climate audit anomaly', '''SELECT id,anomaly_index FROM climate_audit_logs
+        WHERE anomaly_index<0 OR anomaly_index>100 LIMIT 5''',
+          'climate audit anomaly index out of bounds'),
+    Check('caravan audit intact pct', '''SELECT id,intact_pct FROM caravan_audit_logs
+        WHERE intact_pct<0 OR intact_pct>100 LIMIT 5''',
+          'caravan audit intact percentage out of bounds'),
+    Check('karma audit burden score', '''SELECT id,burden_score FROM karma_audit_logs
+        WHERE burden_score<0 OR burden_score>100 LIMIT 5''',
+          'karma audit burden score out of bounds'),
+    Check('site audit preservation', '''SELECT id,preservation_pct FROM site_audit_logs
+        WHERE preservation_pct<0 OR preservation_pct>100 LIMIT 5''',
+          'site audit preservation percentage out of bounds'),
+    Check('charity audit households', '''SELECT id,households_aided FROM charity_audit_logs
+        WHERE households_aided<0 LIMIT 5''',
+          'charity audit recorded negative households aided'),
+    Check('mint audit purity', '''SELECT id,purity_pct FROM mint_audit_logs
+        WHERE purity_pct<0 OR purity_pct>100 LIMIT 5''',
+          'mint audit purity percentage out of bounds'),
+    Check('treaty audit compliance', '''SELECT id,compliance_pct FROM treaty_audit_logs
+        WHERE compliance_pct<0 OR compliance_pct>100 LIMIT 5''',
+          'treaty audit compliance percentage out of bounds'),
+    Check('disciple audit morale', '''SELECT id,morale_pct FROM disciple_audit_logs
+        WHERE morale_pct<0 OR morale_pct>100 LIMIT 5''',
+          'disciple audit morale percentage out of bounds'),
+    Check('bridge audit integrity', '''SELECT id,integrity_pct FROM bridge_audit_logs
+        WHERE integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'bridge audit integrity percentage out of bounds'),
+    Check('lineage audit continuity', '''SELECT id,continuity_pct FROM lineage_audit_logs
+        WHERE continuity_pct<0 OR continuity_pct>100 LIMIT 5''',
+          'lineage audit continuity percentage out of bounds'),
+    Check('foundation audit stability', '''SELECT id,stability_pct FROM foundation_audit_logs
+        WHERE stability_pct<0 OR stability_pct>100 LIMIT 5''',
+          'foundation audit stability percentage out of bounds'),
+    Check('market audit stability', '''SELECT id,stability_pct FROM market_audit_logs
+        WHERE stability_pct<0 OR stability_pct>100 LIMIT 5''',
+          'market audit stability percentage out of bounds'),
+    Check('meridian audit flow', '''SELECT id,flow_pct FROM meridian_audit_logs
+        WHERE flow_pct<0 OR flow_pct>100 LIMIT 5''',
+          'meridian audit flow percentage out of bounds'),
+    Check('soil audit fertility', '''SELECT id,fertility_pct FROM soil_audit_logs
+        WHERE fertility_pct<0 OR fertility_pct>100 LIMIT 5''',
+          'soil audit fertility percentage out of bounds'),
+    Check('prison audit occupancy', '''SELECT id,occupancy_pct FROM prison_audit_logs
+        WHERE occupancy_pct<0 OR occupancy_pct>100 LIMIT 5''',
+          'prison audit occupancy percentage out of bounds'),
+    Check('workshop audit throughput', '''SELECT id,throughput_pct FROM workshop_audit_logs
+        WHERE throughput_pct<0 OR throughput_pct>100 LIMIT 5''',
+          'workshop audit throughput percentage out of bounds'),
+    Check('sparring audit safety', '''SELECT id,safety_pct FROM sparring_audit_logs
+        WHERE safety_pct<0 OR safety_pct>100 LIMIT 5''',
+          'sparring audit safety percentage out of bounds'),
+    Check('beast health vitality', '''SELECT id,vitality_pct FROM beast_health_logs
+        WHERE vitality_pct<0 OR vitality_pct>100 LIMIT 5''',
+          'beast health vitality percentage out of bounds'),
+    Check('academy audit score', '''SELECT id,score_pct FROM academy_audit_logs
+        WHERE score_pct<0 OR score_pct>100 LIMIT 5''',
+          'academy audit score percentage out of bounds'),
+    Check('dock audit readiness', '''SELECT id,readiness_pct FROM dock_audit_logs
+        WHERE readiness_pct<0 OR readiness_pct>100 LIMIT 5''',
+          'dock audit readiness percentage out of bounds'),
+    Check('technique audit reliability', '''SELECT id,reliability_pct FROM technique_audit_logs
+        WHERE reliability_pct<0 OR reliability_pct>100 LIMIT 5''',
+          'technique audit reliability percentage out of bounds'),
+    Check('storage audit seal', '''SELECT id,seal_pct FROM storage_audit_logs
+        WHERE seal_pct<0 OR seal_pct>100 LIMIT 5''',
+          'storage audit seal percentage out of bounds'),
+    Check('pollution audit cleanliness', '''SELECT id,cleanliness_pct FROM pollution_audit_logs
+        WHERE cleanliness_pct<0 OR cleanliness_pct>100 LIMIT 5''',
+          'pollution audit cleanliness percentage out of bounds'),
+    Check('insurance audit coverage', '''SELECT id,coverage_pct FROM insurance_audit_logs
+        WHERE coverage_pct<0 OR coverage_pct>100 LIMIT 5''',
+          'insurance audit coverage percentage out of bounds'),
+    Check('inner world coherence', '''SELECT id,coherence_pct FROM inner_world_audits
+        WHERE coherence_pct<0 OR coherence_pct>100 LIMIT 5''',
+          'inner world audit coherence percentage out of bounds'),
+    Check('archive integrity pct', '''SELECT id,integrity_pct FROM archive_integrity_logs
+        WHERE integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'archive integrity percentage out of bounds'),
+    Check('bloodline vitality pct', '''SELECT id,vitality_pct FROM bloodline_audit_logs
+        WHERE vitality_pct<0 OR vitality_pct>100 LIMIT 5''',
+          'bloodline audit vitality percentage out of bounds'),
+    Check('credit coverage pct', '''SELECT id,coverage_pct FROM credit_audit_logs
+        WHERE coverage_pct<0 OR coverage_pct>100 LIMIT 5''',
+          'credit audit coverage percentage out of bounds'),
+    Check('mine safety pct', '''SELECT id,safety_pct FROM mine_audit_logs
+        WHERE safety_pct<0 OR safety_pct>100 LIMIT 5''',
+          'mine audit safety percentage out of bounds'),
+    Check('clinic hygiene pct', '''SELECT id,hygiene_pct FROM clinic_audit_logs
+        WHERE hygiene_pct<0 OR hygiene_pct>100 LIMIT 5''',
+          'clinic audit hygiene percentage out of bounds'),
+    Check('formation alignment pct', '''SELECT id,alignment_pct FROM formation_audit_logs
+        WHERE alignment_pct<0 OR alignment_pct>100 LIMIT 5''',
+          'formation audit alignment percentage out of bounds'),
+    Check('freight throughput pct', '''SELECT id,throughput_pct FROM freight_audit_logs
+        WHERE throughput_pct<0 OR throughput_pct>100 LIMIT 5''',
+          'freight audit throughput percentage out of bounds'),
+    Check('law compliance pct', '''SELECT id,compliance_pct FROM law_audit_logs
+        WHERE compliance_pct<0 OR compliance_pct>100 LIMIT 5''',
+          'law audit compliance percentage out of bounds'),
+    Check('tariff collection pct', '''SELECT id,collection_pct FROM tariff_audit_logs
+        WHERE collection_pct<0 OR collection_pct>100 LIMIT 5''',
+          'tariff audit collection percentage out of bounds'),
+    Check('alchemy purity pct', '''SELECT id,purity_pct FROM alchemy_audit_logs
+        WHERE purity_pct<0 OR purity_pct>100 LIMIT 5''',
+          'alchemy audit purity percentage out of bounds'),
+    Check('ruin containment pct', '''SELECT id,containment_pct FROM ruin_audit_logs
+        WHERE containment_pct<0 OR containment_pct>100 LIMIT 5''',
+          'ruin audit containment percentage out of bounds'),
+    Check('patrol coverage pct', '''SELECT id,coverage_pct FROM patrol_audit_logs
+        WHERE coverage_pct<0 OR coverage_pct>100 LIMIT 5''',
+          'patrol audit coverage percentage out of bounds'),
+    Check('talisman reliability pct', '''SELECT id,reliability_pct FROM talisman_audit_logs
+        WHERE reliability_pct<0 OR reliability_pct>100 LIMIT 5''',
+          'talisman audit reliability percentage out of bounds'),
+    Check('diplomacy goodwill pct', '''SELECT id,goodwill_pct FROM diplomacy_audit_logs
+        WHERE goodwill_pct<0 OR goodwill_pct>100 LIMIT 5''',
+          'diplomacy audit goodwill percentage out of bounds'),
+    Check('artifact integrity pct', '''SELECT id,integrity_pct FROM artifact_audit_logs
+        WHERE integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'artifact audit integrity percentage out of bounds'),
+    Check('timber canopy pct', '''SELECT id,canopy_pct FROM timber_audit_logs
+        WHERE canopy_pct<0 OR canopy_pct>100 LIMIT 5''',
+          'timber audit canopy percentage out of bounds'),
+    Check('granary reserve pct', '''SELECT id,reserve_pct FROM granary_supply_logs
+        WHERE reserve_pct<0 OR reserve_pct>100 LIMIT 5''',
+          'granary supply reserve percentage out of bounds'),
+    Check('succession continuity pct', '''SELECT id,continuity_pct FROM succession_audit_logs
+        WHERE continuity_pct<0 OR continuity_pct>100 LIMIT 5''',
+          'succession audit continuity percentage out of bounds'),
+    Check('doctrine orthodoxy pct', '''SELECT id,orthodoxy_pct FROM doctrine_audit_logs
+        WHERE orthodoxy_pct<0 OR orthodoxy_pct>100 LIMIT 5''',
+          'doctrine audit orthodoxy percentage out of bounds'),
+    Check('household resilience pct', '''SELECT id,resilience_pct FROM household_audit_logs
+        WHERE resilience_pct<0 OR resilience_pct>100 LIMIT 5''',
+          'household audit resilience percentage out of bounds'),
+    Check('waterway navigability pct', '''SELECT id,navigability_pct FROM waterway_audit_logs
+        WHERE navigability_pct<0 OR navigability_pct>100 LIMIT 5''',
+          'waterway audit navigability percentage out of bounds'),
+    Check('seclusion safety pct', '''SELECT id,safety_pct FROM seclusion_audit_logs
+        WHERE safety_pct<0 OR safety_pct>100 LIMIT 5''',
+          'seclusion audit safety percentage out of bounds'),
+    Check('guild charter compliance pct', '''SELECT id,compliance_pct FROM guild_charter_audit_logs
+        WHERE compliance_pct<0 OR compliance_pct>100 LIMIT 5''',
+          'guild charter audit compliance percentage out of bounds'),
+    Check('spring vein vitality pct', '''SELECT id,vitality_pct FROM spring_vein_audits
+        WHERE vitality_pct<0 OR vitality_pct>100 LIMIT 5''',
+          'spring vein audit vitality percentage out of bounds'),
+    Check('relief fund solvency pct', '''SELECT id,solvency_pct FROM relief_fund_audits
+        WHERE solvency_pct<0 OR solvency_pct>100 LIMIT 5''',
+          'relief fund audit solvency percentage out of bounds'),
+    Check('school funding pct', '''SELECT id,funding_pct FROM school_funding_audits
+        WHERE funding_pct<0 OR funding_pct>100 LIMIT 5''',
+          'school funding audit percentage out of bounds'),
+    Check('workshop safety pct', '''SELECT id,safety_pct FROM workshop_safety_audits
+        WHERE safety_pct<0 OR safety_pct>100 LIMIT 5''',
+          'workshop safety audit percentage out of bounds'),
+    Check('scripture vault preservation pct', '''SELECT id,preservation_pct FROM scripture_vault_audits
+        WHERE preservation_pct<0 OR preservation_pct>100 LIMIT 5''',
+          'scripture vault preservation percentage out of bounds'),
+    Check('river bank stability pct', '''SELECT id,stability_pct FROM river_bank_audits
+        WHERE stability_pct<0 OR stability_pct>100 LIMIT 5''',
+          'river bank stability percentage out of bounds'),
+    Check('courier reliability pct', '''SELECT id,reliability_pct FROM courier_audit_logs
+        WHERE reliability_pct<0 OR reliability_pct>100 LIMIT 5''',
+          'courier audit reliability percentage out of bounds'),
+    Check('mint reserve backing pct', '''SELECT id,backing_pct FROM mint_reserve_audits
+        WHERE backing_pct<0 OR backing_pct>100 LIMIT 5''',
+          'mint reserve backing percentage out of bounds'),
+    Check('cadastral accuracy pct', '''SELECT id,accuracy_pct FROM cadastral_audit_logs
+        WHERE accuracy_pct<0 OR accuracy_pct>100 LIMIT 5''',
+          'cadastral audit accuracy percentage out of bounds'),
+    Check('herb garden vitality pct', '''SELECT id,vitality_pct FROM herb_garden_audits
+        WHERE vitality_pct<0 OR vitality_pct>100 LIMIT 5''',
+          'herb garden vitality percentage out of bounds'),
+    Check('festival observance pct', '''SELECT id,observance_pct FROM festival_audit_logs
+        WHERE observance_pct<0 OR observance_pct>100 LIMIT 5''',
+          'festival audit observance percentage out of bounds'),
+    Check('auction integrity pct', '''SELECT id,integrity_pct FROM auction_audit_logs
+        WHERE integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'auction audit integrity percentage out of bounds'),
+    Check('climate station calibration pct', '''SELECT id,calibration_pct FROM climate_station_audits
+        WHERE calibration_pct<0 OR calibration_pct>100 LIMIT 5''',
+          'climate station calibration percentage out of bounds'),
+    Check('pill vault retention pct', '''SELECT id,retention_pct FROM pill_vault_audits
+        WHERE retention_pct<0 OR retention_pct>100 LIMIT 5''',
+          'pill vault retention percentage out of bounds'),
+    Check('orphanage care pct', '''SELECT id,care_pct FROM orphanage_audit_logs
+        WHERE care_pct<0 OR care_pct>100 LIMIT 5''',
+          'orphanage audit care percentage out of bounds'),
+    Check('salt reserve integrity pct', '''SELECT id,integrity_pct FROM salt_reserve_audits
+        WHERE integrity_pct<0 OR integrity_pct>100 LIMIT 5''',
+          'salt reserve audit integrity percentage out of bounds'),
+    Check('tomb seal pct', '''SELECT id,seal_pct FROM tomb_audit_logs
+        WHERE seal_pct<0 OR seal_pct>100 LIMIT 5''',
+          'tomb audit seal percentage out of bounds'),
+    Check('boundary post readiness pct', '''SELECT id,readiness_pct FROM boundary_post_audits
+        WHERE readiness_pct<0 OR readiness_pct>100 LIMIT 5''',
+          'boundary post audit readiness percentage out of bounds'),
 )
 
 

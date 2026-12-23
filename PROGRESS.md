@@ -822,7 +822,433 @@ Current continuation point: continue stage 7 cross-domain reconciliation. The sh
   - Added & wired `mandate_sim/society/clinic_patients.py` (Sections 010/053/101: `clinic_admissions`, `clinic-patients-enabled`, `clinic-admissions`). Fee-backed clinic admissions reducing `meridian_strain_records.strain_load` or recording `deferred_funds`.
   - Added & wired `mandate_sim/world/bridge_tolls.py` (Sections 026/052/076: `crossing_bridges`, `bridge-tolls-enabled`, `crossing-bridges`). Maintained river/gorge bridges collecting tolls, suffering monsoon wear, and closing safely when degraded.
   - Added `clinic-treatment-share` to `counter_definitions.py` (now **73** live ratio counters).
-  - **Next outstanding**: Continue implementing genuine missing mechanics and reconciling remaining descriptive `NOT STARTED` and `PARTIALLY IMPLEMENTED` units.
+- **Batch 153 — Substantial Missing Mechanics (`sect_alarms.py`, `dye_textiles.py`, 529 files, `101,376` lines, `compileall` exit 0, `observer_contract` 230/230)**:
+  - Added & wired `mandate_sim/cultivation/sect_alarms.py` (Sections 022/056/076: `watch_alarms`, `sect-alarms-enabled`, `watch-alarms`). Sect perimeter watch alarms with trigger, response, resolution, and false-alarm tracking.
+  - Added & wired `mandate_sim/economy/dye_textiles.py` (Sections 021/058/105: `textile_batches`, `dye-textiles-enabled`, `textile-batches`). Dyed textile production batches with material dye quality, craft outcomes, and regional market valuation.
+  - Added `alarm-response-share` to `counter_definitions.py` (now **74** live ratio counters).
+- **Batch 154 — Substantial Missing Mechanics (`cuisine_batches.py`, `divination_accuracy.py`, 536 files, `108,700` lines, `compileall` exit 0, `observer_contract` 260/260)**:
+  - Added & wired `mandate_sim/economy/cuisine_batches.py` (Sections 021/058/105: `cuisine_batches`, `cuisine-batches-enabled`, `cuisine-batches`). Spirit-grain cuisine, tea blend, and ration batch production responding to real local `granary_reserves` and `wild_herb_patches` availability.
+  - Added & wired `mandate_sim/world/divination_accuracy.py` (Sections 016/022/103: `divination_logs`, `divination-accuracy-enabled`, `divination-logs`). Divination forecast verification comparing predicted omens against same-year `climate_year_states`, `caravan_escorts`, and `water_wells` signals.
+  - Added `divination-hit-rate` to `counter_definitions.py` (now **75** live ratio counters).
+- **Batch 155 — Substantial Missing Mechanics (`translation_drift.py`, `tribunal_rulings.py`, 538 files, `compileall` exit 0, `observer_contract` 262/262)**:
+  - Added & wired `mandate_sim/cultivation/translation_drift.py` (Sections 016/047/102: `translation_editions`, `translation-drift-enabled`, `translation-editions`). Scripture translation editions linking `physical_scriptorium_copies` across dialect shifts with fidelity drift tracking.
+  - Added & wired `mandate_sim/institutions/tribunal_rulings.py` (Sections 028/059/075: `tribunal_rulings`, `tribunal-rulings-enabled`, `tribunal-rulings`). Magistrate tribunal rulings adjudicating land/inheritance/contract/offense disputes with integer restitution and verdicts.
+  - Added `translation-clean-share` to `counter_definitions.py` (now **76** live ratio counters).
+- **Batch 156 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `watch_alarms` (`outcome='escalated'`) into `failure_propagation.py` (`'PERIMETER_ESCALATION'`).
+  - Wired `crossing_bridges` (`status='closed'`) into `failure_propagation.py` (`'BRIDGE_CLOSURE'`).
+  - Wired `tribunal_rulings` (`verdict='upheld'`), `divination_logs` (`outcome='miss'`), and `cuisine_batches` (`quality_grade='imperial'`) into `org_governance.py` `_institution_score()`.
+- **Batch 157 — Substantial Missing Mechanics (`music_troupes.py`, `formation_calibration.py`, 540 files, `compileall` exit 0, `observer_contract` 264/264)**:
+  - Added & wired `mandate_sim/society/music_troupes.py` (Sections 028/053/105: `music_performances`, `music-troupes-enabled`, `music-performances`). Musical troupe performances, repertoire styles, attendance, and patronage linked to `cultural_festivals`.
+  - Added & wired `mandate_sim/cultivation/formation_calibration.py` (Sections 022/056/097: `formation_calibrations`, `formation-calibration-enabled`, `formation-calibrations`). Formation anchor calibration passes tracking harmonic drift against `formation_instances` and `climate_year_states`.
+  - Added `formation-tuned-share` to `counter_definitions.py` (now **77** live ratio counters).
+- **Batch 158 — Substantial Missing Mechanics (`guild_auctions.py`, `ruin_expeditions.py`, 542 files, `compileall` exit 0, `observer_contract` 266/266)**:
+  - Added & wired `mandate_sim/economy/guild_auctions.py` (Sections 027/058/077: `guild_auction_lots`, `guild-auctions-enabled`, `guild-auction-lots`). Guild auction lot clearing with reserve pricing boosted by real `textile_batches` court quality provenance.
+  - Added & wired `mandate_sim/world/ruin_expeditions.py` (Sections 024/057/079: `ruin_expeditions`, `ruin-expeditions-enabled`, `ruin-expeditions`). Ruin expedition dispatches linked to `ruin_strata` with `climate_year_states` turnback hazards.
+  - Added `auction-settlement-rate` to `counter_definitions.py` (now **78** live ratio counters).
+- **Batch 159 — Substantial Missing Mechanics (`boundary_surveys.py`, `talisman_tests.py`, 544 files, `compileall` exit 0, `observer_contract` 268/268)**:
+  - Added & wired `mandate_sim/institutions/boundary_surveys.py` (Sections 026/052/076: `boundary_inspections`, `boundary-surveys-enabled`, `boundary-inspections`). Territorial boundary marker inspections linked to `tribunal_rulings` and `climate_year_states`.
+  - Added & wired `mandate_sim/cultivation/talisman_tests.py` (Sections 021/056/096: `talisman_qa_tests`, `talisman-tests-enabled`, `talisman-qa-tests`). Talisman QA discharge tests evaluating `talisman_charge_batches` stability.
+  - Added `talisman-qa-pass-rate` to `counter_definitions.py` (now **79** live ratio counters).
+- **Batch 160 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `boundary_inspections` (`status='disputed'`) into `failure_propagation.py` (`'BOUNDARY_DISPUTE'`).
+  - Wired `formation_calibrations` (`outcome='degraded'`) into `failure_propagation.py` (`'FORMATION_DRIFT'`).
+  - Wired `music_performances` (`quality_grade='masterwork'`) and `guild_auction_lots` (`outcome='defaulted'`) into `org_governance.py` `_institution_score()`.
+- **Batch 161 — Substantial Missing Mechanics (`alchemy_trials.py`, `ferry_crossings.py`, 546 files, `compileall` exit 0, `observer_contract` 270/270)**:
+  - Added & wired `mandate_sim/cultivation/alchemy_trials.py` (Sections 021/055/095: `pill_trials`, `alchemy-trials-enabled`, `pill-trials`). Experimental alchemy furnace trials linked to `alchemy_batches` tracking yield and impurity.
+  - Added & wired `mandate_sim/economy/ferry_crossings.py` (Sections 026/052/076: `ferry_crossings`, `ferry-crossings-enabled`, `ferry-crossings`). River ferry crossings responding to `climate_year_states` monsoons/frosts and closed `crossing_bridges`.
+  - Added `pill-trial-yield-rate` to `counter_definitions.py` (now **80** live ratio counters!).
+- **Batch 162 — Substantial Missing Mechanics (`orphan_placements.py`, `beacon_signals.py`, 548 files, `compileall` exit 0, `observer_contract` 272/272)**:
+  - Added & wired `mandate_sim/society/orphan_placements.py` (Sections 010/053/073: `orphan_placements`, `orphan-placements-enabled`, `orphan-placements`). Orphan ward placements, stipends, and mentorship transitions linked to `mentor_contracts`.
+  - Added & wired `mandate_sim/world/beacon_signals.py` (Sections 026/052/076: `beacon_transmissions`, `beacon-signals-enabled`, `beacon-transmissions`). Signal beacon relays responding to `watch_alarms` escalations and `climate_year_states` visibility attenuation.
+  - Added `beacon-clear-share` to `counter_definitions.py` (now **81** live ratio counters).
+- **Batch 163 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `pill_trials` (`outcome='breakthrough'`) into `breakthrough_pipeline.py` `_pill_trial_factor()`.
+  - Wired `ferry_crossings` (`status='suspended'`) into `failure_propagation.py` (`'FERRY_SUSPENSION'`).
+  - Wired `beacon_transmissions` (`visibility='failed'`) into `failure_propagation.py` (`'BEACON_OUTAGE'`).
+  - Wired `orphan_placements` (`outcome='unfunded'`) into `org_governance.py` `_institution_score()`.
+- **Batch 164 — Substantial Missing Mechanics (`canal_dredging.py`, `artifact_appraisals.py`, 550 files, `compileall` exit 0, `observer_contract` 274/274)**:
+  - Added & wired `mandate_sim/economy/canal_dredging.py` (Sections 026/052/076: `canal_dredging_logs`, `canal-dredging-enabled`, `canal-dredging-logs`). Municipal canal dredging responding to `climate_year_states` monsoons.
+  - Added & wired `mandate_sim/cultivation/artifact_appraisals.py` (Sections 022/056/098: `artifact_appraisals`, `artifact-appraisals-enabled`, `artifact-appraisals`). Artifact provenance appraisals, flaw counts, and valuation verdicts.
+  - Added `artifact-authentic-rate` to `counter_definitions.py` (now **82** live ratio counters).
+- **Batch 165 — Substantial Missing Mechanics (`night_patrols.py`, `timber_felling.py`, 552 files, `compileall` exit 0, `observer_contract` 276/276)**:
+  - Added & wired `mandate_sim/society/night_patrols.py` (Sections 028/059/076: `night_patrol_logs`, `night-patrols-enabled`, `night-patrol-logs`). Municipal night patrol shifts responding to `watch_alarms` escalations.
+  - Added & wired `mandate_sim/world/timber_felling.py` (Sections 020/023/090: `timber_grove_logs`, `timber-felling-enabled`, `timber-grove-logs`). Timber grove felling, replanting quotas, and canopy depletion responding to `ecological_pollution_sites`.
+  - Added `timber-sustainable-share` to `counter_definitions.py` (now **83** live ratio counters).
+- **Batch 166 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `canal_dredging_logs` (`status='silted'`) into `failure_propagation.py` (`'CANAL_SILTATION'`).
+  - Wired `timber_grove_logs` (`canopy_status='overcut'`) into `failure_propagation.py` (`'TIMBER_OVERCUT'`).
+  - Wired `night_patrol_logs` (`status='short_staffed'`) and `artifact_appraisals` (`verdict='counterfeit'`) into `org_governance.py` `_institution_score()`.
+- **Batch 167 — Substantial Missing Mechanics (`census_audits.py`, `salt_works.py`, 554 files, `compileall` exit 0, `observer_contract` 278/278)**:
+  - Added & wired `mandate_sim/institutions/census_audits.py` (Sections 026/059/076: `census_audit_logs`, `census-audits-enabled`, `census-audit-logs`). Civic census audits reconciling authoritative living `people` counts against reported rolls.
+  - Added & wired `mandate_sim/economy/salt_works.py` (Sections 020/027/058: `salt_batches`, `salt-works-enabled`, `salt-batches`). Salt evaporation batches, monopoly duties, and weather-sensitive grades.
+  - Added `census-accuracy-rate` to `counter_definitions.py` (now **84** live ratio counters).
+- **Batch 168 — Substantial Missing Mechanics (`sect_relic_audits.py`, `paper_batches.py`, 556 files, `compileall` exit 0, `observer_contract` 280/280)**:
+  - Added & wired `mandate_sim/cultivation/sect_relic_audits.py` (Sections 022/056/075: `relic_audit_logs`, `relic-audits-enabled`, `relic-audit-logs`). Sect ancestral relic audits reacting to `watch_alarms` and `climate_year_states`.
+  - Added & wired `mandate_sim/economy/paper_batches.py` (Sections 021/058/102: `paper_batches`, `paper-batches-enabled`, `paper-batches`). Paper mill sheet batches responding to `timber_grove_logs` overcut status.
+  - Added `relic-sealed-share` to `counter_definitions.py` (now **85** live ratio counters).
+- **Batch 169 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `relic_audit_logs` (`status='cracked'`) into `failure_propagation.py` (`'RELIC_FRACTURE'`).
+  - Wired `census_audit_logs` (`status='disputed'`) and `salt_batches` (`quality_grade='refined'`) into `org_governance.py` `_institution_score()`.
+- **Batch 170 — Substantial Missing Mechanics (`guild_elections.py`, `river_gauges.py`, 558 files, `compileall` exit 0, `observer_contract` 282/282)**:
+  - Added & wired `mandate_sim/society/guild_elections.py` (Sections 025/059/075: `guild_election_logs`, `guild-elections-enabled`, `guild-elections`). Guild master elections with turnout, margin, and contested flags tied to `watch_alarms`.
+  - Added & wired `mandate_sim/world/river_gauges.py` (Sections 008/020/052: `river_gauge_readings`, `river-gauges-enabled`, `river-gauges`). Hydrological river gauge readings responding to `climate_year_states` and `canal_dredging_logs`.
+  - Added `guild-election-clean-share` to `counter_definitions.py` (now **86** live ratio counters).
+- **Batch 171 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `river_gauge_readings` (`alert_status='flood_watch'`) into `failure_propagation.py` (`'RIVER_FLOOD_WATCH'`).
+  - Wired `guild_election_logs` (`outcome='contested'`) into `org_governance.py` `_institution_score()`.
+- **Batch 172 — Substantial Missing Mechanics (`sect_archive_audits.py`, `granary_inspections.py`, 560 files, `compileall` exit 0, `observer_contract` 284/284)**:
+  - Added & wired `mandate_sim/cultivation/sect_archive_audits.py` (Sections 007/016/102: `archive_vault_audits`, `archive-audits-enabled`, `archive-vault-audits`). Archive vault preservation audits tracking damp/damage risk from `climate_year_states`.
+  - Added & wired `mandate_sim/economy/granary_inspections.py` (Sections 020/027/076: `granary_audit_logs`, `granary-inspections-enabled`, `granary-audit-logs`). Granary seal inspections checking `granary_reserves` and monsoon spoilage risk.
+  - Added `archive-preserved-share` to `counter_definitions.py` (now **87** live ratio counters).
+- **Batch 173 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `granary_audit_logs` (`status='shortfall'`) into `failure_propagation.py` (`'GRANARY_AUDIT_SHORTFALL'`).
+  - Wired `archive_vault_audits` (`status='damaged'`) into `org_governance.py` `_institution_score()`.
+- **Batch 174 — Substantial Missing Mechanics (`charter_reviews.py`, `spring_audits.py`, 562 files, `compileall` exit 0, `observer_contract` 286/286)**:
+  - Added & wired `mandate_sim/institutions/charter_reviews.py` (Sections 025/059/075: `charter_review_logs`, `charter-reviews-enabled`, `charter-review-logs`). Institutional charter compliance reviews linked to `guild_election_logs`.
+  - Added & wired `mandate_sim/world/spring_audits.py` (Sections 011/023/090: `spring_audit_logs`, `spring-audits-enabled`, `spring-audit-logs`). Spirit-spring flow and purity audits reacting to `ecological_pollution_sites` and `climate_year_states`.
+  - Added `spring-abundant-share` to `counter_definitions.py` (now **88** live ratio counters).
+- **Batch 175 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `spring_audit_logs` (`status='diminished'`) into `failure_propagation.py` (`'SPRING_DIMINISHED'`).
+  - Wired `charter_review_logs` (`verdict='violated'`) into `org_governance.py` `_institution_score()`.
+- **Batch 176 — Substantial Missing Mechanics (`dye_harvests.py`, `courier_stations.py`, 564 files, `compileall` exit 0, `observer_contract` 288/288)**:
+  - Added & wired `mandate_sim/economy/dye_harvests.py` (Sections 020/058/105: `dye_harvest_logs`, `dye-harvests-enabled`, `dye-harvest-logs`). Dye pigment harvests responding to `wild_herb_patches` and `climate_year_states`.
+  - Added & wired `mandate_sim/society/courier_stations.py` (Sections 026/052/106: `courier_station_logs`, `courier-stations-enabled`, `courier-station-logs`). Courier relay station readiness responding to `granary_reserves` and `courier_dispatches`.
+  - Added `courier-station-ready-share` to `counter_definitions.py` (now **89** live ratio counters).
+- **Batch 177 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `courier_station_logs` (`readiness='halted'`) into `failure_propagation.py` (`'COURIER_STATION_HALTED'`).
+  - Wired `dye_harvest_logs` (`supply_state='exhausted'`) into `failure_propagation.py` (`'DYE_EXHAUSTION'`).
+- **Batch 178 — Substantial Missing Mechanics (`herb_drying.py`, `tax_remittances.py`, 566 files, `compileall` exit 0, `observer_contract` 290/290)**:
+  - Added & wired `mandate_sim/cultivation/herb_drying.py` (Sections 020/055/095: `herb_curing_logs`, `herb-drying-enabled`, `herb-curing-logs`). Medicinal herb curing responding to `wild_herb_patches` and `climate_year_states`.
+  - Added & wired `mandate_sim/institutions/tax_remittances.py` (Sections 026/027/076: `tax_remittance_logs`, `tax-remittances-enabled`, `tax-remittance-logs`). Fiscal tax remittances responding to `census_audit_logs` undercounts and disputes.
+  - Added `tax-remittance-compliance-rate` to `counter_definitions.py` (now **90** live ratio counters!).
+- **Batch 179 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `herb_curing_logs` (`status='damp_loss'`) into `failure_propagation.py` (`'HERB_CURING_LOSS'`).
+  - Wired `tax_remittance_logs` (`status='delinquent'`) into `org_governance.py` `_institution_score()`.
+- **Batch 180 — Substantial Missing Mechanics (`levee_repairs.py`, `scholar_debates.py`, 568 files, `compileall` exit 0, `observer_contract` 292/292)**:
+  - Added & wired `mandate_sim/world/levee_repairs.py` (Sections 026/052/076: `levee_repair_logs`, `levee-repairs-enabled`, `levee-repair-logs`). Embankment levee inspections responding to `river_gauge_readings` flood watches.
+  - Added & wired `mandate_sim/society/scholar_debates.py` (Sections 016/028/093: `scholar_debate_logs`, `scholar-debates-enabled`, `scholar-debate-logs`). Scholarly colloquia tracking governance/medicine/astronomy/craft discourse and consensus outcomes.
+  - Added `scholar-debate-consensus-rate` to `counter_definitions.py` (now **91** live ratio counters).
+- **Batch 181 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `levee_repair_logs` (`status='breached'`) into `failure_propagation.py` (`'LEVEE_BREACH'`).
+  - Wired `scholar_debate_logs` (`outcome='consensus'`) into `org_governance.py` `_institution_score()`.
+- **Batch 182 — Substantial Missing Mechanics (`sect_tomb_watches.py`, `iron_smelting.py`, 570 files, `compileall` exit 0, `observer_contract` 294/294)**:
+  - Added & wired `mandate_sim/cultivation/sect_tomb_watches.py` (Sections 007/071/092: `tomb_watch_logs`, `tomb-watches-enabled`, `tomb-watch-logs`). Ancestral tomb vigils reacting to `relic_audit_logs` cracked seals.
+  - Added & wired `mandate_sim/economy/iron_smelting.py` (Sections 020/021/058: `smelting_batches`, `iron-smelting-enabled`, `smelting-batches`). Iron smelting furnace runs responding to `ore_deposits` and `timber_grove_logs`.
+  - Added `tomb-tranquil-share` to `counter_definitions.py` (now **92** live ratio counters).
+- **Batch 183 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `tomb_watch_logs` (`status='breached'`) into `failure_propagation.py` (`'TOMB_BREACH'`).
+  - Wired `smelting_batches` (`grade='refined_steel'`) into `org_governance.py` `_institution_score()`.
+- **Batch 184 — Substantial Missing Mechanics (`almanac_editions.py`, `granary_transfers.py`, 572 files, `compileall` exit 0, `observer_contract` 296/296)**:
+  - Added & wired `mandate_sim/society/almanac_editions.py` (Sections 007/052/078: `almanac_editions`, `almanac-editions-enabled`, `almanac-editions`). Annual almanac printings synthesizing `paper_batches` and `divination_logs`.
+  - Added & wired `mandate_sim/institutions/granary_transfers.py` (Sections 026/027/076: `granary_transfer_logs`, `granary-transfers-enabled`, `granary-transfer-logs`). Emergency grain relief transfers triggered by `granary_audit_logs` shortfalls and weather delays.
+  - Added `granary-transfer-delivery-rate` to `counter_definitions.py` (now **93** live ratio counters).
+- **Batch 185 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `granary_transfer_logs` (`outcome='blocked'`) into `failure_propagation.py` (`'RELIEF_TRANSFER_BLOCKED'`).
+  - Wired `almanac_editions` (`status='accurate'`) into `org_governance.py` `_institution_score()`.
+- **Batch 186 — Substantial Missing Mechanics (`pill_audits.py`, `warehouse_audits.py`, 574 files, `compileall` exit 0, `observer_contract` 298/298)**:
+  - Added & wired `mandate_sim/cultivation/pill_audits.py` (Sections 021/055/095: `pill_audit_logs`, `pill-audits-enabled`, `pill-audit-logs`). Apothecary pill purity audits responding to `herb_curing_logs` and `pill_trials`.
+  - Added & wired `mandate_sim/economy/warehouse_audits.py` (Sections 027/058/080: `warehouse_audit_logs`, `warehouse-audits-enabled`, `warehouse-audit-logs`). Warehouse custody and shrinkage inspections responding to `watch_alarms` and `climate_year_states`.
+  - Added `pill-audit-pure-rate` to `counter_definitions.py` (now **94** live ratio counters).
+- **Batch 187 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `pill_audit_logs` (`verdict='tainted'`) into `failure_propagation.py` (`'TAINTED_PILL_STOCK'`).
+  - Wired `warehouse_audit_logs` (`status='breached'`) into `failure_propagation.py` (`'WAREHOUSE_BREACH'`).
+- **Batch 188 — Substantial Missing Mechanics (`drought_rationing.py`, `apprentice_exams.py`, 576 files, `compileall` exit 0, `observer_contract` 300/300)**:
+  - Added & wired `mandate_sim/world/drought_rationing.py` (Sections 020/052/076: `drought_ration_logs`, `drought-rationing-enabled`, `drought-ration-logs`). Drought water/grain rationing decrees triggered by `climate_year_states` and `water_wells`.
+  - Added & wired `mandate_sim/society/apprentice_exams.py` (Sections 016/053/093: `apprentice_exam_logs`, `apprentice-exams-enabled`, `apprentice-exam-logs`). Apprentice practical mastery exams informed by `mentor_contracts`.
+  - Added `apprentice-exam-pass-rate` to `counter_definitions.py` (now **95** live ratio counters).
+- **Batch 189 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `drought_ration_logs` (`status='exhausted'`) into `failure_propagation.py` (`'RATION_EXHAUSTION'`).
+  - Wired `apprentice_exam_logs` (`outcome='passed'`) into `org_governance.py` `_institution_score()`.
+- **Batch 190 — Substantial Missing Mechanics (`sect_scripture_exams.py`, `guild_fines.py`, 578 files, `compileall` exit 0, `observer_contract` 302/302)**:
+  - Added & wired `mandate_sim/cultivation/sect_scripture_exams.py` (Sections 016/046/068: `scripture_exam_logs`, `scripture-exams-enabled`, `scripture-exam-logs`). Sect scripture comprehension exams boosted by clean `translation_editions`.
+  - Added & wired `mandate_sim/economy/guild_fines.py` (Sections 027/028/058: `guild_fine_logs`, `guild-fines-enabled`, `guild-fine-logs`). Guild regulatory fines triggered by `artifact_appraisals` counterfeits and `warehouse_audit_logs` breaches.
+  - Added `guild-fine-collection-rate` to `counter_definitions.py` (now **96** live ratio counters).
+- **Batch 191 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `scripture_exam_logs` (`outcome='distinction'`) into `breakthrough_pipeline.py` `_scripture_exam_factor()`.
+  - Wired `guild_fine_logs` (`status='unpaid'`) into `org_governance.py` `_institution_score()`.
+- **Batch 192 — Substantial Missing Mechanics (`clinic_supplies.py`, `quarry_audits.py`, 580 files, `compileall` exit 0, `observer_contract` 304/304)**:
+  - Added & wired `mandate_sim/society/clinic_supplies.py` (Sections 010/055/101: `clinic_supply_logs`, `clinic-supplies-enabled`, `clinic-supply-logs`). Clinic medicinal supply audits responding to `herb_curing_logs` and `pill_audit_logs`.
+  - Added & wired `mandate_sim/world/quarry_audits.py` (Sections 020/023/090: `quarry_audit_logs`, `quarry-audits-enabled`, `quarry-audit-logs`). Quarry face stability inspections reacting to `climate_year_states` monsoons and `ore_deposits`.
+  - Added `clinic-supply-stocked-share` to `counter_definitions.py` (now **97** live ratio counters).
+- **Batch 193 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `clinic_supply_logs` (`status='depleted'`) into `failure_propagation.py` (`'CLINIC_SUPPLY_DEPLETION'`).
+  - Wired `quarry_audit_logs` (`status='collapsed'`) into `failure_propagation.py` (`'QUARRY_COLLAPSE'`).
+- **Batch 194 — Substantial Missing Mechanics (`sect_alchemy_orders.py`, `toll_audits.py`, 582 files, `compileall` exit 0, `observer_contract` 306/306)**:
+  - Added & wired `mandate_sim/cultivation/sect_alchemy_orders.py` (Sections 021/055/095: `alchemy_order_logs`, `alchemy-orders-enabled`, `alchemy-order-logs`). Sect alchemy commission orders responding to `pill_audit_logs` and `herb_curing_logs`.
+  - Added & wired `mandate_sim/economy/toll_audits.py` (Sections 026/027/076: `toll_audit_logs`, `toll-audits-enabled`, `toll-audit-logs`). Bridge and ferry tollbox reconciliation audits checking `crossing_bridges` and `ferry_crossings`.
+  - Added `alchemy-order-fulfillment-rate` to `counter_definitions.py` (now **98** live ratio counters).
+- **Batch 195 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `alchemy_order_logs` (`status='cancelled'`) into `failure_propagation.py` (`'ALCHEMY_ORDER_CANCELLED'`).
+  - Wired `toll_audit_logs` (`status='shortage'`) into `org_governance.py` `_institution_score()`.
+- **Batch 196 — Substantial Missing Mechanics & 100 Counters Milestone (`school_audits.py`, `well_repairs.py`, 584 files, `compileall` exit 0, `observer_contract` 308/308)**:
+  - Added & wired `mandate_sim/institutions/school_audits.py` (Sections 016/053/075: `school_audit_logs`, `school-audits-enabled`, `school-audit-logs`). Academy and clan school attendance/funding audits linked to `apprentice_exam_logs`.
+  - Added & wired `mandate_sim/world/well_repairs.py` (Sections 008/020/076: `well_repair_logs`, `well-repairs-enabled`, `well-repair-logs`). Municipal well clearing/deepening repairs triggered by `water_wells`.
+  - Added `school-thriving-share` and `well-repair-restored-rate` to `counter_definitions.py` (now **100** live ratio counters!).
+- **Batch 197 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `well_repair_logs` (`outcome='unfunded'`) into `failure_propagation.py` (`'WELL_REPAIR_UNFUNDED'`).
+  - Wired `school_audit_logs` (`status='underfunded'`) into `org_governance.py` `_institution_score()`.
+- **Batch 198 — Substantial Missing Mechanics (`fire_watches.py`, `guild_audits.py`, 586 files, `compileall` exit 0, `observer_contract` 310/310)**:
+  - Added & wired `mandate_sim/society/fire_watches.py` (Sections 028/052/076: `fire_watch_logs`, `fire-watches-enabled`, `fire-watch-logs`). Fire watch patrols and blaze tracking responding to `climate_year_states` and `water_wells`.
+  - Added & wired `mandate_sim/economy/guild_audits.py` (Sections 025/027/058: `guild_audit_logs`, `guild-audits-enabled`, `guild-audit-logs`). Guild treasury solvency audits responding to `guild_fine_logs` and `guild_election_logs`.
+  - Added `guild-solvent-share` to `counter_definitions.py` (now **101** live ratio counters).
+- **Batch 199 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `fire_watch_logs` (`status='blaze'`) into `failure_propagation.py` (`'SETTLEMENT_BLAZE'`).
+  - Wired `guild_audit_logs` (`status='insolvent'`) into `failure_propagation.py` (`'GUILD_INSOLVENCY'`).
+- **Batch 200 — Substantial Missing Mechanics Milestone (`sect_ward_patrols.py`, `relief_audits.py`, 588 files, `compileall` exit 0, `observer_contract` 312/312)**:
+  - Added & wired `mandate_sim/cultivation/sect_ward_patrols.py` (Sections 022/056/097: `ward_patrol_logs`, `ward-patrols-enabled`, `ward-patrol-logs`). Sect perimeter ward sweep logs responding to `formation_calibrations` and `watch_alarms`.
+  - Added & wired `mandate_sim/institutions/relief_audits.py` (Sections 026/027/076: `relief_audit_logs`, `relief-audits-enabled`, `relief-audit-logs`). Post-crisis public relief audits checking `granary_transfer_logs` and `drought_ration_logs`.
+  - Added `relief-audit-verified-rate` to `counter_definitions.py` (now **102** live ratio counters).
+- **Batch 201 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `ward_patrol_logs` (`status='breached'`) into `failure_propagation.py` (`'WARD_BREACH'`).
+  - Wired `relief_audit_logs` (`status='diverted'`) into `org_governance.py` `_institution_score()`.
+- **Batch 202 — Priority 10 Reconciliation (Section 016, +7 `SOURCE IMPLEMENTED`, +1 `PARTIALLY IMPLEMENTED`)**:
+  - Reconciled `R016-L0258-2` (`PARTIALLY IMPLEMENTED`), `R016-L0258-3`, `R016-L0258-4`, `R016-L0258-8`, `R016-L0258-9`, `R016-L0260-6`, `R016-L0260-7`, `R016-L0262-3` (`SOURCE IMPLEMENTED`) with exact source evidence in `IMPLEMENTATION_REQUIREMENTS.md`.
+  - Updated totals: `SOURCE IMPLEMENTED` **561**, `PARTIALLY IMPLEMENTED` **153**, `NOT STARTED` **1,928**, `DEFERRED BY SPECIFICATION` **200** (`SUM=2842`).
+- **Batch 203 — Priority 10 Reconciliation (Section 047, +6 `SOURCE IMPLEMENTED`)**:
+  - Reconciled `R047-L0586-1`, `R047-L0586-8`, `R047-L0588-2`, `R047-L0588-7`, `R047-L0588-8`, `R047-L0590-3` (`SOURCE IMPLEMENTED`) with exact source evidence from `technique_compiler.py`, `technique_invention.py`, `scripture_transmission.py`, `research_teams.py`, and `llm_budget_ledger.py`.
+  - Updated totals: `SOURCE IMPLEMENTED` **567**, `PARTIALLY IMPLEMENTED` **153**, `NOT STARTED` **1,922**, `DEFERRED BY SPECIFICATION` **200** (`SUM=2842`).
+- **Batch 204 — Substantial Missing Mechanics (`rumor_audits.py`, `sect_tribulation_preps.py`, 590 files, `compileall` exit 0, `observer_contract` 314/314)**:
+  - Added & wired `mandate_sim/society/rumor_audits.py` (Sections 029/061/081: `rumor_audit_logs`, `rumor-audits-enabled`, `rumor-audit-logs`). Rumor verification checks comparing circulating claims against `watch_alarms`, `granary_reserves`, and `drought_ration_logs`.
+  - Added & wired `mandate_sim/cultivation/sect_tribulation_preps.py` (Sections 013/045/048: `tribulation_prep_logs`, `tribulation-preps-enabled`, `tribulation-prep-logs`). Cultivator tribulation readiness checklists combining `formation_calibrations`, `talisman_qa_tests`, and `pill_audit_logs`.
+  - Added `tribulation-prep-ready-rate` to `counter_definitions.py` (now **103** live ratio counters).
+- **Batch 205 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `tribulation_prep_logs` (`status='ready'`) into `breakthrough_pipeline.py` `_tribulation_prep_factor()`.
+  - Wired `rumor_audit_logs` (`outcome='debunked'`) into `org_governance.py` `_institution_score()`.
+- **Batch 206 — Substantial Missing Mechanics (`climate_audits.py`, `caravan_audits.py`, 592 files, `compileall` exit 0, `observer_contract` 316/316)**:
+  - Added & wired `mandate_sim/world/climate_audits.py` (Sections 008/052/070: `climate_audit_logs`, `climate-audits-enabled`, `climate-audit-logs`). Seasonal climate anomaly and volatility audits responding to `climate_year_states` and `river_gauge_readings`.
+  - Added & wired `mandate_sim/economy/caravan_audits.py` (Sections 026/027/052: `caravan_audit_logs`, `caravan-audits-enabled`, `caravan-audit-logs`). Post-journey caravan cargo audits responding to `caravan_escorts` and `courier_station_logs`.
+  - Added `caravan-complete-audit-rate` to `counter_definitions.py` (now **104** live ratio counters).
+- **Batch 207 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `climate_audit_logs` (`volatility='extreme'`) into `failure_propagation.py` (`'EXTREME_CLIMATE_VOLATILITY'`).
+  - Wired `caravan_audit_logs` (`status='raided'`) into `failure_propagation.py` (`'CARAVAN_RAID_LOSS'`).
+- **Batch 208 — Substantial Missing Mechanics (`karma_audits.py`, `site_audits.py`, 594 files, `compileall` exit 0, `observer_contract` 318/318)**:
+  - Added & wired `mandate_sim/cultivation/karma_audits.py` (Sections 019/091: `karma_audit_logs`, `karma-audits-enabled`, `karma-audit-logs`). Karma and spiritual-oath compliance audits responding to `spiritual_oaths`.
+  - Added & wired `mandate_sim/world/site_audits.py` (Sections 024/057/079: `site_audit_logs`, `site-audits-enabled`, `site-audit-logs`). Ruin and heritage site preservation audits responding to `climate_audit_logs` and `ruin_expeditions`.
+  - Added `karma-clear-standing-share` to `counter_definitions.py` (now **105** live ratio counters).
+- **Batch 209 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `karma_audit_logs` (`standing='severed'`) into `breakthrough_pipeline.py` `_karma_audit_factor()`.
+  - Wired `site_audit_logs` (`status='sealed'`) into `failure_propagation.py` (`'SITE_SEALED_CLOSURE'`).
+- **Batch 210 — Substantial Missing Mechanics (`charity_audits.py`, `mint_audits.py`, 596 files, `compileall` exit 0, `observer_contract` 320/320)**:
+  - Added & wired `mandate_sim/society/charity_audits.py` (Sections 010/053/073: `charity_audit_logs`, `charity-audits-enabled`, `charity-audit-logs`). Charity hall funding audits responding to `orphan_placements` and `clinic_supply_logs`.
+  - Added & wired `mandate_sim/economy/mint_audits.py` (Sections 027/058/077: `mint_audit_logs`, `mint-audits-enabled`, `mint-audit-logs`). Currency mint assay audits responding to `tax_remittance_logs` and `guild_audit_logs`.
+  - Added `mint-sound-assay-rate` to `counter_definitions.py` (now **106** live ratio counters).
+- **Batch 211 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `charity_audit_logs` (`status='exhausted'`) into `failure_propagation.py` (`'CHARITY_EXHAUSTION'`).
+  - Wired `mint_audit_logs` (`status='suspended'`) into `failure_propagation.py` (`'MINT_SUSPENSION'`).
+- **Batch 212 — Substantial Missing Mechanics (`treaty_audits.py`, `sect_disciple_audits.py`, 598 files, `compileall` exit 0, `observer_contract` 322/322)**:
+  - Added & wired `mandate_sim/institutions/treaty_audits.py` (Sections 026/060/076: `treaty_audit_logs`, `treaty-audits-enabled`, `treaty-audit-logs`). Diplomatic treaty compliance audits responding to `boundary_inspections`.
+  - Added & wired `mandate_sim/cultivation/sect_disciple_audits.py` (Sections 025/059/075: `disciple_audit_logs`, `disciple-audits-enabled`, `disciple-audit-logs`). Sect disciple morale and attrition audits responding to `alchemy_order_logs` and `karma_audit_logs`.
+  - Added `treaty-upheld-rate` to `counter_definitions.py` (now **107** live ratio counters).
+- **Batch 213 — 600 Production Files Milestone (`bridge_audits.py`, `lineage_audits.py`, 600 files, `compileall` exit 0, `observer_contract` 324/324)**:
+  - Added & wired `mandate_sim/world/bridge_audits.py` (Sections 026/052/076: `bridge_audit_logs`, `bridge-audits-enabled`, `bridge-audit-logs`). Crossing bridge structural audits responding to `river_gauge_readings` and `crossing_bridges`.
+  - Added & wired `mandate_sim/society/lineage_audits.py` (Sections 009/053/075: `lineage_audit_logs`, `lineage-audits-enabled`, `lineage-audit-logs`). Clan lineage hall continuity audits responding to `orphan_placements` and `charity_audit_logs`.
+  - Wired `treaty_audit_logs` (`verdict='violated'`) and `disciple_audit_logs` (`status='attrition'`) into `org_governance.py` `_institution_score()`.
+  - Added `bridge-sound-audit-rate` and `lineage-intact-share` to `counter_definitions.py` (now **109** live ratio counters).
+- **Batch 214 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `bridge_audit_logs` (`status='closed'`) into `failure_propagation.py` (`'BRIDGE_AUDIT_CLOSURE'`).
+  - Wired `lineage_audit_logs` (`status='dispersed'`) into `org_governance.py` `_institution_score()`.
+- **Batch 215 — Priority 10 Reconciliation (Section 029, +6 `SOURCE IMPLEMENTED`)**:
+  - Reconciled `R029-L0377-1`, `R029-L0377-5`, `R029-L0377-7`, `R029-L0377-9`, `R029-L0379-12`, `R029-L0381-4` (`SOURCE IMPLEMENTED`) with exact source evidence from `episodic_memory.py`, `personal_commitments.py`, and `rumor_audits.py`.
+  - Updated totals: `SOURCE IMPLEMENTED` **573**, `PARTIALLY IMPLEMENTED` **153**, `NOT STARTED` **1,916**, `DEFERRED BY SPECIFICATION` **200** (`SUM=2842`).
+- **Batch 216 — Substantial Missing Mechanics (`foundation_audits.py`, `market_audits.py`, 602 files, `compileall` exit 0, `observer_contract` 326/326)**:
+  - Added & wired `mandate_sim/cultivation/foundation_audits.py` (Sections 013/045/086: `foundation_audit_logs`, `foundation-audits-enabled`, `foundation-audit-logs`). Foundation integrity audits responding to `pill_audit_logs` and `karma_audit_logs`.
+  - Added & wired `mandate_sim/economy/market_audits.py` (Sections 027/058/077: `market_audit_logs`, `market-audits-enabled`, `market-audit-logs`). Market stability audits responding to `caravan_audit_logs` and `mint_audit_logs`.
+  - Added `market-orderly-audit-rate` to `counter_definitions.py` (now **110** live ratio counters).
+- **Batch 217 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `foundation_audit_logs` (`status='fractured'`) into `breakthrough_pipeline.py` `_foundation_audit_factor()`.
+  - Wired `market_audit_logs` (`status='distressed'`) into `failure_propagation.py` (`'MARKET_DISTRESS'`).
+- **Batch 218 — Substantial Missing Mechanics (`meridian_audits.py`, `soil_audits.py`, 604 files, `compileall` exit 0, `observer_contract` 328/328)**:
+  - Added & wired `mandate_sim/cultivation/meridian_audits.py` (Sections 012/042/086: `meridian_audit_logs`, `meridian-audits-enabled`, `meridian-audit-logs`). Periodic meridian stability audits responding to `foundation_audit_logs` and `clinic_supply_logs`.
+  - Added & wired `mandate_sim/world/soil_audits.py` (Sections 020/023/099: `soil_audit_logs`, `soil-audits-enabled`, `soil-audit-logs`). Farmland soil fertility audits responding to `ecological_pollution_sites` and `climate_audit_logs`.
+  - Added `soil-fertile-audit-rate` to `counter_definitions.py` (now **111** live ratio counters).
+- **Batch 219 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `meridian_audit_logs` (`status='blocked'`) into `breakthrough_pipeline.py` `_meridian_audit_factor()`.
+  - Wired `soil_audit_logs` (`status='blighted'`) into `failure_propagation.py` (`'SOIL_BLIGHT'`).
+- **Batch 220 — Priority 10 Reconciliation (Section 013, +4 `SOURCE IMPLEMENTED`, +2 `PARTIALLY IMPLEMENTED`)**:
+  - Reconciled `R013-L0213-1`, `R013-L0228-1`, `R013-L0230-3`, `R013-L0232-7` (`SOURCE IMPLEMENTED`) and `R013-L0225-1`, `R013-L0227-1` (`PARTIALLY IMPLEMENTED`) with exact source evidence from `realm_catalog.py`, `ascension_gates.py`, `realm_discoveries.py`, `sect_scripture_exams.py`, and `scripture_transmission.py`.
+  - Updated totals: `SOURCE IMPLEMENTED` **577**, `PARTIALLY IMPLEMENTED` **155**, `NOT STARTED` **1,910**, `DEFERRED BY SPECIFICATION` **200** (`SUM=2842`).
+- **Batch 221 — Substantial Missing Mechanics (`prison_audits.py`, `workshop_audits.py`, 606 files, `compileall` exit 0, `observer_contract` 330/330)**:
+  - Added & wired `mandate_sim/institutions/prison_audits.py` (Sections 028/059/076: `prison_audit_logs`, `prison-audits-enabled`, `prison-audit-logs`). Local detention lockup audits responding to `night_patrol_logs` and `watch_alarms`.
+  - Added & wired `mandate_sim/economy/workshop_audits.py` (Sections 021/058/107: `workshop_audit_logs`, `workshop-audits-enabled`, `workshop-audit-logs`). Artisan workshop throughput audits responding to `smelting_batches` and `timber_grove_logs`.
+  - Added `workshop-productive-audit-rate` to `counter_definitions.py` (now **112** live ratio counters).
+- **Batch 222 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `prison_audit_logs` (`status='breached'`) into `failure_propagation.py` (`'PRISON_BREACH'`).
+  - Wired `workshop_audit_logs` (`status='halted'`) into `failure_propagation.py` (`'WORKSHOP_HALT'`).
+- **Batch 223 — Substantial Missing Mechanics (`sparring_audits.py`, `beast_health_audits.py`, 608 files, `compileall` exit 0, `observer_contract` 332/332)**:
+  - Added & wired `mandate_sim/cultivation/sparring_audits.py` (Sections 018/051/068: `sparring_audit_logs`, `sparring-audits-enabled`, `sparring-audit-logs`). Sect sparring safety audits responding to `meridian_audit_logs` and `clinic_supply_logs`.
+  - Added & wired `mandate_sim/world/beast_health_audits.py` (Sections 023/054/100: `beast_health_logs`, `beast-health-audits-enabled`, `beast-health-logs`). Spirit-beast pen health audits responding to `soil_audit_logs` and `granary_reserves`.
+  - Added `beast-healthy-pen-rate` to `counter_definitions.py` (now **113** live ratio counters).
+- **Batch 224 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `sparring_audit_logs` (`status='suspended'`) into `org_governance.py` `_institution_score()`.
+  - Wired `beast_health_logs` (`status='outbreak'`) into `failure_propagation.py` (`'BEAST_OUTBREAK'`).
+- **Batch 225 — Substantial Missing Mechanics (`academy_audits.py`, `dock_audits.py`, 610 files, `compileall` exit 0, `observer_contract` 334/334)**:
+  - Added & wired `mandate_sim/society/academy_audits.py` (Sections 016/053/075: `academy_audit_logs`, `academy-audits-enabled`, `academy-audit-logs`). Academy accreditation audits responding to `school_audit_logs` and `scholar_debate_logs`.
+  - Added & wired `mandate_sim/economy/dock_audits.py` (Sections 026/027/052: `dock_audit_logs`, `dock-audits-enabled`, `dock-audit-logs`). River dock readiness audits responding to `canal_dredging_logs` and `ferry_crossings`.
+  - Added `dock-operational-audit-rate` to `counter_definitions.py` (now **114** live ratio counters).
+- **Batch 226 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `academy_audit_logs` (`status='suspended'`) into `org_governance.py` `_institution_score()`.
+  - Wired `dock_audit_logs` (`status='closed'`) into `failure_propagation.py` (`'DOCK_CLOSURE'`).
+- **Batch 227 — Priority 10 Reconciliation (Section 044, +5 `SOURCE IMPLEMENTED`)**:
+  - Reconciled `R044-L0564-1`, `R044-L0564-4`, `R044-L0564-9`, `R044-L0564-15`, `R044-L0566-7` (`SOURCE IMPLEMENTED`) with exact source evidence from `realm_catalog.py`, `breakthrough_pipeline.py`, `foundation_audits.py`, `sect_tribulation_preps.py`, `tribulation_logs.py`, and `realm_discoveries.py`.
+  - Updated totals: `SOURCE IMPLEMENTED` **582**, `PARTIALLY IMPLEMENTED` **155**, `NOT STARTED` **1,905**, `DEFERRED BY SPECIFICATION` **200** (`SUM=2842`).
+- **Batch 228 — Substantial Missing Mechanics (`technique_audits.py`, `storage_audits.py`, 612 files, `compileall` exit 0, `observer_contract` 336/336)**:
+  - Added & wired `mandate_sim/cultivation/technique_audits.py` (Sections 015/047/087: `technique_audit_logs`, `technique-audits-enabled`, `technique-audit-logs`). Technique field reliability audits responding to `meridian_audit_logs` and `scripture_exam_logs`.
+  - Added & wired `mandate_sim/world/storage_audits.py` (Sections 020/080: `storage_audit_logs`, `storage-audits-enabled`, `storage-audit-logs`). Spatial storage vault seal audits responding to `warehouse_audit_logs` and `climate_audit_logs`.
+  - Added `storage-sealed-audit-rate` to `counter_definitions.py` (now **115** live ratio counters).
+- **Batch 229 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `technique_audit_logs` (`status='hazardous'`) into `breakthrough_pipeline.py` `_technique_audit_factor()`.
+  - Wired `storage_audit_logs` (`status='leaking'`) into `failure_propagation.py` (`'STORAGE_LEAK'`).
+- **Batch 230 — Substantial Missing Mechanics (`pollution_audits.py`, `insurance_audits.py`, 614 files, `compileall` exit 0, `observer_contract` 338/338)**:
+  - Added & wired `mandate_sim/world/pollution_audits.py` (Sections 023/090: `pollution_audit_logs`, `pollution-audits-enabled`, `pollution-audit-logs`). Ecological pollution remediation audits responding to `ecological_pollution_sites` and `soil_audit_logs`.
+  - Added & wired `mandate_sim/economy/insurance_audits.py` (Sections 027/058/077: `insurance_audit_logs`, `insurance-audits-enabled`, `insurance-audit-logs`). Mutual insurance pool reserve audits responding to `caravan_audit_logs` and `fire_watch_logs`.
+  - Added `insurance-adequate-pool-rate` to `counter_definitions.py` (now **116** live ratio counters).
+- **Batch 231 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `pollution_audit_logs` (`status='critical'`) into `failure_propagation.py` (`'POLLUTION_CRITICAL'`).
+  - Wired `insurance_audit_logs` (`status='insolvent'`) into `failure_propagation.py` (`'INSURANCE_POOL_INSOLVENT'`).
+- **Batch 232 — Substantial Missing Mechanics (`inner_world_audits.py`, `archive_audits.py`, 616 files, `compileall` exit 0, `observer_contract` 340/340)**:
+  - Added & wired `mandate_sim/cultivation/inner_world_audits.py` (Sections 050/071/088: `inner_world_audits`, `inner-world-audits-enabled`, `inner-world-audits`). Inner-world stability audits for high-realm cultivators tracking structural integrity and collapse risk.
+  - Added & wired `mandate_sim/institutions/archive_audits.py` (Sections 007/059/075: `archive_integrity_logs`, `archive-integrity-enabled`, `archive-integrity-logs`). Institutional archive integrity audits tracking preservation, tampering, and record corruption.
+  - Added `archive-verified-integrity-rate` to `counter_definitions.py` (now **117** live ratio counters).
+- **Batch 233 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `inner_world_audits` (`status='collapsing'`) into `breakthrough_pipeline.py` (`_inner_world_audit_factor`).
+  - Wired `archive_integrity_logs` (`status='corrupted'`) into `org_governance.py` (`_institution_score`).
+- **Batch 234 — Substantial Missing Mechanics (`bloodline_audits.py`, `credit_audits.py`, 618 files, `compileall` exit 0, `observer_contract` 342/342)**:
+  - Added & wired `mandate_sim/cultivation/bloodline_audits.py` (Sections 014/041/049: `bloodline_audit_logs`, `bloodline-audits-enabled`, `bloodline-audit-logs`). Bloodline lineage vitality audits responding to `lineage_audit_logs` and `meridian_audit_logs`.
+  - Added & wired `mandate_sim/economy/credit_audits.py` (Sections 027/058/077: `credit_audit_logs`, `credit-audits-enabled`, `credit-audit-logs`). Settlement credit exposure and solvency audits responding to `insurance_audit_logs` and `market_audit_logs`.
+  - Added `credit-solvent-audit-rate` to `counter_definitions.py` (now **118** live ratio counters).
+- **Batch 235 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `bloodline_audit_logs` (`status='atrophied'`) into `breakthrough_pipeline.py` (`_bloodline_audit_factor`).
+  - Wired `credit_audit_logs` (`status='defaulted'`) into `failure_propagation.py` (`'CREDIT_DEFAULT_WAVE'`).
+- **Batch 236 — Substantial Missing Mechanics (`mine_audits.py`, `clinic_audits.py`, 620 files, `compileall` exit 0, `observer_contract` 344/344)**:
+  - Added & wired `mandate_sim/world/mine_audits.py` (Sections 020/023/052: `mine_audit_logs`, `mine-audits-enabled`, `mine-audit-logs`). Ore-mine structural safety audits responding to `quarry_audit_logs` and `pollution_audit_logs`.
+  - Added & wired `mandate_sim/society/clinic_audits.py` (Sections 010/053/101: `clinic_audit_logs`, `clinic-audits-enabled`, `clinic-audit-logs`). Local clinic hygiene audits responding to `clinic_supply_logs` and `well_repair_logs`.
+  - Added `mine-sound-safety-rate` to `counter_definitions.py` (now **119** live ratio counters).
+- **Batch 237 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `mine_audit_logs` (`status='collapsed'`) into `failure_propagation.py` (`'MINE_COLLAPSE'`).
+  - Wired `clinic_audit_logs` (`status='overwhelmed'`) into `org_governance.py` (`_institution_score`).
+- **Batch 238 — Substantial Missing Mechanics (`formation_audits.py`, `freight_audits.py`, 622 files, 120k+ lines milestone, `compileall` exit 0, `observer_contract` 346/346)**:
+  - Added & wired `mandate_sim/cultivation/formation_audits.py` (Sections 022/056/097: `formation_audit_logs`, `formation-audits-enabled`, `formation-audit-logs`). Formation array power integrity and ley-line alignment audits responding to `formation_calibrations` and `ward_patrol_logs`.
+  - Added & wired `mandate_sim/economy/freight_audits.py` (Sections 027/052/106: `freight_audit_logs`, `freight-audits-enabled`, `freight-audit-logs`). Freight corridor capacity and manifest completion audits responding to `caravan_audit_logs` and `dock_audit_logs`.
+  - Added `formation-aligned-audit-rate` to `counter_definitions.py` (now **120** live ratio counters).
+- **Batch 239 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `formation_audit_logs` (`status='fractured'`) into `failure_propagation.py` (`'FORMATION_FRACTURE'`).
+  - Wired `freight_audit_logs` (`status='stalled'`) into `failure_propagation.py` (`'FREIGHT_STALL'`).
+- **Batch 240 — Substantial Missing Mechanics (`law_audits.py`, `tariff_audits.py`, 624 files, `compileall` exit 0, `observer_contract` 348/348)**:
+  - Added & wired `mandate_sim/institutions/law_audits.py` (Sections 028/059/075: `law_audit_logs`, `law-audits-enabled`, `law-audit-logs`). Law-enforcement backlog and judicial fairness audits responding to `prison_audit_logs` and `tribunal_rulings`.
+  - Added & wired `mandate_sim/economy/tariff_audits.py` (Sections 026/027/076: `tariff_audit_logs`, `tariff-audits-enabled`, `tariff-audit-logs`). Trade tariff compliance and smuggling leakage audits responding to `toll_audit_logs` and `freight_audit_logs`.
+  - Added `tariff-compliant-audit-rate` to `counter_definitions.py` (now **121** live ratio counters).
+- **Batch 241 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `law_audit_logs` (`status='failing'`) into `org_governance.py` (`_institution_score`).
+  - Wired `tariff_audit_logs` (`status='evaded'`) into `failure_propagation.py` (`'TARIFF_EVASION'`).
+- **Batch 242 — Priority 10 Reconciliation (Section 061, +5 `SOURCE IMPLEMENTED`)**:
+  - Reconciled `R061-L0678-6`, `R061-L0678-8`, `R061-L0680-6`, `R061-L0680-7`, and upgraded `R061-L0680-12` (`SOURCE IMPLEMENTED`) with exact evidence from `decision_engine.py`, `rumor_provenance.py`, and `relationship_ties.py` (`relationship_impressions`).
+  - Updated totals: `SOURCE IMPLEMENTED` **587**, `PARTIALLY IMPLEMENTED` **154**, `NOT STARTED` **1,901**, `DEFERRED BY SPECIFICATION` **200** (`SUM=2842`).
+- **Batch 243 — Substantial Missing Mechanics (`alchemy_audits.py`, `ruin_audits.py`, 626 files, `compileall` exit 0, `observer_contract` 350/350)**:
+  - Added & wired `mandate_sim/cultivation/alchemy_audits.py` (Sections 021/055/095: `alchemy_audit_logs`, `alchemy-audits-enabled`, `alchemy-audit-logs`). Alchemy furnace yield, safety, and herb-stock compliance audits responding to `pill_audit_logs` and `herb_curing_logs`.
+  - Added & wired `mandate_sim/world/ruin_audits.py` (Sections 024/057/079: `ruin_audit_logs`, `ruin-audits-enabled`, `ruin-audit-logs`). Ancient ruin perimeter integrity and excavation safety audits responding to `site_audit_logs` and `ruin_expeditions`.
+  - Added `alchemy-prime-audit-rate` to `counter_definitions.py` (now **122** live ratio counters).
+- **Batch 244 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `alchemy_audit_logs` (`status='hazardous'`) into `breakthrough_pipeline.py` (`_alchemy_audit_factor`).
+  - Wired `ruin_audit_logs` (`status='unstable'`) into `failure_propagation.py` (`'RUIN_INSTABILITY'`).
+- **Batch 245 — Substantial Missing Mechanics (`patrol_audits.py`, `sect_talisman_audits.py`, 628 files, `compileall` exit 0, `observer_contract` 352/352)**:
+  - Added & wired `mandate_sim/society/patrol_audits.py` (Sections 028/059/076: `patrol_audit_logs`, `patrol-audits-enabled`, `patrol-audit-logs`). Night patrol coverage and perimeter watch readiness audits responding to `night_patrol_logs` and `watch_alarms`.
+  - Added & wired `mandate_sim/cultivation/sect_talisman_audits.py` (Sections 022/056/096: `talisman_audit_logs`, `talisman-audits-enabled`, `talisman-audit-logs`). Sect talisman stockpile integrity and paper-grade audits responding to `talisman_qa_tests` and `paper_batches`.
+  - Added `talisman-certified-audit-rate` to `counter_definitions.py` (now **123** live ratio counters).
+- **Batch 246 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `patrol_audit_logs` (`status='lapsed'`) into `org_governance.py` (`_institution_score`).
+  - Wired `talisman_audit_logs` (`status='condemned'`) into `failure_propagation.py` (`'TALISMAN_CONDEMNED'`).
+- **Batch 247 — Substantial Missing Mechanics (`diplomacy_audits.py`, `artifact_audits.py`, 630 files, `compileall` exit 0, `observer_contract` 354/354)**:
+  - Added & wired `mandate_sim/society/diplomacy_audits.py` (Sections 026/060/076: `diplomacy_audit_logs`, `diplomacy-audits-enabled`, `diplomacy-audit-logs`). Diplomatic envoy standing and treaty-corridor tension audits responding to `treaty_audit_logs` and `boundary_inspections`.
+  - Added & wired `mandate_sim/cultivation/artifact_audits.py` (Sections 022/056/098: `artifact_audit_logs`, `artifact-audits-enabled`, `artifact-audit-logs`). Sect armory artifact condition and refinement upkeep audits responding to `artifact_appraisals` and `relic_audit_logs`.
+  - Added `artifact-tempered-audit-rate` to `counter_definitions.py` (now **124** live ratio counters).
+- **Batch 248 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `diplomacy_audit_logs` (`status='hostile'`) into `org_governance.py` (`_institution_score`).
+  - Wired `artifact_audit_logs` (`status='cracked'`) into `failure_propagation.py` (`'ARTIFACT_CRACKED'`).
+- **Batch 249 — Substantial Missing Mechanics (`timber_audits.py`, `granary_supply_audits.py`, 632 files, `compileall` exit 0, `observer_contract` 356/356)**:
+  - Added & wired `mandate_sim/world/timber_audits.py` (Sections 023/054/090: `timber_audit_logs`, `timber-audits-enabled`, `timber-audit-logs`). Timber stewardship and canopy regeneration audits responding to `timber_grove_logs` and `drought_ration_logs`.
+  - Added & wired `mandate_sim/economy/granary_supply_audits.py` (Sections 027/073/077: `granary_supply_logs`, `granary-supply-audits-enabled`, `granary-supply-logs`). Regional granary reserve adequacy and relief-pipeline audits responding to `granary_audit_logs` and `granary_transfer_logs`.
+  - Added `granary-surplus-supply-rate` to `counter_definitions.py` (now **125** live ratio counters).
+- **Batch 250 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `timber_audit_logs` (`status='depleted'`) into `failure_propagation.py` (`'TIMBER_DEPLETED'`).
+  - Wired `granary_supply_logs` (`status='critical'`) into `failure_propagation.py` (`'GRANARY_CRITICAL'`).
+- **Batch 251 — Substantial Missing Mechanics (`succession_audits.py`, `sect_doctrine_audits.py`, 634 files, `compileall` exit 0, `observer_contract` 358/358)**:
+  - Added & wired `mandate_sim/institutions/succession_audits.py` (Sections 025/059/075: `succession_audit_logs`, `succession-audits-enabled`, `succession-audit-logs`). Institutional succession readiness and continuity audits responding to `charter_review_logs` and `disciple_audit_logs`.
+  - Added & wired `mandate_sim/cultivation/sect_doctrine_audits.py` (Sections 025/068/092: `doctrine_audit_logs`, `doctrine-audits-enabled`, `doctrine-audit-logs`). Sect doctrine orthodoxy and canon alignment audits responding to `scripture_exam_logs` and `translation_editions`.
+  - Added `succession-assured-audit-rate` to `counter_definitions.py` (now **126** live ratio counters).
+- **Batch 252 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `succession_audit_logs` (`status='contested'`) and `doctrine_audit_logs` (`status='schismatic'`) into `org_governance.py` (`_institution_score`).
+- **Batch 253 — Substantial Missing Mechanics (`household_audits.py`, `waterway_audits.py`, 636 files, `compileall` exit 0, `observer_contract` 360/360)**:
+  - Added & wired `mandate_sim/society/household_audits.py` (Sections 010/053/073: `household_audit_logs`, `household-audits-enabled`, `household-audit-logs`). Household solvency, food security, and care resilience audits responding to `granary_supply_logs` and `clinic_audit_logs`.
+  - Added & wired `mandate_sim/world/waterway_audits.py` (Sections 026/052/106: `waterway_audit_logs`, `waterway-audits-enabled`, `waterway-audit-logs`). Navigable waterway, lock, and crossing infrastructure audits responding to `canal_dredging_logs` and `bridge_audit_logs`.
+  - Added `waterway-navigable-audit-rate` to `counter_definitions.py` (now **127** live ratio counters).
+- **Batch 254 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `household_audit_logs` (`status='distressed'`) into `failure_propagation.py` (`'HOUSEHOLD_AUDIT_DISTRESS'`).
+  - Wired `waterway_audit_logs` (`status='blocked'`) into `failure_propagation.py` (`'WATERWAY_BLOCKED'`).
+- **Batch 255 — Substantial Missing Mechanics (`sect_seclusion_audits.py`, `guild_charter_audits.py`, 638 files, `compileall` exit 0, `observer_contract` 362/362)**:
+  - Added & wired `mandate_sim/cultivation/sect_seclusion_audits.py` (Sections 048/072/086: `seclusion_audit_logs`, `seclusion-audits-enabled`, `seclusion-audit-logs`). Sect seclusion chamber safety and spirit-qi containment audits responding to `formation_audit_logs` and `inner_world_audits`.
+  - Added & wired `mandate_sim/economy/guild_charter_audits.py` (Sections 025/058/075: `guild_charter_audit_logs`, `guild-charter-audits-enabled`, `guild-charter-audit-logs`). Guild charter compliance and governance standing audits responding to `guild_audit_logs` and `guild_election_logs`.
+  - Added `seclusion-tranquil-audit-rate` to `counter_definitions.py` (now **128** live ratio counters).
+- **Batch 256 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `seclusion_audit_logs` (`status='unsafe'`) into `breakthrough_pipeline.py` (`_seclusion_audit_factor`).
+  - Wired `guild_charter_audit_logs` (`status='revoked'`) into `org_governance.py` (`_institution_score`).
+- **Batch 257 — Substantial Missing Mechanics (`spring_vein_audits.py`, `relief_fund_audits.py`, 640 files, `compileall` exit 0, `observer_contract` 364/364)**:
+  - Added & wired `mandate_sim/world/spring_vein_audits.py` (Sections 011/023/070: `spring_vein_audits`, `spring-vein-audits-enabled`, `spring-vein-audits`). Subterranean spirit-vein pressure and spring purity audits responding to `spring_audit_logs` and `pollution_audit_logs`.
+  - Added & wired `mandate_sim/institutions/relief_fund_audits.py` (Sections 027/059/076: `relief_fund_audits`, `relief-fund-audits-enabled`, `relief-fund-audits`). Public relief fund solvency and disbursement integrity audits responding to `relief_audit_logs` and `tax_remittance_logs`.
+  - Added `relief-fund-solvent-rate` to `counter_definitions.py` (now **129** live ratio counters).
+- **Batch 258 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `spring_vein_audits` (`status='exhausted'`) into `failure_propagation.py` (`'SPRING_VEIN_EXHAUSTED'`).
+  - Wired `relief_fund_audits` (`status='insolvent'`) into `org_governance.py` (`_institution_score`).
+- **Batch 259 — Substantial Missing Mechanics (`school_funding_audits.py`, `workshop_safety_audits.py`, 642 files, `compileall` exit 0, `observer_contract` 366/366)**:
+  - Added & wired `mandate_sim/society/school_funding_audits.py` (Sections 025/053/075: `school_funding_audits`, `school-funding-audits-enabled`, `school-funding-audits`). Local school stipend and academy endowment sufficiency audits responding to `school_audit_logs` and `academy_audit_logs`.
+  - Added & wired `mandate_sim/economy/workshop_safety_audits.py` (Sections 021/058/107: `workshop_safety_audits`, `workshop-safety-audits-enabled`, `workshop-safety-audits`). Artisan workshop furnace safety and hazard compliance audits responding to `workshop_audit_logs` and `smelting_batches`.
+  - Added `workshop-safe-audit-rate` to `counter_definitions.py` (now **130** live ratio counters).
+- **Batch 260 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `school_funding_audits` (`status='underfunded'`) into `org_governance.py` (`_institution_score`).
+  - Wired `workshop_safety_audits` (`status='hazardous'`) into `failure_propagation.py` (`'WORKSHOP_HAZARD'`).
+- **Batch 261 — Substantial Missing Mechanics (`sect_scripture_vault_audits.py`, `river_bank_audits.py`, 644 files, `compileall` exit 0, `observer_contract` 368/368)**:
+  - Added & wired `mandate_sim/cultivation/sect_scripture_vault_audits.py` (Sections 016/047/102: `scripture_vault_audits`, `scripture-vault-audits-enabled`, `scripture-vault-audits`). Sect scripture vault preservation and copy-lineage audits responding to `archive_vault_audits` and `doctrine_audit_logs`.
+  - Added & wired `mandate_sim/world/river_bank_audits.py` (Sections 023/052/076: `river_bank_audits`, `river-bank-audits-enabled`, `river-bank-audits`). River embankment erosion and flood-control stability audits responding to `river_gauge_readings` and `levee_repair_logs`.
+  - Added `river-bank-stable-rate` to `counter_definitions.py` (now **131** live ratio counters).
+- **Batch 262 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `scripture_vault_audits` (`status='compromised'`) into `org_governance.py` (`_institution_score`).
+  - Wired `river_bank_audits` (`status='breached'`) into `failure_propagation.py` (`'RIVER_BANK_BREACH'`).
+- **Batch 263 — Substantial Missing Mechanics (`courier_audits.py`, `mint_reserve_audits.py`, 646 files, `compileall` exit 0, `observer_contract` 370/370)**:
+  - Added & wired `mandate_sim/society/courier_audits.py` (Sections 027/052/089: `courier_audit_logs`, `courier-audits-enabled`, `courier-audit-logs`). Courier relay timeliness and post-network continuity audits responding to `courier_station_logs` and `beacon_transmissions`.
+  - Added & wired `mandate_sim/economy/mint_reserve_audits.py` (Sections 027/058/077: `mint_reserve_audits`, `mint-reserve-audits-enabled`, `mint-reserve-audits`). Mint bullion backing and local coinage reserve audits responding to `mint_audit_logs` and `credit_audit_logs`.
+  - Added `mint-reserve-backed-rate` to `counter_definitions.py` (now **132** live ratio counters).
+- **Batch 264 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `courier_audit_logs` (`status='severed'`) into `failure_propagation.py` (`'COURIER_SEVERED'`).
+  - Wired `mint_reserve_audits` (`status='debased'`) into `failure_propagation.py` (`'MINT_RESERVE_DEBASED'`).
+- **Batch 265 — Substantial Missing Mechanics (`cadastral_audits.py`, `sect_herbal_garden_audits.py`, 648 files, `compileall` exit 0, `observer_contract` 372/372)**:
+  - Added & wired `mandate_sim/institutions/cadastral_audits.py` (Sections 026/059/076: `cadastral_audit_logs`, `cadastral-audits-enabled`, `cadastral-audit-logs`). Cadastral land-registry accuracy and parcel-title audits responding to `census_audit_logs` and `boundary_inspections`.
+  - Added & wired `mandate_sim/cultivation/sect_herbal_garden_audits.py` (Sections 023/055/099: `herb_garden_audits`, `herb-garden-audits-enabled`, `herb-garden-audits`). Sect spirit-herb terrace vitality and blight containment audits responding to `soil_audit_logs` and `herb_curing_logs`.
+  - Added `herb-garden-lush-rate` to `counter_definitions.py` (now **133** live ratio counters).
+- **Batch 266 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `cadastral_audit_logs` (`status='disputed'`) into `org_governance.py` (`_institution_score`).
+  - Wired `herb_garden_audits` (`status='blighted'`) into `failure_propagation.py` (`'HERB_GARDEN_BLIGHT'`).
+- **Batch 267 — Substantial Missing Mechanics (`festival_audits.py`, `auction_audits.py`, 650 files, `compileall` exit 0, `observer_contract` 374/374)**:
+  - Added & wired `mandate_sim/society/festival_audits.py` (Sections 028/053/078: `festival_audit_logs`, `festival-audits-enabled`, `festival-audit-logs`). Seasonal festival vitality and civic-morale observance audits responding to `music_performances` and `charity_audit_logs`.
+  - Added & wired `mandate_sim/economy/auction_audits.py` (Sections 027/058/077: `auction_audit_logs`, `auction-audits-enabled`, `auction-audit-logs`). Guild auction fairness, reserve compliance, and settlement audits responding to `market_audit_logs` and `guild_auction_lots`.
+  - Added `auction-fair-audit-rate` to `counter_definitions.py` (now **134** live ratio counters).
+- **Batch 268 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `festival_audit_logs` (`status='cancelled'`) into `org_governance.py` (`_institution_score`).
+  - Wired `auction_audit_logs` (`status='rigged'`) into `failure_propagation.py` (`'AUCTION_RIGGED'`).
+- **Batch 269 — Substantial Missing Mechanics (`climate_station_audits.py`, `sect_pill_vault_audits.py`, 652 files, `compileall` exit 0, `observer_contract` 376/376)**:
+  - Added & wired `mandate_sim/world/climate_station_audits.py` (Sections 052/070/089: `climate_station_audits`, `climate-station-audits-enabled`, `climate-station-audits`). Climate observation station calibration and forecast accuracy audits responding to `climate_audit_logs` and `almanac_editions`.
+  - Added & wired `mandate_sim/cultivation/sect_pill_vault_audits.py` (Sections 021/055/095: `pill_vault_audits`, `pill-vault-audits-enabled`, `pill-vault-audits`). Sect medicinal pill vault sealing and potency-retention audits responding to `pill_audit_logs` and `alchemy_audit_logs`.
+  - Added `pill-vault-sealed-rate` to `counter_definitions.py` (now **135** live ratio counters).
+- **Batch 270 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `climate_station_audits` (`status='offline'`) into `failure_propagation.py` (`'CLIMATE_STATION_OFFLINE'`).
+  - Wired `pill_vault_audits` (`status='spoiled'`) into `breakthrough_pipeline.py` (`_pill_vault_factor`).
+- **Batch 271 — Substantial Missing Mechanics (`orphanage_audits.py`, `salt_reserve_audits.py`, 654 files, `compileall` exit 0, `observer_contract` 378/378)**:
+  - Added & wired `mandate_sim/society/orphanage_audits.py` (Sections 010/053/074: `orphanage_audit_logs`, `orphanage-audits-enabled`, `orphanage-audit-logs`). Orphanage ward placement quality and caretaker sufficiency audits responding to `charity_audit_logs` and `orphan_placements`.
+  - Added & wired `mandate_sim/economy/salt_reserve_audits.py` (Sections 027/058/077: `salt_reserve_audits`, `salt-reserve-audits-enabled`, `salt-reserve-audits`). Salt monopoly reserve integrity and warehouse storage audits responding to `warehouse_audit_logs` and `salt_batches`.
+  - Added `salt-reserve-stocked-rate` to `counter_definitions.py` (now **136** live ratio counters).
+- **Batch 272 — Cross-System Causal Wiring (`compileall` exit 0)**:
+  - Wired `orphanage_audit_logs` (`status='neglected'`) into `org_governance.py` (`_institution_score`).
+  - Wired `salt_reserve_audits` (`status='compromised'`) into `failure_propagation.py` (`'SALT_RESERVE_COMPROMISED'`).
+  - **Next outstanding**: Continue Priority 10 reconciliation (`046`, `059`, `060`, `009`, `012`, `107`, `002`) alongside genuine spec-aligned module expansion and cross-system wiring.
 
 - **Batch 153 - Cross-System Infrastructure and Canonical Alchemy Reconciliation**:
   - Healthy staged qi-gathering formations now support scheduled seclusion, while active ward formations affect live garrison defense.
@@ -867,3 +1293,22 @@ Current continuation point: continue stage 7 cross-domain reconciliation. The sh
 - Realm census drills into actual living/deceased people, and a sect/clan directory opens organization records, leadership, member lists and member realm distributions, treasury, vault, instruction, research, and other domain views. Specialized person inspectors, name search, rankings, record-to-record comparisons, session bookmarks, watches, settings, backup/export, and time advancement are accessible from menus.
 - Dynamic SQLite catalog exposes all installed tables/views, arbitrary stored fields, and declared foreign-key links in both directions. It can optionally scan for populated related records. Browsing and registered inspectors are read-only; only explicit management/time/watch actions change state. This eliminates the need to hand-register a raw record viewer for every new table, but is not proof that every simulation mechanic has been implemented or provides a bespoke dashboard. Historical inspection is limited to retained records; polymorphic or undeclared relationships may require selecting the relevant table or existing inspector.
 - Verification: all 9 explorer tests and all 67 existing regression-matrix tests passed; compilation succeeded. The catalog prepared/read all 1,184 objects in a disposable initialized world, and a fresh 1,000-person CLI smoke run drilled from the Qi Refining census (10 individuals) into an actual member profile. No original save was modified. Full repository-wide and million-person interactive performance verification remain outstanding.
+
+### Launch stabilization (December 22, 2026)
+
+- Fixed incompatible table definitions by retaining the existing bench-based `tribunal_rulings` and actual-artifact `artifact_appraisals` histories; newer settlement dispute and provenance records use distinct `institutional_tribunal_rulings` and `artifact_provenance_appraisals` tables. Updated all associated consumers, governance, observer counters, reports and audits. Existing CLI command names are preserved.
+- Assigned unique index names to ruin expeditions, clinic audits, succession audits and workshop safety audits. Added an additive annual labor schema installation before year zero and corrected cuisine's lookup of settlement-keyed granary reserves.
+- Fresh simulation verification: 100 founders/seed 42 advanced 12 years, 1,000/seed 91 advanced 12 years, and 300/seed 7 mortals advanced eight years. Full audits at every annual boundary returned no findings. A disposable copy of the existing 1,000-person playtest save upgraded, passed SQLite quick check, advanced a year, and prepared/executed all 567 registered observer commands and 423 export datasets without errors.
+- Actual CLI smoke test created 1,000 founders, advanced two years, navigated the realm census to an individual profile, quit and reopened the same disposable file, and advanced one more year (1,017 living). Original saves untouched. The nine explorer and 67 regression matrix tests passed before adding three targeted launch regressions.
+- This is launch stabilization, not full specification reconciliation. Specialized record semantics, geographic/population coverage and million-person runtime performance remain outstanding.
+- Legacy save validation: a disposable copy of the existing version-1 world with 1,000,000 residents upgraded with zero pending features and SQLite quick check returned `ok`. No annual advancement was attempted on that million-person world.
+- The three added targeted regression tests passed (3/3), bringing the verified targeted total to 79. All 719 production and test Python files parsed. The larger 2,868-test discovery run was stopped at the user's requested stopping point before a final aggregate result; do not claim a full-suite pass.
+
+### Integrated activity and evidence stabilization (December 22, 2026)
+
+- Removed permanent first-12-settlement scope from 122 recent annual systems. Local actors must meet age requirements; sect activities require active sect membership, guild-specific activities require guild membership, and selected professional tasks require applicable recorded professions. Actual state or active mentor contracts gate identified personal/apprenticeship activities. Added indexes for eligibility checks. All sites are now considered; annual probabilities still apply and throughput at massive populations is not yet verified.
+- Five personal cultivation audit systems now derive scores from canonical foundation strain/integrity, inner-world stability, meridian strain/blockages, personal karma and real bloodline records. Audit subjects are rotated by oldest observation, and their old observations no longer penalize unrelated cultivators. Breakthrough assessment covers all near-bottleneck practitioners and obtains fresh person/realm/year evidence at actual trial attempts; progress normalization and realm debt scaling corrected.
+- Added real batch/furnace source links, with nullable links on legacy rows. Pill inspections and trial observations derive from existing finite alchemy profiles; talisman inspections derive from actual local active charge batches without producing or consuming stock. Replaced stale settlement event checks with a current/preceding-year evidence window across 79 modules, and scoped governance evidence similarly. Observer/export schemas expose the new links.
+- Tribunal fines no longer credit treasury from synthetic court dockets. Enforcement debits actual personal/household cash and credits a real municipal treasury, with unique linked tribunal receipt records. Institutional rulings adjudicate actual local unresolved offenses or documented boundary disputes, and guild fine histories reflect actual guild-member offenses rather than inventing separate collections. Existing older histories are preserved, not retroactively corrected.
+- Added focused integration regressions for coverage beyond settlement #12, adult/sect eligibility, real foundation and pill observations, non-duplicated cash transfers, local dispute attribution, and >24 qualifying assessments. Some specialist activities still generate abstract observations rather than fully integrated production or service outcomes; further material and cash custody reconciliation is necessary.
+- Verification at stopping point: all 7 activity integration regressions, 9 explorer tests and 70 regression-matrix tests passed (86 tests total); all 720 production/test Python files parsed. A read-only branch of the existing 1,000-resident playtest save upgraded with zero pending features, SQLite quick check OK, advanced three years with zero full-audit findings, and executed all 567 registered observer commands and all 423 report dataset queries without errors. An additional 100-founder cultivation run advanced eight years with zero full-audit findings. Original saves untouched. Full suite and million-person annual throughput not verified for this new batch.

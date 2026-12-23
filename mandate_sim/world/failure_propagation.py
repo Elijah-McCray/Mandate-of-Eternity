@@ -313,6 +313,454 @@ def _detect_shocks(db, site, year):
         ).fetchone()
         if row:
             shocks.append(('water_wells', 'WATER_SHORTAGE', 4 if row[0] == 'dry' else 3))
+    if _has_table(db, 'watch_alarms'):
+        row = db.execute(
+            "SELECT count(*) FROM watch_alarms WHERE settlement=? AND year=? AND outcome='escalated'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('watch_alarms', 'PERIMETER_ESCALATION', min(5, 2 + row[0])))
+    if _has_table(db, 'crossing_bridges'):
+        row = db.execute(
+            "SELECT count(*) FROM crossing_bridges WHERE settlement=? AND status='closed'",
+            (site,),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('crossing_bridges', 'BRIDGE_CLOSURE', min(4, 1 + row[0])))
+    if _has_table(db, 'boundary_inspections'):
+        row = db.execute(
+            "SELECT count(*) FROM boundary_inspections WHERE settlement=? AND year=? AND status='disputed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('boundary_inspections', 'BOUNDARY_DISPUTE', min(4, 2 + row[0])))
+    if _has_table(db, 'formation_calibrations'):
+        row = db.execute(
+            "SELECT count(*) FROM formation_calibrations WHERE settlement=? AND year=? AND outcome='degraded'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('formation_calibrations', 'FORMATION_DRIFT', min(4, 1 + row[0])))
+    if _has_table(db, 'ferry_crossings'):
+        row = db.execute(
+            "SELECT count(*) FROM ferry_crossings WHERE settlement=? AND year=? AND status='suspended'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('ferry_crossings', 'FERRY_SUSPENSION', min(4, 1 + row[0])))
+    if _has_table(db, 'beacon_transmissions'):
+        row = db.execute(
+            "SELECT count(*) FROM beacon_transmissions WHERE settlement=? AND year=? AND visibility='failed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('beacon_transmissions', 'BEACON_OUTAGE', min(4, 1 + row[0])))
+    if _has_table(db, 'canal_dredging_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM canal_dredging_logs WHERE settlement=? AND year=? AND status='silted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('canal_dredging_logs', 'CANAL_SILTATION', min(4, 1 + row[0])))
+    if _has_table(db, 'timber_grove_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM timber_grove_logs WHERE settlement=? AND year=? AND canopy_status='overcut'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('timber_grove_logs', 'TIMBER_OVERCUT', min(4, 1 + row[0])))
+    if _has_table(db, 'relic_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM relic_audit_logs WHERE settlement=? AND year=? AND status='cracked'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('relic_audit_logs', 'RELIC_FRACTURE', min(4, 2 + row[0])))
+    if _has_table(db, 'river_gauge_readings'):
+        row = db.execute(
+            "SELECT count(*) FROM river_gauge_readings WHERE settlement=? AND year=? AND alert_status='flood_watch'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('river_gauge_readings', 'RIVER_FLOOD_WATCH', min(4, 1 + row[0])))
+    if _has_table(db, 'granary_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM granary_audit_logs WHERE settlement=? AND year=? AND status='shortfall'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('granary_audit_logs', 'GRANARY_AUDIT_SHORTFALL', min(4, 2 + row[0])))
+    if _has_table(db, 'spring_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM spring_audit_logs WHERE settlement=? AND year=? AND status='diminished'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('spring_audit_logs', 'SPRING_DIMINISHED', min(4, 1 + row[0])))
+    if _has_table(db, 'courier_station_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM courier_station_logs WHERE settlement=? AND year=? AND readiness='halted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('courier_station_logs', 'COURIER_STATION_HALTED', min(4, 1 + row[0])))
+    if _has_table(db, 'dye_harvest_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM dye_harvest_logs WHERE settlement=? AND year=? AND supply_state='exhausted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('dye_harvest_logs', 'DYE_EXHAUSTION', min(3, row[0])))
+    if _has_table(db, 'herb_curing_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM herb_curing_logs WHERE settlement=? AND year=? AND status='damp_loss'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('herb_curing_logs', 'HERB_CURING_LOSS', min(3, row[0])))
+    if _has_table(db, 'levee_repair_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM levee_repair_logs WHERE settlement=? AND year=? AND status='breached'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('levee_repair_logs', 'LEVEE_BREACH', min(5, 3 + row[0])))
+    if _has_table(db, 'tomb_watch_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM tomb_watch_logs WHERE settlement=? AND year=? AND status='breached'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('tomb_watch_logs', 'TOMB_BREACH', min(5, 2 + row[0])))
+    if _has_table(db, 'granary_transfer_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM granary_transfer_logs WHERE settlement=? AND year=? AND outcome='blocked'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('granary_transfer_logs', 'RELIEF_TRANSFER_BLOCKED', min(4, 2 + row[0])))
+    if _has_table(db, 'pill_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM pill_audit_logs WHERE settlement=? AND year=? AND verdict='tainted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('pill_audit_logs', 'TAINTED_PILL_STOCK', min(4, 1 + row[0])))
+    if _has_table(db, 'warehouse_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM warehouse_audit_logs WHERE settlement=? AND year=? AND status='breached'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('warehouse_audit_logs', 'WAREHOUSE_BREACH', min(4, 2 + row[0])))
+    if _has_table(db, 'drought_ration_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM drought_ration_logs WHERE settlement=? AND year=? AND status='exhausted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('drought_ration_logs', 'RATION_EXHAUSTION', min(5, 2 + row[0])))
+    if _has_table(db, 'clinic_supply_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM clinic_supply_logs WHERE settlement=? AND year=? AND status='depleted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('clinic_supply_logs', 'CLINIC_SUPPLY_DEPLETION', min(4, 2 + row[0])))
+    if _has_table(db, 'quarry_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM quarry_audit_logs WHERE settlement=? AND year=? AND status='collapsed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('quarry_audit_logs', 'QUARRY_COLLAPSE', min(5, 2 + row[0])))
+    if _has_table(db, 'alchemy_order_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM alchemy_order_logs WHERE settlement=? AND year=? AND status='cancelled'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('alchemy_order_logs', 'ALCHEMY_ORDER_CANCELLED', min(4, 1 + row[0])))
+    if _has_table(db, 'well_repair_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM well_repair_logs WHERE settlement=? AND year=? AND outcome='unfunded'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('well_repair_logs', 'WELL_REPAIR_UNFUNDED', min(4, 1 + row[0])))
+    if _has_table(db, 'fire_watch_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM fire_watch_logs WHERE settlement=? AND year=? AND status='blaze'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('fire_watch_logs', 'SETTLEMENT_BLAZE', min(5, 2 + row[0])))
+    if _has_table(db, 'guild_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM guild_audit_logs WHERE settlement=? AND year=? AND status='insolvent'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('guild_audit_logs', 'GUILD_INSOLVENCY', min(4, 2 + row[0])))
+    if _has_table(db, 'ward_patrol_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM ward_patrol_logs WHERE settlement=? AND year=? AND status='breached'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('ward_patrol_logs', 'WARD_BREACH', min(5, 2 + row[0])))
+    if _has_table(db, 'climate_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM climate_audit_logs WHERE settlement=? AND year=? AND volatility='extreme'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('climate_audit_logs', 'EXTREME_CLIMATE_VOLATILITY', min(4, 1 + row[0])))
+    if _has_table(db, 'caravan_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM caravan_audit_logs WHERE settlement=? AND year=? AND status='raided'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('caravan_audit_logs', 'CARAVAN_RAID_LOSS', min(4, 2 + row[0])))
+    if _has_table(db, 'site_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM site_audit_logs WHERE settlement=? AND year=? AND status='sealed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('site_audit_logs', 'SITE_SEALED_CLOSURE', min(4, 1 + row[0])))
+    if _has_table(db, 'charity_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM charity_audit_logs WHERE settlement=? AND year=? AND status='exhausted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('charity_audit_logs', 'CHARITY_EXHAUSTION', min(4, 1 + row[0])))
+    if _has_table(db, 'mint_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM mint_audit_logs WHERE settlement=? AND year=? AND status='suspended'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('mint_audit_logs', 'MINT_SUSPENSION', min(5, 2 + row[0])))
+    if _has_table(db, 'bridge_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM bridge_audit_logs WHERE settlement=? AND year=? AND status='closed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('bridge_audit_logs', 'BRIDGE_AUDIT_CLOSURE', min(4, 1 + row[0])))
+    if _has_table(db, 'market_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM market_audit_logs WHERE settlement=? AND year=? AND status='distressed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('market_audit_logs', 'MARKET_DISTRESS', min(5, 2 + row[0])))
+    if _has_table(db, 'soil_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM soil_audit_logs WHERE settlement=? AND year=? AND status='blighted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('soil_audit_logs', 'SOIL_BLIGHT', min(4, 2 + row[0])))
+    if _has_table(db, 'prison_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM prison_audit_logs WHERE settlement=? AND year=? AND status='breached'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('prison_audit_logs', 'PRISON_BREACH', min(5, 2 + row[0])))
+    if _has_table(db, 'workshop_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM workshop_audit_logs WHERE settlement=? AND year=? AND status='halted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('workshop_audit_logs', 'WORKSHOP_HALT', min(4, 1 + row[0])))
+    if _has_table(db, 'beast_health_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM beast_health_logs WHERE settlement=? AND year=? AND status='outbreak'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('beast_health_logs', 'BEAST_OUTBREAK', min(5, 2 + row[0])))
+    if _has_table(db, 'dock_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM dock_audit_logs WHERE settlement=? AND year=? AND status='closed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('dock_audit_logs', 'DOCK_CLOSURE', min(4, 1 + row[0])))
+    if _has_table(db, 'storage_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM storage_audit_logs WHERE settlement=? AND year=? AND status='leaking'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('storage_audit_logs', 'STORAGE_LEAK', min(4, 1 + row[0])))
+    if _has_table(db, 'pollution_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM pollution_audit_logs WHERE settlement=? AND year=? AND status='critical'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('pollution_audit_logs', 'POLLUTION_CRITICAL', min(5, 2 + row[0])))
+    if _has_table(db, 'insurance_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM insurance_audit_logs WHERE settlement=? AND year=? AND status='insolvent'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('insurance_audit_logs', 'INSURANCE_POOL_INSOLVENT', min(4, 2 + row[0])))
+    if _has_table(db, 'credit_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM credit_audit_logs WHERE settlement=? AND year=? AND status='defaulted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('credit_audit_logs', 'CREDIT_DEFAULT_WAVE', min(5, 2 + row[0])))
+    if _has_table(db, 'mine_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM mine_audit_logs WHERE settlement=? AND year=? AND status='collapsed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('mine_audit_logs', 'MINE_COLLAPSE', min(5, 2 + row[0])))
+    if _has_table(db, 'formation_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM formation_audit_logs WHERE settlement=? AND year=? AND status='fractured'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('formation_audit_logs', 'FORMATION_FRACTURE', min(5, 2 + row[0])))
+    if _has_table(db, 'freight_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM freight_audit_logs WHERE settlement=? AND year=? AND status='stalled'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('freight_audit_logs', 'FREIGHT_STALL', min(4, 2 + row[0])))
+    if _has_table(db, 'tariff_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM tariff_audit_logs WHERE settlement=? AND year=? AND status='evaded'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('tariff_audit_logs', 'TARIFF_EVASION', min(4, 1 + row[0])))
+    if _has_table(db, 'ruin_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM ruin_audit_logs WHERE settlement=? AND year=? AND status='unstable'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('ruin_audit_logs', 'RUIN_INSTABILITY', min(5, 2 + row[0])))
+    if _has_table(db, 'talisman_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM talisman_audit_logs WHERE settlement=? AND year=? AND status='condemned'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('talisman_audit_logs', 'TALISMAN_CONDEMNED', min(4, 1 + row[0])))
+    if _has_table(db, 'artifact_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM artifact_audit_logs WHERE settlement=? AND year=? AND status='cracked'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('artifact_audit_logs', 'ARTIFACT_CRACKED', min(4, 1 + row[0])))
+    if _has_table(db, 'timber_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM timber_audit_logs WHERE settlement=? AND year=? AND status='depleted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('timber_audit_logs', 'TIMBER_DEPLETED', min(4, 1 + row[0])))
+    if _has_table(db, 'granary_supply_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM granary_supply_logs WHERE settlement=? AND year=? AND status='critical'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('granary_supply_logs', 'GRANARY_CRITICAL', min(5, 2 + row[0])))
+    if _has_table(db, 'household_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM household_audit_logs WHERE settlement=? AND year=? AND status='distressed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('household_audit_logs', 'HOUSEHOLD_AUDIT_DISTRESS', min(4, 2 + row[0])))
+    if _has_table(db, 'waterway_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM waterway_audit_logs WHERE settlement=? AND year=? AND status='blocked'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('waterway_audit_logs', 'WATERWAY_BLOCKED', min(4, 2 + row[0])))
+    if _has_table(db, 'spring_vein_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM spring_vein_audits WHERE settlement=? AND year=? AND status='exhausted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('spring_vein_audits', 'SPRING_VEIN_EXHAUSTED', min(5, 2 + row[0])))
+    if _has_table(db, 'workshop_safety_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM workshop_safety_audits WHERE settlement=? AND year=? AND status='hazardous'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('workshop_safety_audits', 'WORKSHOP_HAZARD', min(4, 2 + row[0])))
+    if _has_table(db, 'river_bank_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM river_bank_audits WHERE settlement=? AND year=? AND status='breached'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('river_bank_audits', 'RIVER_BANK_BREACH', min(5, 2 + row[0])))
+    if _has_table(db, 'courier_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM courier_audit_logs WHERE settlement=? AND year=? AND status='severed'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('courier_audit_logs', 'COURIER_SEVERED', min(4, 1 + row[0])))
+    if _has_table(db, 'mint_reserve_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM mint_reserve_audits WHERE settlement=? AND year=? AND status='debased'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('mint_reserve_audits', 'MINT_RESERVE_DEBASED', min(5, 2 + row[0])))
+    if _has_table(db, 'herb_garden_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM herb_garden_audits WHERE settlement=? AND year=? AND status='blighted'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('herb_garden_audits', 'HERB_GARDEN_BLIGHT', min(4, 2 + row[0])))
+    if _has_table(db, 'auction_audit_logs'):
+        row = db.execute(
+            "SELECT count(*) FROM auction_audit_logs WHERE settlement=? AND year=? AND status='rigged'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('auction_audit_logs', 'AUCTION_RIGGED', min(4, 1 + row[0])))
+    if _has_table(db, 'climate_station_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM climate_station_audits WHERE settlement=? AND year=? AND status='offline'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('climate_station_audits', 'CLIMATE_STATION_OFFLINE', min(4, 1 + row[0])))
+    if _has_table(db, 'salt_reserve_audits'):
+        row = db.execute(
+            "SELECT count(*) FROM salt_reserve_audits WHERE settlement=? AND year=? AND status='compromised'",
+            (site, year),
+        ).fetchone()
+        if row and row[0] > 0:
+            shocks.append(('salt_reserve_audits', 'SALT_RESERVE_COMPROMISED', min(4, 1 + row[0])))
     return shocks
 
 

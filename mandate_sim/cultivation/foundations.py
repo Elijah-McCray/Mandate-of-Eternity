@@ -145,6 +145,7 @@ DESIGNS = {d.name: d for d in (
     Design('formation lattice', 130, 118, 3, 3, 4),
     Design('external vessel', 125, 110, 1, 3, 4),
     Design('living foundation', 110, 105, 2, 2, 4),
+    Design('Dao vessel', 150, 125, 3, 4, 10),
 )}
 
 
@@ -183,6 +184,8 @@ def choose(realm, left, ambition, control, qi, gifted, insight, diversity, suppo
         blocked = None
         if realm > design.ceiling:
             blocked = 'realm ceiling'
+        elif design.name == 'Dao vessel' and realm < 4:
+            blocked = 'requires Nascent Soul or higher'
         elif design.name == 'hereditary resonance' and not gifted:
             blocked = 'no inherited support'
         elif design.name == 'intent aligned' and insight < 25:
@@ -343,7 +346,7 @@ def establish(db, year, seed):
             EXISTS(SELECT 1 FROM events WHERE person=p.id AND year=? AND kind='breakthrough')
         FROM people p JOIN settlements s ON s.id=p.home
         LEFT JOIN foundation_structures f ON f.person=p.id
-        WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 4 AND f.person IS NULL
+        WHERE p.death IS NULL AND p.realm BETWEEN 1 AND 10 AND f.person IS NULL
         ORDER BY p.id
     """, (year, year)).fetchall()
     for person, realm, left, ambition, talent, mind, bone, physique, qi, insight, diversity, new in rows:
@@ -414,6 +417,8 @@ def gate(db, person, realm, *, work=None):
         reason = 'path sealed'
     elif design.ceiling < realm + 1:
         reason = 'requires reconstruction'
+    elif realm >= 4 and db.execute('SELECT coalesce(max(understanding),0) FROM dao_insights WHERE person=?', (person,)).fetchone()[0] < min(90, 40 + 5 * realm):
+        reason = 'insufficient Dao comprehension'
     elif support and not (support[3] or support[4]):
         reason = 'bound support unavailable'
     elif phase != 'established':
@@ -552,7 +557,7 @@ def apply_output(db):
                     ELSE min(125,100+(f.capacity-100)/2) END AS output
             FROM foundation_structures f JOIN people p ON p.id=f.person
             JOIN practice_baseline b ON b.person=p.id
-            WHERE p.death IS NULL AND p.realm<4
+            WHERE p.death IS NULL AND p.realm<10
         )
         UPDATE people SET progress=progress+a.gain*a.output/100-a.gain
         FROM adjustment a WHERE people.id=a.id AND a.gain>0
@@ -575,7 +580,7 @@ def begin(world, year):
     db.execute("""
         INSERT INTO practice_baseline SELECT p.id,p.progress
         FROM people p JOIN foundation_structures f ON p.id=f.person
-        WHERE p.death IS NULL AND p.realm<4
+        WHERE p.death IS NULL AND p.realm<10
     """)
 
 
@@ -634,9 +639,9 @@ def select_practice(db, person, year):
         if phase == 'stabilizing' and left > 10:
             return None
         return 'attune', f'{phase} realm, {left} years remaining'
-    if design.ceiling <= realm < 4:
+    if design.ceiling <= realm < 10:
         return 'reconstruct', f'{name} cannot support realm {realm+1}'
-    if realm >= 4 or left < 12 or progress >= (realm + 1) * 95:
+    if realm >= 10 or left < 12 or progress >= (realm + 1) * 95:
         return None
     if defects >= 10 and mind + mastery >= 80:
         return 'purify', f'detected structural defects through practice (mastery {mastery})'
@@ -680,12 +685,12 @@ def plan(world, year):
             years += 1
             cost += 2 * (reserve - stock)
             reserve = stock
-        if progress < cost and realm < 4 and activity in ('mend', 'reconstruct', 'rebind support'):
+        if progress < cost and realm < 10 and activity in ('mend', 'reconstruct', 'rebind support'):
             years += 1 + (cost - progress) // 10
             cost = progress
-        if progress < cost and realm < 4:
+        if progress < cost and realm < 10:
             continue
-        if realm >= 4 and progress < cost:
+        if realm >= 10 and progress < cost:
             # Terminal-realm practitioners no longer accumulate progress.
             years += 2
             cost = 0
@@ -733,7 +738,7 @@ def resolve(db, order):
             return tasks.Outcome('support changed before attunement', 'interrupted', 25)
         result = 'attuned replacement support, consolidation required'
     elif activity == 'reconstruct':
-        design = DESIGNS['balanced']
+        design = DESIGNS['Dao vessel' if realm >= 4 else 'balanced']
         structure_work.release_support(db, person, year, 'foundation reconstructed')
         db.execute("""
             UPDATE foundation_structures SET design=?,revision=?,capacity=?,built=?,
@@ -855,7 +860,7 @@ def inspect(db, person):
     FROM foundation_supports WHERE person=?""", (person,)):
         print(f'Bound support {"artifact #"+str(artifact) if artifact is not None else "formation #"+str(formation)}'
               f' since {bound}' + (f' | unavailable since {lost}' if lost is not None else ''))
-    if realm < 4:
+    if realm < 10:
         cost = gate(db, person, realm)
         print(
             f'Next realm requires {cost.progress} progress | load {cost.load} | instability {cost.instability}')

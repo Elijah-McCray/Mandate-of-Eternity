@@ -33,7 +33,9 @@ def _has_table(db, name):
     )
 
 
-def _institution_score(db, oid, site):
+def _institution_score(db, oid, site, year=None):
+    if year is None:
+        year=int(db.execute("SELECT value FROM meta WHERE key='year'").fetchone()[0])
     scores = []
     if _has_table(db, 'sect_infirmaries'):
         row = db.execute(
@@ -166,8 +168,8 @@ def _institution_score(db, oid, site):
             score = max(0, score - min(10, unfunded * 2))
     if _has_table(db, 'sect_rank_exams'):
         promoted = db.execute(
-            "SELECT count(*) FROM sect_rank_exams WHERE organization=? AND outcome='promoted'",
-            (oid,),
+            "SELECT count(*) FROM sect_rank_exams WHERE organization=? AND outcome='promoted' AND year BETWEEN ? AND ?",
+            (oid, year-1, year),
         ).fetchone()[0]
         if promoted:
             score = min(100, score + min(6, promoted))
@@ -180,11 +182,305 @@ def _institution_score(db, oid, site):
             score = max(0, score - min(6, lost * 2))
     if _has_table(db, 'cultural_festivals'):
         held = db.execute(
-            "SELECT count(*) FROM cultural_festivals WHERE settlement=? AND status='held'",
-            (site,),
+            "SELECT count(*) FROM cultural_festivals WHERE settlement=? AND status='held' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
         ).fetchone()[0]
         if held:
             score = min(100, score + min(5, held))
+    if _has_table(db, 'institutional_tribunal_rulings'):
+        upheld = db.execute(
+            "SELECT count(*) FROM institutional_tribunal_rulings WHERE settlement=? AND verdict='upheld' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if upheld:
+            score = min(100, score + min(5, upheld))
+    if _has_table(db, 'divination_logs'):
+        misses = db.execute(
+            "SELECT count(*) FROM divination_logs WHERE settlement=? AND outcome='miss' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if misses:
+            score = max(0, score - min(4, misses))
+    if _has_table(db, 'cuisine_batches'):
+        imperial = db.execute(
+            "SELECT count(*) FROM cuisine_batches WHERE settlement=? AND quality_grade='imperial' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if imperial:
+            score = min(100, score + min(3, imperial))
+    if _has_table(db, 'music_performances'):
+        master = db.execute(
+            "SELECT count(*) FROM music_performances WHERE settlement=? AND quality_grade='masterwork' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if master:
+            score = min(100, score + min(4, master))
+    if _has_table(db, 'guild_auction_lots'):
+        defaults = db.execute(
+            "SELECT count(*) FROM guild_auction_lots WHERE settlement=? AND outcome='defaulted' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if defaults:
+            score = max(0, score - min(6, defaults * 2))
+    if _has_table(db, 'orphan_placements'):
+        unfunded = db.execute(
+            "SELECT count(*) FROM orphan_placements WHERE settlement=? AND outcome='unfunded' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if unfunded:
+            score = max(0, score - min(4, unfunded))
+    if _has_table(db, 'night_patrol_logs'):
+        short = db.execute(
+            "SELECT count(*) FROM night_patrol_logs WHERE settlement=? AND status='short_staffed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if short:
+            score = max(0, score - min(4, short))
+    if _has_table(db, 'artifact_provenance_appraisals'):
+        fake = db.execute(
+            "SELECT count(*) FROM artifact_provenance_appraisals WHERE settlement=? AND verdict='counterfeit' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if fake:
+            score = max(0, score - min(4, fake))
+    if _has_table(db, 'census_audit_logs'):
+        disputed = db.execute(
+            "SELECT count(*) FROM census_audit_logs WHERE settlement=? AND status='disputed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if disputed:
+            score = max(0, score - min(4, disputed))
+    if _has_table(db, 'salt_batches'):
+        refined = db.execute(
+            "SELECT count(*) FROM salt_batches WHERE settlement=? AND quality_grade='refined' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if refined:
+            score = min(100, score + min(3, refined))
+    if _has_table(db, 'guild_election_logs'):
+        contested = db.execute(
+            "SELECT count(*) FROM guild_election_logs WHERE settlement=? AND outcome='contested' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if contested:
+            score = max(0, score - min(5, contested * 2))
+    if _has_table(db, 'archive_vault_audits'):
+        damaged = db.execute(
+            "SELECT count(*) FROM archive_vault_audits WHERE settlement=? AND status='damaged' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if damaged:
+            score = max(0, score - min(4, damaged))
+    if _has_table(db, 'charter_review_logs'):
+        violated = db.execute(
+            "SELECT count(*) FROM charter_review_logs WHERE settlement=? AND verdict='violated' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if violated:
+            score = max(0, score - min(6, violated * 2))
+    if _has_table(db, 'tax_remittance_logs'):
+        delinq = db.execute(
+            "SELECT count(*) FROM tax_remittance_logs WHERE settlement=? AND status='delinquent' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if delinq:
+            score = max(0, score - min(6, delinq * 2))
+    if _has_table(db, 'scholar_debate_logs'):
+        cons = db.execute(
+            "SELECT count(*) FROM scholar_debate_logs WHERE settlement=? AND outcome='consensus' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if cons:
+            score = min(100, score + min(4, cons))
+    if _has_table(db, 'smelting_batches'):
+        steel = db.execute(
+            "SELECT count(*) FROM smelting_batches WHERE settlement=? AND grade='refined_steel' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if steel:
+            score = min(100, score + min(3, steel))
+    if _has_table(db, 'almanac_editions'):
+        acc = db.execute(
+            "SELECT count(*) FROM almanac_editions WHERE settlement=? AND status='accurate' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if acc:
+            score = min(100, score + min(3, acc))
+    if _has_table(db, 'apprentice_exam_logs'):
+        passed = db.execute(
+            "SELECT count(*) FROM apprentice_exam_logs WHERE settlement=? AND outcome='passed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if passed:
+            score = min(100, score + min(4, passed))
+    if _has_table(db, 'guild_fine_logs'):
+        unpaid = db.execute(
+            "SELECT count(*) FROM guild_fine_logs WHERE settlement=? AND status='unpaid' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if unpaid:
+            score = max(0, score - min(4, unpaid))
+    if _has_table(db, 'toll_audit_logs'):
+        short = db.execute(
+            "SELECT count(*) FROM toll_audit_logs WHERE settlement=? AND status='shortage' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if short:
+            score = max(0, score - min(4, short))
+    if _has_table(db, 'school_audit_logs'):
+        under = db.execute(
+            "SELECT count(*) FROM school_audit_logs WHERE settlement=? AND status='underfunded' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if under:
+            score = max(0, score - min(4, under))
+    if _has_table(db, 'relief_audit_logs'):
+        diverted = db.execute(
+            "SELECT count(*) FROM relief_audit_logs WHERE settlement=? AND status='diverted' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if diverted:
+            score = max(0, score - min(6, diverted * 2))
+    if _has_table(db, 'rumor_audit_logs'):
+        debunked = db.execute(
+            "SELECT count(*) FROM rumor_audit_logs WHERE settlement=? AND outcome='debunked' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if debunked:
+            score = min(100, score + min(3, debunked))
+    if _has_table(db, 'treaty_audit_logs'):
+        violated = db.execute(
+            "SELECT count(*) FROM treaty_audit_logs WHERE settlement=? AND verdict='violated' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if violated:
+            score = max(0, score - min(6, violated * 2))
+    if _has_table(db, 'disciple_audit_logs'):
+        attr = db.execute(
+            "SELECT count(*) FROM disciple_audit_logs WHERE settlement=? AND status='attrition' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if attr:
+            score = max(0, score - min(5, attr))
+    if _has_table(db, 'lineage_audit_logs'):
+        disp = db.execute(
+            "SELECT count(*) FROM lineage_audit_logs WHERE settlement=? AND status='dispersed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if disp:
+            score = max(0, score - min(6, disp * 2))
+    if _has_table(db, 'sparring_audit_logs'):
+        susp = db.execute(
+            "SELECT count(*) FROM sparring_audit_logs WHERE settlement=? AND status='suspended' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if susp:
+            score = max(0, score - min(4, susp))
+    if _has_table(db, 'academy_audit_logs'):
+        ac_susp = db.execute(
+            "SELECT count(*) FROM academy_audit_logs WHERE settlement=? AND status='suspended' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if ac_susp:
+            score = max(0, score - min(6, ac_susp * 2))
+    if _has_table(db, 'archive_integrity_logs'):
+        corrupt = db.execute(
+            "SELECT count(*) FROM archive_integrity_logs WHERE settlement=? AND status='corrupted' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if corrupt:
+            score = max(0, score - min(6, corrupt * 2))
+    if _has_table(db, 'clinic_audit_logs'):
+        overw = db.execute(
+            "SELECT count(*) FROM clinic_audit_logs WHERE settlement=? AND status='overwhelmed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if overw:
+            score = max(0, score - min(6, overw * 2))
+    if _has_table(db, 'law_audit_logs'):
+        lfail = db.execute(
+            "SELECT count(*) FROM law_audit_logs WHERE settlement=? AND status='failing' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if lfail:
+            score = max(0, score - min(6, lfail * 2))
+    if _has_table(db, 'patrol_audit_logs'):
+        lapsed = db.execute(
+            "SELECT count(*) FROM patrol_audit_logs WHERE settlement=? AND status='lapsed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if lapsed:
+            score = max(0, score - min(6, lapsed * 2))
+    if _has_table(db, 'diplomacy_audit_logs'):
+        hostile = db.execute(
+            "SELECT count(*) FROM diplomacy_audit_logs WHERE settlement=? AND status='hostile' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if hostile:
+            score = max(0, score - min(6, hostile * 2))
+    if _has_table(db, 'succession_audit_logs'):
+        cont = db.execute(
+            "SELECT count(*) FROM succession_audit_logs WHERE settlement=? AND status='contested' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if cont:
+            score = max(0, score - min(6, cont * 2))
+    if _has_table(db, 'doctrine_audit_logs'):
+        schis = db.execute(
+            "SELECT count(*) FROM doctrine_audit_logs WHERE settlement=? AND status='schismatic' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if schis:
+            score = max(0, score - min(6, schis * 2))
+    if _has_table(db, 'guild_charter_audit_logs'):
+        rev = db.execute(
+            "SELECT count(*) FROM guild_charter_audit_logs WHERE settlement=? AND status='revoked' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if rev:
+            score = max(0, score - min(6, rev * 2))
+    if _has_table(db, 'relief_fund_audits'):
+        rins = db.execute(
+            "SELECT count(*) FROM relief_fund_audits WHERE settlement=? AND status='insolvent' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if rins:
+            score = max(0, score - min(6, rins * 2))
+    if _has_table(db, 'school_funding_audits'):
+        sfund = db.execute(
+            "SELECT count(*) FROM school_funding_audits WHERE settlement=? AND status='underfunded' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if sfund:
+            score = max(0, score - min(6, sfund * 2))
+    if _has_table(db, 'scripture_vault_audits'):
+        scomp = db.execute(
+            "SELECT count(*) FROM scripture_vault_audits WHERE settlement=? AND status='compromised' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if scomp:
+            score = max(0, score - min(6, scomp * 2))
+    if _has_table(db, 'cadastral_audit_logs'):
+        cdisp = db.execute(
+            "SELECT count(*) FROM cadastral_audit_logs WHERE settlement=? AND status='disputed' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if cdisp:
+            score = max(0, score - min(6, cdisp * 2))
+    if _has_table(db, 'festival_audit_logs'):
+        fcanc = db.execute(
+            "SELECT count(*) FROM festival_audit_logs WHERE settlement=? AND status='cancelled' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if fcanc:
+            score = max(0, score - min(4, fcanc))
+    if _has_table(db, 'orphanage_audit_logs'):
+        oneg = db.execute(
+            "SELECT count(*) FROM orphanage_audit_logs WHERE settlement=? AND status='neglected' AND year BETWEEN ? AND ?",
+            (site, year-1, year),
+        ).fetchone()[0]
+        if oneg:
+            score = max(0, score - min(6, oneg * 2))
     return score
 
 
@@ -208,7 +504,7 @@ def step_governance(db, year):
             (oid,),
         ).fetchone()[0]
         succ = max(10, min(100, 28 + seniors * 18 + min(24, members * 2)))
-        inst = _institution_score(db, oid, site)
+        inst = _institution_score(db, oid, site, year)
         avg = (succ + inst) // 2
         if avg >= 75:
             stability = 'secure'

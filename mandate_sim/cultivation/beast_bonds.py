@@ -192,10 +192,10 @@ def step_bonds(db, year):
         new_trust = max(0, min(100, trust + t_delta))
         new_res = max(0, min(100, res + r_delta))
         new_status = 'strained' if new_trust < 25 else 'active'
-        handler_bonus = (new_res // 25) if (fed and new_status == 'active' and realm < 4) else 0
+        handler_bonus = (new_res // 25) if (fed and new_status == 'active' and realm < 10) else 0
         beast_bonus = (new_res // 20) if (fed and new_status == 'active') else 0
         if handler_bonus:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4',
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10',
                        (handler_bonus, hid))
         if beast_bonus and _table_exists(db, 'spirit_beast_training'):
             db.execute(

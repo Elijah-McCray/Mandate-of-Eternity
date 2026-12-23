@@ -157,7 +157,7 @@ def train(db, year, preset):
         WHERE y.settlement=people.home AND y.year=? AND y.training>0 AND death IS NULL
           AND EXISTS(SELECT 1 FROM ordinary_practice pr WHERE pr.person=people.id
                      AND pr.year=y.year AND pr.outcome='practiced')
-          AND realm<4 AND (root>0 OR physique>0) AND ?-birth>=14
+          AND realm<10 AND (root>0 OR physique>0) AND ?-birth>=14
           AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge n WHERE n.person=people.id AND n.mastery>=15))
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=people.id AND i.resolved IS NULL)
           AND NOT EXISTS (SELECT 1 FROM expedition_members x WHERE x.person=people.id AND x.released IS NULL)''',

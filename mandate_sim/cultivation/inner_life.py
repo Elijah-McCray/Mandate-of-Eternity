@@ -236,7 +236,7 @@ def plan(world, year):
         if person in seen:
             continue
         seen.add(person)
-        if theme == 'mortality' and ambition >= 60 and realm < 4 and left > 1:
+        if theme == 'mortality' and ambition >= 60 and realm < 10 and left > 1:
             if progress >= 100 * (realm + 1):
                 continue
             activity = 'desperate cultivation'

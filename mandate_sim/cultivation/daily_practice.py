@@ -45,7 +45,7 @@ def allocate(db, year, preset):
             coalesce((v.coherence+v.efficiency)/50,0) DESC,k.mastery DESC,k.technique) choice
         FROM knowledge k JOIN techniques t ON t.id=k.technique JOIN people p ON p.id=k.person
         LEFT JOIN technique_forms v ON v.technique=t.id
-        WHERE k.mastery>=15 AND p.death IS NULL AND p.realm<4 AND
+        WHERE k.mastery>=15 AND p.death IS NULL AND p.realm<10 AND
             (p.physique>0 OR t.affinity=0 OR t.affinity=p.root)
     )
     SELECT p.id,p.home,p.root,p.realm,p.ambition,s.shortage,m.technique,
@@ -54,7 +54,7 @@ def allocate(db, year, preset):
     FROM people p JOIN settlements s ON s.id=p.home
     LEFT JOIN methods m ON m.person=p.id AND m.choice=1
     LEFT JOIN activity_occupancy o ON o.person=p.id AND o.year=?
-    WHERE p.death IS NULL AND p.realm<4 AND ?-p.birth>=14
+    WHERE p.death IS NULL AND p.realm<10 AND ?-p.birth>=14
       AND NOT EXISTS(SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
       AND (m.technique IS NOT NULL OR (?<>'dawn' AND (p.root>0 OR p.physique>0)))
       AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
@@ -88,7 +88,7 @@ def settle(db, year, preset):
         p.root,p.bone,p.physique,p.aptitude,s.qi,k.mastery,t.power,t.affinity,
         sr.primary_affinity,sr.secondary_affinity,sr.intake,sr.capacity,sr.latent_channel,
         coalesce(v.coherence,0),coalesce(v.efficiency,0),coalesce(v.strain,0),
-        p.death IS NOT NULL OR p.home<>a.site OR p.realm>=4 OR
+        p.death IS NOT NULL OR p.home<>a.site OR p.realm>=10 OR
         EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL) OR
         EXISTS(SELECT 1 FROM away_residents x WHERE x.person=p.id)
         FROM ordinary_practice a JOIN people p ON p.id=a.person JOIN settlements s ON s.id=a.site

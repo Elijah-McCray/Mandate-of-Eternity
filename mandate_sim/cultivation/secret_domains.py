@@ -178,13 +178,13 @@ def cycle_and_explore(db, year, seed):
         if roll < success_chance:
             outcome = 'recovered'
             coin_gain = spec.coin_reward + tier * 3
-            prog_gain = spec.progress_reward if realm < 4 else 0
+            prog_gain = spec.progress_reward if realm < 10 else 0
             new_cleared = max(cleared, target_layer)
             note = f'Cleared {spec.name} (roll {roll}/{success_chance})'
         elif roll < success_chance + 25:
             outcome = 'partial'
             coin_gain = spec.coin_reward // 2
-            prog_gain = (spec.progress_reward // 2) if realm < 4 else 0
+            prog_gain = (spec.progress_reward // 2) if realm < 10 else 0
             new_cleared = cleared
             note = f'Partially surveyed {spec.name} (roll {roll}/{success_chance})'
         else:
@@ -210,7 +210,7 @@ def cycle_and_explore(db, year, seed):
                 (coin_gain, site),
             )
         if prog_gain:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (prog_gain, lid))
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (prog_gain, lid))
         db.execute(
             '''UPDATE secret_domains SET stability=?,layers_cleared=?,status=?,next_opening=?,
                collapsed_year=CASE WHEN ?='collapsed' THEN ? ELSE collapsed_year END

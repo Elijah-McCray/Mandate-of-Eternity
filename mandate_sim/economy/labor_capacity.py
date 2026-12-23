@@ -3,12 +3,8 @@
 from mandate_sim.runtime.scheduler import DAYS_PER_YEAR, year_tick
 
 
-def capture(db, year):
-    # Additive lazy migration: historical economy and wage rows remain untouched.
-    """Capture.
-
-    Parameters: db, year.
-    """
+def ensure_schema(db):
+    """Install annual labor ledgers before the first annual capture."""
     db.execute("""CREATE TABLE IF NOT EXISTS economic_labor_periods(
         year INTEGER NOT NULL, person INTEGER NOT NULL REFERENCES people(id),
         settlement INTEGER NOT NULL, profession TEXT NOT NULL,
@@ -38,6 +34,11 @@ def capture(db, year):
         ON economic_labor_services(person,year,activity)''')
     db.execute('''CREATE INDEX IF NOT EXISTS economic_claim_person_year
         ON economic_labor_claims(person,year,paid)''')
+
+
+def capture(db, year):
+    """Capture an immutable annual labor snapshot."""
+    ensure_schema(db)
     if db.execute('SELECT 1 FROM economic_labor_closures WHERE year=?', (year,)).fetchone():
         return
     # Annual phases at year y settle the elapsed interval [y-1,y).

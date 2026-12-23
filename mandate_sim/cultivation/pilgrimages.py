@@ -93,7 +93,7 @@ def launch(world, year):
                 continue
             students = db.execute('''SELECT p.id FROM people p JOIN settlements s ON s.id=p.home
                 WHERE p.home=? AND p.death IS NULL AND ?-p.birth BETWEEN 18 AND 64
-                  AND (p.root>0 OR p.physique>0) AND p.realm<4 AND p.comprehension>=62 AND s.shortage=0
+                  AND (p.root>0 OR p.physique>0) AND p.realm<10 AND p.comprehension>=62 AND s.shortage=0
                   AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
                   AND NOT EXISTS (SELECT 1 FROM councils c WHERE c.leader=p.id)
                   AND NOT EXISTS (SELECT 1 FROM study_journeys j WHERE j.person=p.id AND j.began>=?-8)

@@ -94,7 +94,7 @@ def practice(world, year):
         rng = rng_for(seed, 'regimen-practice', identity, pid, year)
         gain = max(0, approach.progress + qi // 20 + aptitude // 30 + rng.randint(-2, 3))
         gain = gain * received // request
-        if realm >= 4:
+        if realm >= 10:
             gain = 0
         stress = approach.strain
         if name == 'focused breakthrough' and strain >= 45:

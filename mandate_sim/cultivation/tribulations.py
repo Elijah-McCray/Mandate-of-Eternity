@@ -19,7 +19,7 @@ CREATE TABLE breakthrough_attempts(
     mastery INTEGER NOT NULL, assistance INTEGER NOT NULL, UNIQUE(person,year)
 );
 CREATE INDEX breakthrough_attempts_by_person ON breakthrough_attempts(person,year);
-CREATE INDEX high_realm_candidates ON people(realm,progress,id) WHERE death IS NULL AND realm BETWEEN 2 AND 3;
+CREATE INDEX high_realm_candidates ON people(realm,progress,id) WHERE death IS NULL AND realm BETWEEN 2 AND 9;
 """
 
 
@@ -66,7 +66,7 @@ def candidates(db, year, person=None):
         ,coalesce((SELECT max(i.understanding) FROM dao_insights i WHERE i.person=p.id),0),
         coalesce((SELECT max(q.depth*3-q.injury/7) FROM qi_channels q WHERE q.person=p.id),0)
         FROM people p JOIN settlements s ON s.id=p.home LEFT JOIN cultivation_foundations f ON f.person=p.id
-        WHERE p.death IS NULL AND p.realm BETWEEN 2 AND 3 AND p.progress>=100*(p.realm+1)
+        WHERE p.death IS NULL AND p.realm BETWEEN 2 AND 9 AND p.progress>=100*(p.realm+1)
           AND (? IS NULL OR p.id=?)
           AND ?-p.birth>=18 AND (f.retry_after IS NULL OR f.retry_after<=?)
           AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
@@ -99,7 +99,9 @@ def attempt(db, year, seed, lifespan, candidate, *, order, gate):
     pressure = strain or 0
     inner = inner_life.pressure(db, pid)
     from mandate_sim.cultivation import breakthrough_pipeline
-    assessed = breakthrough_pipeline.latest_assessment(db, pid)
+    from mandate_sim.world import rules
+    assessed = (breakthrough_pipeline.assess_for_attempt(db, pid, year)
+                if rules.get(db, 'breakthrough-pipeline-enabled') else None)
     if assessed is not None:
         _verdict, _debt, _backlash = assessed
         inner = min(100, inner + (_debt // 12))
@@ -114,8 +116,14 @@ def attempt(db, year, seed, lifespan, candidate, *, order, gate):
         JOIN foundation_structures f ON f.person=a.person WHERE a.person=? AND a.year=?""",
                (gate.progress, gate.load, gate.preparation, gate.instability, inner, pid, year))
     if success:
+        from mandate_sim.cultivation.realm_catalog import REALM_DEFAULTS
+        target = realm + 1
+        bonus = lifespan * target
+        if target >= 5:
+            # Scale the configured increment with the reference lifespan delta.
+            bonus = lifespan * (REALM_DEFAULTS[target][2] - REALM_DEFAULTS[realm][2]) // 35
         db.execute('UPDATE people SET realm=?,progress=0,lifespan=lifespan+? WHERE id=?',
-                   (realm + 1, lifespan * (realm + 1), pid))
+                   (target, bonus, pid))
         from mandate_sim.runtime import scheduler
         scheduler.reconcile_natural_deaths(db, order.due)
         bonus = {'perfect': 12, 'successful': 9, 'flawed': 3}[result.grade]

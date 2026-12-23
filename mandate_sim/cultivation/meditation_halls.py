@@ -81,13 +81,13 @@ def step_halls(db, year, seed):
         hosted = 0
         if new_cond >= 35:
             practitioners = db.execute(
-                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<4
+                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<10
                    ORDER BY realm DESC,id LIMIT ?''',
                 (site, min(4, seats)),
             ).fetchall()
             for (pid,) in practitioners:
                 gain = 1 + int(new_res >= 65)
-                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, pid))
+                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, pid))
             hosted = len(practitioners)
         status = 'closed' if new_cond == 0 else ('worn' if new_cond < 35 else 'open')
         db.execute(

@@ -92,7 +92,7 @@ def found_or_recruit(db, year, seed):
             ambition,
             loyalty
         FROM people
-           WHERE death IS NULL AND home IS NOT NULL AND realm>=1 AND realm<4 AND ambition>=65
+           WHERE death IS NULL AND home IS NOT NULL AND realm>=1 AND realm<10 AND ambition>=65
            ORDER BY ambition DESC,id LIMIT 15'''
     ).fetchall()
     created = 0
@@ -182,8 +182,8 @@ def practice_and_recover(db, year, seed):
             continue
 
         new_taint = min(100, taint + t_rate)
-        if realm < 4:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (speed, pid))
+        if realm < 10:
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (speed, pid))
         new_secrecy = max(0, secrecy - 3 - int(new_taint >= 50) * 4)
         new_t_status = 'exposed' if new_secrecy <= 20 else (
             'rumored' if new_secrecy <= 50 else 'hidden')

@@ -17,7 +17,7 @@ from mandate_sim.world import rules
 
 SCHEMA = """
 CREATE TABLE realm_definitions(
-    rank_index INTEGER PRIMARY KEY CHECK(rank_index BETWEEN 0 AND 9),
+    rank_index INTEGER PRIMARY KEY CHECK(rank_index BETWEEN 0 AND 11),
     canonical_name TEXT NOT NULL UNIQUE,
     ceiling_age INTEGER NOT NULL CHECK(ceiling_age>0),
     gate_summary TEXT NOT NULL
@@ -29,23 +29,35 @@ CREATE TABLE realm_aliases(
 );
 """
 
+# Rank IDs 0-4 are the original persisted simulation IDs. Do not renumber them.
+MAX_LOCAL_REALM = 10
+ASCENSION_BOUNDARY = 11
 REALM_DEFAULTS = (
     (0, 'Mortal', 90, 'Ordinary body; martial proficiency independent.'),
-    (1, 'Body Tempering', 120, 'Viable circulation or body path; endurance and foundation preparation.'),
-    (2, 'Qi Condensation', 150, 'Compatible intake, first stable Qi pool, functioning method.'),
-    (3, 'Foundation Establishment', 250, 'Coherent network, sufficient purity/stability, foundation design.'),
-    (4, 'Golden Core', 500, 'Condensed core structure, adequate comprehension, energy reserve.'),
-    (5, 'Nascent Soul', 1000, 'Stable core, coherent soul structure, required Dao insight.'),
-    (6, 'Soul Formation', 2500, 'Soul transformation, conceptual comprehension, valid chapters.'),
-    (7, 'Void Refinement', 5000, 'Deeper law interaction and compatible spiritual anatomy.'),
-    (8, 'Dao Integration', 9000, 'Integrated personal Dao and stabilized inner aperture.'),
-    (9, 'Mahayana', 15000, 'Peak mortal synthesis approaching ascension threshold.'),
+    (1, 'Qi Refining', 120, 'Viable circulation or body path; first stable spiritual intake.'),
+    (2, 'Foundation Establishment', 250, 'Coherent channels, purity, stability and structural foundation.'),
+    (3, 'Golden Core', 500, 'Condensed core, comprehension and energy reserve.'),
+    (4, 'Nascent Soul', 1000, 'Stable core, soul structure and Dao insight.'),
+    (5, 'Soul Formation', 2500, 'Soul transformation and conceptual comprehension.'),
+    (6, 'Void Refinement', 5000, 'Interaction with laws and compatible spiritual anatomy.'),
+    (7, 'Dao Integration', 10000, 'Integrated personal Dao and stabilized structure.'),
+    (8, 'Tribulation Transcendence', 25000, 'Advanced comprehension and tribulation preparation.'),
+    (9, 'Great Ascension', 50000, 'Peak mortal synthesis.'),
+    (10, 'Half-Step Immortal', 75000, 'Mature Dao and preparation for a boundary trial.'),
+    (11, 'True Immortal', 100000, 'Abstract upper-realm boundary; not a local progression tier.'),
+)
+REALM_NAMES = tuple(row[1] for row in REALM_DEFAULTS)
+ALIAS_DEFAULTS = (
+    ('Body Tempering', 1, 'Body-path alternative for the first realm.'),
+    ('Body Tempering / Qi Refining', 1, 'Original frontier label.'),
+    ('Qi Condensation', 1, 'Alternative for Qi Refining.'),
+    ('Core Formation', 3, 'Default alias for Golden Core.'),
+    ('Mahayana', 9, 'Cultural alias for Great Ascension.'),
 )
 
-ALIAS_DEFAULTS = (
-    ('Core Formation', 4, 'Default alias for Golden Core; not a separate realm.'),
-    ('Great Ascension', 9, 'Cultural naming alternative for Mahayana.'),
-)
+
+def realm_name(rank):
+    return REALM_NAMES[rank] if isinstance(rank, int) and 0 <= rank < len(REALM_NAMES) else f'Unknown realm #{rank}'
 
 
 @dataclass(frozen=True)
@@ -72,6 +84,21 @@ def resolve_realm(db, name_or_alias):
         (name_or_alias,),
     ).fetchone()
     return RealmInfo(*row) if row else None
+
+
+def reconcile_catalog(db):
+    """Correct obsolete display labels without changing person realm IDs."""
+    db.execute("UPDATE realm_definitions SET canonical_name='legacy-rank-'||rank_index")
+    for rank, name, cap_age, summary in REALM_DEFAULTS:
+        db.execute("""INSERT INTO realm_definitions VALUES(?,?,?,?)
+            ON CONFLICT(rank_index) DO UPDATE SET canonical_name=excluded.canonical_name,
+            ceiling_age=excluded.ceiling_age,gate_summary=excluded.gate_summary""",
+            (rank, name, cap_age, summary))
+        db.execute('UPDATE realm_frontier SET canonical_name=?,reference_lifespan=? WHERE realm_rank=?',
+                   (name, cap_age, rank))
+    db.executemany("""INSERT INTO realm_aliases VALUES(?,?,?) ON CONFLICT(alias_name)
+        DO UPDATE SET canonical_rank=excluded.canonical_rank,culture_note=excluded.culture_note""", ALIAS_DEFAULTS)
+    db.execute("DELETE FROM realm_aliases WHERE alias_name IN (SELECT canonical_name FROM realm_definitions)")
 
 
 def _ensure_catalog(db):

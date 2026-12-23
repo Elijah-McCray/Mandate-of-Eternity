@@ -15,6 +15,8 @@ import json
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
+from mandate_sim.cultivation import frontier_realms
+from mandate_sim.cultivation.realm_catalog import MAX_LOCAL_REALM
 
 
 SCHEMA = """
@@ -71,12 +73,19 @@ def _has_table(db, name):
 def _open_attempts(db, year, seed):
     candidates = db.execute(
         '''SELECT p.id,p.home,p.realm,p.comprehension FROM people p
-           WHERE p.death IS NULL AND p.realm>=6
+           WHERE p.death IS NULL AND p.realm=10 AND p.home IS NOT NULL
+             AND EXISTS (SELECT 1 FROM dao_insights i WHERE i.person=p.id AND i.understanding>=80)
+             AND EXISTS (SELECT 1 FROM foundation_structures f WHERE f.person=p.id AND f.realm=p.realm
+                         AND f.phase='established' AND f.integrity>=65 AND f.arrears=0)
+             AND NOT EXISTS(SELECT 1 FROM away_residents x WHERE x.person=p.id)
+             AND NOT EXISTS(SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
+             AND NOT EXISTS(SELECT 1 FROM path_seals z WHERE z.person=p.id AND z.ended IS NULL)
+             AND NOT EXISTS(SELECT 1 FROM ascension_departures d WHERE d.person=p.id)
              AND NOT EXISTS (
                  SELECT 1 FROM ascension_attempts aa
                  WHERE aa.person=p.id AND aa.stage IN ('prepare','gate_reserved','transition')
              )
-           ORDER BY p.realm DESC,p.comprehension DESC,p.id LIMIT 6'''
+           ORDER BY p.realm DESC,p.comprehension DESC,p.id'''
     ).fetchall()
     has_karma = _has_table(db, 'karma_accounts')
     for pid, site_id, realm, comp in candidates:
@@ -90,7 +99,7 @@ def _open_attempts(db, year, seed):
             ).fetchone()
             if krow and krow[0] is not None:
                 karma_mod = max(-15, min(15, krow[0] // 10))
-        readiness = max(0, min(100, 40 + (comp // 2) + (realm - 6) * 8 + karma_mod))
+        readiness = max(0, min(100, 25 + (comp // 2) + (realm - 6) * 5 + karma_mod))
         db.execute(
             '''INSERT OR IGNORE INTO ascension_attempts
                (person,settlement,started_year,updated_year,stage,readiness_score,estate_settled)
@@ -101,23 +110,24 @@ def _open_attempts(db, year, seed):
 
 def _advance_attempts(db, year, seed):
     rows = db.execute(
-        '''SELECT aa.id,aa.person,aa.stage,aa.readiness_score,p.death
+        '''SELECT aa.id,aa.person,aa.stage,aa.readiness_score,p.death,p.realm,p.home,aa.settlement
            FROM ascension_attempts aa
            JOIN people p ON p.id=aa.person
            WHERE aa.stage IN ('prepare','gate_reserved','transition')
-           ORDER BY aa.id LIMIT 16'''
+           AND aa.updated_year<? ORDER BY aa.id'''
+        , (year,)
     ).fetchall()
-    for aid, pid, stage, ready, death in rows:
-        if death is not None:
+    for aid, pid, stage, ready, death, realm, home, site in rows:
+        if death is not None or realm != MAX_LOCAL_REALM or home != site:
             outcome = 'aborted'
             dg = _digest(aid, pid, year, outcome)
             db.execute(
-                "UPDATE ascension_attempts SET stage='aborted',updated_year=?,estate_settled=1 WHERE id=?",
+                "UPDATE ascension_attempts SET stage='aborted',updated_year=?,estate_settled=0 WHERE id=?",
                 (year, aid),
             )
             db.execute(
                 '''INSERT OR IGNORE INTO ascension_receipts(attempt,person,year,outcome,receipt_digest,detail)
-                   VALUES(?,?,?,?,?,'Candidate passed away prior to gate transition.')''',
+                   VALUES(?,?,?,?,?,'Candidate no longer eligible for local boundary transition.')''',
                 (aid, pid, year, outcome, dg),
             )
             continue
@@ -134,10 +144,10 @@ def _advance_attempts(db, year, seed):
         else:
             rng = rng_for(seed, 'ascend-resolve', aid, year)
             roll = rng.randrange(100)
-            outcome = 'ascended' if roll < max(20, min(88, ready)) else 'repelled'
+            outcome = 'ascended' if roll < max(20, min(88, ready)) and frontier_realms.depart(db, year, pid) else 'repelled'
             dg = _digest(aid, pid, year, outcome)
             db.execute(
-                'UPDATE ascension_attempts SET stage=?,updated_year=?,estate_settled=1 WHERE id=?',
+                'UPDATE ascension_attempts SET stage=?,updated_year=?,estate_settled=0 WHERE id=?',
                 (outcome, year, aid),
             )
             detail = 'Passed ascension boundary gate.' if outcome == 'ascended' else 'Repelled at boundary; mortal records preserved.'
@@ -149,7 +159,7 @@ def _advance_attempts(db, year, seed):
 
 
 def step(world, year):
-    if not rules.get(world.db, 'ascension-gates-enabled'):
+    if not (rules.get(world.db, 'ascension-gates-enabled') and rules.get(world.db, 'ascension-enabled')):
         return
     _advance_attempts(world.db, year, world.seed)
     _open_attempts(world.db, year, world.seed)

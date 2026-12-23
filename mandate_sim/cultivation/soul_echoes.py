@@ -145,7 +145,7 @@ def awaken(db, year, seed, preset):
                        ((pid, event, year, max(20, clarity - offset * 6)) for offset, (event,) in enumerate(history)))
         # A remembered method supplies knowledge, not a realm or a skipped breakthrough.
         if preset != 'dawn' and (root or physique):
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4',
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10',
                        (clarity // 8, pid))
         record(db, year, 'past_life_recalled', pid,
                f'Recalled impressions of person #{previous} in settlement #{home}')

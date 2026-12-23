@@ -79,13 +79,13 @@ def step_springs(db, year, seed):
         if new_flow >= 35 and new_pur >= 40:
             uses += 1
             practitioner = db.execute(
-                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<4
+                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<10
                    ORDER BY realm DESC,id LIMIT 1''',
                 (site,),
             ).fetchone()
             if practitioner and rng.randrange(100) < 40:
                 db.execute(
-                    'UPDATE people SET progress=progress+1 WHERE id=? AND realm<4',
+                    'UPDATE people SET progress=progress+1 WHERE id=? AND realm<10',
                     (practitioner[0],),
                 )
         if new_flow == 0:

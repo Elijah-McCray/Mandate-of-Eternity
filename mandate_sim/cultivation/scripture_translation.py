@@ -137,8 +137,8 @@ def translate_fragments(db, year, seed):
             (fid, sid, site, year, accuracy, outcome, gain, strain),
         )
         db.execute('UPDATE scripture_fragments SET status=? WHERE id=?', (status, fid))
-        if gain and realm < 4:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, sid))
+        if gain and realm < 10:
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, sid))
         if strain and _table_exists(db, 'cultivation_foundations'):
             db.execute(
                 'UPDATE cultivation_foundations SET strain=min(100,strain+?) WHERE person=?',

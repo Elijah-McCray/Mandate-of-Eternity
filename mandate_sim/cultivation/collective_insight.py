@@ -47,7 +47,7 @@ def step_insight(db, year, seed):
         if rng.randrange(100) >= 42:
             continue
         learners = db.execute(
-            '''SELECT id,realm FROM people WHERE home=? AND death IS NULL AND realm<4
+            '''SELECT id,realm FROM people WHERE home=? AND death IS NULL AND realm<10
                ORDER BY realm ASC,id LIMIT 4''',
             (site,),
         ).fetchall()
@@ -96,7 +96,7 @@ def step_insight(db, year, seed):
         )
         if gain > 0:
             db.execute(
-                'UPDATE people SET progress=progress+? WHERE id=? AND death IS NULL AND realm<4',
+                'UPDATE people SET progress=progress+? WHERE id=? AND death IS NULL AND realm<10',
                 (gain, learner_id),
             )
 

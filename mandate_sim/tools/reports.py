@@ -1130,6 +1130,494 @@ DATASETS = {
                                '''SELECT id,settlement,weaver,year,item_kind,dye_tint,units_made,quality_grade
             FROM textile_batches''',
                                'year', 'year,id'),
+    'cuisine_batches': Dataset('spirit-grain cuisine, tea blend, and ration batches',
+                               '''SELECT id,settlement,cook,year,dish_kind,ingredient_state,portions_made,quality_grade,shelf_years
+            FROM cuisine_batches''',
+                               'year', 'year,id'),
+    'divination_logs': Dataset('verified divination readings and observed hazard signals',
+                               '''SELECT id,settlement,diviner,year,omen_kind,observed_signal,confidence_pct,outcome
+            FROM divination_logs''',
+                               'year', 'year,id'),
+    'translation_editions': Dataset('scripture translation editions and dialect drift',
+                                    '''SELECT id,settlement,translator,source_copy_id,year,source_dialect,target_dialect,fidelity_pct,drift_status
+            FROM translation_editions''',
+                                    'year', 'year,id'),
+    'tribunal_rulings': Dataset('magistrate tribunal rulings and restitution verdicts',
+                                '''SELECT id,settlement,magistrate,offense_id,year,dispute_kind,restitution,verdict
+            FROM institutional_tribunal_rulings''',
+                                'year', 'year,id'),
+    'music_performances': Dataset('musical troupe performances, repertoire styles, and patronage',
+                                  '''SELECT id,settlement,performer,year,style,festival_linked,attendance,patronage,quality_grade
+            FROM music_performances''',
+                                  'year', 'year,id'),
+    'formation_calibrations': Dataset('formation anchor calibration passes and harmonic drift',
+                                      '''SELECT id,settlement,engineer,formation_id,year,drift_before,drift_after,outcome
+            FROM formation_calibrations''',
+                                      'year', 'year,id'),
+    'guild_auction_lots': Dataset('settlement guild auction lots, reserve prices, and clearing outcomes',
+                                  '''SELECT id,settlement,auctioneer,year,lot_kind,reserve_price,hammer_price,outcome
+            FROM guild_auction_lots''',
+                                  'year', 'year,id'),
+    'ruin_expeditions': Dataset('ruin expedition dispatches and recovered relic counts',
+                                '''SELECT id,settlement,leader,stratum_id,year,crew_size,relic_units,outcome
+            FROM ruin_expeditions''',
+                                'year', 'year,id'),
+    'boundary_inspections': Dataset('territorial boundary marker inspections and encroachment audits',
+                                    '''SELECT id,settlement,surveyor,year,marker_zone,upkeep_spent,status
+            FROM boundary_inspections''',
+                                    'year', 'year,id'),
+    'talisman_qa_tests': Dataset('talisman QA discharge tests and stability outcomes',
+                                 '''SELECT id,settlement,tester,batch_id,year,stability_pct,outcome
+            FROM talisman_qa_tests''',
+                                 'year', 'year,id'),
+    'pill_trials': Dataset('alchemy furnace dosage trials and impurity audits',
+                           '''SELECT id,settlement,alchemist,batch_id,year,yield_count,impurity_pct,outcome
+            FROM pill_trials''',
+                           'year', 'year,id'),
+    'ferry_crossings': Dataset('river ferry crossings, passenger counts, and fare revenue',
+                               '''SELECT id,settlement,ferryman,year,passengers,fare_revenue,status
+            FROM ferry_crossings''',
+                               'year', 'year,id'),
+    'orphan_placements': Dataset('orphan ward placements, stipends, and transition outcomes',
+                                 '''SELECT id,settlement,caretaker,year,ward_kind,stipend,outcome
+            FROM orphan_placements''',
+                                 'year', 'year,id'),
+    'beacon_transmissions': Dataset('signal beacon relay transmissions and visibility',
+                                    '''SELECT id,settlement,keeper,year,signal_kind,hops,visibility
+            FROM beacon_transmissions''',
+                                    'year', 'year,id'),
+    'canal_dredging_logs': Dataset('canal dredging passes, silt clearance, and maintenance spend',
+                                   '''SELECT id,settlement,overseer,year,silt_cleared,cost_spent,status
+            FROM canal_dredging_logs''',
+                                   'year', 'year,id'),
+    'artifact_appraisals': Dataset('artifact provenance appraisals and valuation verdicts',
+                                   '''SELECT id,settlement,appraiser,year,item_kind,flaw_count,appraised_value,verdict
+            FROM artifact_provenance_appraisals''',
+                                   'year', 'year,id'),
+    'night_patrol_logs': Dataset('municipal night patrol logs, incidents, and detentions',
+                                 '''SELECT id,settlement,captain,year,incidents,detentions,status
+            FROM night_patrol_logs''',
+                                 'year', 'year,id'),
+    'timber_grove_logs': Dataset('timber grove felling logs, replanting, and canopy status',
+                                 '''SELECT id,settlement,forester,year,timber_cut,saplings_planted,canopy_status
+            FROM timber_grove_logs''',
+                                 'year', 'year,id'),
+    'census_audit_logs': Dataset('civic census audits and roll discrepancy statuses',
+                                 '''SELECT id,settlement,auditor,year,actual_count,reported_count,status
+            FROM census_audit_logs''',
+                                 'year', 'year,id'),
+    'salt_batches': Dataset('salt evaporation batches, monopoly duties, and grades',
+                            '''SELECT id,settlement,producer,year,units_made,duty_paid,quality_grade
+            FROM salt_batches''',
+                            'year', 'year,id'),
+    'relic_audit_logs': Dataset('sect ancestral relic audits and seal integrity',
+                                '''SELECT id,settlement,custodian,year,relic_kind,integrity_pct,upkeep_spent,status
+            FROM relic_audit_logs''',
+                                'year', 'year,id'),
+    'paper_batches': Dataset('paper mill batches and sheet grades',
+                             '''SELECT id,settlement,miller,year,sheets_made,grade
+            FROM paper_batches''',
+                             'year', 'year,id'),
+    'guild_election_logs': Dataset('guild master election proceedings and succession outcomes',
+                                   '''SELECT id,settlement,winner,year,turnout,margin,outcome
+            FROM guild_election_logs''',
+                                   'year', 'year,id'),
+    'river_gauge_readings': Dataset('hydrological river gauge readings and alert status',
+                                    '''SELECT id,settlement,observer,year,crest_cm,silt_index,alert_status
+            FROM river_gauge_readings''',
+                                    'year', 'year,id'),
+    'archive_vault_audits': Dataset('sect archive vault preservation audits',
+                                    '''SELECT id,settlement,archivist,year,volumes_checked,restoration_spent,status
+            FROM archive_vault_audits''',
+                                    'year', 'year,id'),
+    'granary_audit_logs': Dataset('municipal granary seal inspections and spoilage audits',
+                                  '''SELECT id,settlement,inspector,year,spoilage_units,status
+            FROM granary_audit_logs''',
+                                  'year', 'year,id'),
+    'charter_review_logs': Dataset('institutional charter compliance reviews and verdicts',
+                                   '''SELECT id,settlement,reviewer,year,quorum_count,verdict
+            FROM charter_review_logs''',
+                                   'year', 'year,id'),
+    'spring_audit_logs': Dataset('spirit-spring flow audits and purity tracking',
+                                 '''SELECT id,settlement,surveyor,year,flow_index,purity_pct,status
+            FROM spring_audit_logs''',
+                                 'year', 'year,id'),
+    'dye_harvest_logs': Dataset('dye pigment harvests and supply states',
+                                '''SELECT id,settlement,gatherer,year,pigment_kind,units_gathered,supply_state
+            FROM dye_harvest_logs''',
+                                'year', 'year,id'),
+    'courier_station_logs': Dataset('post-house courier relay station readiness logs',
+                                    '''SELECT id,settlement,stationmaster,year,mounts_ready,upkeep_spent,readiness
+            FROM courier_station_logs''',
+                                    'year', 'year,id'),
+    'herb_curing_logs': Dataset('medicinal herb drying and curing batch logs',
+                                '''SELECT id,settlement,herbalist,year,bundles_in,bundles_cured,status
+            FROM herb_curing_logs''',
+                                'year', 'year,id'),
+    'tax_remittance_logs': Dataset('fiscal tax remittance receipts and arrears status',
+                                   '''SELECT id,settlement,collector,year,assessed_due,amount_paid,status
+            FROM tax_remittance_logs''',
+                                   'year', 'year,id'),
+    'levee_repair_logs': Dataset('river embankment levee inspections and repair logs',
+                                 '''SELECT id,settlement,engineer,year,work_spent,status
+            FROM levee_repair_logs''',
+                                 'year', 'year,id'),
+    'scholar_debate_logs': Dataset('scholarly colloquia and debate resolution outcomes',
+                                   '''SELECT id,settlement,moderator,year,topic,attendees,outcome
+            FROM scholar_debate_logs''',
+                                   'year', 'year,id'),
+    'tomb_watch_logs': Dataset('ancestral tomb vigils and ward integrity',
+                               '''SELECT id,settlement,keeper,year,ward_pct,incense_spent,status
+            FROM tomb_watch_logs''',
+                               'year', 'year,id'),
+    'smelting_batches': Dataset('iron smelting furnace batches and ingot grades',
+                                '''SELECT id,settlement,smith,year,ingots_made,grade
+            FROM smelting_batches''',
+                                'year', 'year,id'),
+    'almanac_editions': Dataset('annual almanac editions and accuracy statuses',
+                                '''SELECT id,settlement,editor,year,copies_printed,status
+            FROM almanac_editions''',
+                                'year', 'year,id'),
+    'granary_transfer_logs': Dataset('emergency granary relief transfers and outcomes',
+                                     '''SELECT id,settlement,quartermaster,year,grain_units,outcome
+            FROM granary_transfer_logs''',
+                                     'year', 'year,id'),
+    'pill_audit_logs': Dataset('apothecary pill-stock purity audits',
+                               '''SELECT id,settlement,inspector,year,potency_pct,verdict,batch
+            FROM pill_audit_logs''',
+                               'year', 'year,id'),
+    'warehouse_audit_logs': Dataset('merchant warehouse custody inspections and shrinkage',
+                                    '''SELECT id,settlement,auditor,year,shrinkage_units,status
+            FROM warehouse_audit_logs''',
+                                    'year', 'year,id'),
+    'drought_ration_logs': Dataset('settlement drought rationing decrees and allocation levels',
+                                   '''SELECT id,settlement,magistrate,year,allocation_pct,status
+            FROM drought_ration_logs''',
+                                   'year', 'year,id'),
+    'apprentice_exam_logs': Dataset('apprentice guild practical mastery exams',
+                                    '''SELECT id,settlement,candidate,year,score,outcome
+            FROM apprentice_exam_logs''',
+                                    'year', 'year,id'),
+    'scripture_exam_logs': Dataset('sect scripture comprehension exams',
+                                   '''SELECT id,settlement,disciple,year,score,outcome
+            FROM scripture_exam_logs''',
+                                   'year', 'year,id'),
+    'guild_fine_logs': Dataset('guild regulatory fines and collection statuses',
+                               '''SELECT id,settlement,offender,year,reason,fine_amount,status
+            FROM guild_fine_logs''',
+                               'year', 'year,id'),
+    'clinic_supply_logs': Dataset('settlement clinic medicinal supply audits',
+                                  '''SELECT id,settlement,physician,year,reserve_days,status
+            FROM clinic_supply_logs''',
+                                  'year', 'year,id'),
+    'quarry_audit_logs': Dataset('quarry face stability inspections and safety status',
+                                 '''SELECT id,settlement,inspector,year,stability_pct,status
+            FROM quarry_audit_logs''',
+                                 'year', 'year,id'),
+    'alchemy_order_logs': Dataset('sect alchemy commission orders and fulfillment status',
+                                  '''SELECT id,settlement,commissioner,year,qty_ordered,qty_delivered,status
+            FROM alchemy_order_logs''',
+                                  'year', 'year,id'),
+    'toll_audit_logs': Dataset('bridge and ferry tollbox reconciliation audits',
+                               '''SELECT id,settlement,auditor,year,expected_toll,collected_toll,status
+            FROM toll_audit_logs''',
+                               'year', 'year,id'),
+    'school_audit_logs': Dataset('academy and school attendance and funding audits',
+                                 '''SELECT id,settlement,inspector,year,cohort_size,status
+            FROM school_audit_logs''',
+                                 'year', 'year,id'),
+    'well_repair_logs': Dataset('municipal water well clearing and repair logs',
+                                '''SELECT id,settlement,mason,year,cost_spent,outcome
+            FROM well_repair_logs''',
+                                'year', 'year,id'),
+    'fire_watch_logs': Dataset('settlement fire watch patrols and blaze incidents',
+                               '''SELECT id,settlement,warden,year,brigade_size,status
+            FROM fire_watch_logs''',
+                               'year', 'year,id'),
+    'guild_audit_logs': Dataset('guild treasury solvency audits',
+                                '''SELECT id,settlement,auditor,year,reserve_coin,status
+            FROM guild_audit_logs''',
+                                'year', 'year,id'),
+    'ward_patrol_logs': Dataset('sect perimeter ward patrol logs',
+                                '''SELECT id,settlement,sentry,year,ward_strength,status
+            FROM ward_patrol_logs''',
+                                'year', 'year,id'),
+    'relief_audit_logs': Dataset('post-crisis public relief distribution audits',
+                                 '''SELECT id,settlement,auditor,year,parcels_checked,status
+            FROM relief_audit_logs''',
+                                 'year', 'year,id'),
+    'rumor_audit_logs': Dataset('rumor verification audits vs authoritative state',
+                                '''SELECT id,settlement,verifier,year,claim_kind,outcome
+            FROM rumor_audit_logs''',
+                                'year', 'year,id'),
+    'tribulation_prep_logs': Dataset('cultivator tribulation preparation checklists',
+                                     '''SELECT id,settlement,cultivator,year,readiness_pct,status
+            FROM tribulation_prep_logs''',
+                                     'year', 'year,id'),
+    'climate_audit_logs': Dataset('seasonal climate station audits and volatility ratings',
+                                  '''SELECT id,settlement,observer,year,anomaly_index,volatility
+            FROM climate_audit_logs''',
+                                  'year', 'year,id'),
+    'caravan_audit_logs': Dataset('post-journey caravan cargo audits',
+                                  '''SELECT id,settlement,factor,year,intact_pct,status
+            FROM caravan_audit_logs''',
+                                  'year', 'year,id'),
+    'karma_audit_logs': Dataset('karma and spiritual-oath compliance audits',
+                                '''SELECT id,settlement,cultivator,year,burden_score,standing
+            FROM karma_audit_logs''',
+                                'year', 'year,id'),
+    'site_audit_logs': Dataset('ruin and heritage site preservation audits',
+                               '''SELECT id,settlement,warden,year,preservation_pct,status
+            FROM site_audit_logs''',
+                               'year', 'year,id'),
+    'charity_audit_logs': Dataset('charity hall funding audits and aid counts',
+                                  '''SELECT id,settlement,almoner,year,households_aided,status
+            FROM charity_audit_logs''',
+                                  'year', 'year,id'),
+    'mint_audit_logs': Dataset('currency mint assay audits and purity ratings',
+                               '''SELECT id,settlement,assayer,year,purity_pct,status
+            FROM mint_audit_logs''',
+                               'year', 'year,id'),
+    'treaty_audit_logs': Dataset('diplomatic treaty compliance audits',
+                                 '''SELECT id,settlement,envoy,year,compliance_pct,verdict
+            FROM treaty_audit_logs''',
+                                 'year', 'year,id'),
+    'disciple_audit_logs': Dataset('sect disciple morale and retention audits',
+                                   '''SELECT id,settlement,elder,year,morale_pct,status
+            FROM disciple_audit_logs''',
+                                   'year', 'year,id'),
+    'bridge_audit_logs': Dataset('structural crossing bridge inspections',
+                                 '''SELECT id,settlement,engineer,year,integrity_pct,status
+            FROM bridge_audit_logs''',
+                                 'year', 'year,id'),
+    'lineage_audit_logs': Dataset('clan lineage hall continuity audits',
+                                  '''SELECT id,settlement,steward,year,continuity_pct,status
+            FROM lineage_audit_logs''',
+                                  'year', 'year,id'),
+    'foundation_audit_logs': Dataset('cultivator foundation integrity audits',
+                                     '''SELECT id,settlement,cultivator,year,stability_pct,status
+            FROM foundation_audit_logs''',
+                                     'year', 'year,id'),
+    'market_audit_logs': Dataset('settlement market stability and supply audits',
+                                 '''SELECT id,settlement,inspector,year,stability_pct,status
+            FROM market_audit_logs''',
+                                 'year', 'year,id'),
+    'meridian_audit_logs': Dataset('periodic meridian stability audits',
+                                   '''SELECT id,settlement,cultivator,year,flow_pct,status
+            FROM meridian_audit_logs''',
+                                   'year', 'year,id'),
+    'soil_audit_logs': Dataset('farmland soil fertility audits and blight alerts',
+                               '''SELECT id,settlement,steward,year,fertility_pct,status
+            FROM soil_audit_logs''',
+                               'year', 'year,id'),
+    'prison_audit_logs': Dataset('local detention lockup audits',
+                                 '''SELECT id,settlement,jailer,year,occupancy_pct,status
+            FROM prison_audit_logs''',
+                                 'year', 'year,id'),
+    'workshop_audit_logs': Dataset('artisan workshop throughput and backlog audits',
+                                   '''SELECT id,settlement,master,year,throughput_pct,status
+            FROM workshop_audit_logs''',
+                                   'year', 'year,id'),
+    'sparring_audit_logs': Dataset('sect sparring match safety audits',
+                                   '''SELECT id,settlement,referee,year,safety_pct,status
+            FROM sparring_audit_logs''',
+                                   'year', 'year,id'),
+    'beast_health_logs': Dataset('spirit-beast pen health and feed audits',
+                                 '''SELECT id,settlement,keeper,year,vitality_pct,status
+            FROM beast_health_logs''',
+                                 'year', 'year,id'),
+    'academy_audit_logs': Dataset('academy accreditation and standing audits',
+                                  '''SELECT id,settlement,dean,year,score_pct,status
+            FROM academy_audit_logs''',
+                                  'year', 'year,id'),
+    'dock_audit_logs': Dataset('river dock piling and mooring readiness audits',
+                               '''SELECT id,settlement,harbormaster,year,readiness_pct,status
+            FROM dock_audit_logs''',
+                               'year', 'year,id'),
+    'technique_audit_logs': Dataset('technique field reliability audits',
+                                    '''SELECT id,settlement,examiner,year,reliability_pct,status
+            FROM technique_audit_logs''',
+                                    'year', 'year,id'),
+    'storage_audit_logs': Dataset('spatial storage and containment vault seal audits',
+                                  '''SELECT id,settlement,custodian,year,seal_pct,status
+            FROM storage_audit_logs''',
+                                  'year', 'year,id'),
+    'pollution_audit_logs': Dataset('ecological pollution remediation audits',
+                                    '''SELECT id,settlement,inspector,year,cleanliness_pct,status
+            FROM pollution_audit_logs''',
+                                    'year', 'year,id'),
+    'insurance_audit_logs': Dataset('mutual insurance pool reserve and solvency audits',
+                                    '''SELECT id,settlement,actuary,year,coverage_pct,status
+            FROM insurance_audit_logs''',
+                                    'year', 'year,id'),
+    'inner_world_audits': Dataset('inner-world aperture stability audits',
+                                  '''SELECT id,settlement,cultivator,year,coherence_pct,status
+            FROM inner_world_audits''',
+                                  'year', 'year,id'),
+    'archive_integrity_logs': Dataset('historical archive cataloging and integrity audits',
+                                      '''SELECT id,settlement,archivist,year,integrity_pct,status
+            FROM archive_integrity_logs''',
+                                      'year', 'year,id'),
+    'bloodline_audit_logs': Dataset('bloodline lineage vitality audits',
+                                    '''SELECT id,settlement,carrier,year,vitality_pct,status
+            FROM bloodline_audit_logs''',
+                                    'year', 'year,id'),
+    'credit_audit_logs': Dataset('settlement credit exposure and solvency audits',
+                                 '''SELECT id,settlement,auditor,year,coverage_pct,status
+            FROM credit_audit_logs''',
+                                 'year', 'year,id'),
+    'mine_audit_logs': Dataset('ore-mine structural safety and seam yield audits',
+                               '''SELECT id,settlement,inspector,year,safety_pct,status
+            FROM mine_audit_logs''',
+                               'year', 'year,id'),
+    'clinic_audit_logs': Dataset('local clinic hygiene and triage readiness audits',
+                                 '''SELECT id,settlement,physician,year,hygiene_pct,status
+            FROM clinic_audit_logs''',
+                                 'year', 'year,id'),
+    'formation_audit_logs': Dataset('formation array power integrity and ley-line alignment audits',
+                                    '''SELECT id,settlement,engineer,year,alignment_pct,status
+            FROM formation_audit_logs''',
+                                    'year', 'year,id'),
+    'freight_audit_logs': Dataset('freight corridor capacity and manifest completion audits',
+                                  '''SELECT id,settlement,factor,year,throughput_pct,status
+            FROM freight_audit_logs''',
+                                  'year', 'year,id'),
+    'law_audit_logs': Dataset('law-enforcement backlog and judicial fairness audits',
+                              '''SELECT id,settlement,magistrate,year,compliance_pct,status
+            FROM law_audit_logs''',
+                              'year', 'year,id'),
+    'tariff_audit_logs': Dataset('trade tariff compliance and smuggling leakage audits',
+                                 '''SELECT id,settlement,collector,year,collection_pct,status
+            FROM tariff_audit_logs''',
+                                 'year', 'year,id'),
+    'alchemy_audit_logs': Dataset('alchemy furnace yield, safety, and herb-stock compliance audits',
+                                  '''SELECT id,settlement,alchemist,year,purity_pct,status,furnace
+            FROM alchemy_audit_logs''',
+                                  'year', 'year,id'),
+    'ruin_audit_logs': Dataset('ancient ruin perimeter integrity and excavation safety audits',
+                               '''SELECT id,settlement,warden,year,containment_pct,status
+            FROM ruin_audit_logs''',
+                               'year', 'year,id'),
+    'patrol_audit_logs': Dataset('night patrol coverage and perimeter watch readiness audits',
+                                 '''SELECT id,settlement,captain,year,coverage_pct,status
+            FROM patrol_audit_logs''',
+                                 'year', 'year,id'),
+    'talisman_audit_logs': Dataset('sect talisman stockpile integrity and paper-grade audits',
+                                   '''SELECT id,settlement,inscriber,year,reliability_pct,status
+            FROM talisman_audit_logs''',
+                                   'year', 'year,id'),
+    'diplomacy_audit_logs': Dataset('diplomatic envoy standing and treaty-corridor tension audits',
+                                    '''SELECT id,settlement,envoy,year,goodwill_pct,status
+            FROM diplomacy_audit_logs''',
+                                    'year', 'year,id'),
+    'artifact_audit_logs': Dataset('sect armory artifact condition and refinement upkeep audits',
+                                   '''SELECT id,settlement,refiner,year,integrity_pct,status
+            FROM artifact_audit_logs''',
+                                   'year', 'year,id'),
+    'timber_audit_logs': Dataset('timber stewardship and canopy regeneration audits',
+                                 '''SELECT id,settlement,forester,year,canopy_pct,status
+            FROM timber_audit_logs''',
+                                 'year', 'year,id'),
+    'granary_supply_logs': Dataset('regional granary reserve adequacy and relief-pipeline audits',
+                                   '''SELECT id,settlement,quartermaster,year,reserve_pct,status
+            FROM granary_supply_logs''',
+                                   'year', 'year,id'),
+    'succession_audit_logs': Dataset('institutional succession readiness and continuity audits',
+                                     '''SELECT id,settlement,chronicler,year,continuity_pct,status
+            FROM succession_audit_logs''',
+                                     'year', 'year,id'),
+    'doctrine_audit_logs': Dataset('sect doctrine orthodoxy and canon alignment audits',
+                                   '''SELECT id,settlement,preceptor,year,orthodoxy_pct,status
+            FROM doctrine_audit_logs''',
+                                   'year', 'year,id'),
+    'household_audit_logs': Dataset('household solvency, food security, and care resilience audits',
+                                    '''SELECT id,settlement,steward,year,resilience_pct,status
+            FROM household_audit_logs''',
+                                    'year', 'year,id'),
+    'waterway_audit_logs': Dataset('navigable waterway, lock, and crossing infrastructure audits',
+                                   '''SELECT id,settlement,overseer,year,navigability_pct,status
+            FROM waterway_audit_logs''',
+                                   'year', 'year,id'),
+    'seclusion_audit_logs': Dataset('sect seclusion chamber safety and spirit-qi containment audits',
+                                    '''SELECT id,settlement,steward,year,safety_pct,status
+            FROM seclusion_audit_logs''',
+                                    'year', 'year,id'),
+    'guild_charter_audit_logs': Dataset('guild charter compliance and governance standing audits',
+                                        '''SELECT id,settlement,auditor,year,compliance_pct,status
+            FROM guild_charter_audit_logs''',
+                                        'year', 'year,id'),
+    'spring_vein_audits': Dataset('subterranean spirit-vein pressure and spring purity audits',
+                                  '''SELECT id,settlement,geomancer,year,vitality_pct,status
+            FROM spring_vein_audits''',
+                                  'year', 'year,id'),
+    'relief_fund_audits': Dataset('public relief fund solvency and disbursement integrity audits',
+                                  '''SELECT id,settlement,bursar,year,solvency_pct,status
+            FROM relief_fund_audits''',
+                                  'year', 'year,id'),
+    'school_funding_audits': Dataset('local school stipend and academy endowment sufficiency audits',
+                                     '''SELECT id,settlement,bursar,year,funding_pct,status
+            FROM school_funding_audits''',
+                                     'year', 'year,id'),
+    'workshop_safety_audits': Dataset('artisan workshop furnace safety and hazard compliance audits',
+                                      '''SELECT id,settlement,inspector,year,safety_pct,status
+            FROM workshop_safety_audits''',
+                                      'year', 'year,id'),
+    'scripture_vault_audits': Dataset('sect scripture vault preservation and copy-lineage audits',
+                                      '''SELECT id,settlement,librarian,year,preservation_pct,status
+            FROM scripture_vault_audits''',
+                                      'year', 'year,id'),
+    'river_bank_audits': Dataset('river embankment erosion and flood-control stability audits',
+                                 '''SELECT id,settlement,engineer,year,stability_pct,status
+            FROM river_bank_audits''',
+                                 'year', 'year,id'),
+    'courier_audit_logs': Dataset('courier relay timeliness and post-network continuity audits',
+                                  '''SELECT id,settlement,postmaster,year,reliability_pct,status
+            FROM courier_audit_logs''',
+                                  'year', 'year,id'),
+    'mint_reserve_audits': Dataset('mint bullion backing and local coinage reserve audits',
+                                   '''SELECT id,settlement,assayer,year,backing_pct,status
+            FROM mint_reserve_audits''',
+                                   'year', 'year,id'),
+    'cadastral_audit_logs': Dataset('cadastral land-registry accuracy and parcel-title audits',
+                                    '''SELECT id,settlement,surveyor,year,accuracy_pct,status
+            FROM cadastral_audit_logs''',
+                                    'year', 'year,id'),
+    'herb_garden_audits': Dataset('sect spirit-herb terrace vitality and blight containment audits',
+                                  '''SELECT id,settlement,herbalist,year,vitality_pct,status
+            FROM herb_garden_audits''',
+                                  'year', 'year,id'),
+    'festival_audit_logs': Dataset('seasonal festival vitality and civic-morale observance audits',
+                                   '''SELECT id,settlement,curator,year,observance_pct,status
+            FROM festival_audit_logs''',
+                                   'year', 'year,id'),
+    'auction_audit_logs': Dataset('guild auction fairness, reserve compliance, and settlement audits',
+                                  '''SELECT id,settlement,auditor,year,integrity_pct,status
+            FROM auction_audit_logs''',
+                                  'year', 'year,id'),
+    'climate_station_audits': Dataset('climate observation station calibration and forecast audits',
+                                      '''SELECT id,settlement,observer,year,calibration_pct,status
+            FROM climate_station_audits''',
+                                      'year', 'year,id'),
+    'pill_vault_audits': Dataset('sect medicinal pill vault sealing and potency-retention audits',
+                                 '''SELECT id,settlement,apothecary,year,retention_pct,status
+            FROM pill_vault_audits''',
+                                 'year', 'year,id'),
+    'orphanage_audit_logs': Dataset('orphanage ward placement quality and caretaker sufficiency audits',
+                                    '''SELECT id,settlement,matron,year,care_pct,status
+            FROM orphanage_audit_logs''',
+                                    'year', 'year,id'),
+    'salt_reserve_audits': Dataset('salt monopoly reserve integrity and warehouse storage audits',
+                                   '''SELECT id,settlement,factor,year,integrity_pct,status
+            FROM salt_reserve_audits''',
+                                   'year', 'year,id'),
+    'tomb_audit_logs': Dataset('ancestral tomb seal integrity and spirit-residue containment audits',
+                               '''SELECT id,settlement,warden,year,seal_pct,status
+            FROM tomb_audit_logs''',
+                               'year', 'year,id'),
+    'boundary_post_audits': Dataset('border post staffing, marker upkeep, and encroachment audits',
+                                    '''SELECT id,settlement,captain,year,readiness_pct,status
+            FROM boundary_post_audits''',
+                                    'year', 'year,id'),
     'market_orders': Dataset('buy and sell orders, fills, expiry and residual currency escrow',
                               'SELECT * FROM market_orders', 'year', 'year,id'),
     'market_order_events': Dataset('dated order placement, settlement and refund receipts',

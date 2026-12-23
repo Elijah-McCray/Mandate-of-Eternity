@@ -75,16 +75,18 @@ def step_tribunals(db, year, seed):
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=85 AND e.treasury>=24
              AND NOT EXISTS (SELECT 1 FROM tribunal_benches t WHERE t.settlement=s.id)
-           ORDER BY s.population DESC,s.id LIMIT 6'''
+           ORDER BY s.population DESC,s.id'''
     ).fetchall()
     for site, _treas in sites:
         rng = rng_for(seed, 'tribunal-new', site, year)
         if rng.randrange(100) >= 25:
             continue
         mag = db.execute(
-            'SELECT id FROM people WHERE home=? AND death IS NULL ORDER BY birth ASC,id LIMIT 1',
-            (site,),
+            'SELECT id FROM people WHERE home=? AND death IS NULL AND birth<=? ORDER BY birth ASC,id LIMIT 1',
+            (site,year-18),
         ).fetchone()
+        if not mag:
+            continue
         db.execute(
             '''INSERT OR IGNORE INTO tribunal_benches(settlement,opened_year,magistrate,trust,status)
                VALUES(?,?,?,68,'active')''',
@@ -103,16 +105,15 @@ def step_tribunals(db, year, seed):
     ).fetchall()
     for bid, site, mag, trust, heard, fines in rows:
         rng = rng_for(seed, 'tribunal-step', bid, year)
-        if mag is not None:
-            alive = db.execute(
-                'SELECT 1 FROM people WHERE id=? AND death IS NULL', (mag,)
-            ).fetchone()
-            if not alive:
-                rep = db.execute(
-                    'SELECT id FROM people WHERE home=? AND death IS NULL ORDER BY birth ASC,id LIMIT 1',
-                    (site,),
-                ).fetchone()
-                mag = rep[0] if rep else None
+        alive = db.execute("SELECT 1 FROM people WHERE id=? AND home=? AND death IS NULL AND birth<=?",
+                           (mag,site,year-18)).fetchone()
+        if not alive:
+            rep=db.execute("""SELECT id FROM people WHERE home=? AND death IS NULL AND birth<=?
+                ORDER BY birth ASC,id LIMIT 1""",(site,year-18)).fetchone()
+            mag=rep[0] if rep else None
+        if mag is None:
+            db.execute("UPDATE tribunal_benches SET magistrate=NULL,status='backlogged' WHERE id=?",(bid,))
+            continue
 
         if _has_disputed_border(db, site) and rng.randrange(100) < 50:
             docket = 'boundary'
@@ -141,14 +142,10 @@ def step_tribunals(db, year, seed):
             verdict = 'settled'
             trust = min(100, trust + 2)
         elif roll < 70:
-            verdict = 'fined'
-            fine = 1 + rng.randrange(3)
-            fines += fine
-            db.execute(
-                'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-                (fine, site),
-            )
-            trust = min(100, trust + 1)
+            # This docket has no identified payer and no payment receipt.
+            # A formal collection is recorded only by record_collection below.
+            verdict = 'deferred'
+            trust = max(0, trust - 1)
         elif roll < 88:
             verdict = 'dismissed'
         else:
@@ -168,6 +165,27 @@ def step_tribunals(db, year, seed):
                WHERE id=?''',
             (mag, trust, heard, fines, status, bid),
         )
+
+
+def record_collection(db, enforcement_action):
+    """Attribute a real monetary receipt to a local tribunal, exactly once."""
+    row=db.execute("""SELECT a.year,a.amount,o.settlement,o.offense_kind,b.id
+        FROM enforcement_actions a JOIN offense_records o ON o.id=a.offense
+        JOIN tribunal_benches b ON b.settlement=o.settlement AND b.status<>'suspended'
+        WHERE a.id=? AND a.action_code='FINE_COLLECTED' AND a.amount>0
+        AND NOT EXISTS(SELECT 1 FROM tribunal_fine_receipts r WHERE r.enforcement_action=a.id)""",
+        (enforcement_action,)).fetchone()
+    if not row:
+        return False
+    year,amount,site,kind,bench=row
+    docket={'contract_breach':'contract','trespass':'boundary','smuggling':'market_fraud',
+            'poaching':'boundary','tax_evasion':'debt'}[kind]
+    ruling=db.execute("""INSERT INTO tribunal_rulings(bench,year,docket,verdict,fine)
+        VALUES(?,?,?,'fined',?)""",(bench,year,docket,amount)).lastrowid
+    db.execute("INSERT INTO tribunal_fine_receipts VALUES(?,?)",(enforcement_action,ruling))
+    db.execute("""UPDATE tribunal_benches SET fines_collected=fines_collected+?,
+        cases_heard=cases_heard+1 WHERE id=?""",(amount,bench))
+    return True
 
 
 def step(world, year):

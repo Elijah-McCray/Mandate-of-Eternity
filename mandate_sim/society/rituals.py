@@ -176,7 +176,7 @@ def cultivate(db, year, preset):
     ) UPDATE people SET progress=progress+b.strength FROM blessings b WHERE people.home=b.settlement
       AND EXISTS(SELECT 1 FROM ordinary_practice pr WHERE pr.person=people.id
                  AND pr.year=? AND pr.outcome='practiced')
-      AND death IS NULL AND realm<4 AND ?-birth>=14 AND (root>0 OR physique>0)
+      AND death IS NULL AND realm<10 AND ?-birth>=14 AND (root>0 OR physique>0)
       AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=people.id)
       AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=people.id AND i.resolved IS NULL)
       AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge k WHERE k.person=people.id AND k.mastery>=15))''',

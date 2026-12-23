@@ -202,7 +202,7 @@ def distribute(db, year, preset):
         recipients = db.execute('''SELECT p.id FROM memberships m JOIN people p ON p.id=m.person
             LEFT JOIN sect_responsibilities r ON r.organization=m.organization AND r.person=p.id
             WHERE m.organization=? AND m.kind='sect' AND p.death IS NULL AND p.home=?
-              AND ?-p.birth>=16 AND p.realm<4 AND (p.root>0 OR p.physique>0)
+              AND ?-p.birth>=16 AND p.realm<10 AND (p.root>0 OR p.physique>0)
               AND (?<>'dawn' OR EXISTS (SELECT 1 FROM knowledge k WHERE k.person=p.id AND k.mastery>=15))
               AND NOT EXISTS (SELECT 1 FROM tonic_consumption g WHERE g.person=p.id AND g.year>=?-4)
               AND NOT EXISTS (SELECT 1 FROM away_residents x WHERE x.person=p.id)

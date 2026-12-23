@@ -25,7 +25,7 @@ CREATE TABLE granary_movements(
     id INTEGER PRIMARY KEY,
     settlement INTEGER NOT NULL REFERENCES settlements(id),
     year INTEGER NOT NULL,
-    kind TEXT NOT NULL CHECK(kind IN ('deposit','spoilage','relief_disbursed')),
+    kind TEXT NOT NULL CHECK(kind IN ('deposit','spoilage','relief_disbursed','transfer_out','transfer_in')),
     units INTEGER NOT NULL CHECK(units>=0),
     stock_after INTEGER NOT NULL CHECK(stock_after>=0)
 );
@@ -60,25 +60,27 @@ def _has_table(db, name):
 
 
 def _step_granaries(db, year, seed):
-    sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 12').fetchall()
+    sites = db.execute('SELECT id FROM settlements ORDER BY id').fetchall()
     has_clim = _has_table(db, 'climate_year_states')
     has_harv = _has_table(db, 'harvest_records')
     for (site_id,) in sites:
         row = db.execute(
-            'SELECT capacity,stock_units FROM granary_reserves WHERE settlement=?',
+            'SELECT capacity,stock_units,updated_year FROM granary_reserves WHERE settlement=?',
             (site_id,),
         ).fetchone()
         if not row:
             db.execute(
                 '''INSERT INTO granary_reserves(settlement,capacity,stock_units,status,updated_year)
-                   VALUES(?,200,80,'adequate',?)''',
+                   VALUES(?,200,0,'empty',?)''',
                 (site_id, year),
             )
-            cap, stock = 200, 80
+            cap, stock = 200, 0
         else:
-            cap, stock = row
+            cap, stock, updated = row
+            if updated >= year:
+                continue
         # 1. Deposit modest share of actual grain harvest.
-        deposit = 12
+        deposit = 0
         if has_harv:
             hrow = db.execute(
                 '''SELECT actual_yield FROM harvest_records
@@ -87,10 +89,13 @@ def _step_granaries(db, year, seed):
             ).fetchone()
             if hrow:
                 deposit = max(0, hrow[0] // 5)
+        food, population, shortage = db.execute('SELECT food,population,shortage FROM settlements WHERE id=?', (site_id,)).fetchone()
+        deposit = min(deposit, max(0,food-population//10)) if not shortage else 0
         after_dep = min(cap, stock + deposit)
         actual_dep = after_dep - stock
         stock = after_dep
         if actual_dep > 0:
+            db.execute('UPDATE settlements SET food=food-? WHERE id=?', (actual_dep,site_id))
             db.execute(
                 '''INSERT INTO granary_movements(settlement,year,kind,units,stock_after)
                    VALUES(?,?,'deposit',?,?)''',
@@ -116,6 +121,7 @@ def _step_granaries(db, year, seed):
             if crow and stock > 0:
                 disbursed = min(stock, 24)
                 stock -= disbursed
+                db.execute('UPDATE settlements SET food=food+? WHERE id=?', (disbursed,site_id))
                 db.execute(
                     '''INSERT INTO granary_movements(settlement,year,kind,units,stock_after)
                        VALUES(?,?,'relief_disbursed',?,?)''',

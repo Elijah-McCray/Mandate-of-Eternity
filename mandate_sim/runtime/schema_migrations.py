@@ -38,3 +38,43 @@ def install_additions(db, script):
         if not re.match(r'IF\s+NOT\s+EXISTS\b', sql[match.end():], re.I):
             sql = sql[:match.end()] + 'IF NOT EXISTS ' + sql[match.end():]
         db.execute(sql)
+
+
+def widen_checks(db, changes):
+    """Rebuild affected tables and their FK descendants inside the caller's transaction.
+
+    Keep rows, explicit indexes and triggers. Children are removed first and restored
+    last, so foreign keys remain enabled and no live save is exposed halfway through.
+    """
+    tables = dict(db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND sql IS NOT NULL"))
+    altered = {name: tables[name].replace(old, new) for name, (old, new) in changes.items()
+               if name in tables and old in tables[name]}
+    if not altered:
+        return
+    affected = set(altered)
+    parents = {name: {row[2] for row in db.execute(f'PRAGMA foreign_key_list("{name}")')}
+               for name in tables}
+    while True:
+        expanded = affected | {name for name, refs in parents.items() if refs & affected}
+        if expanded == affected:
+            break
+        affected = expanded
+    order = []
+    pending = set(affected)
+    while pending:
+        ready = sorted(name for name in pending if not ((parents[name] - {name}) & pending))
+        if not ready:
+            raise ValueError('Cyclic table dependency in constraint migration')
+        order.extend(ready)
+        pending.difference_update(ready)
+    auxiliary = [sql for name, sql in db.execute("SELECT tbl_name,sql FROM sqlite_master WHERE type IN ('index','trigger') AND sql IS NOT NULL") if name in affected]
+    for name in order:
+        db.execute(f'CREATE TEMP TABLE "_widen_{name}" AS SELECT * FROM "{name}"')
+    for name in reversed(order):
+        db.execute(f'DROP TABLE "{name}"')
+    for name in order:
+        db.execute(altered.get(name, tables[name]))
+        db.execute(f'INSERT INTO "{name}" SELECT * FROM temp."_widen_{name}"')
+        db.execute(f'DROP TABLE temp."_widen_{name}"')
+    for sql in auxiliary:
+        db.execute(sql)

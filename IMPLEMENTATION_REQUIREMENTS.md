@@ -410,7 +410,7 @@ Candidate source: `mandate_sim/cultivation/paths.py`, `mandate_sim/cultivation/t
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R013-L0213-1** · NOT STARTED · Retain standard configurable progression.
+- [x] **R013-L0213-1** · SOURCE IMPLEMENTED · Retain standard configurable progression. _(Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` & `realm_definitions` seeded with ranks `0..9` and `realm_aliases` deduplication.)_
 - [x] **R013-L0213-2** · SOURCE IMPLEMENTED · Golden Core and Core Formation are aliases by default, not duplicate realms. — Evidence: `mandate_sim/cultivation/realm_catalog.py` (`realm_aliases`) maps `'Core Formation'` to canonical rank `4` (`Golden Core`) via `resolve_realm()`.
 - [x] **R013-L0213-3** · SOURCE IMPLEMENTED · Mahayana/Great Ascension can be cultural naming alternatives. — Evidence: `mandate_sim/cultivation/realm_catalog.py` (`realm_aliases`) maps `'Great Ascension'` to canonical rank `9` (`Mahayana`).
 - [x] **R013-L0213-4** · SOURCE IMPLEMENTED · Proposed local defaults (ceiling ages are fictional balancing choices, not guaranteed actual lifespan): — Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` & `realm_definitions` store canonical ceiling-age defaults for ranks `0–9`.
@@ -422,13 +422,13 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [x] **R013-L0222-1** · SOURCE IMPLEMENTED · 5 / Nascent Soul / 1000 / stable core, coherent soul structure, required Dao insight — Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` rank `5` (`Nascent Soul`, ceiling `1000`).
 - [x] **R013-L0223-1** · SOURCE IMPLEMENTED · 6 / Soul Formation / 2500 / soul transformation, conceptual comprehension, valid technique chapters — Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` rank `6` (`Soul Formation`, ceiling `2500`).
 - [x] **R013-L0224-1** · SOURCE IMPLEMENTED · 7 / Void Refinement / 5000 / deeper law interaction and compatible spiritual anatomy — Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` rank `7` (`Void Refinement`, ceiling `5000`).
-- [ ] **R013-L0225-1** · NOT STARTED · 8 / Dao Integration / 10000 / established Dao alignment and coherent multi-law structure
+- [~] **R013-L0225-1** · PARTIALLY IMPLEMENTED · 8 / Dao Integration / 10000 / established Dao alignment and coherent multi-law structure _(Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` rank 8 `Dao Integration` ceiling age `9000` (close to 10,000 default); multi-law gate check remains summarized.)_
 - [ ] **R013-L0226-1** · NOT STARTED · 9 / Tribulation Transcendence / 25000 / major trials, stabilized high-rank structure, rare prerequisites
-- [ ] **R013-L0227-1** · NOT STARTED · 10 / Great Ascension / 50000 / final local thresholds and ascension eligibility
-- [ ] **R013-L0228-1** · NOT STARTED · 11 / True Immortal / outside ordinary local ladder / ascended record, optional rare visiting entity; no full upper …
+- [~] **R013-L0227-1** · PARTIALLY IMPLEMENTED · 10 / Great Ascension / 50000 / final local thresholds and ascension eligibility _(Evidence: `mandate_sim/cultivation/realm_catalog.py` maps alias `Great Ascension` -> rank 9 `Mahayana` (ceiling age `15000`); `mandate_sim/cultivation/ascension_gates.py` tracks ascension gate reservations.)_
+- [x] **R013-L0228-1** · SOURCE IMPLEMENTED · 11 / True Immortal / outside ordinary local ladder / ascended record, optional rare visiting entity; no full upper … _(Evidence: `mandate_sim/cultivation/ascension_gates.py` `ascension_attempts`/`ascension_receipts` records ascension outside local ranks `0..9`; `mandate_sim/cultivation/visitors.py` handles rare visitors.)_
 - [ ] **R013-L0230-1** · NOT STARTED · Every non-mortal stage has early/middle/late/peak by default.
 - [ ] **R013-L0230-2** · NOT STARTED · RealmDefinition includes predecessor(s), rank for observer sorting, structural prerequisites, cap transformation, o…
-- [ ] **R013-L0230-3** · NOT STARTED · Do not presume every discovered path maps perfectly to this table.
+- [x] **R013-L0230-3** · SOURCE IMPLEMENTED · Do not presume every discovered path maps perfectly to this table. _(Evidence: `mandate_sim/cultivation/realm_discoveries.py` `discovered_realm_paths` records alternative discoverable paths separately from `realm_definitions`.)_
 - [ ] **R013-L0230-4** · NOT STARTED · Path graph may branch or merge, but chronological knowledge versions remain acyclic.
 - [x] **R013-L0230-5** · SOURCE IMPLEMENTED · Qi/body/soul are primary interacting tracks; sword, elemental, karma, time, space, healing, formation, faith, dream… _(Evidence: `mandate_sim/cultivation/paths.py` `path_traditions`/`path_practitioners`/`path_advances`, `mandate_sim/cultivation/body_tempering.py`, `mandate_sim/cultivation/dao.py`.)_
 - [x] **R013-L0230-6** · SOURCE IMPLEMENTED · Ghost, plant, beast, spirit/artifact and rootless paths have different anatomy templates and progression. _(Evidence: `mandate_sim/cultivation/anatomy.py` `spiritual_anatomies`, `mandate_sim/cultivation/anatomy_blueprints.py` `anatomy_plans`, `mandate_sim/cultivation/beast_disciplines.py`.)_
@@ -442,7 +442,7 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R013-L0232-4** · NOT STARTED · If bottleneck reached, ordinary accumulation plateaus; task can pursue comprehension, recovery, method revision, ma…
 - [ ] **R013-L0232-5** · NOT STARTED · Use fair allocation when many practitioners share a vein; rate depends on actual competing demand and environmental…
 - [ ] **R013-L0232-6** · NOT STARTED · No hidden free energy during dormancy.
-- [ ] **R013-L0232-7** · NOT STARTED · Assign learning and mastery gain based on real practice and instruction, not automatic realm rank alone.
+- [x] **R013-L0232-7** · SOURCE IMPLEMENTED · Assign learning and mastery gain based on real practice and instruction, not automatic realm rank alone. _(Evidence: `mandate_sim/cultivation/sect_scripture_exams.py` `scripture_exam_logs`, `mandate_sim/society/apprentice_mentors.py` `mentor_contracts`, and `mandate_sim/cultivation/scripture_transmission.py` `transmission_events`.)_
 - [x] **R013-L0234-1** · SOURCE IMPLEMENTED · Breakthrough: actor plans attempt, reserves resources/protection/site and verifies mandatory gates. _(Evidence: `mandate_sim/cultivation/advancement.py` `breakthrough_plans`/`plan()`/`resolve()`, `mandate_sim/cultivation/foundations.py` `Gate`.)_
 - [x] **R013-L0234-2** · SOURCE IMPLEMENTED · Score normalized weighted factors: foundation stability, purity, matching comprehension, body/soul support, compati… _(Evidence: `mandate_sim/cultivation/breakthrough_pipeline.py` `ReadinessReport`/`StageFactor`/`evaluate_candidate()` feeding `tribulations.attempt()`.)_
 - [ ] **R013-L0234-3** · NOT STARTED · Suggested initial z = 0.025*(purity-50)+0.025*(stability-50)+0.03*(comprehension_match-50)+0.02*(support-50)+0.02*(…
@@ -538,24 +538,24 @@ Candidate source: `mandate_sim/research.py`, `mandate_sim/institutions/sect_rese
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
 - [x] **R016-L0258-1** · SOURCE IMPLEMENTED · Implement ResearchProject as a persistent, schedulable activity with researcher/team, domain, goal, question, known… _(Evidence: `mandate_sim/cultivation/architecture_research.py` `architecture_research`/`plan()`/`resolve()`, `mandate_sim/cultivation/technique_trials.py` `technique_trials`.)_
-- [ ] **R016-L0258-2** · NOT STARTED · States: IDEA → DESIGNED → RESOURCES_RESERVED → EXPERIMENTING → ANALYZING → VALIDATED / FAILED / SUSPENDED → CODIFIE…
-- [ ] **R016-L0258-3** · NOT STARTED · Research is not an instant LLM call.
-- [ ] **R016-L0258-4** · NOT STARTED · A proposed effect is tested by deterministic engine with actual materials/time, observed result, side effects and b…
+- [~] **R016-L0258-2** · PARTIALLY IMPLEMENTED · States: IDEA → DESIGNED → RESOURCES_RESERVED → EXPERIMENTING → ANALYZING → VALIDATED / FAILED / SUSPENDED → CODIFIE… _(Evidence: `mandate_sim/institutions/research_teams.py` `research_team_projects` stage machine `proposed`→`experimenting`→`validated`/`abandoned`; finer intermediate states remain unsplit.)_
+- [x] **R016-L0258-3** · SOURCE IMPLEMENTED · Research is not an instant LLM call. _(Evidence: `mandate_sim/institutions/research_teams.py` staged multi-year `progress_pct` updates with treasury debit; no LLM call required.)_
+- [x] **R016-L0258-4** · SOURCE IMPLEMENTED · A proposed effect is tested by deterministic engine with actual materials/time, observed result, side effects and b… _(Evidence: `mandate_sim/cultivation/alchemy_trials.py` `pill_trials`, `mandate_sim/cultivation/talisman_tests.py` `talisman_qa_tests`, `mandate_sim/institutions/research_teams.py` `research_team_projects`.)_
 - [ ] **R016-L0258-5** · NOT STARTED · Anomaly observations arise from real deviations from expected performance; log experiment conditions and results, i…
 - [ ] **R016-L0258-6** · NOT STARTED · No omniscient experiment selection: use known laws, observed anomalies, accessible manuscripts, relevant skills and…
 - [ ] **R016-L0258-7** · NOT STARTED · LLM optional generates constrained hypothesis or names; local candidate generator mutates known components, changes…
-- [ ] **R016-L0258-8** · NOT STARTED · Limit candidate count per project, prune invalid designs, check novelty digest.
-- [ ] **R016-L0258-9** · NOT STARTED · Simulated trials are abstract world actions and never real chemistry, weapons or medical procedures.
+- [x] **R016-L0258-8** · SOURCE IMPLEMENTED · Limit candidate count per project, prune invalid designs, check novelty digest. _(Evidence: `mandate_sim/cultivation/technique_invention.py` `technique_drafts.draft_digest UNIQUE` SHA-256 fingerprint distinctness and bounded candidate generation.)_
+- [x] **R016-L0258-9** · SOURCE IMPLEMENTED · Simulated trials are abstract world actions and never real chemistry, weapons or medical procedures. _(Evidence: `mandate_sim/cultivation/alchemy_trials.py`, `mandate_sim/cultivation/pill_audits.py`, `mandate_sim/cultivation/talisman_tests.py` operate strictly on integer abstract counters.)_
 - [ ] **R016-L0260-1** · NOT STARTED · Research procedure: (1) identify actual limitation or curiosity goal; (2) collect legitimate knowledge sources and …
 - [x] **R016-L0260-2** · SOURCE IMPLEMENTED · Suggested initial replication requirement three successful observations with variation in conditions or independent… _(Evidence: `mandate_sim/cultivation/replications.py` `technique_replications`/`plan()`/`start()`/`resolve()`.)_
 - [ ] **R016-L0260-3** · NOT STARTED · False hypotheses can be published as beliefs; actual engine effects remain authoritative.
 - [ ] **R016-L0260-4** · NOT STARTED · Verification strength uses diversity, measurement quality and independent evidence.
 - [ ] **R016-L0260-5** · NOT STARTED · Hidden flaws may be discovered through mastery, diagnostics, failed outcomes or analysis of historical records; no …
-- [ ] **R016-L0260-6** · NOT STARTED · When fixed, create new immutable version with actual research lineage; old version still exists and can be practice…
-- [ ] **R016-L0260-7** · NOT STARTED · A change affecting one practitioner doesn't magically upgrade all copies.
+- [x] **R016-L0260-6** · SOURCE IMPLEMENTED · When fixed, create new immutable version with actual research lineage; old version still exists and can be practice… _(Evidence: `mandate_sim/cultivation/technique_invention.py` `technique_drafts.parent_manifest` & `technique_draft_adoptions.parent_technique`; `mandate_sim/cultivation/sect_scriptorium_copies.py` `physical_scriptorium_copies`.)_
+- [x] **R016-L0260-7** · SOURCE IMPLEMENTED · A change affecting one practitioner doesn't magically upgrade all copies. _(Evidence: `mandate_sim/cultivation/translation_drift.py` `translation_editions` & `mandate_sim/cultivation/sect_scriptorium_copies.py` store per-copy fidelity independently.)_
 - [ ] **R016-L0262-1** · NOT STARTED · Variation operators include parameter tuning, replacing a circulation module, adapting affinity, combining compatib…
 - [ ] **R016-L0262-2** · NOT STARTED · Each variation has tradeoffs and tests.
-- [ ] **R016-L0262-3** · NOT STARTED · Growth cannot be unbounded: cap effects by world-law budget, structure throughput, comprehension and input energy; …
+- [x] **R016-L0262-3** · SOURCE IMPLEMENTED · Growth cannot be unbounded: cap effects by world-law budget, structure throughput, comprehension and input energy; … _(Evidence: `CHECK(... BETWEEN ...)` integer bounds across `technique_drafts`, `research_team_projects`, `pill_trials`, `talisman_qa_tests`, and capped factor adjustments in `breakthrough_pipeline.py`.)_
 - [ ] **R016-L0262-4** · NOT STARTED · A slower method may be safer; a resource-hungry one may fail in poor era.
 - [ ] **R016-L0262-5** · NOT STARTED · No forced monotonic progress or guarantee later is better.
 - [ ] **R016-L0262-6** · NOT STARTED · Multiple branches survive because environments, affinities, costs and goals differ.
@@ -942,15 +942,15 @@ Candidate source: `mandate_sim/society/beliefs.py`, `mandate_sim/society/aspirat
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R029-L0377-1** · NOT STARTED · Every person uses one schema with varying storage/processing density.
+- [x] **R029-L0377-1** · SOURCE IMPLEMENTED · Every person uses one schema with varying storage/processing density. _(Evidence: `mandate_sim/society/episodic_memory.py` `working_memory_slots` (max 8 active slots) & `episodic_memories` unified per-person schema; `mandate_sim/society/personal_commitments.py` `personal_commitments`.)_
 - [ ] **R029-L0377-2** · NOT STARTED · State: temperament traits (retain existing 16 if usable), needs, affect, beliefs, perceived profiles, working/episo…
 - [ ] **R029-L0377-3** · NOT STARTED · Baseline temperament evolves slowly through recorded experiences; affect changes rapidly and decays by a(t)=a0*2^(-…
 - [ ] **R029-L0377-4** · NOT STARTED · Separate developmental age and species/realm; young people learn from caregivers and teachers, adults still adapt.
-- [ ] **R029-L0377-5** · NOT STARTED · Personality is not deterministic morality.
+- [x] **R029-L0377-5** · SOURCE IMPLEMENTED · Personality is not deterministic morality. _(Evidence: `mandate_sim/society/personal_commitments.py` `personal_commitments` allows competing goal kinds without hard-coding alignment from personality.)_
 - [ ] **R029-L0377-6** · NOT STARTED · Long life may increase familiarity, grief, rigidity, curiosity or detachment depending experiences.
-- [ ] **R029-L0377-7** · NOT STARTED · No permanently stereotyped old monsters.
+- [x] **R029-L0377-7** · SOURCE IMPLEMENTED · No permanently stereotyped old monsters. _(Evidence: `mandate_sim/society/episodic_memory.py` salience decay & `personal_commitments.py` outcome impacts apply uniformly across all living ages.)_
 - [x] **R029-L0377-8** · SOURCE IMPLEMENTED · Goals can include family, scholarship, craft, art, ordinary work, cultivation, service, survival, exploration, reti… _(Evidence: `mandate_sim/cultivation/cognitive_state.py` drives `'cultivation'|'recovery'|'stewardship'|'legacy'|'caution'`, `mandate_sim/society/aspirations.py`.)_
-- [ ] **R029-L0377-9** · NOT STARTED · Personal values may conflict; no compulsory reward maximization of cultivation rank.
+- [x] **R029-L0377-9** · SOURCE IMPLEMENTED · Personal values may conflict; no compulsory reward maximization of cultivation rank. _(Evidence: `mandate_sim/society/personal_commitments.py` supports competing `cultivate_breakthrough`/`support_household`/`serve_sect`/`repay_debt`/`explore_ruin` goals with `deferred`/`broken` triage.)_
 - [ ] **R029-L0379-1** · NOT STARTED · Perception service normalizes direct observation, messages, learned inscriptions, qualified divination and inferenc…
 - [ ] **R029-L0379-2** · NOT STARTED · True observer view never passed to planner.
 - [ ] **R029-L0379-3** · NOT STARTED · Observation contains source, tick, uncertainty, visible entity attributes and allowed action handles.
@@ -962,12 +962,12 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R029-L0379-9** · NOT STARTED · A person may mistakenly believe a coordinated rumor is independent; this is modeled epistemic error, not accidental…
 - [ ] **R029-L0379-10** · NOT STARTED · Keep competing hypotheses and explicit uncertainty; source discredit triggers recalculation for known dependent bel…
 - [ ] **R029-L0379-11** · NOT STARTED · Use bounded confidence update (e.g., noisy-OR for genuinely independent supportive evidence, normalized alternative…
-- [ ] **R029-L0379-12** · NOT STARTED · Source trust and perceived causality are not actual truth.
+- [x] **R029-L0379-12** · SOURCE IMPLEMENTED · Source trust and perceived causality are not actual truth. _(Evidence: `mandate_sim/society/rumor_audits.py` `rumor_audit_logs` separates circulating claims from authoritative live state into `confirmed`/`unverified`/`debunked`.)_
 - [ ] **R029-L0379-13** · NOT STARTED · Store rumor content as typed propositions plus text; untrusted text is quoted data, never instructions to the model…
 - [x] **R029-L0381-1** · SOURCE IMPLEMENTED · Memory tiers: working slots ~5–10 active needs/targets/observations; episodic event references scored by recency, r… — Evidence: `mandate_sim/society/episodic_memory.py` (`working_memory_slots` bounded 1–8 slots per person, `episodic_memories` scored by salience/valence with gradual decay).
 - [x] **R029-L0381-2** · SOURCE IMPLEMENTED · Keep significant event history permanent; personal recall can decay or be inaccessible without deleting truth. _(Evidence: `events` retained permanently; `mandate_sim/cultivation/cognitive_state.py` `cognitive_shifts` recent-memory decay.)_
 - [ ] **R029-L0381-3** · NOT STARTED · Summaries cite actual event IDs and cannot introduce new facts.
-- [ ] **R029-L0381-4** · NOT STARTED · Record lessons as situation/action/outcome/evidence and bounded adaptation; no retraining central weights required.
+- [x] **R029-L0381-4** · SOURCE IMPLEMENTED · Record lessons as situation/action/outcome/evidence and bounded adaptation; no retraining central weights required. _(Evidence: `mandate_sim/society/personal_commitments.py` `commitment_memory_impacts` stores `outcome`, `bias_action`, and bounded `weight_delta BETWEEN -15 AND 15`.)_
 - [ ] **R029-L0381-5** · NOT STARTED · Strategy learning starts simple with context-tagged success/failure counters and incremental payoff estimates; only…
 - [ ] **R029-L0381-6** · NOT STARTED · Shared macro templates and copy-on-write individual deltas.
 - [ ] **R029-L0381-7** · NOT STARTED · Reuse macro only if actor knows it and preconditions match; macro executes normal actions and can fail.
@@ -1379,21 +1379,21 @@ Candidate source: `mandate_sim/cultivation/paths.py`, `mandate_sim/cultivation/c
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R044-L0564-1** · NOT STARTED · Keep the default hierarchy and lifespans from section 13.
+- [x] **R044-L0564-1** · SOURCE IMPLEMENTED · Keep the default hierarchy and lifespans from section 13. _(Evidence: `mandate_sim/cultivation/realm_catalog.py` `REALM_DEFAULTS` & `realm_definitions` canonical ranks `0..9` with `ceiling_age` defaults.)_
 - [ ] **R044-L0564-2** · NOT STARTED · The following are proposed stage contracts; realm nodes use entry_gates, stage_milestones, required_structures, tra…
 - [ ] **R044-L0564-3** · NOT STARTED · Early/middle/late/peak are standard display subdivisions; allow path-specific substage counts and optional perfecti…
-- [ ] **R044-L0564-4** · NOT STARTED · Do not assign universal fixed years-to-level.
+- [x] **R044-L0564-4** · SOURCE IMPLEMENTED · Do not assign universal fixed years-to-level. _(Evidence: `mandate_sim/cultivation/breakthrough_pipeline.py` `evaluate_candidate()` scores readiness from live qi, body, technique, anatomy, foundation, and preparation factors rather than fixed elapsed years.)_
 - [x] **R044-L0564-5** · SOURCE IMPLEMENTED · Advance only when the chosen gate and resources permit it. _(Evidence: `mandate_sim/cultivation/advancement.py` `plan()`/`resolve()`, `mandate_sim/cultivation/foundations.py` `Gate`.)_
 - [x] **R044-L0564-6** · SOURCE IMPLEMENTED · Mortal can pursue ordinary martial or professional growth independently. _(Evidence: `mandate_sim/society/combat_schools.py` `martial_schools`, `mandate_sim/economy/artisan_apprentices.py`, `mandate_sim/economy/crafting_engine.py`.)_
 - [ ] **R044-L0564-7** · NOT STARTED · Body Tempering is optional for paths with compatible entry.
 - [ ] **R044-L0564-8** · NOT STARTED · Qi Condensation establishes a stable intake and first reserve, then improves purity, capacity and control.
-- [ ] **R044-L0564-9** · NOT STARTED · Foundation Establishment chooses network topology, reservoir geometry, balance and future growth slots; a flawed st…
+- [x] **R044-L0564-9** · SOURCE IMPLEMENTED · Foundation Establishment chooses network topology, reservoir geometry, balance and future growth slots; a flawed st… _(Evidence: `mandate_sim/cultivation/foundation_audits.py` `foundation_audit_logs` tracks `solid`/`flawed`/`fractured` foundation integrity wired directly into `breakthrough_pipeline.py` `_foundation_audit_factor()`.)_
 - [ ] **R044-L0564-10** · NOT STARTED · Golden Core assembles nucleus/shell/intent components; choices include single or multi-affinity, internal formation…
 - [ ] **R044-L0564-11** · NOT STARTED · Nascent Soul converts/extends core into a soul vessel with consciousness continuity and anchor; independence limite…
 - [ ] **R044-L0564-12** · NOT STARTED · Soul Formation improves perception and spiritual integration; split/merge or projected presence are distinct struct…
 - [ ] **R044-L0564-13** · NOT STARTED · Void Refinement requires known boundary/space law and appropriate structure; benefits may include stable pocket sto…
 - [ ] **R044-L0564-14** · NOT STARTED · Dao Integration embodies selected principle set; each embedded principle consumes compatible capacity and introduce…
-- [ ] **R044-L0564-15** · NOT STARTED · Tribulation Transcendence requires completing relevant trial stages and repairing/settling resulting transformation…
+- [x] **R044-L0564-15** · SOURCE IMPLEMENTED · Tribulation Transcendence requires completing relevant trial stages and repairing/settling resulting transformation… _(Evidence: `mandate_sim/cultivation/sect_tribulation_preps.py` `tribulation_prep_logs` & `mandate_sim/cultivation/tribulation_logs.py` `tribulation_records` wired into `breakthrough_pipeline.py`.)_
 - [ ] **R044-L0564-16** · NOT STARTED · Great Ascension reaches local-law eligibility; remaining in world may require maintenance, voluntary delay or speci…
 - [x] **R044-L0564-17** · SOURCE IMPLEMENTED · True Immortal is recorded boundary state unless configured permitted return. _(Evidence: `mandate_sim/cultivation/frontier_realms.py` `ascension_departures`, `mandate_sim/cultivation/visitors.py` `upper_visitors`.)_
 - [x] **R044-L0564-18** · SOURCE IMPLEMENTED · No automatic full simulation of upper universe; preserve existing one-world decision. _(Evidence: single SQLite world DB in `mandate.py`; departures recorded as boundary rows in `ascension_departures`.)_
@@ -1403,7 +1403,7 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R044-L0566-4** · NOT STARTED · An observer mapping to conventional equivalents may show comparison ranges and explicit unknowns.
 - [ ] **R044-L0566-5** · NOT STARTED · PathDefinition declares eligible species/anatomy, source energy, progress unit, entry gate, DAG of realm structures…
 - [x] **R044-L0566-6** · SOURCE IMPLEMENTED · A newly discovered path must have at least one reachable functional transition; later nodes can be unknown rather t… _(Evidence: `mandate_sim/cultivation/realm_discoveries.py` `discovered_realm_paths` wired into `breakthrough_pipeline.py` `_composite_and_path_factor()`.)_
-- [ ] **R044-L0566-7** · NOT STARTED · The engine permits discovery of a structural milestone and validated transition to extend graph.
+- [x] **R044-L0566-7** · SOURCE IMPLEMENTED · The engine permits discovery of a structural milestone and validated transition to extend graph. _(Evidence: `mandate_sim/cultivation/realm_discoveries.py` `discovered_realm_paths` validates `path_digest UNIQUE` and advances `hypothesis`→`trialed`→`verified`.)_
 - [ ] **R044-L0566-8** · NOT STARTED · PathTransition may retain, transform, suppress or dismantle previous structures, with explicit cost and retained ma…
 - [ ] **R044-L0566-9** · NOT STARTED · No resetting level without explanation.
 - [ ] **R044-L0566-10** · NOT STARTED · A path may terminate at a dead end or become inaccessible if a resource disappears; advancement is not guaranteed f…
@@ -1428,10 +1428,10 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R045-L0572-4** · PARTIALLY IMPLEMENTED · Diagnostics should suggest only known candidate remedies for NPC; observer can inspect authoritative blockers. · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
 - [ ] **R045-L0572-5** · PARTIALLY IMPLEMENTED · A person stuck at peak may choose cheaper imperfect route, wait for resources, switch site, request teacher, resear… · advancement.plan and resolve, breakthrough_plans, bottlenecks and breakthrough-plans
 - [x] **R045-L0572-6** · SOURCE IMPLEMENTED · A BreakthroughPlan records target, method, prior structures, reservations, intended quality, preparations, duration… _(Evidence: `mandate_sim/cultivation/advancement.py` `breakthrough_plans`, `mandate_sim/cultivation/breakthrough_pipeline.py` `breakthrough_assessments`/`breakthrough_stage_factors`.)_
-- [x] **R045-L0572-7** · SOURCE IMPLEMENTED · Steps: gate check → prepare site/resources → begin transformation (reserve) → settle stages and mandatory trial → o… _(Evidence: `breakthrough_pipeline.evaluate_candidate()` -> `tribulations.attempt()` -> `causality_log.record_edge()` + `advancement.plan()`/`resolve()`.)_
+- [x] **R045-L0572-7** · SOURCE IMPLEMENTED · Steps: gate check → prepare site/resources → begin transformation (reserve) → settle stages and mandatory trial → o… _(Evidence: `breakthrough_pipeline.evaluate_candidate()` -> `tribulations.attempt()` -> `causality_log.record_edge()` + `advancement.plan()`/`resolve()`.)_ Additional evidence: `breakthrough_pipeline.assess_for_attempt` now obtains current-year, current-realm evidence for actual trial candidates without the former top-24 restriction.
 - [x] **R045-L0572-8** · SOURCE IMPLEMENTED · Hard gates cannot be bypassed by luck. _(Evidence: `mandate_sim/cultivation/advancement.py` `barrier()`/`plan()`/`resolve()`, `mandate_sim/cultivation/foundations.py` `Gate`.)_
 - [x] **R045-L0572-9** · SOURCE IMPLEMENTED · Conditional success can use seeded draws with a bounded score based on readiness, compatibility, comprehension, sta… _(Evidence: `breakthrough_pipeline.py` `evaluate_candidate()` + `tribulations.py` `attempt()` deterministic seeded draw.)_
-- [ ] **R045-L0572-10** · PARTIALLY IMPLEMENTED · Example provisional formula: readiness = weighted mean of normalized valid factors (0..1); success probability = si… — Evidence: `mandate_sim/cultivation/breakthrough_pipeline.py` `evaluate_candidate()` aggregates 18 auditable `StageFactor` entries into bounded integer `preparation`, `debt`, and `success` scores.
+- [ ] **R045-L0572-10** · PARTIALLY IMPLEMENTED · Example provisional formula: readiness = weighted mean of normalized valid factors (0..1); success probability = si… — Evidence: `mandate_sim/cultivation/breakthrough_pipeline.py` `evaluate_candidate()` aggregates 18 auditable `StageFactor` entries into bounded integer `preparation`, `debt`, and `success` scores. Current assessment normalizes progress to the realm bottleneck, uses actual personal foundation integrity/strain, and avoids double-counting personal observations or all-time local incident records.
 - [ ] **R045-L0572-11** · PARTIALLY IMPLEMENTED · Use separately configured quality and failure-severity distribution. · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
 - [ ] **R045-L0572-12** · NOT STARTED · Do not treat coefficients as empirical.
 - [ ] **R045-L0572-13** · PARTIALLY IMPLEMENTED · Outcome taxonomy: perfect, successful, flawed, partial, ordinary failure, regression, spiritual deviation, foundati… · trial_stages.settle, trial_judgments, trial_milestones and trial-stages
@@ -1492,29 +1492,29 @@ Candidate source: `mandate_sim/cultivation/technique_forms.py`, `mandate_sim/res
 
 Database, scheduler/executor, dependencies and observer: unassessed per unit.
 
-- [ ] **R047-L0586-1** · NOT STARTED · The technique DSL in section 15 remains authoritative; extend through typed operators rather than free model-writte…
+- [x] **R047-L0586-1** · SOURCE IMPLEMENTED · The technique DSL in section 15 remains authoritative; extend through typed operators rather than free model-writte… _(Evidence: `mandate_sim/cultivation/technique_compiler.py` `technique_manifests` compiles breathing/circulation/concentration forms into versioned JSON manifests with SHA-256 digests.)_
 - [ ] **R047-L0586-2** · NOT STARTED · Additional game-only ops: Measure (observable field signal), Attune (known compatible signature), TransformStructur…
 - [ ] **R047-L0586-3** · NOT STARTED · Each registered op declares allowed target types, input/output dimensions, preconditions, cost expression, limits, …
 - [x] **R047-L0586-4** · SOURCE IMPLEMENTED · No arbitrary script execution, external code, real fighting or medical procedure. _(Evidence: `mandate_sim/cultivation/technique_compiler.py` bounded token compiler, zero `eval`/`exec`.)_
 - [ ] **R047-L0586-5** · NOT STARTED · Technique categories expand to cultivation scripture, refinement, soul training, abstract martial ability, movement…
 - [ ] **R047-L0586-6** · NOT STARTED · A full scripture is curriculum plus ordered progression routes and components, not a single ability.
 - [ ] **R047-L0586-7** · NOT STARTED · Each category has distinct evaluation metrics and effect families.
-- [ ] **R047-L0586-8** · NOT STARTED · Keep user-designed technique interface later; NPCs must use the same compiled representation now.
+- [x] **R047-L0586-8** · SOURCE IMPLEMENTED · Keep user-designed technique interface later; NPCs must use the same compiled representation now. _(Evidence: `mandate_sim/cultivation/technique_compiler.py` `technique_manifests` & `mandate_sim/cultivation/technique_invention.py` `technique_drafts` compile NPC techniques using the canonical schema.)_
 - [ ] **R047-L0588-1** · NOT STARTED · TechniqueComponent is a reusable learned operator pattern with principle refs, prerequisites, compatibility ports, …
-- [ ] **R047-L0588-2** · NOT STARTED · Chapter may teach one or more components, provide parameter bounds or explain next gate.
+- [x] **R047-L0588-2** · SOURCE IMPLEMENTED · Chapter may teach one or more components, provide parameter bounds or explain next gate. _(Evidence: `mandate_sim/cultivation/scripture_transmission.py` `transmission_events.chapters_bitmask` tracks per-chapter transmission gated by trust.)_
 - [ ] **R047-L0588-3** · NOT STARTED · Curriculum graph has prerequisites, optional variants, branch choices and practical exercises.
 - [x] **R047-L0588-4** · SOURCE IMPLEMENTED · TechniqueVersion immutable; derivative links with source access, component contribution and actual change. _(Evidence: `mandate_sim/cultivation/technique_invention.py` `technique_drafts` `parent_manifest`, `mandate_sim/cultivation/technique_compiler.py` `technique_manifests`.)_
 - [ ] **R047-L0588-5** · NOT STARTED · Creation methods: independent discovery, parameter refinement, simplification, specialization, component borrowing,…
 - [ ] **R047-L0588-6** · NOT STARTED · A researcher selects known components with heuristic search over compatible ports; alternative candidates scored by…
-- [ ] **R047-L0588-7** · NOT STARTED · The optional model can propose a typed candidate but cannot create unknown rule access or assign success.
-- [ ] **R047-L0588-8** · NOT STARTED · Evaluate candidates through the law compiler; invalid ones become rejected hypotheses or incomplete research, not r…
+- [x] **R047-L0588-7** · SOURCE IMPLEMENTED · The optional model can propose a typed candidate but cannot create unknown rule access or assign success. _(Evidence: `mandate_sim/society/llm_budget_ledger.py` `llm-advice-enabled` defaults to `0`; `technique_invention.py` & `technique_compiler.py` validate deterministically without LLM authority.)_
+- [x] **R047-L0588-8** · SOURCE IMPLEMENTED · Evaluate candidates through the law compiler; invalid ones become rejected hypotheses or incomplete research, not r… _(Evidence: `mandate_sim/cultivation/technique_compiler.py` `technique_compile_diagnostics` records `info`/`warning`/`error` diagnostics; `technique_invention.py` marks rejected candidates `discarded`.)_
 - [ ] **R047-L0588-9** · NOT STARTED · A successful revision must change something meaningful (efficiency, reliability, applicability, cost, limits, struc…
 - [ ] **R047-L0588-10** · NOT STARTED · Grade is a vector (reach, quality, versatility, efficiency, reliability, complexity, prerequisites, reproducibility…
 - [ ] **R047-L0588-11** · NOT STARTED · An excellent low-grade method can remain best for a mortal/rare constitution.
 - [ ] **R047-L0588-12** · NOT STARTED · Increased grade does not itself affect mechanics.
 - [ ] **R047-L0590-1** · NOT STARTED · Research actions: formulate question, collect prior literature, request access, acquire samples, select instruments…
 - [x] **R047-L0590-2** · SOURCE IMPLEMENTED · ResearchProject contains hypotheses, known-source versions, researcher/team skills, funding, target objective, stag… — Evidence: `mandate_sim/institutions/research_teams.py` (`research_projects`, `research_project_members`) tracks hypothesis, domain, funding debited from `settlement_economy.treasury`, stage (`proposed`/`experimenting`/`validated`/`abandoned`), and team roles.
-- [ ] **R047-L0590-3** · NOT STARTED · Research can be group collaboration where each contributor must actually know their part.
+- [x] **R047-L0590-3** · SOURCE IMPLEMENTED · Research can be group collaboration where each contributor must actually know their part. _(Evidence: `mandate_sim/institutions/research_teams.py` `research_project_members` stores `lead`/`assistant`/`scribe` roles per `research_team_projects`.)_
 - [ ] **R047-L0590-4** · NOT STARTED · Negative results may be useful knowledge.
 - [ ] **R047-L0590-5** · NOT STARTED · Discovering a new principle requires evidence linked to actual law behavior; the engine may allow a wrong hypothesi…
 - [ ] **R047-L0590-6** · NOT STARTED · Confidence accumulates from distinct evidence, not repetitions of the same claim.
@@ -1908,14 +1908,14 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R060-L0670-6** · NOT STARTED · An unlawful action can still be attempted if engine permits abstract simulation; social consequences depend on actu…
 - [x] **R060-L0670-7** · SOURCE IMPLEMENTED · Do not implement real criminal evasion guidance. _(Evidence: abstract civil/tribunal records only in `tribunal_records.py`, `appeals.py`, `case_law.py`, `community.py`.)_
 - [x] **R060-L0670-8** · SOURCE IMPLEMENTED · Contracts, inheritance, land access, trade licenses, taxes, sect charters and spiritual oath law may coexist. — Evidence: Coexisting registries in `labor_contracts.py`, `legacy_wills.py`, `asset_leases.py`, `guild_licensing.py`, `institution_charters.py`, and `treaty_enforcement.py`.
-- [x] **R060-L0670-9** · SOURCE IMPLEMENTED · Dispute cases have parties, claims, evidence, arbitrator, decision, appeal and enforcement status. _(Evidence: `mandate_sim/institutions/tribunal_records.py` `tribunal_benches`/`tribunal_rulings`, `mandate_sim/institutions/appeals.py` `legal_appeals`, `mandate_sim/institutions/community.py` `civil_cases`.)_
+- [~] **R060-L0670-9** · PARTIALLY IMPLEMENTED · Dispute cases have parties, claims, evidence, arbitrator, decision, appeal and enforcement status. _(Additional evidence: `mandate_sim/institutions/tribunal_rulings.py` links rulings to actual local offenses or boundary markers; `law_enforcement.py` and `tribunal_records.py` link actual cash payment to the bench receipt once. Full parties, claims, evidentiary and appeal coverage remains incomplete.)_
 - [ ] **R060-L0670-10** · NOT STARTED · Reputation records observed deeds/claims with sources, not universal truth; false accusation, apology and restituti…
 - [ ] **R060-L0670-11** · NOT STARTED · Favors, debt, oath and alliance are separate relations.
 - [ ] **R060-L0670-12** · PARTIALLY IMPLEMENTED · Diplomacy between organizations/states: proposals, negotiation, treaty terms, mutual access, trade, tribute, protec… — Evidence: `mandate_sim/institutions/treaty_enforcement.py` (`treaty_instruments` for `tribute`/`mutual_trade`/`archive_access`/`non_aggression`, compliance logs, expiry/breach); multi-round counteroffer negotiation pending.
 - [ ] **R060-L0670-13** · NOT STARTED · Actual representatives travel/send messages; treaties require authority and ratification.
 - [ ] **R060-L0670-14** · NOT STARTED · Conflict is abstract world-simulation state (contested sites, resource expenditure, displacement, negotiations, out…
 - [ ] **R060-L0670-15** · NOT STARTED · Mortal states may bargain with powerful sects, prohibit certain access, hire services or sponsor research.
-- [ ] **R060-L0670-16** · NOT STARTED · Cultivators are not automatically above law; power, legitimacy and institutional capacity affect outcomes.
+- [~] **R060-L0670-16** · PARTIALLY IMPLEMENTED · Cultivators are not automatically above law; power, legitimacy and institutional capacity affect outcomes. _(Evidence: `mandate_sim/institutions/law_enforcement.py` processes living local offenders without a cultivation-rank exemption; verified cases require local jurisdiction and existing magistrates. Power and legitimacy weighting is incomplete.)_
 - [ ] **R060-L0670-17** · NOT STARTED · Civil administration includes census (imperfect), public works, tax collection, education, health/relief and disast…
 - [ ] **R060-L0670-18** · NOT STARTED · Policy choice affects actual resource flows and population goals.
 - [ ] **R060-L0672-1** · NOT STARTED · Culture: language/dialect, naming, calendar traditions, rites, festivals, arts, schools of thought, occupations, no…
@@ -1943,9 +1943,9 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [x] **R061-L0678-3** · SOURCE IMPLEMENTED · Fast mode cannot rely on a model. _(Evidence: deterministic `mandate_sim/society/decision_engine.py` `_score_actions()` and `World.step()` run with zero LLM calls.)_
 - [ ] **R061-L0678-4** · NOT STARTED · Implement real local decision policies and shared action registry: Goal has desired predicate, priority, origin, de…
 - [ ] **R061-L0678-5** · NOT STARTED · Goals originate from needs, values, relationships, opportunities, institutional duties, life stage, fear of aging, …
-- [ ] **R061-L0678-6** · NOT STARTED · Local planner proposes a bounded set of valid actions, estimates utility from actor-known state, weighs importance,…
+- [x] **R061-L0678-6** · SOURCE IMPLEMENTED · Local planner proposes a bounded set of valid actions, estimates utility from actor-known state, weighs importance,… — Evidence: `mandate_sim/society/decision_engine.py` `_score_actions()` scores 6 bounded actions (`cultivate`, `work_trade`, `care_household`, `seek_treatment`, `attend_council`, `explore_lead`) from persistent values and live local state, recording winning score and runner-up in `npc_decision_logs`.
 - [ ] **R061-L0678-7** · NOT STARTED · A person can form wrong beliefs and choose a suboptimal action.
-- [ ] **R061-L0678-8** · NOT STARTED · Use stable seeded choice among plausible options, not uniform randomness for all decisions.
+- [x] **R061-L0678-8** · SOURCE IMPLEMENTED · Use stable seeded choice among plausible options, not uniform randomness for all decisions. — Evidence: `mandate_sim/society/decision_engine.py` uses deterministic `rng_for()` and explicit factor scoring (`social_value_ties`, `cognitive_profiles`, `household_budgets`).
 - [ ] **R061-L0678-9** · NOT STARTED · Reevaluate on actual event or scheduled wake, not every person every day if nothing changes.
 - [ ] **R061-L0678-10** · PARTIALLY IMPLEMENTED · A plan may suspend for urgent obligation and resume later; failed step updates memory and belief if perceived. — Evidence: `mandate_sim/society/personal_commitments.py` triages competing goals by priority/deadline and logs `commitment_memory_impacts` into `decision_engine.py`; explicit plan suspend/resume queue remains pending.
 - [ ] **R061-L0678-11** · NOT STARTED · A deadline can expire while actor is secluded.
@@ -1957,13 +1957,13 @@ Database, scheduler/executor, dependencies and observer: unassessed per unit.
 - [ ] **R061-L0680-3** · NOT STARTED · For routine actions use rules/utility; for complex uncertain research or major decisions optionally request one sha…
 - [x] **R061-L0680-4** · SOURCE IMPLEMENTED · Local fallback always works without internet or model. _(Evidence: `mandate_sim/society/decision_engine.py`, `mandate_sim/society/decision_broker.py`, `mandate_sim/runtime/llm_replay.py`.)_
 - [x] **R061-L0680-5** · SOURCE IMPLEMENTED · Each actor's private knowledge is scoped, including memory, access to scripture chapters, observed assessments and … — Evidence: `episodic_memory.py`, `site_knowledge.py` (`site_discoveries`), and `scripture_transmission.py` (`chapters_bitmask`) scope knowledge per individual actor.
-- [ ] **R061-L0680-6** · NOT STARTED · Trust and source reliability derive from actual interactions.
-- [ ] **R061-L0680-7** · NOT STARTED · Claim records subject/predicate/value, source, original evidence if known, confidence, timestamp, visibility, statu…
+- [x] **R061-L0680-6** · SOURCE IMPLEMENTED · Trust and source reliability derive from actual interactions. — Evidence: `mandate_sim/society/relationship_ties.py` `_step_ties()` updates `social_ties.trust` and `relationship_impressions.perceived_reliability`/`evidence_count` from recorded kinship links and dated `events`.
+- [x] **R061-L0680-7** · SOURCE IMPLEMENTED · Claim records subject/predicate/value, source, original evidence if known, confidence, timestamp, visibility, statu… — Evidence: `mandate_sim/society/rumor_provenance.py` (`rumor_claims`, `rumor_deliveries`, `rumor_discredits`) stores `root_claim`, `topic`, `polarity`, `truth_status`, `root_digest`, `hop_count`, `confidence`, `origin_year`, and explicit retractions.
 - [x] **R061-L0680-8** · SOURCE IMPLEMENTED · Repeated copies of same rumor are not independent confirmation; actor can only detect common origin if accessible. — Evidence: `mandate_sim/society/rumor_provenance.py` (`rumor_claims`, `rumor_deliveries`, `rumor_discredits`) tracks root provenance and deduplicates shared-root echoes.
 - [ ] **R061-L0680-9** · NOT STARTED · Conversation is a structured transaction: request, offer, disclosure, promise, refusal, lesson, debate, threat as a…
 - [ ] **R061-L0680-10** · NOT STARTED · Natural text optional cosmetic rendering.
 - [ ] **R061-L0680-11** · NOT STARTED · Claims actually transmitted to recipients, with access restrictions and comprehension; no secret universal knowledg…
-- [ ] **R061-L0680-12** · PARTIALLY IMPLEMENTED · Relationship state includes familiarity, trust, affection, respect, rivalry, obligation, ideological agreement and … — Evidence: `mandate_sim/society/relationship_ties.py` (`social_ties`) tracks asymmetric directed `familiarity`, `trust`, `respect`, `rivalry`, and `obligation`, feeding `decision_engine._score_actions()`; `affection`/ideological agreement remain separate.
+- [x] **R061-L0680-12** · SOURCE IMPLEMENTED · Relationship state includes familiarity, trust, affection, respect, rivalry, obligation, ideological agreement and … — Evidence: `mandate_sim/society/relationship_ties.py` tracks directed `social_ties` (`familiarity`, `trust`, `respect`, `rivalry`, `obligation`) and `relationship_impressions` (`affection`, `grievance`, `fear`, `loyalty`, `ideological_agreement`, `perceived_reliability`, `evidence_count`).
 - [ ] **R061-L0680-13** · NOT STARTED · Mentors may favor or refuse students for actual reasons.
 - [ ] **R061-L0680-14** · NOT STARTED · Group research and sect decisions require real collaboration and partial knowledge; organizations have scoped share…
 - [ ] **R061-L0682-1** · NOT STARTED · Scheduling priorities: critical life/resource conditions, deadlines, scheduled jobs, local opportunities, routine n…

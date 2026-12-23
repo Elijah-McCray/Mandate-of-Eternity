@@ -63,11 +63,11 @@ from mandate_sim.runtime import institution_work, causality_log, integrity_ledge
 from mandate_sim.world import rules
 from mandate_sim.world import setting_profiles
 from mandate_sim.world import spiritual_laws
-from mandate_sim.cultivation import encounters, personal_styles, frontier_realms, puppets, karma, beast_bonds, tribulation_byproducts, secret_domains, unorthodox_arts, scripture_translation, long_seclusion, ancestral_legacies, residual_wills, alchemy_lineages, talisman_schools, formation_blueprints, artifact_lineages, medicine_research, special_gifts, dao_debates, sect_scriptoria, meridian_diagrams, vessel_refining, dao_texts, sect_relics, meditation_halls, sect_infirmaries, body_tempering, dao_pavilions, pill_furnaces, sword_graves, beast_pens, incense_shrines, jade_slips, technique_compiler, breakthrough_pipeline, cognitive_state, recipe_science, formation_engineering, seclusion_scheduler, archaeology_layers, genetics_expression, anatomy_blueprints, technique_invention, domain_equilibrium, encounter_resolution, construct_engineering, identity_continuity, pocket_domain_ops, collective_insight, karma_recognition, realm_discoveries, composite_arts, spiritual_residues, talisman_engineering, energy_resonance, gift_curses, husbandry_contracts, clinical_triage, recipe_lineages, soul_lineage, sect_contributions, dao_synthesis, vessel_custody, technique_lineage_dag, anatomy_strain, bloodline_awakening, inner_world_states, legacy_wills, scripture_transmission, realm_catalog, formation_arrays, talisman_stocks, alchemy_batches, tribulation_logs, ascension_gates, sect_examinations, pill_consumption, beast_lineages, sect_tributes, meditation_retreats, karma_oaths, construct_worklogs, dao_debates_log, sect_scriptorium_copies, sect_alarms
-from mandate_sim.world import divination_records, rare_phenomena, depletion_recovery, climate_anomalies, mineral_veins, river_floods, land_surveys, spirit_springs, drought_logs, earthquake_records, star_showers, forest_fires, civic_summary, opportunity_convergence, forecast_calibration, ecology_dynamics, schema_contract, era_dynamics, failure_propagation, climate_regimes, site_restoration, geomantic_planning, instrument_registry, expedition_parties, ruin_decay, pollution_recovery, pollution_transport, containment_custody, site_knowledge, climate_seasons, ruin_strata, market_tariffs, trade_routes, herb_foraging, mineral_quarries, water_wells, bridge_tolls
-from mandate_sim.economy import auctions, spiritual_arts, trade_standards, spatial_logistics, spirit_agriculture, guild_charters, merchant_caravans, public_works, courier_guilds, guild_markets, irrigation_networks, salt_and_iron, river_barges, tea_houses, paper_mills, herb_gardens, timber_yards, kiln_works, granary_ledgers, toll_bridges, artisan_apprentices, dye_works, silk_looms, quarry_sites, fish_ponds, ice_houses, material_provenance, household_ledgers, crafting_engine, artifact_lifecycle, market_clearing, specialization_index, cultural_crafts, relay_logistics, standards_compliance, profession_contracts, custody_vaults, economic_edge_cases, spirit_terraces, artifact_refinement, freight_network, auction_clearing, labor_contracts, service_bookings, asset_leases, loan_ledger, guild_escrow, currency_reform, guild_licensing, spatial_freight, production_networks, artifact_maintenance, standard_certifications, insurance_pools, harvest_ledgers, workshop_queues, guild_monopolies, guild_charters_tax, courier_dispatches, granary_reserves, caravan_escorts, dye_textiles
-from mandate_sim.institutions import sect_alliances, academies, law_codices, charity_halls, boundary_markers, watch_garrisons, tribunal_records, civic_censuses, archive_catalogs, signal_beacons, post_houses, night_watches, water_courts, org_governance, diplomacy_ledger, research_quality, institutional_traditions, territorial_charters, scripture_editions, succession_engine, treaty_enforcement, institution_charters, law_enforcement, institutional_dissolution, research_teams
-from mandate_sim.society import everyday_rituals, oral_history, martial_curricula, festivals_calendar, dialect_shifts, seasonal_fairs, local_legends, lineage_rites, craft_songs, chess_circles, lantern_guilds, book_clubs, shrine_fairs, decision_engine, ordinary_objects, combat_schools, tech_adoption, rumor_provenance, personal_commitments, relationship_ties, religion_doctrines, episodic_memory, household_care, diplomatic_envoys, public_budgets, migration_waves, archive_redactions, llm_budget_ledger, lineage_memorials, festival_attendance, apprentice_mentors, academy_enrollments, clinic_patients
+from mandate_sim.cultivation import encounters, personal_styles, frontier_realms, puppets, karma, beast_bonds, tribulation_byproducts, secret_domains, unorthodox_arts, scripture_translation, long_seclusion, ancestral_legacies, residual_wills, alchemy_lineages, talisman_schools, formation_blueprints, artifact_lineages, medicine_research, special_gifts, dao_debates, sect_scriptoria, meridian_diagrams, vessel_refining, dao_texts, sect_relics, meditation_halls, sect_infirmaries, body_tempering, dao_pavilions, pill_furnaces, sword_graves, beast_pens, incense_shrines, jade_slips, technique_compiler, breakthrough_pipeline, cognitive_state, recipe_science, formation_engineering, seclusion_scheduler, archaeology_layers, genetics_expression, anatomy_blueprints, technique_invention, domain_equilibrium, encounter_resolution, construct_engineering, identity_continuity, pocket_domain_ops, collective_insight, karma_recognition, realm_discoveries, composite_arts, spiritual_residues, talisman_engineering, energy_resonance, gift_curses, husbandry_contracts, clinical_triage, recipe_lineages, soul_lineage, sect_contributions, dao_synthesis, vessel_custody, technique_lineage_dag, anatomy_strain, bloodline_awakening, inner_world_states, legacy_wills, scripture_transmission, realm_catalog, formation_arrays, talisman_stocks, alchemy_batches, tribulation_logs, ascension_gates, sect_examinations, pill_consumption, beast_lineages, sect_tributes, meditation_retreats, karma_oaths, construct_worklogs, dao_debates_log, sect_scriptorium_copies, sect_alarms, translation_drift, formation_calibration, talisman_tests, alchemy_trials, artifact_appraisals, sect_relic_audits, sect_archive_audits, herb_drying, sect_tomb_watches, pill_audits, sect_scripture_exams, sect_alchemy_orders, sect_ward_patrols, sect_tribulation_preps, karma_audits, sect_disciple_audits, foundation_audits, meridian_audits, sparring_audits, technique_audits, inner_world_audits, bloodline_audits, formation_audits, alchemy_audits, sect_talisman_audits, artifact_audits, sect_doctrine_audits, sect_seclusion_audits, sect_scripture_vault_audits, sect_herbal_garden_audits, sect_pill_vault_audits, sect_tomb_audits
+from mandate_sim.world import divination_records, rare_phenomena, depletion_recovery, climate_anomalies, mineral_veins, river_floods, land_surveys, spirit_springs, drought_logs, earthquake_records, star_showers, forest_fires, civic_summary, opportunity_convergence, forecast_calibration, ecology_dynamics, schema_contract, era_dynamics, failure_propagation, climate_regimes, site_restoration, geomantic_planning, instrument_registry, expedition_parties, ruin_decay, pollution_recovery, pollution_transport, containment_custody, site_knowledge, climate_seasons, ruin_strata, market_tariffs, trade_routes, herb_foraging, mineral_quarries, water_wells, bridge_tolls, divination_accuracy, ruin_expeditions, beacon_signals, timber_felling, river_gauges, spring_audits, levee_repairs, drought_rationing, quarry_audits, well_repairs, climate_audits, site_audits, bridge_audits, soil_audits, beast_health_audits, storage_audits, pollution_audits, mine_audits, ruin_audits, timber_audits, waterway_audits, spring_vein_audits, river_bank_audits, climate_station_audits
+from mandate_sim.economy import auctions, spiritual_arts, trade_standards, spatial_logistics, spirit_agriculture, guild_charters, merchant_caravans, public_works, courier_guilds, guild_markets, irrigation_networks, salt_and_iron, river_barges, tea_houses, paper_mills, herb_gardens, timber_yards, kiln_works, granary_ledgers, toll_bridges, artisan_apprentices, dye_works, silk_looms, quarry_sites, fish_ponds, ice_houses, material_provenance, household_ledgers, crafting_engine, artifact_lifecycle, market_clearing, specialization_index, cultural_crafts, relay_logistics, standards_compliance, profession_contracts, custody_vaults, economic_edge_cases, spirit_terraces, artifact_refinement, freight_network, auction_clearing, labor_contracts, service_bookings, asset_leases, loan_ledger, guild_escrow, currency_reform, guild_licensing, spatial_freight, production_networks, artifact_maintenance, standard_certifications, insurance_pools, harvest_ledgers, workshop_queues, guild_monopolies, guild_charters_tax, courier_dispatches, granary_reserves, caravan_escorts, dye_textiles, cuisine_batches, guild_auctions, ferry_crossings, canal_dredging, salt_works, paper_batches, granary_inspections, dye_harvests, iron_smelting, warehouse_audits, guild_fines, toll_audits, guild_audits, caravan_audits, mint_audits, market_audits, workshop_audits, dock_audits, insurance_audits, credit_audits, freight_audits, tariff_audits, granary_supply_audits, guild_charter_audits, workshop_safety_audits, mint_reserve_audits, auction_audits, salt_reserve_audits
+from mandate_sim.institutions import sect_alliances, academies, law_codices, charity_halls, boundary_markers, watch_garrisons, tribunal_records, civic_censuses, archive_catalogs, signal_beacons, post_houses, night_watches, water_courts, org_governance, diplomacy_ledger, research_quality, institutional_traditions, territorial_charters, scripture_editions, succession_engine, treaty_enforcement, institution_charters, law_enforcement, institutional_dissolution, research_teams, tribunal_rulings, boundary_surveys, census_audits, charter_reviews, tax_remittances, granary_transfers, school_audits, relief_audits, treaty_audits, prison_audits, archive_audits, law_audits, succession_audits, relief_fund_audits, cadastral_audits, boundary_post_audits
+from mandate_sim.society import everyday_rituals, oral_history, martial_curricula, festivals_calendar, dialect_shifts, seasonal_fairs, local_legends, lineage_rites, craft_songs, chess_circles, lantern_guilds, book_clubs, shrine_fairs, decision_engine, ordinary_objects, combat_schools, tech_adoption, rumor_provenance, personal_commitments, relationship_ties, religion_doctrines, episodic_memory, household_care, diplomatic_envoys, public_budgets, migration_waves, archive_redactions, llm_budget_ledger, lineage_memorials, festival_attendance, apprentice_mentors, academy_enrollments, clinic_patients, music_troupes, orphan_placements, night_patrols, guild_elections, courier_stations, scholar_debates, almanac_editions, apprentice_exams, clinic_supplies, fire_watches, rumor_audits, charity_audits, lineage_audits, academy_audits, clinic_audits, patrol_audits, diplomacy_audits, household_audits, school_funding_audits, courier_audits, festival_audits, orphanage_audits
 from mandate_sim.population import family_chronicles, midwife_records, elder_councils, orphan_wards, graveyard_registers, kin_migrations, genealogy_graph, education_outcomes, estate_settlement
 from mandate_sim.tools import content_packs as pack_registry, god_mode, observer_contract, archive_bundles, world_digest, counter_definitions
 from mandate_sim.world import cosmic_cycles
@@ -587,6 +587,128 @@ DOMAINS.register(
         Query('crossing-bridges', '', bridge_tolls.inspect, global_query=True),
         Query('watch-alarms', '', sect_alarms.inspect, global_query=True),
         Query('textile-batches', '', dye_textiles.inspect, global_query=True),
+        Query('cuisine-batches', '', cuisine_batches.inspect, global_query=True),
+        Query('divination-logs', '', divination_accuracy.inspect, global_query=True),
+        Query('translation-editions', '', translation_drift.inspect, global_query=True),
+        Query('tribunal-rulings', '', tribunal_rulings.inspect, global_query=True),
+        Query('music-performances', '', music_troupes.inspect, global_query=True),
+        Query('formation-calibrations', '', formation_calibration.inspect, global_query=True),
+        Query('guild-auction-lots', '', guild_auctions.inspect, global_query=True),
+        Query('ruin-expeditions', '', ruin_expeditions.inspect, global_query=True),
+        Query('boundary-inspections', '', boundary_surveys.inspect, global_query=True),
+        Query('talisman-qa-tests', '', talisman_tests.inspect, global_query=True),
+        Query('pill-trials', '', alchemy_trials.inspect, global_query=True),
+        Query('ferry-crossings', '', ferry_crossings.inspect, global_query=True),
+        Query('orphan-placements', '', orphan_placements.inspect, global_query=True),
+        Query('beacon-transmissions', '', beacon_signals.inspect, global_query=True),
+        Query('canal-dredging-logs', '', canal_dredging.inspect, global_query=True),
+        Query('artifact-appraisals', '', artifact_appraisals.inspect, global_query=True),
+        Query('night-patrol-logs', '', night_patrols.inspect, global_query=True),
+        Query('timber-grove-logs', '', timber_felling.inspect, global_query=True),
+        Query('census-audit-logs', '', census_audits.inspect, global_query=True),
+        Query('salt-batches', '', salt_works.inspect, global_query=True),
+        Query('relic-audit-logs', '', sect_relic_audits.inspect, global_query=True),
+        Query('paper-batches', '', paper_batches.inspect, global_query=True),
+        Query('guild-elections', '', guild_elections.inspect, global_query=True),
+        Query('river-gauges', '', river_gauges.inspect, global_query=True),
+        Query('archive-vault-audits', '', sect_archive_audits.inspect, global_query=True),
+        Query('granary-audit-logs', '', granary_inspections.inspect, global_query=True),
+        Query('charter-review-logs', '', charter_reviews.inspect, global_query=True),
+        Query('spring-audit-logs', '', spring_audits.inspect, global_query=True),
+        Query('dye-harvest-logs', '', dye_harvests.inspect, global_query=True),
+        Query('courier-station-logs', '', courier_stations.inspect, global_query=True),
+        Query('herb-curing-logs', '', herb_drying.inspect, global_query=True),
+        Query('tax-remittance-logs', '', tax_remittances.inspect, global_query=True),
+        Query('levee-repair-logs', '', levee_repairs.inspect, global_query=True),
+        Query('scholar-debate-logs', '', scholar_debates.inspect, global_query=True),
+        Query('tomb-watch-logs', '', sect_tomb_watches.inspect, global_query=True),
+        Query('smelting-batches', '', iron_smelting.inspect, global_query=True),
+        Query('almanac-editions', '', almanac_editions.inspect, global_query=True),
+        Query('granary-transfer-logs', '', granary_transfers.inspect, global_query=True),
+        Query('pill-audit-logs', '', pill_audits.inspect, global_query=True),
+        Query('warehouse-audit-logs', '', warehouse_audits.inspect, global_query=True),
+        Query('drought-ration-logs', '', drought_rationing.inspect, global_query=True),
+        Query('apprentice-exam-logs', '', apprentice_exams.inspect, global_query=True),
+        Query('scripture-exam-logs', '', sect_scripture_exams.inspect, global_query=True),
+        Query('guild-fine-logs', '', guild_fines.inspect, global_query=True),
+        Query('clinic-supply-logs', '', clinic_supplies.inspect, global_query=True),
+        Query('quarry-audit-logs', '', quarry_audits.inspect, global_query=True),
+        Query('alchemy-order-logs', '', sect_alchemy_orders.inspect, global_query=True),
+        Query('toll-audit-logs', '', toll_audits.inspect, global_query=True),
+        Query('school-audit-logs', '', school_audits.inspect, global_query=True),
+        Query('well-repair-logs', '', well_repairs.inspect, global_query=True),
+        Query('fire-watch-logs', '', fire_watches.inspect, global_query=True),
+        Query('guild-audit-logs', '', guild_audits.inspect, global_query=True),
+        Query('ward-patrol-logs', '', sect_ward_patrols.inspect, global_query=True),
+        Query('relief-audit-logs', '', relief_audits.inspect, global_query=True),
+        Query('rumor-audit-logs', '', rumor_audits.inspect, global_query=True),
+        Query('tribulation-prep-logs', '', sect_tribulation_preps.inspect, global_query=True),
+        Query('climate-audit-logs', '', climate_audits.inspect, global_query=True),
+        Query('caravan-audit-logs', '', caravan_audits.inspect, global_query=True),
+        Query('karma-audit-logs', '', karma_audits.inspect, global_query=True),
+        Query('site-audit-logs', '', site_audits.inspect, global_query=True),
+        Query('charity-audit-logs', '', charity_audits.inspect, global_query=True),
+        Query('mint-audit-logs', '', mint_audits.inspect, global_query=True),
+        Query('treaty-audit-logs', '', treaty_audits.inspect, global_query=True),
+        Query('disciple-audit-logs', '', sect_disciple_audits.inspect, global_query=True),
+        Query('bridge-audit-logs', '', bridge_audits.inspect, global_query=True),
+        Query('lineage-audit-logs', '', lineage_audits.inspect, global_query=True),
+        Query('foundation-audit-logs', '', foundation_audits.inspect, global_query=True),
+        Query('market-audit-logs', '', market_audits.inspect, global_query=True),
+        Query('meridian-audit-logs', '', meridian_audits.inspect, global_query=True),
+        Query('soil-audit-logs', '', soil_audits.inspect, global_query=True),
+        Query('prison-audit-logs', '', prison_audits.inspect, global_query=True),
+        Query('workshop-audit-logs', '', workshop_audits.inspect, global_query=True),
+        Query('sparring-audit-logs', '', sparring_audits.inspect, global_query=True),
+        Query('beast-health-logs', '', beast_health_audits.inspect, global_query=True),
+        Query('academy-audit-logs', '', academy_audits.inspect, global_query=True),
+        Query('dock-audit-logs', '', dock_audits.inspect, global_query=True),
+        Query('technique-audit-logs', '', technique_audits.inspect, global_query=True),
+        Query('storage-audit-logs', '', storage_audits.inspect, global_query=True),
+        Query('pollution-audit-logs', '', pollution_audits.inspect, global_query=True),
+        Query('insurance-audit-logs', '', insurance_audits.inspect, global_query=True),
+        Query('inner-world-audits', '', inner_world_audits.inspect, global_query=True),
+        Query('archive-integrity-logs', '', archive_audits.inspect, global_query=True),
+        Query('bloodline-audit-logs', '', bloodline_audits.inspect, global_query=True),
+        Query('credit-audit-logs', '', credit_audits.inspect, global_query=True),
+        Query('mine-audit-logs', '', mine_audits.inspect, global_query=True),
+        Query('clinic-audit-logs', '', clinic_audits.inspect, global_query=True),
+        Query('formation-audit-logs', '', formation_audits.inspect, global_query=True),
+        Query('freight-audit-logs', '', freight_audits.inspect, global_query=True),
+        Query('law-audit-logs', '', law_audits.inspect, global_query=True),
+        Query('tariff-audit-logs', '', tariff_audits.inspect, global_query=True),
+        Query('alchemy-audit-logs', '', alchemy_audits.inspect, global_query=True),
+        Query('ruin-audit-logs', '', ruin_audits.inspect, global_query=True),
+        Query('patrol-audit-logs', '', patrol_audits.inspect, global_query=True),
+        Query('talisman-audit-logs', '', sect_talisman_audits.inspect, global_query=True),
+        Query('diplomacy-audit-logs', '', diplomacy_audits.inspect, global_query=True),
+        Query('artifact-audit-logs', '', artifact_audits.inspect, global_query=True),
+        Query('timber-audit-logs', '', timber_audits.inspect, global_query=True),
+        Query('granary-supply-logs', '', granary_supply_audits.inspect, global_query=True),
+        Query('succession-audit-logs', '', succession_audits.inspect, global_query=True),
+        Query('doctrine-audit-logs', '', sect_doctrine_audits.inspect, global_query=True),
+        Query('household-audit-logs', '', household_audits.inspect, global_query=True),
+        Query('waterway-audit-logs', '', waterway_audits.inspect, global_query=True),
+        Query('seclusion-audit-logs', '', sect_seclusion_audits.inspect, global_query=True),
+        Query('guild-charter-audit-logs', '', guild_charter_audits.inspect, global_query=True),
+        Query('spring-vein-audits', '', spring_vein_audits.inspect, global_query=True),
+        Query('relief-fund-audits', '', relief_fund_audits.inspect, global_query=True),
+        Query('school-funding-audits', '', school_funding_audits.inspect, global_query=True),
+        Query('workshop-safety-audits', '', workshop_safety_audits.inspect, global_query=True),
+        Query('scripture-vault-audits', '', sect_scripture_vault_audits.inspect, global_query=True),
+        Query('river-bank-audits', '', river_bank_audits.inspect, global_query=True),
+        Query('courier-audit-logs', '', courier_audits.inspect, global_query=True),
+        Query('mint-reserve-audits', '', mint_reserve_audits.inspect, global_query=True),
+        Query('cadastral-audit-logs', '', cadastral_audits.inspect, global_query=True),
+        Query('herb-garden-audits', '', sect_herbal_garden_audits.inspect, global_query=True),
+        Query('festival-audit-logs', '', festival_audits.inspect, global_query=True),
+        Query('auction-audit-logs', '', auction_audits.inspect, global_query=True),
+        Query('climate-station-audits', '', climate_station_audits.inspect, global_query=True),
+        Query('pill-vault-audits', '', sect_pill_vault_audits.inspect, global_query=True),
+        Query('orphanage-audit-logs', '', orphanage_audits.inspect, global_query=True),
+        Query('salt-reserve-audits', '', salt_reserve_audits.inspect, global_query=True),
+        Query('tomb-audit-logs', '', sect_tomb_audits.inspect, global_query=True),
+        Query('boundary-post-audits', '', boundary_post_audits.inspect, global_query=True),
         Query('packs', '', pack_registry.inspect, global_query=True),
         Query('interventions', '', god_mode.inspect, global_query=True),
     ),
@@ -812,7 +934,7 @@ work_contracts.register('brew alchemy batch', 'public workshop', sect=int, formu
 work_contracts.register('copy archive folio', 'instruction', library=int, manuscript=int)
 work_contracts.register('restore habitat', 'public workshop', site=int)
 
-REALMS = ('Mortal', 'Qi Refining', 'Foundation Establishment', 'Golden Core', 'Nascent Soul')
+REALMS = realm_catalog.REALM_NAMES
 SURNAMES = ('Lin', 'Shen', 'Zhao', 'Li', 'Chen', 'Wang', 'Luo', 'Xiao', 'Gu', 'Ye', 'Su', 'Bai')
 GIVEN = ('Tian', 'Feng', 'Yuan', 'Mei', 'Xue', 'Ming', 'Yue', 'Hao', 'Qing', 'Lan', 'Jing', 'An')
 ROOTS = ('None', 'Metal', 'Wood', 'Water', 'Fire', 'Earth', 'Lightning', 'Ice', 'Wind', 'Space')
@@ -1357,11 +1479,152 @@ FEATURE_SCHEMAS = {
     'crossing_bridge_tolls': (bridge_tolls.SCHEMA,),
     'perimeter_watch_alarms': (sect_alarms.SCHEMA,),
     'artisan_textile_batches': (dye_textiles.SCHEMA,),
+    'culinary_cuisine_batches': (cuisine_batches.SCHEMA,),
+    'divination_calibration_logs': (divination_accuracy.SCHEMA,),
+    'scripture_translation_drift': (translation_drift.SCHEMA,),
+    'institutional_tribunal_rulings': (tribunal_rulings.SCHEMA,),
+    'annual_labor_schema_v1': (),
+    'local_activity_eligibility_indexes_v1': (
+        'CREATE INDEX IF NOT EXISTS resident_comprehension ON people(home,comprehension DESC,id) WHERE death IS NULL;',
+        'CREATE INDEX IF NOT EXISTS guild_member_activity ON guild_members(person,left,guild);',
+        'CREATE INDEX IF NOT EXISTS active_mentor_apprentice ON mentor_contracts(apprentice,settlement,status);',
+    ),
+    'musical_troupe_performances': (music_troupes.SCHEMA,),
+    'formation_anchor_calibrations': (formation_calibration.SCHEMA,),
+    'settlement_guild_auction_lots': (guild_auctions.SCHEMA,),
+    'ruin_expedition_dispatches': (ruin_expeditions.SCHEMA,),
+    'territorial_boundary_inspections': (boundary_surveys.SCHEMA,),
+    'talisman_discharge_qa_tests': (talisman_tests.SCHEMA,),
+    'alchemy_furnace_trials': (alchemy_trials.SCHEMA,),
+    'river_ferry_crossings': (ferry_crossings.SCHEMA,),
+    'orphan_ward_placements': (orphan_placements.SCHEMA,),
+    'signal_beacon_transmissions': (beacon_signals.SCHEMA,),
+    'waterway_canal_dredging': (canal_dredging.SCHEMA,),
+    'artifact_provenance_appraisals': (artifact_appraisals.SCHEMA,),
+    'municipal_night_patrols': (night_patrols.SCHEMA,),
+    'timber_grove_harvest_logs': (timber_felling.SCHEMA,),
+    'civic_census_audit_logs': (census_audits.SCHEMA,),
+    'salt_evaporation_batches': (salt_works.SCHEMA,),
+    'sect_relic_custody_audits': (sect_relic_audits.SCHEMA,),
+    'scriptorium_paper_batches': (paper_batches.SCHEMA,),
+    'guild_master_elections': (guild_elections.SCHEMA,),
+    'hydrological_river_gauges': (river_gauges.SCHEMA,),
+    'sect_archive_vault_audits': (sect_archive_audits.SCHEMA,),
+    'municipal_granary_audits': (granary_inspections.SCHEMA,),
+    'institutional_charter_reviews': (charter_reviews.SCHEMA,),
+    'spirit_spring_audits': (spring_audits.SCHEMA,),
+    'pigment_dye_harvests': (dye_harvests.SCHEMA,),
+    'post_house_courier_stations': (courier_stations.SCHEMA,),
+    'medicinal_herb_curing': (herb_drying.SCHEMA,),
+    'fiscal_tax_remittances': (tax_remittances.SCHEMA,),
+    'flood_levee_repairs': (levee_repairs.SCHEMA,),
+    'scholarly_debate_logs': (scholar_debates.SCHEMA,),
+    'ancestral_tomb_watches': (sect_tomb_watches.SCHEMA,),
+    'iron_smelting_batches': (iron_smelting.SCHEMA,),
+    'annual_almanac_editions': (almanac_editions.SCHEMA,),
+    'emergency_granary_transfers': (granary_transfers.SCHEMA,),
+    'apothecary_pill_audits': (pill_audits.SCHEMA,),
+    'merchant_warehouse_audits': (warehouse_audits.SCHEMA,),
+    'drought_ration_decrees': (drought_rationing.SCHEMA,),
+    'apprentice_mastery_exams': (apprentice_exams.SCHEMA,),
+    'sect_scripture_exams': (sect_scripture_exams.SCHEMA,),
+    'guild_regulatory_fines': (guild_fines.SCHEMA,),
+    'clinic_medicinal_supplies': (clinic_supplies.SCHEMA,),
+    'quarry_stability_audits': (quarry_audits.SCHEMA,),
+    'sect_alchemy_orders': (sect_alchemy_orders.SCHEMA,),
+    'crossing_toll_audits': (toll_audits.SCHEMA,),
+    'academy_school_audits': (school_audits.SCHEMA,),
+    'municipal_well_repairs': (well_repairs.SCHEMA,),
+    'settlement_fire_watches': (fire_watches.SCHEMA,),
+    'guild_solvency_audits': (guild_audits.SCHEMA,),
+    'sect_ward_patrols': (sect_ward_patrols.SCHEMA,),
+    'public_relief_audits': (relief_audits.SCHEMA,),
+    'rumor_verification_audits': (rumor_audits.SCHEMA,),
+    'tribulation_prep_checklists': (sect_tribulation_preps.SCHEMA,),
+    'seasonal_climate_audits': (climate_audits.SCHEMA,),
+    'caravan_cargo_audits': (caravan_audits.SCHEMA,),
+    'karma_oath_audits': (karma_audits.SCHEMA,),
+    'ruin_site_audits': (site_audits.SCHEMA,),
+    'charity_hall_audits': (charity_audits.SCHEMA,),
+    'currency_mint_audits': (mint_audits.SCHEMA,),
+    'diplomatic_treaty_audits': (treaty_audits.SCHEMA,),
+    'sect_disciple_audits': (sect_disciple_audits.SCHEMA,),
+    'crossing_bridge_audits': (bridge_audits.SCHEMA,),
+    'clan_lineage_audits': (lineage_audits.SCHEMA,),
+    'foundation_integrity_audits': (foundation_audits.SCHEMA,),
+    'market_stability_audits': (market_audits.SCHEMA,),
+    'meridian_channel_audits': (meridian_audits.SCHEMA,),
+    'farmland_soil_audits': (soil_audits.SCHEMA,),
+    'detention_prison_audits': (prison_audits.SCHEMA,),
+    'artisan_workshop_audits': (workshop_audits.SCHEMA,),
+    'sect_sparring_audits': (sparring_audits.SCHEMA,),
+    'spirit_beast_health_audits': (beast_health_audits.SCHEMA,),
+    'academy_accreditation_audits': (academy_audits.SCHEMA,),
+    'river_dock_audits': (dock_audits.SCHEMA,),
+    'technique_reliability_audits': (technique_audits.SCHEMA,),
+    'storage_seal_audits': (storage_audits.SCHEMA,),
+    'pollution_remediation_audits': (pollution_audits.SCHEMA,),
+    'insurance_pool_audits': (insurance_audits.SCHEMA,),
+    'inner_world_stability_audits': (inner_world_audits.SCHEMA,),
+    'archive_integrity_audits': (archive_audits.SCHEMA,),
+    'bloodline_vitality_audits': (bloodline_audits.SCHEMA,),
+    'credit_exposure_audits': (credit_audits.SCHEMA,),
+    'mine_safety_audits': (mine_audits.SCHEMA,),
+    'clinic_hygiene_audits': (clinic_audits.SCHEMA,),
+    'formation_alignment_audits': (formation_audits.SCHEMA,),
+    'freight_corridor_audits': (freight_audits.SCHEMA,),
+    'law_enforcement_audits': (law_audits.SCHEMA,),
+    'tariff_compliance_audits': (tariff_audits.SCHEMA,),
+    'alchemy_furnace_audits': (alchemy_audits.SCHEMA,),
+    'ruin_containment_audits': (ruin_audits.SCHEMA,),
+    'patrol_coverage_audits': (patrol_audits.SCHEMA,),
+    'sect_talisman_stock_audits': (sect_talisman_audits.SCHEMA,),
+    'diplomacy_standing_audits': (diplomacy_audits.SCHEMA,),
+    'artifact_armory_audits': (artifact_audits.SCHEMA,),
+    'timber_canopy_audits': (timber_audits.SCHEMA,),
+    'granary_reserve_supply_audits': (granary_supply_audits.SCHEMA,),
+    'succession_continuity_audits': (succession_audits.SCHEMA,),
+    'sect_doctrine_orthodoxy_audits': (sect_doctrine_audits.SCHEMA,),
+    'household_resilience_audits': (household_audits.SCHEMA,),
+    'waterway_navigability_audits': (waterway_audits.SCHEMA,),
+    'sect_seclusion_safety_audits': (sect_seclusion_audits.SCHEMA,),
+    'guild_charter_compliance_audits': (guild_charter_audits.SCHEMA,),
+    'spring_vein_pressure_audits': (spring_vein_audits.SCHEMA,),
+    'relief_fund_solvency_audits': (relief_fund_audits.SCHEMA,),
+    'school_endowment_funding_audits': (school_funding_audits.SCHEMA,),
+    'workshop_floor_safety_audits': (workshop_safety_audits.SCHEMA,),
+    'sect_scripture_vault_preservation': (sect_scripture_vault_audits.SCHEMA,),
+    'river_bank_stability_audits': (river_bank_audits.SCHEMA,),
+    'courier_relay_timeliness_audits': (courier_audits.SCHEMA,),
+    'mint_bullion_reserve_audits': (mint_reserve_audits.SCHEMA,),
+    'cadastral_registry_audits': (cadastral_audits.SCHEMA,),
+    'sect_herb_garden_vitality_audits': (sect_herbal_garden_audits.SCHEMA,),
+    'festival_observance_audits': (festival_audits.SCHEMA,),
+    'guild_auction_fairness_audits': (auction_audits.SCHEMA,),
+    'climate_station_calibration_audits': (climate_station_audits.SCHEMA,),
+    'sect_pill_vault_retention_audits': (sect_pill_vault_audits.SCHEMA,),
+    'orphanage_care_sufficiency_audits': (orphanage_audits.SCHEMA,),
+    'salt_monopoly_reserve_audits': (salt_reserve_audits.SCHEMA,),
+    'sect_tomb_seal_audits': (sect_tomb_audits.SCHEMA,),
+    'boundary_post_readiness_audits': (boundary_post_audits.SCHEMA,),
     'unified_content_packs': (pack_registry.SCHEMA,),
     'audited_god_mode': (god_mode.SCHEMA,),
     'worker_additive_schema_reconciliation_v1': (),
     'worker_root_observation_access_v1': (genetics_expression.OBSERVATION_ACCESS_SCHEMA,),
     'worker_market_order_recovery_v1': (),
+    'canonical_realm_progression_v2': (),
+    'source_linked_production_relief_v1': ("""
+        CREATE TABLE paper_batch_sources(batch INTEGER PRIMARY KEY REFERENCES paper_batches(id),
+            shop INTEGER NOT NULL, year INTEGER NOT NULL, UNIQUE(shop,year),
+            FOREIGN KEY(shop,year) REFERENCES workshop_orders(shop,year));
+        CREATE TABLE smelting_batch_sources(batch INTEGER PRIMARY KEY REFERENCES smelting_batches(id),
+            manufacturing_batch INTEGER NOT NULL UNIQUE REFERENCES manufacturing_batches(id));
+        CREATE TABLE granary_transfer_sources(transfer INTEGER PRIMARY KEY REFERENCES granary_transfer_logs(id),
+            donor INTEGER NOT NULL REFERENCES settlements(id));
+        CREATE TABLE cuisine_batch_inputs(batch INTEGER NOT NULL REFERENCES cuisine_batches(id),
+            material TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity>0),
+            PRIMARY KEY(batch,material));
+    """,),
     'material_custody_reconciliation_v1': (),
     'technique_practice_calculation_evidence_v1': (daily_practice.CALCULATION_SCHEMA,),
     'funded_loan_disbursements_v1': (loan_ledger.DISBURSEMENT_SCHEMA,),
@@ -1376,6 +1639,32 @@ FEATURE_SCHEMAS = {
     'habitat_disturbance_inputs_v1': (fauna.HABITAT_INPUT_SCHEMA,),
     'material_flow_period_indexes_v1': (material_provenance.FLOW_INDEX_SCHEMA,),
     'spatial_manifest_capacity_v1': (spatial_freight.MANIFEST_SCHEMA,),
+    'personal_audit_subject_indexes_v1': (
+        'CREATE INDEX IF NOT EXISTS foundation_audit_subject ON foundation_audit_logs(cultivator,year DESC);',
+        'CREATE INDEX IF NOT EXISTS inner_world_audit_subject ON inner_world_audits(cultivator,year DESC);',
+        'CREATE INDEX IF NOT EXISTS meridian_audit_subject ON meridian_audit_logs(cultivator,year DESC);',
+        'CREATE INDEX IF NOT EXISTS karma_audit_subject ON karma_audit_logs(cultivator,year DESC);',
+        'CREATE INDEX IF NOT EXISTS bloodline_audit_subject ON bloodline_audit_logs(carrier,year DESC);',
+    ),
+    'craft_audit_source_links_v1': (
+        'ALTER TABLE pill_audit_logs ADD COLUMN batch INTEGER REFERENCES alchemy_batches(id);',
+        'ALTER TABLE alchemy_audit_logs ADD COLUMN furnace INTEGER REFERENCES pill_furnaces(id);',
+        'CREATE INDEX IF NOT EXISTS pill_audit_batch_year ON pill_audit_logs(batch,year);',
+        'CREATE INDEX IF NOT EXISTS alchemy_audit_furnace_year ON alchemy_audit_logs(furnace,year);',
+        'CREATE INDEX IF NOT EXISTS pill_trial_batch ON pill_trials(batch_id,year);',
+        'CREATE INDEX IF NOT EXISTS talisman_test_batch ON talisman_qa_tests(batch_id,year);',
+    ),
+    'law_collection_source_links_v1': (
+        'ALTER TABLE institutional_tribunal_rulings ADD COLUMN offense_link_verified INTEGER NOT NULL DEFAULT 0 CHECK(offense_link_verified IN (0,1));',
+        'ALTER TABLE institutional_tribunal_rulings ADD COLUMN boundary_marker INTEGER REFERENCES boundary_markers(id);',
+        'ALTER TABLE guild_fine_logs ADD COLUMN offense INTEGER REFERENCES offense_records(id);',
+        'CREATE INDEX IF NOT EXISTS institutional_ruling_offense ON institutional_tribunal_rulings(offense_id,offense_link_verified);',
+        'CREATE INDEX IF NOT EXISTS guild_fine_offense_year ON guild_fine_logs(offense,year);',
+        '''CREATE TABLE tribunal_fine_receipts(
+            enforcement_action INTEGER PRIMARY KEY REFERENCES enforcement_actions(id),
+            ruling INTEGER NOT NULL UNIQUE REFERENCES tribunal_rulings(id)
+        );''',
+    ),
 }
 
 # Install incremental schemas after the domain tables they reference.
@@ -1438,6 +1727,9 @@ class World:
                 schemas.extend(FEATURE_SCHEMAS[feature])
             for schema in schemas:
                 schema_migrations.execute_script(self.db, schema)
+            if 'annual_labor_schema_v1' in features:
+                from mandate_sim.economy import labor_capacity
+                labor_capacity.ensure_schema(self.db)
             if 'worker_additive_schema_reconciliation_v1' in features:
                 # Earlier workers added tables to already-registered schema
                 # constants. Install those additions on existing saves too.
@@ -1611,6 +1903,23 @@ class World:
                 spiritual_laws.install(self.db, self.year, int(self.meta('seed')))
             if 'cultivation_frontier_realms' in features:
                 frontier_realms.install(self.db, self.year, self.meta('preset'))
+            if 'canonical_realm_progression_v2' in features:
+                schema_migrations.widen_checks(self.db, {
+                    'realm_definitions': ('rank_index BETWEEN 0 AND 9', 'rank_index BETWEEN 0 AND 11'),
+                    'breakthrough_plans': ('target BETWEEN 3 AND 4', 'target BETWEEN 3 AND 10'),
+                    'trial_signals': ('perceived BETWEEN 0 AND 4', 'perceived BETWEEN 0 AND 10'),
+                    'architecture_versions': ('ceiling BETWEEN 1 AND 4', 'ceiling BETWEEN 1 AND 10'),
+                    'tribulation_records': ('target_realm BETWEEN 3 AND 9', 'target_realm BETWEEN 3 AND 10'),
+                })
+                realm_catalog.reconcile_catalog(self.db)
+                tribulation_logs.install_source_link(self.db)
+                self.db.execute('DROP INDEX IF EXISTS high_realm_candidates')
+                self.db.execute('CREATE INDEX high_realm_candidates ON people(realm,progress,id) WHERE death IS NULL AND realm BETWEEN 2 AND 9')
+            if 'source_linked_production_relief_v1' in features:
+                schema_migrations.widen_checks(self.db, {
+                    'granary_movements': ("kind IN ('deposit','spoilage','relief_disbursed')",
+                        "kind IN ('deposit','spoilage','relief_disbursed','transfer_out','transfer_in')"),
+                })
             self.db.executemany('INSERT INTO meta VALUES(?,\'1\')', ((key,) for key in features))
             self.db.execute("UPDATE meta SET value='4' WHERE key='version'")
 
@@ -2234,6 +2543,128 @@ class World:
             bridge_tolls.step(self, y)
             sect_alarms.step(self, y)
             dye_textiles.step(self, y)
+            cuisine_batches.step(self, y)
+            divination_accuracy.step(self, y)
+            translation_drift.step(self, y)
+            tribunal_rulings.step(self, y)
+            music_troupes.step(self, y)
+            formation_calibration.step(self, y)
+            guild_auctions.step(self, y)
+            ruin_expeditions.step(self, y)
+            boundary_surveys.step(self, y)
+            talisman_tests.step(self, y)
+            alchemy_trials.step(self, y)
+            ferry_crossings.step(self, y)
+            orphan_placements.step(self, y)
+            beacon_signals.step(self, y)
+            canal_dredging.step(self, y)
+            artifact_appraisals.step(self, y)
+            night_patrols.step(self, y)
+            timber_felling.step(self, y)
+            census_audits.step(self, y)
+            salt_works.step(self, y)
+            sect_relic_audits.step(self, y)
+            paper_batches.step(self, y)
+            guild_elections.step(self, y)
+            river_gauges.step(self, y)
+            sect_archive_audits.step(self, y)
+            granary_inspections.step(self, y)
+            charter_reviews.step(self, y)
+            spring_audits.step(self, y)
+            dye_harvests.step(self, y)
+            courier_stations.step(self, y)
+            herb_drying.step(self, y)
+            tax_remittances.step(self, y)
+            levee_repairs.step(self, y)
+            scholar_debates.step(self, y)
+            sect_tomb_watches.step(self, y)
+            iron_smelting.step(self, y)
+            almanac_editions.step(self, y)
+            granary_transfers.step(self, y)
+            pill_audits.step(self, y)
+            warehouse_audits.step(self, y)
+            drought_rationing.step(self, y)
+            apprentice_exams.step(self, y)
+            sect_scripture_exams.step(self, y)
+            guild_fines.step(self, y)
+            clinic_supplies.step(self, y)
+            quarry_audits.step(self, y)
+            sect_alchemy_orders.step(self, y)
+            toll_audits.step(self, y)
+            school_audits.step(self, y)
+            well_repairs.step(self, y)
+            fire_watches.step(self, y)
+            guild_audits.step(self, y)
+            sect_ward_patrols.step(self, y)
+            relief_audits.step(self, y)
+            rumor_audits.step(self, y)
+            sect_tribulation_preps.step(self, y)
+            climate_audits.step(self, y)
+            caravan_audits.step(self, y)
+            karma_audits.step(self, y)
+            site_audits.step(self, y)
+            charity_audits.step(self, y)
+            mint_audits.step(self, y)
+            treaty_audits.step(self, y)
+            sect_disciple_audits.step(self, y)
+            bridge_audits.step(self, y)
+            lineage_audits.step(self, y)
+            foundation_audits.step(self, y)
+            market_audits.step(self, y)
+            meridian_audits.step(self, y)
+            soil_audits.step(self, y)
+            prison_audits.step(self, y)
+            workshop_audits.step(self, y)
+            sparring_audits.step(self, y)
+            beast_health_audits.step(self, y)
+            academy_audits.step(self, y)
+            dock_audits.step(self, y)
+            technique_audits.step(self, y)
+            storage_audits.step(self, y)
+            pollution_audits.step(self, y)
+            insurance_audits.step(self, y)
+            inner_world_audits.step(self, y)
+            archive_audits.step(self, y)
+            bloodline_audits.step(self, y)
+            credit_audits.step(self, y)
+            mine_audits.step(self, y)
+            clinic_audits.step(self, y)
+            formation_audits.step(self, y)
+            freight_audits.step(self, y)
+            law_audits.step(self, y)
+            tariff_audits.step(self, y)
+            alchemy_audits.step(self, y)
+            ruin_audits.step(self, y)
+            patrol_audits.step(self, y)
+            sect_talisman_audits.step(self, y)
+            diplomacy_audits.step(self, y)
+            artifact_audits.step(self, y)
+            timber_audits.step(self, y)
+            granary_supply_audits.step(self, y)
+            succession_audits.step(self, y)
+            sect_doctrine_audits.step(self, y)
+            household_audits.step(self, y)
+            waterway_audits.step(self, y)
+            sect_seclusion_audits.step(self, y)
+            guild_charter_audits.step(self, y)
+            spring_vein_audits.step(self, y)
+            relief_fund_audits.step(self, y)
+            school_funding_audits.step(self, y)
+            workshop_safety_audits.step(self, y)
+            sect_scripture_vault_audits.step(self, y)
+            river_bank_audits.step(self, y)
+            courier_audits.step(self, y)
+            mint_reserve_audits.step(self, y)
+            cadastral_audits.step(self, y)
+            sect_herbal_garden_audits.step(self, y)
+            festival_audits.step(self, y)
+            auction_audits.step(self, y)
+            climate_station_audits.step(self, y)
+            sect_pill_vault_audits.step(self, y)
+            orphanage_audits.step(self, y)
+            salt_reserve_audits.step(self, y)
+            sect_tomb_audits.step(self, y)
+            boundary_post_audits.step(self, y)
             working_capital.step(self.db, y)
             pensions.step(self.db, y)
             mobility.post(self.db, y)
@@ -2335,9 +2766,10 @@ class World:
     def stats(self):
         """Stats."""
         row = self.db.execute('SELECT * FROM yearly ORDER BY year DESC LIMIT 1').fetchone()
-        total = self.db.execute('SELECT count(*) FROM people').fetchone()[0]
+        living,cultivators,total = self.db.execute('SELECT coalesce(sum(death IS NULL),0),coalesce(sum(death IS NULL AND realm>0),0),count(*) FROM people').fetchone()
+        ascended = self.db.execute('SELECT count(*) FROM ascension_departures').fetchone()[0]
         day = self.day_tick % scheduler.DAYS_PER_YEAR + 1
-        print(f'Year {row[0]:,} day {day}/{scheduler.DAYS_PER_YEAR} | Living: {row[1]:,} | Cultivators: {row[5]:,} | Archived deceased: {total-row[1]:,}')
+        print(f'Year {row[0]:,} day {day}/{scheduler.DAYS_PER_YEAR} | Living: {living:,} | Cultivators: {cultivators:,} | Archived deceased: {total-living-ascended:,} | Ascended: {ascended:,}')
         print(f'Last year: {row[2]:,} births | {row[3]:,} deaths | {row[4]:,} breakthroughs')
         lifetime = self.db.execute(
             'SELECT sum(births),sum(deaths),sum(breakthroughs) FROM yearly').fetchone()
@@ -2348,7 +2780,7 @@ class World:
         print(
             f'Social lifetime: {social[0]:,} decisions | {social[1]:,} agreements | {social[2]:,} cooperative actions | {social[3]:,} betrayals | {social[4]:,} reconciliations')
         for realm, n in self.db.execute('SELECT realm,count(*) FROM people WHERE death IS NULL GROUP BY realm'):
-            print(f'  {REALMS[realm]}: {n:,}')
+            print(f'  {realm_catalog.realm_name(realm)}: {n:,}')
         towns, capacity, shortage = self.db.execute('''SELECT count(*),sum(capacity),
             sum(shortage>0) FROM settlements''').fetchone()
         print(
@@ -2485,9 +2917,13 @@ class World:
         if not r:
             print('No such person.')
             return
+        departure = self.db.execute('SELECT departed_year FROM ascension_departures WHERE person=?', (pid,)).fetchone()
         for col, v in zip(cur.description, r):
+            if col[0] == 'death' and departure:
+                print(f'{"status":15} ascended in year {departure[0]}')
+                continue
             if col[0] == 'realm':
-                v = REALMS[v]
+                v = realm_catalog.realm_name(v)
             elif col[0] == 'root':
                 v = ROOTS[v]
             elif col[0] == 'sex':
@@ -2585,7 +3021,7 @@ class World:
         """
         for row in self.db.execute('SELECT id,name,birth,death,realm FROM people WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?', (f'%{term}%', limit, offset)):
             print(
-                f'#{row[0]} {row[1]} | born {row[2]} | {"alive" if row[3] is None else "died "+str(row[3])} | {REALMS[row[4]]}')
+                f'#{row[0]} {row[1]} | born {row[2]} | {"alive" if row[3] is None else "died "+str(row[3])} | {realm_catalog.realm_name(row[4])}')
 
     def social_stats(self):
         """Social stats."""

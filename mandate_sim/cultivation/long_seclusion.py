@@ -66,7 +66,7 @@ def enter_retreats(db, year, seed):
             s.population,
             s.qi
         FROM people p JOIN settlements s ON s.id=p.home
-           WHERE p.death IS NULL AND p.realm>=2 AND p.realm<4 AND s.shortage=0
+           WHERE p.death IS NULL AND p.realm>=2 AND p.realm<10 AND s.shortage=0
              AND NOT EXISTS (SELECT 1 FROM deep_seclusions d WHERE d.person=p.id AND d.status='active')
              AND NOT EXISTS (SELECT 1 FROM away_residents a WHERE a.person=p.id)
              AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=p.id AND i.resolved IS NULL)
@@ -135,8 +135,8 @@ def advance_retreats(db, year):
             outcome = 'completed'
         else:
             gain = max(1, 2 + qi // 35)
-            if realm < 4:
-                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, pid))
+            if realm < 10:
+                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, pid))
             db.execute(
                 'UPDATE deep_seclusions SET identity_score=?,progress_gained=progress_gained+? WHERE id=?',
                 (new_ident, gain, did),

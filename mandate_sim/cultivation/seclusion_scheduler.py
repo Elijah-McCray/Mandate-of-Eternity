@@ -185,7 +185,7 @@ def step_seclusion(db, year, seed):
                 (accum, spid),
             )
             db.execute(
-                'UPDATE people SET progress=progress+? WHERE id=? AND death IS NULL AND realm<4',
+                'UPDATE people SET progress=progress+? WHERE id=? AND death IS NULL AND realm<10',
                 (min(6, accum), pid),
             )
         else:

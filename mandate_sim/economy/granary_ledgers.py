@@ -73,18 +73,19 @@ def step_granaries(db, year, seed):
            JOIN settlement_economy e ON e.settlement=s.id
            WHERE s.population>=65 AND e.treasury>=20
              AND NOT EXISTS (SELECT 1 FROM granary_ledgers g WHERE g.settlement=s.id)
-           ORDER BY s.population DESC,s.id LIMIT 6'''
+           ORDER BY s.population DESC,s.id'''
     ).fetchall()
     for site, pop, _treas in sites:
         rng = rng_for(seed, 'granary-new', site, year)
         if rng.randrange(100) >= 24:
             continue
         cap = max(40, min(300, pop))
+        db.execute('UPDATE settlement_economy SET treasury=treasury-20 WHERE settlement=?', (site,))
         db.execute(
             '''INSERT OR IGNORE INTO granary_ledgers
                (settlement,built_year,capacity,grain_stock,spoilage_rate,status)
-               VALUES(?,?,?,?,4,'stocked')''',
-            (site, year, cap, cap // 3),
+               VALUES(?,?,?,?,4,'empty')''',
+            (site, year, cap, 0),
         )
 
     rows = db.execute(
@@ -101,7 +102,10 @@ def step_granaries(db, year, seed):
     for gid, site, cap, stock, spoil_rate, releases, audits in rows:
         rng = rng_for(seed, 'granary-step', gid, year)
         deposit = 4 + rng.randrange(7) + _surplus_bonus(db, site)
-        stock = min(cap, stock + deposit)
+        food,pop,shortage = db.execute('SELECT food,population,shortage FROM settlements WHERE id=?',(site,)).fetchone()
+        deposit = min(deposit,cap-stock,max(0,food-pop//10)) if not shortage else 0
+        stock += deposit
+        db.execute('UPDATE settlements SET food=food-? WHERE id=?',(deposit,site))
         db.execute(
             "INSERT INTO granary_entries(granary,year,kind,amount) VALUES(?,?,'deposit',?)",
             (gid, year, deposit),
@@ -118,6 +122,7 @@ def step_granaries(db, year, seed):
         if rng.randrange(100) < 22 and stock > 10:
             rel = min(stock, 6 + rng.randrange(12))
             stock -= rel
+            db.execute('UPDATE settlements SET food=food+? WHERE id=?',(rel,site))
             releases += 1
             db.execute(
                 "INSERT INTO granary_entries(granary,year,kind,amount) VALUES(?,?,'release',?)",

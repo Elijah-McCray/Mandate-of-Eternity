@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from mandate_sim.runtime.registry import page_rows
 from mandate_sim.society.society import rng_for
 from mandate_sim.world import rules
+from mandate_sim.economy import person_cash
 
 
 SCHEMA = """
@@ -66,19 +67,17 @@ def _has_table(db, name):
 
 
 def _record_new_offenses(db, year, seed):
-    sites = db.execute('SELECT id FROM settlements ORDER BY id LIMIT 16').fetchall()
+    sites = db.execute('SELECT id FROM settlements ORDER BY id').fetchall()
     for (site_id,) in sites:
         rng = rng_for(seed, 'offense-new', site_id, year)
         if rng.randrange(100) >= 22:
             continue
-        person = db.execute(
-            '''SELECT id FROM people
-               WHERE home=? AND death IS NULL AND (?-birth)>=18
-               ORDER BY id DESC LIMIT 1''',
-            (site_id, year),
-        ).fetchone()
-        if not person:
+        eligible=db.execute("""SELECT count(*) FROM people
+            WHERE home=? AND death IS NULL AND birth<=?""",(site_id,year-18)).fetchone()[0]
+        if not eligible:
             continue
+        person=db.execute("""SELECT id FROM people WHERE home=? AND death IS NULL AND birth<=?
+            ORDER BY id LIMIT 1 OFFSET ?""",(site_id,year-18,rng.randrange(eligible))).fetchone()
         kind, sev, fine = OFFENSES[rng.randrange(len(OFFENSES))]
         db.execute(
             '''INSERT INTO offense_records
@@ -94,10 +93,9 @@ def _process_enforcement(db, year, seed):
            FROM offense_records o
            JOIN people p ON p.id=o.offender
            WHERE o.status IN ('open','warrant')
-           ORDER BY o.id LIMIT 48'''
+           ORDER BY o.id'''
     ).fetchall()
-    has_hb = _has_table(db, 'household_budgets')
-    has_se = _has_table(db, 'settlement_economy')
+
     warrants = 0
     settled = 0
     expired = 0
@@ -133,34 +131,29 @@ def _process_enforcement(db, year, seed):
             db.execute("UPDATE offense_records SET status='settled' WHERE id=?", (oid,))
             settled += 1
             continue
-        paid_now = 0
-        if has_hb:
-            row = db.execute(
-                'SELECT savings FROM household_budgets WHERE head_person=?', (offender,)
-            ).fetchone()
-            if row and row[0] > 0:
-                paid_now = min(owed, row[0])
-                db.execute(
-                    'UPDATE household_budgets SET savings=savings-? WHERE head_person=? AND savings>=?',
-                    (paid_now, offender, paid_now),
-                )
-        if paid_now > 0:
-            if has_se:
-                db.execute(
-                    'UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?',
-                    (paid_now, site_id),
-                )
+        paid_now=0
+        if db.execute("SELECT 1 FROM settlement_economy WHERE settlement=?",(site_id,)).fetchone():
+            paid_now=min(owed,person_cash.balance(db,offender))
+            if paid_now and not person_cash.debit(db,offender,paid_now):
+                paid_now=0
+        if paid_now>0:
+            if not db.execute("UPDATE settlement_economy SET treasury=treasury+? WHERE settlement=?",
+                              (paid_now,site_id)).rowcount:
+                raise ValueError('Municipal fine payment has no treasury recipient')
             new_paid = fine_paid + paid_now
             new_status = 'settled' if new_paid >= fine_due else 'warrant'
             db.execute(
                 'UPDATE offense_records SET fine_paid=?,status=? WHERE id=?',
                 (new_paid, new_status, oid),
             )
-            db.execute(
+            receipt=db.execute(
                 '''INSERT INTO enforcement_actions(offense,year,action_code,amount,detail)
                    VALUES(?,?,'FINE_COLLECTED',?,?)''',
                 (oid, year, paid_now, f'Collected {paid_now} toward {fine_due} fine.'),
-            )
+            ).lastrowid
+            from mandate_sim.institutions import tribunal_records
+            if rules.get(db,'tribunal-records-enabled'):
+                tribunal_records.record_collection(db,receipt)
             if new_status == 'settled':
                 settled += 1
         else:

@@ -32,7 +32,7 @@ CREATE UNIQUE INDEX partial_realm_milestone ON trial_milestones(person,target) W
 CREATE TABLE trial_signals(
     attempt INTEGER NOT NULL REFERENCES trial_judgments(attempt),
     witness INTEGER NOT NULL REFERENCES people(id), clarity INTEGER NOT NULL,
-    perceived INTEGER NOT NULL CHECK(perceived BETWEEN 0 AND 4),
+    perceived INTEGER NOT NULL CHECK(perceived BETWEEN 0 AND 10),
     evidence INTEGER NOT NULL REFERENCES personal_evidence(id), PRIMARY KEY(attempt,witness)
 );
 CREATE INDEX observed_trials ON trial_signals(witness,attempt DESC);
@@ -110,7 +110,7 @@ def evaluate(db, order, year, seed, candidate, gate, inner, progress):
     environmental = bounded((qi + condition + integrity) // 3 - pollution // 3 - gate.load)
     protection = min(18, artifact // 6 + int(tonic) * 4 + max(0, channels) // 2)
     chance = max(5, min(95, 17 + personal // 2 + min(35, environmental // 3 + protection) +
-                        (quality or 0) // 8 - 13 * (realm - 2) - gate.instability))
+                        (quality or 0) // 8 - min(65, 13 * (realm - 2)) - gate.instability))
     roll = rng_for(seed, 'tribulation', pid, realm, year).randrange(100)
     threshold = get(db, 'trial-perfection')
     scale = get(db, 'trial-severity')
@@ -213,7 +213,7 @@ def observe(db, order, year, attempt, event, result):
         target = order.context['target']
         perceived = target if result.advanced and clarity >= 55 else target - 1
         confidence = min(90, clarity // 2 + 20)
-        if beliefs.observe(db, year, observer, order.actor, 'realm signal', event, perceived * 25,
+        if beliefs.observe(db, year, observer, order.actor, 'realm signal', event, min(100, perceived * 25),
                            confidence, 'direct'):
             db.execute("""INSERT INTO trial_signals SELECT ?,?,?,?,id FROM personal_evidence
                 WHERE observer=? AND event=? AND topic='realm signal'""",

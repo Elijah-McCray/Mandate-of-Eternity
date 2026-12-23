@@ -90,9 +90,9 @@ def hold_debates(db, year, seed):
             (site, year, topic, a[0], b[0], winner, gain, outcome),
         ).lastrowid
         if a[1] < 4:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, a[0]))
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, a[0]))
         if b[1] < 4:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, b[0]))
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, b[0]))
         record(db, year, 'dao_debate_held', winner or a[0],
                f'Dao debate #{did} ({topic}) at settlement #{site}: {outcome}')
         held += 1

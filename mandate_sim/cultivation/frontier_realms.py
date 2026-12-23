@@ -4,6 +4,7 @@ from mandate_sim.runtime.registry import page_rows
 from mandate_sim.society.society import rng_for
 from mandate_sim.world.civilization import record
 from mandate_sim.world import rules
+from mandate_sim.cultivation.realm_catalog import REALM_DEFAULTS, MAX_LOCAL_REALM
 
 SCHEMA = """
 CREATE TABLE realm_frontier(
@@ -38,20 +39,7 @@ CREATE INDEX ascensions_by_year ON ascension_departures(departed_year DESC,perso
 """
 
 # Canonical 12-stage reference ontology from Specification Section 013
-REFERENCE_REALMS = (
-    (0, 'Mortal', 90),
-    (1, 'Body Tempering / Qi Refining', 120),
-    (2, 'Foundation Establishment', 250),
-    (3, 'Golden Core', 500),
-    (4, 'Nascent Soul', 1000),
-    (5, 'Soul Formation', 2500),
-    (6, 'Void Refinement', 5000),
-    (7, 'Dao Integration', 10000),
-    (8, 'Tribulation Transcendence', 25000),
-    (9, 'Great Ascension', 50000),
-    (10, 'Half-Step Immortal', 75000),
-    (11, 'True Immortal', 100000),
-)
+REFERENCE_REALMS = tuple((rank, name, age) for rank, name, age, _ in REALM_DEFAULTS)
 
 LOCAL_REALM_ALIASES = {
     1: ('Breath Awakening', 'Qi Gathering', 'Inner Spark', 'First Gate'),
@@ -107,7 +95,7 @@ def step(w, year):
 
     # 1. Update civilization-wide discovered frontier from actual living/historical attainments
     for rank, count in db.execute(
-        'SELECT realm,count(*) FROM people WHERE realm>0 GROUP BY realm ORDER BY realm'
+        'SELECT realm,count(*) FROM people WHERE realm BETWEEN 1 AND 10 GROUP BY realm ORDER BY realm'
     ).fetchall():
         row = db.execute(
             'SELECT status,discovered_year FROM realm_frontier WHERE realm_rank=?',
@@ -142,7 +130,7 @@ def step(w, year):
         if rank in LOCAL_REALM_ALIASES:
             sites = db.execute(
                 '''SELECT home FROM people WHERE death IS NULL AND realm>=? AND home IS NOT NULL
-                GROUP BY home HAVING count(*)>=2 ORDER BY home LIMIT 6''',
+                GROUP BY home HAVING count(*)>=2 ORDER BY home''',
                 (rank,),
             ).fetchall()
             aliases = LOCAL_REALM_ALIASES[rank]
@@ -163,44 +151,36 @@ def step(w, year):
                     (site, rank, alias, year, org[0] if org else None),
                 )
 
-    # 2. Lawful boundary ascension for peak cultivators with deep Dao insight
-    if not rules.get(db, 'ascension-enabled'):
-        return
-    ascendants = db.execute(
-        '''SELECT p.id,p.home,p.realm,p.progress,
-        coalesce((SELECT max(i.understanding) FROM dao_insights i WHERE i.person=p.id),0)
-        FROM people p
-        WHERE p.death IS NULL AND p.realm>=4 AND p.progress>=240
-        AND NOT EXISTS (SELECT 1 FROM ascension_departures a WHERE a.person=p.id)
-        ORDER BY p.progress DESC,p.id LIMIT 3'''
-    ).fetchall()
-    for pid, site, realm, prog, dao_depth in ascendants:
-        if dao_depth < 80:
-            continue
-        rng = rng_for(seed, 'ascension-gate', pid, year)
-        if rng.randrange(100) >= 8:
-            continue
-        # Mark departure cleanly: leaves active local living pool with explicit boundary event
-        ev = record(
-            db, year, 'ascension_departure', pid,
-            f'departed the local world through an ascension boundary from settlement #{site} (realm {realm}, Dao {dao_depth})',
-        )
-        db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL', (year, pid))
-        from mandate_sim.runtime import dependencies, scheduler
-        dependencies.publish(db, 'person', pid, scheduler.year_tick(year), 'ascended')
-        db.execute(
-            '''INSERT INTO ascension_departures
-            (person,departed_year,origin_site,final_realm,dao_depth,estate_settled,boundary_event,note)
-            VALUES(?,?,?,?,?,1,?,?)''',
-            (pid, year, site, realm, dao_depth, ev,
-             'lawful boundary departure; upper realm remains abstract'),
-        )
-        db.execute(
-            '''UPDATE realm_frontier SET discovered_year=coalesce(discovered_year,?),
-            first_attainer=coalesce(first_attainer,?),origin_site=coalesce(origin_site,?),
-            reproducible_count=reproducible_count+1 WHERE realm_rank=11''',
-            (year, pid, site),
-        )
+
+
+def depart(db, year, pid):
+    """Commit a successful staged gate to the local-world lifecycle.
+
+    The legacy death column is the inactive-person marker used by subsystems.
+    The separate departure record supplies the actual outcome for observers.
+    """
+    row = db.execute("""SELECT p.home,p.realm,coalesce((SELECT max(understanding)
+        FROM dao_insights WHERE person=p.id),0) FROM people p
+        WHERE p.id=? AND p.death IS NULL AND p.realm=? AND p.home IS NOT NULL
+        AND NOT EXISTS(SELECT 1 FROM ascension_departures WHERE person=p.id)""",
+        (pid, MAX_LOCAL_REALM)).fetchone()
+    if not row or row[2] < 80:
+        return False
+    site, realm, dao_depth = row
+    ev = record(db, year, 'ascension_departure', pid,
+                f'Passed boundary from settlement #{site} (realm {realm}, Dao {dao_depth})')
+    db.execute('UPDATE people SET death=? WHERE id=? AND death IS NULL', (year, pid))
+    from mandate_sim.runtime import dependencies, scheduler
+    dependencies.publish(db, 'person', pid, scheduler.year_tick(year), 'ascended')
+    scheduler.cancel_subject(db, 'person', pid, kind='natural_death')
+    db.execute("""INSERT INTO ascension_departures
+        (person,departed_year,origin_site,final_realm,dao_depth,estate_settled,boundary_event,note)
+        VALUES(?,?,?,?,?,0,?,'lawful boundary departure; upper realm remains abstract')""",
+        (pid, year, site, realm, dao_depth, ev))
+    db.execute("""UPDATE realm_frontier SET discovered_year=coalesce(discovered_year,?),
+        first_attainer=coalesce(first_attainer,?),origin_site=coalesce(origin_site,?),
+        reproducible_count=reproducible_count+1 WHERE realm_rank=11""", (year, pid, site))
+    return True
 
 
 def inspect(db, page=1):

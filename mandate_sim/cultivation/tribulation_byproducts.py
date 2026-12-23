@@ -178,8 +178,8 @@ def collect_and_decay(db, year, seed):
                VALUES(?,?,?,'cultivation',?,?)''',
             (bid, year, fid, rem, gain),
         )
-        if realm < 4:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, fid))
+        if realm < 10:
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, fid))
         record(
             db, year, 'byproduct_collected', fid,
             f'Collected {rem} {kind} (#{bid}, purity {purity}) for +{gain} practice insight',

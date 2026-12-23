@@ -73,13 +73,13 @@ def step_graves(db, year, seed):
             pilgrims += 1
             if res >= 65:
                 disciple = db.execute(
-                    '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<4
+                    '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<10
                        ORDER BY realm ASC,id LIMIT 1''',
                     (site,),
                 ).fetchone()
                 if disciple:
                     db.execute(
-                        'UPDATE people SET progress=progress+1 WHERE id=? AND realm<4',
+                        'UPDATE people SET progress=progress+1 WHERE id=? AND realm<10',
                         (disciple[0],),
                     )
         if res == 0:

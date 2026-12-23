@@ -83,13 +83,13 @@ def step_residues(db, year, seed):
             studies += 1
             if pur >= 60:
                 learner = db.execute(
-                    '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<4
+                    '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<10
                        ORDER BY realm ASC,id LIMIT 1''',
                     (site,),
                 ).fetchone()
                 if learner:
                     db.execute(
-                        'UPDATE people SET progress=progress+1 WHERE id=? AND realm<4',
+                        'UPDATE people SET progress=progress+1 WHERE id=? AND realm<10',
                         (learner[0],),
                     )
         status = 'dissipated' if new_inten == 0 else ('fading' if new_inten < 35 else 'potent')

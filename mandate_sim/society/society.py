@@ -115,7 +115,7 @@ def choose_goal(t, root, realm, age):
 
     Parameters: t, root, realm, age.
     """
-    scores = {'cultivate': (t['ambition'] + t['discipline']) / 2 if root and realm < 4 else -1,
+    scores = {'cultivate': (t['ambition'] + t['discipline']) / 2 if root and realm < 10 else -1,
               'build_relationships': (t['kindness'] + t['empathy'] + t['loyalty']) / 3,
               'seek_knowledge': (t['curiosity'] + t['patience']) / 2,
               'seek_status': (t['ambition'] + t['pride']) / 2,
@@ -392,7 +392,7 @@ def step(world, y):
             b[1] = clamp(b[1] - 25)
             reputation_delta = -8
             # Breaking a study promise frees time for personal training, where available.
-            if root and realm < 4 and (common_training or db.execute(
+            if root and realm < 10 and (common_training or db.execute(
                     'SELECT 1 FROM knowledge WHERE person=? AND mastery>=15', (pid,)).fetchone()):
                 bonus = 1 + factors['opportunity'] // 25
                 db.execute('UPDATE people SET progress=progress+? WHERE id=?', (bonus, pid))

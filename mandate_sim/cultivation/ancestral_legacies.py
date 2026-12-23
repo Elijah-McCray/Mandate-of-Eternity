@@ -167,8 +167,8 @@ def express_and_maintain(db, year, seed):
                 db.execute('UPDATE people SET lifespan=lifespan+? WHERE id=?', (eff, pid))
                 from mandate_sim.runtime import scheduler
                 scheduler.reconcile_natural_deaths(db, scheduler.year_tick(year))
-            elif aspect == 'clarity' and eff > 0 and realm < 4:
-                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (eff, pid))
+            elif aspect == 'clarity' and eff > 0 and realm < 10:
+                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (eff, pid))
             elif aspect == 'frail_meridian' and eff < 0 and _table_exists(db, 'cultivation_foundations'):
                 db.execute(
                     'UPDATE cultivation_foundations SET strain=min(100,strain+?) WHERE person=?',

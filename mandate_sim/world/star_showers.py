@@ -47,13 +47,13 @@ def step_showers(db, year, seed):
         )
         if brill >= 4:
             watcher = db.execute(
-                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<4
+                '''SELECT id FROM people WHERE home=? AND death IS NULL AND realm>=1 AND realm<10
                    ORDER BY realm DESC,id LIMIT 1''',
                 (site,),
             ).fetchone()
             if watcher:
                 db.execute(
-                    'UPDATE people SET progress=progress+1 WHERE id=? AND realm<4',
+                    'UPDATE people SET progress=progress+1 WHERE id=? AND realm<10',
                     (watcher[0],),
                 )
 

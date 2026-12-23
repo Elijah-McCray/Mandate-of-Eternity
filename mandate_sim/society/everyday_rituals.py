@@ -176,7 +176,7 @@ def trigger_opportunities(db, year, seed):
             continue
         finder, realm = residents[rng.randrange(len(residents))]
         okind, bkind, mag, desc = kinds[rng.randrange(len(kinds))]
-        if bkind == 'progress' and realm >= 4:
+        if bkind == 'progress' and realm >= 10:
             bkind, mag, desc = 'reputation', 2, 'shared a subtle insight with local juniors'
         db.execute(
             '''INSERT INTO small_opportunities
@@ -192,7 +192,7 @@ def trigger_opportunities(db, year, seed):
             )
         elif bkind == 'progress':
             db.execute(
-                'UPDATE people SET progress=progress+? WHERE id=? AND realm<4',
+                'UPDATE people SET progress=progress+? WHERE id=? AND realm<10',
                 (mag, finder),
             )
         elif bkind == 'reputation':

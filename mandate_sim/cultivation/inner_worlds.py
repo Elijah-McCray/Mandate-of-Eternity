@@ -60,7 +60,7 @@ def step(db, year, preset):
         available = opening + transfer
         upkeep = min(available, 1 + ecology // 30)
         available -= upkeep
-        eligible = db.execute("""SELECT 1 FROM people p WHERE p.id=? AND p.realm<4
+        eligible = db.execute("""SELECT 1 FROM people p WHERE p.id=? AND p.realm<10
             AND EXISTS(SELECT 1 FROM ordinary_practice pr WHERE pr.person=p.id
                        AND pr.year=? AND pr.outcome='practiced')
             AND NOT EXISTS(SELECT 1 FROM away_residents a WHERE a.person=p.id)
@@ -77,7 +77,7 @@ def step(db, year, preset):
         db.execute('INSERT INTO inner_world_years VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (person, year, opening, channel[0] if channel else None, transfer, upkeep, practice, available, ecology, stability))
         if practice:
-            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4',
+            db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10',
                        (practice, person))
 
 

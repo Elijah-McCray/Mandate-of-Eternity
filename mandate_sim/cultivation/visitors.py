@@ -175,7 +175,7 @@ def apply_gifts(db, year, preset):
     db.execute('''WITH gifts AS MATERIALIZED (
         SELECT person,max(strength) strength FROM visitor_gifts WHERE year<? AND expires>=? GROUP BY person
     ) UPDATE people SET progress=progress+g.strength FROM gifts g
-        WHERE people.id=g.person AND death IS NULL AND realm<4 AND (root>0 OR physique>0)
+        WHERE people.id=g.person AND death IS NULL AND realm<10 AND (root>0 OR physique>0)
             AND EXISTS(SELECT 1 FROM ordinary_practice pr WHERE pr.person=people.id
                        AND pr.year=? AND pr.outcome='practiced')
             AND NOT EXISTS (SELECT 1 FROM illness_episodes i WHERE i.person=people.id AND i.resolved IS NULL)

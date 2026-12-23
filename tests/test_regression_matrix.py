@@ -35,6 +35,38 @@ class RegressionMatrix(unittest.TestCase):
         self.assertEqual(self.db.execute('PRAGMA foreign_keys').fetchone()[0], 1)
         self.assertEqual(self.db.execute('PRAGMA foreign_key_check').fetchall(), [])
 
+    def test_distinct_tribunal_and_artifact_history_schemas(self):
+        expected = {
+            'tribunal_rulings': {'bench', 'docket', 'fine'},
+            'institutional_tribunal_rulings': {'settlement', 'dispute_kind', 'restitution'},
+            'artifact_appraisals': {'artifact', 'claimed_quality', 'verified'},
+            'artifact_provenance_appraisals': {'settlement', 'flaw_count', 'verdict'},
+            'economic_labor_periods': {'year', 'person', 'available_days'},
+        }
+        for table, columns in expected.items():
+            with self.subTest(table=table):
+                self.assertTrue(columns <= {r[1] for r in self.db.execute(f'PRAGMA table_info({table})')})
+        for index, table in (
+            ('ruin_expeditions_by_site_yr', 'ruin_expeditions'),
+            ('clinic_audit_logs_by_site_yr', 'clinic_audit_logs'),
+            ('succession_audit_logs_by_site_yr', 'succession_audit_logs'),
+            ('workshop_safety_audits_by_site_yr', 'workshop_safety_audits'),
+        ):
+            self.assertEqual(self.db.execute(
+                'SELECT tbl_name FROM sqlite_master WHERE type=? AND name=?',
+                ('index', index)).fetchone(), (table,))
+
+    def test_cuisine_reads_actual_granary_key(self):
+        from mandate_sim.economy.cuisine_batches import _ingredient_state
+        self.db.execute(
+            "INSERT INTO granary_reserves(settlement,capacity,stock_units,status,updated_year) "
+            "VALUES(1,100,0,'empty',0)")
+        self.assertEqual(_ingredient_state(self.db, 1, True, True), 'scarce')
+
+    def test_audit_available_before_first_year(self):
+        from mandate_sim.tools import audit
+        self.assertFalse([f for f in audit.run(self.db, True) if f.name not in audit.TRANSIENT])
+
     def test_registry_commands_unique(self):
         self.assertTrue(DOMAINS.queries)
         for name, query in DOMAINS.queries.items():

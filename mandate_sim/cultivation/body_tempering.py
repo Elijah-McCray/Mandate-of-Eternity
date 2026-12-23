@@ -124,7 +124,7 @@ def step_regimens(db, year, seed):
             new_stage += 1
             new_cond = 20
             db.execute(
-                'UPDATE people SET progress=progress+2 WHERE id=? AND death IS NULL AND realm<4',
+                'UPDATE people SET progress=progress+2 WHERE id=? AND death IS NULL AND realm<10',
                 (pid,),
             )
         if new_stage == 5 and new_cond >= 100:

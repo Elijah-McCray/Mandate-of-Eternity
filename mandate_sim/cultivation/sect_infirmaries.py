@@ -153,7 +153,7 @@ def step_infirmaries(db, year, seed):
                 outcome = 'recovered'
                 recovered += 1
                 db.execute(
-                    'UPDATE people SET progress=progress+1 WHERE id=? AND death IS NULL AND realm<4',
+                    'UPDATE people SET progress=progress+1 WHERE id=? AND death IS NULL AND realm<10',
                     (pid,),
                 )
             elif roll < 82:

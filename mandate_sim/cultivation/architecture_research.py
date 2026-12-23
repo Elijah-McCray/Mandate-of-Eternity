@@ -17,7 +17,7 @@ CREATE TABLE architecture_versions(
     evidence INTEGER NOT NULL UNIQUE REFERENCES architecture_research(work), published INTEGER NOT NULL,
     capacity INTEGER NOT NULL CHECK(capacity BETWEEN 1 AND 200),
     complexity INTEGER NOT NULL CHECK(complexity>0), upkeep INTEGER NOT NULL CHECK(upkeep>=0),
-    recovery INTEGER NOT NULL CHECK(recovery>0), ceiling INTEGER NOT NULL CHECK(ceiling BETWEEN 1 AND 4)
+    recovery INTEGER NOT NULL CHECK(recovery>0), ceiling INTEGER NOT NULL CHECK(ceiling BETWEEN 1 AND 10)
 );
 CREATE TABLE architecture_access(
     person INTEGER NOT NULL REFERENCES people(id), name TEXT NOT NULL REFERENCES architecture_versions(name),

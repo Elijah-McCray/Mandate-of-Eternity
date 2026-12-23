@@ -137,8 +137,8 @@ def commune_and_decay(db, year, seed):
                    VALUES(?,?,?,?,?,?)''',
                 (wid, vid, year, res, gain, note),
             )
-            if gain and v_realm < 4:
-                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<4', (gain, vid))
+            if gain and v_realm < 10:
+                db.execute('UPDATE people SET progress=progress+? WHERE id=? AND realm<10', (gain, vid))
             coh_loss += 6
             comms += 1
         new_coh = max(0, coh - coh_loss)

@@ -11,7 +11,7 @@ SCHEMA = """
 CREATE TABLE breakthrough_plans(
     work INTEGER PRIMARY KEY REFERENCES work_orders(id),
     person INTEGER NOT NULL REFERENCES people(id),
-    target INTEGER NOT NULL CHECK(target BETWEEN 3 AND 4),
+    target INTEGER NOT NULL CHECK(target BETWEEN 3 AND 10),
     design TEXT NOT NULL, revision INTEGER NOT NULL, built INTEGER NOT NULL,
     prior_integrity INTEGER NOT NULL, prior_capacity INTEGER NOT NULL, prior_control INTEGER NOT NULL,
     initial_progress INTEGER NOT NULL, required_progress INTEGER NOT NULL,
